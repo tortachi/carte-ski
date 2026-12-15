@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Carte Tignes – Val d'Isère</title>
 <meta name="claude:search" content="Carte interactive du domaine skiable Tignes – Val d'Isère pour le téléphone, sur fond IGN avec vue 3D. On consulte pente et profil des pistes, on calcule un trajet avec heure d'arrivée, on optimise sa journée avec pause déjeuner, on voit les pistes au soleil et l'état probable de la neige de printemps, la météo par altitude, et on enregistre sa journée au GPS. Ressemble à une appli de ski hors ligne avec plan des pistes.">
+<meta name="description" content="Carte des pistes Tignes – Val d'Isère hors ligne : itinéraires, soleil et neige, météo par altitude, suivi GPS.">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -202,6 +203,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 #lab3d span.poi3{pointer-events:auto;cursor:pointer;color:#fff;border-radius:12px;min-width:22px;height:22px;padding:0 6px;display:flex;align-items:center;justify-content:center;font:700 12px Barlow;border:2px solid #fff;box-shadow:0 1px 4px #0006;transform:translate(-50%,-50%)}
 #lab3d span.poi3.open{font-weight:600;font-size:13px}
 </style>
+<section class="view" id="vToday" aria-label="Aujourd'hui"><div class="wrap" id="tdOut"><p class="small">Chargement…</p></div></section>
 <section class="view" id="vIt" aria-label="Itinéraire"><div class="wrap">
   <h2>Trajet</h2>
   <div class="seg itmode" id="itMode"><button data-m="A" aria-pressed="true">Aller à un endroit</button><button data-m="J">Plusieurs pistes</button><button data-m="I">Idées</button></div>
@@ -250,7 +252,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .tg{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:18px;flex:none}
 .tg[aria-pressed=true].f{background:#ffe7c2;border-color:var(--acc);color:#8a4b00}
 .tg[aria-pressed=true].d{background:var(--v);border-color:var(--v);color:#fff}
-.grp h3{font-size:20px;margin:18px 0 6px;display:flex;align-items:center}
+.grp h3{font-size:20px;margin:18px 0 6px;display:flex;align-items:center;gap:8px}
 </style>
 
 <section class="view" id="vCond" aria-label="Conditions"><div class="wrap">
@@ -360,7 +362,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
 .chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
 .chip[aria-pressed=false]{opacity:.45}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:11}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:11}
 nav button{height:54px;border:0;background:none;font-weight:600;font-size:13.5px;padding:0 2px;color:var(--mute);border-top:3px solid transparent}
 nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
 .dlg{position:fixed;inset:0;z-index:20;background:#0007;display:none;align-items:center;justify-content:center;padding:16px}
@@ -368,9 +370,35 @@ nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
 .dlg form{background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:400px}
 .dlg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
 .dlg input,.dlg select{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+/* Aujourd'hui */
+.tdate{margin:0;color:var(--mute);font-weight:600;font-size:14px}.tdate::first-letter{text-transform:uppercase}
+.tdwx{display:grid;grid-template-columns:minmax(0,1fr) 3em;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.tdwx span{font-weight:600;font-size:15px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:13px}
+button.stat{font:inherit;color:#fff;cursor:pointer}
+#itJ .fld{grid-template-columns:3.2em minmax(0,1fr) auto}
+@media (max-width:360px){nav button{font-size:12px}}
+/* iPad paysage et ordinateur : carte toujours visible + panneau à droite */
+@media (min-width:900px){
+ :root{--pw:clamp(360px,34vw,460px)}
+ body{display:grid;grid-template-columns:minmax(0,1fr) var(--pw);grid-template-rows:auto auto minmax(0,1fr)}
+ header{grid-column:1/-1;grid-row:1}
+ main{grid-column:1/-1;grid-row:2/4}
+ nav{grid-column:2;grid-row:2;grid-template-columns:repeat(4,minmax(0,1fr));border-top:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding-bottom:0}
+ nav button{height:52px;border-top:0;border-bottom:3px solid transparent;font-size:14px}
+ nav button[aria-selected=true]{border-bottom-color:var(--acc)}
+ nav button[data-v=vMap]{display:none}
+ #vMap{display:block;right:var(--pw)}
+ .view:not(#vMap){left:auto;width:var(--pw);top:53px;border-left:1px solid var(--line);padding:14px 16px 24px}
+ .view:not(#vMap) h2{font-size:26px}
+ .sheet{right:var(--pw)}
+ .lay{right:calc(var(--pw) + 10px)}
+ #toast{left:calc(50% - var(--pw) / 2)!important;bottom:40px!important}
+}
+@media (min-width:1400px){:root{--pw:480px}}
 </style>
 <nav role="tablist" id="tabs">
   <button role="tab" aria-selected="true" data-v="vMap">Carte</button>
+  <button role="tab" aria-selected="false" data-v="vToday">Aujourd'hui</button>
   <button role="tab" aria-selected="false" data-v="vIt">Trajet</button>
   <button role="tab" aria-selected="false" data-v="vCond">Conditions</button>
   <button role="tab" aria-selected="false" data-v="vMe">Séjour</button>
