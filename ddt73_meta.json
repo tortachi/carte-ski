@@ -1,0 +1,544 @@
+{
+ "access_audiences": [],
+ "access_type": "open",
+ "access_type_reason": null,
+ "access_type_reason_category": null,
+ "acronym": null,
+ "archived": null,
+ "authorization_request_url": null,
+ "badges": [],
+ "contact_points": [
+  {
+   "contact_form": "http://www.observatoire.savoie.equipement-agriculture.gouv.fr/",
+   "email": "ddt@savoie.gouv.fr",
+   "id": "6a83d3ea6eb89eb6c15b8061",
+   "name": "DDT 73 (Direction Départementale des Territoires de la Savoie)",
+   "organization": {
+    "acronym": "DDT 73",
+    "badges": [
+     {
+      "kind": "certified"
+     },
+     {
+      "kind": "public-service"
+     }
+    ],
+    "class": "Organization",
+    "id": "58aef31c88ee3821f6d0496a",
+    "logo": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/35/1d3980359c4919a1d7b412e936b139.png",
+    "logo_thumbnail": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/35/1d3980359c4919a1d7b412e936b139-100.png",
+    "name": "DDT Savoie",
+    "page": "https://www.data.gouv.fr/organizations/ddt-savoie",
+    "permissions": {
+     "delete": false,
+     "edit": false,
+     "harvest": false,
+     "members": false,
+     "private": false
+    },
+    "slug": "ddt-savoie",
+    "uri": "https://www.data.gouv.fr/api/1/organizations/ddt-savoie/"
+   },
+   "owner": null,
+   "role": "contact"
+  }
+ ],
+ "created_at": "2018-10-08T00:00:00+00:00",
+ "deleted": null,
+ "description": "Remontées mécaniques (Savoie)",
+ "description_short": null,
+ "doi": null,
+ "extras": {
+  "dcat": {
+   "accessRights": [
+    "Pas de restriction d'accès public selon INSPIRE"
+   ],
+   "license": [
+    "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+    "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public."
+   ],
+   "provenance": [
+    "données issues de la DDT de la Savoie"
+   ],
+   "rights": [
+    "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+    "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public.",
+    "Pas de restriction d'accès public selon INSPIRE"
+   ],
+   "spatial_resolution": "1/10000"
+  },
+  "ecologie:universe": true
+ },
+ "featured": false,
+ "frequency": "unknown",
+ "frequency_date": null,
+ "geopf": null,
+ "harvest": {
+  "backend": "CSW-ISO-19139",
+  "created_at": "2018-10-08T00:00:00+00:00",
+  "dct_identifier": "http://catalogue.geo-ide.developpement-durable.gouv.fr/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6",
+  "domain": "ogc.geo-ide.developpement-durable.gouv.fr",
+  "issued_at": "2018-10-08T00:00:00+00:00",
+  "last_update": "2026-12-15T03:42:46.271000+00:00",
+  "modified_at": "2017-03-21T00:00:00+00:00",
+  "record_id": "fr-120066022-jdd-d088c85c-5011-44e2-9cc9-6eb328bc25f2",
+  "remote_id": "http://catalogue.geo-ide.developpement-durable.gouv.fr/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6",
+  "remote_url": "http://catalogue.geo-ide.developpement-durable.gouv.fr/catalogue/srv/fre/catalog.search#/metadata/fr-120066022-jdd-d088c85c-5011-44e2-9cc9-6eb328bc25f2",
+  "source_id": "67377fb8b0c6f8fe3f365319",
+  "source_url": "https://ogc.geo-ide.developpement-durable.gouv.fr/csw/csw-ddt73",
+  "uri": "http://catalogue.geo-ide.developpement-durable.gouv.fr/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6"
+ },
+ "id": "660bf7b6ccd0a9dce883d6bb",
+ "internal": {
+  "created_at_internal": "2024-04-02T12:19:02.223000+00:00",
+  "last_modified_internal": "2024-04-02T12:19:02.223000+00:00"
+ },
+ "last_modified": "2017-03-21T00:00:00+00:00",
+ "last_update": "2017-03-21T00:00:00+00:00",
+ "license": "lov2",
+ "metrics": {
+  "dataservices": 1,
+  "discussions": 0,
+  "discussions_open": 0,
+  "followers": 0,
+  "followers_by_months": {
+   "2025-01": 0,
+   "2025-02": 0,
+   "2025-03": 0,
+   "2025-04": 0,
+   "2025-05": 0,
+   "2025-06": 0,
+   "2025-07": 0,
+   "2025-08": 0,
+   "2025-09": 0,
+   "2025-10": 0,
+   "2025-11": 0,
+   "2025-12": 0,
+   "2026-01": 0
+  },
+  "resources_downloads": 423,
+  "reuses": 0,
+  "reuses_by_months": {
+   "2025-01": 0,
+   "2025-02": 0,
+   "2025-03": 0,
+   "2025-04": 0,
+   "2025-05": 0,
+   "2025-06": 0,
+   "2025-07": 0,
+   "2025-08": 0,
+   "2025-09": 0,
+   "2025-10": 0,
+   "2025-11": 0,
+   "2025-12": 0,
+   "2026-01": 0
+  },
+  "views": 1203
+ },
+ "organization": {
+  "acronym": "DDT 73",
+  "badges": [
+   {
+    "kind": "certified"
+   },
+   {
+    "kind": "public-service"
+   }
+  ],
+  "class": "Organization",
+  "id": "58aef31c88ee3821f6d0496a",
+  "logo": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/35/1d3980359c4919a1d7b412e936b139.png",
+  "logo_thumbnail": "https://udata-avatars.s3.rbx.io.cloud.ovh.net/35/1d3980359c4919a1d7b412e936b139-100.png",
+  "name": "DDT Savoie",
+  "page": "https://www.data.gouv.fr/organizations/ddt-savoie",
+  "permissions": {
+   "delete": false,
+   "edit": false,
+   "harvest": false,
+   "members": false,
+   "private": false
+  },
+  "slug": "ddt-savoie",
+  "uri": "https://www.data.gouv.fr/api/1/organizations/ddt-savoie/"
+ },
+ "owner": null,
+ "page": "https://www.data.gouv.fr/datasets/remontees-mecaniques-savoie",
+ "permissions": {
+  "delete": false,
+  "edit": false,
+  "edit_resources": false
+ },
+ "private": false,
+ "quality": {
+  "all_resources_available": true,
+  "dataset_description_quality": false,
+  "has_open_format": true,
+  "has_resources": true,
+  "license": true,
+  "resources_documentation": false,
+  "score": 0.4444444444444444,
+  "spatial": true,
+  "temporal_coverage": false,
+  "update_frequency": false
+ },
+ "resources": [
+  {
+   "checksum": null,
+   "created_at": "2024-11-15T17:17:32.711000+00:00",
+   "description": "",
+   "extras": {
+    "analysis:checksum": "e9d486ac4cd208a92bc67f09ee5874b8be388d46",
+    "analysis:content-length": 53360,
+    "analysis:mime-type": "application/zip",
+    "check:available": true,
+    "check:date": "2024-11-17T11:35:11.751896+00:00",
+    "check:headers:content-length": 53360,
+    "check:headers:content-type": "application/zip",
+    "check:status": 200,
+    "check:timeout": false,
+    "dcat": {
+     "accessRights": [
+      "Pas de restriction d'accès public selon INSPIRE"
+     ],
+     "license": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public."
+     ],
+     "rights": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public.",
+      "Pas de restriction d'accès public selon INSPIRE"
+     ]
+    }
+   },
+   "filesize": null,
+   "filetype": "remote",
+   "format": "mapinfo tab",
+   "geopf": null,
+   "harvest": {
+    "last_update": "2026-12-15T03:42:46.267000+00:00"
+   },
+   "id": "480fc0e7-4a53-41e5-8de6-9ec3dd34a957",
+   "internal": {
+    "created_at_internal": "2024-11-15T17:17:32.711000+00:00",
+    "last_modified_internal": "2024-11-15T17:17:32.711000+00:00"
+   },
+   "last_modified": "2024-11-15T17:17:32.711000+00:00",
+   "latest": "https://www.data.gouv.fr/api/1/datasets/r/480fc0e7-4a53-41e5-8de6-9ec3dd34a957",
+   "metrics": {
+    "views": 99
+   },
+   "mime": null,
+   "preview_url": null,
+   "schema": null,
+   "title": "Téléchargement simple (Atom) du jeu et des documents associés via internet",
+   "type": "main",
+   "url": "https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=95f13c3f-cab8-41fe-bbf4-fc86f9405ad6&dataType=dataset"
+  },
+  {
+   "checksum": null,
+   "created_at": "2024-11-15T17:17:32.712000+00:00",
+   "description": "",
+   "extras": {
+    "dcat": {
+     "accessRights": [
+      "Pas de restriction d'accès public selon INSPIRE"
+     ],
+     "license": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public."
+     ],
+     "rights": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public.",
+      "Pas de restriction d'accès public selon INSPIRE"
+     ]
+    }
+   },
+   "filesize": null,
+   "filetype": "remote",
+   "format": "mapinfo tab",
+   "geopf": null,
+   "harvest": {
+    "last_update": "2026-12-15T03:42:46.267000+00:00"
+   },
+   "id": "ddc9dea8-b172-4806-8937-b8243a68d6b5",
+   "internal": {
+    "created_at_internal": "2024-11-15T17:17:32.712000+00:00",
+    "last_modified_internal": "2024-11-15T17:17:32.712000+00:00"
+   },
+   "last_modified": "2024-11-15T17:17:32.712000+00:00",
+   "latest": "https://www.data.gouv.fr/api/1/datasets/r/ddc9dea8-b172-4806-8937-b8243a68d6b5",
+   "metrics": {
+    "views": 104
+   },
+   "mime": null,
+   "preview_url": null,
+   "schema": null,
+   "title": "Téléchargement simple (Atom) du jeu et des documents associés via intranet",
+   "type": "main",
+   "url": "https://atom.geo-ide.e2.rie.gouv.fr/atomArchive/GetResource?id=95f13c3f-cab8-41fe-bbf4-fc86f9405ad6&dataType=dataset"
+  },
+  {
+   "checksum": null,
+   "created_at": "2024-11-15T17:17:32.712000+00:00",
+   "description": "",
+   "extras": {
+    "analysis:checksum": "e01ddae2a236f38024741fd742bf2e5963f7cd75",
+    "analysis:content-length": 20726,
+    "analysis:mime-type": "text/xml",
+    "analysis:parsing:finished_at": "2026-12-11T19:26:58.638157Z",
+    "analysis:parsing:ogc_metadata": {
+     "detected_layer": null,
+     "format": "wms",
+     "output_formats": [],
+     "version": "1.3.0"
+    },
+    "analysis:parsing:started_at": "2026-12-11T19:26:58.411149Z",
+    "check:available": true,
+    "check:date": "2024-11-17T14:29:56.740122+00:00",
+    "check:headers:content-length": 20726,
+    "check:headers:content-type": "text/xml",
+    "check:status": 200,
+    "check:timeout": false,
+    "dcat": {
+     "accessRights": [
+      "Pas de restriction d'accès public selon INSPIRE"
+     ],
+     "license": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public."
+     ],
+     "rights": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public.",
+      "Pas de restriction d'accès public selon INSPIRE"
+     ]
+    }
+   },
+   "filesize": null,
+   "filetype": "remote",
+   "format": "wms",
+   "geopf": null,
+   "harvest": {
+    "last_update": "2026-12-15T03:42:46.267000+00:00"
+   },
+   "id": "ff20dceb-50ed-4083-a1c6-80a659f7750a",
+   "internal": {
+    "created_at_internal": "2024-11-15T17:17:32.712000+00:00",
+    "last_modified_internal": "2024-11-15T17:17:32.712000+00:00"
+   },
+   "last_modified": "2024-11-15T17:17:32.712000+00:00",
+   "latest": "https://www.data.gouv.fr/api/1/datasets/r/ff20dceb-50ed-4083-a1c6-80a659f7750a",
+   "metrics": {
+    "views": 46
+   },
+   "mime": null,
+   "preview_url": null,
+   "schema": null,
+   "title": "URL du GetCapabilities du service wms sur internet",
+   "type": "api",
+   "url": "https://ogc.geo-ide.developpement-durable.gouv.fr/wxs?map=/opt/data/stack/mapfiles/1.4/org_38088/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6.internet.map&SERVICE=WMS&REQUEST=GetCapabilities"
+  },
+  {
+   "checksum": null,
+   "created_at": "2024-11-15T17:17:32.712000+00:00",
+   "description": "",
+   "extras": {
+    "analysis:checksum": "5adff0d09d3f93fd41dec5ed8dc0ea5d45391ef3",
+    "analysis:content-length": 16956,
+    "analysis:mime-type": "text/xml",
+    "analysis:parsing:finished_at": "2026-12-13T11:06:43.702289Z",
+    "analysis:parsing:ogc_metadata": {
+     "detected_layer": null,
+     "format": "wfs",
+     "output_formats": [
+      "application/gml+xml; version=3.2",
+      "text/xml; subtype=gml/3.2.1",
+      "text/xml; subtype=gml/3.1.1",
+      "text/xml; subtype=gml/2.1.2"
+     ],
+     "version": "2.0.0"
+    },
+    "analysis:parsing:started_at": "2026-12-13T11:06:43.199116Z",
+    "check:available": true,
+    "check:date": "2024-11-17T06:56:52.106119+00:00",
+    "check:headers:content-length": 16956,
+    "check:headers:content-type": "text/xml",
+    "check:status": 200,
+    "check:timeout": false,
+    "dcat": {
+     "accessRights": [
+      "Pas de restriction d'accès public selon INSPIRE"
+     ],
+     "license": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public."
+     ],
+     "rights": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public.",
+      "Pas de restriction d'accès public selon INSPIRE"
+     ]
+    }
+   },
+   "filesize": null,
+   "filetype": "remote",
+   "format": "wfs",
+   "geopf": null,
+   "harvest": {
+    "last_update": "2026-12-15T03:42:46.268000+00:00"
+   },
+   "id": "3eb7a253-88b7-4dd8-958a-004d9116a8a8",
+   "internal": {
+    "created_at_internal": "2024-11-15T17:17:32.712000+00:00",
+    "last_modified_internal": "2024-11-15T17:17:32.712000+00:00"
+   },
+   "last_modified": "2024-11-15T17:17:32.712000+00:00",
+   "latest": "https://www.data.gouv.fr/api/1/datasets/r/3eb7a253-88b7-4dd8-958a-004d9116a8a8",
+   "metrics": {
+    "views": 63
+   },
+   "mime": null,
+   "preview_url": null,
+   "schema": null,
+   "title": "URL du GetCapabilities du service wfs sur internet",
+   "type": "api",
+   "url": "https://ogc.geo-ide.developpement-durable.gouv.fr/wxs?map=/opt/data/stack/mapfiles/1.4/org_38088/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6.internet.map&SERVICE=WFS&REQUEST=GetCapabilities"
+  },
+  {
+   "checksum": null,
+   "created_at": "2024-11-15T17:17:32.713000+00:00",
+   "description": "",
+   "extras": {
+    "dcat": {
+     "accessRights": [
+      "Pas de restriction d'accès public selon INSPIRE"
+     ],
+     "license": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public."
+     ],
+     "rights": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public.",
+      "Pas de restriction d'accès public selon INSPIRE"
+     ]
+    }
+   },
+   "filesize": null,
+   "filetype": "remote",
+   "format": "wms",
+   "geopf": null,
+   "harvest": {
+    "last_update": "2026-12-15T03:42:46.268000+00:00"
+   },
+   "id": "8192750b-12f1-4711-b35a-d49bae6a7f5a",
+   "internal": {
+    "created_at_internal": "2024-11-15T17:17:32.713000+00:00",
+    "last_modified_internal": "2024-11-15T17:17:32.713000+00:00"
+   },
+   "last_modified": "2024-11-15T17:17:32.713000+00:00",
+   "latest": "https://www.data.gouv.fr/api/1/datasets/r/8192750b-12f1-4711-b35a-d49bae6a7f5a",
+   "metrics": {
+    "views": 58
+   },
+   "mime": null,
+   "preview_url": null,
+   "schema": null,
+   "title": "URL du GetCapabilities du service wms sur intranet",
+   "type": "api",
+   "url": "https://ogc.geo-ide.e2.rie.gouv.fr/wxs?map=/opt/data/stack/mapfiles/1.4/org_38088/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6.intranet.map&SERVICE=WMS&REQUEST=GetCapabilities"
+  },
+  {
+   "checksum": null,
+   "created_at": "2024-11-15T17:17:32.713000+00:00",
+   "description": "",
+   "extras": {
+    "dcat": {
+     "accessRights": [
+      "Pas de restriction d'accès public selon INSPIRE"
+     ],
+     "license": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public."
+     ],
+     "rights": [
+      "Licence Ouverte / Open Licence Version 2.0 https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+      "Aucun des articles de la loi ne peut être invoqué pour justifier d'une restriction d'accès public.",
+      "Pas de restriction d'accès public selon INSPIRE"
+     ]
+    }
+   },
+   "filesize": null,
+   "filetype": "remote",
+   "format": "wfs",
+   "geopf": null,
+   "harvest": {
+    "last_update": "2026-12-15T03:42:46.268000+00:00"
+   },
+   "id": "86d1b9c1-9a3d-45a0-8bf7-ca0e594e4015",
+   "internal": {
+    "created_at_internal": "2024-11-15T17:17:32.713000+00:00",
+    "last_modified_internal": "2024-11-15T17:17:32.713000+00:00"
+   },
+   "last_modified": "2024-11-15T17:17:32.713000+00:00",
+   "latest": "https://www.data.gouv.fr/api/1/datasets/r/86d1b9c1-9a3d-45a0-8bf7-ca0e594e4015",
+   "metrics": {
+    "views": 65
+   },
+   "mime": null,
+   "preview_url": null,
+   "schema": null,
+   "title": "URL du GetCapabilities du service wfs sur intranet",
+   "type": "api",
+   "url": "https://ogc.geo-ide.e2.rie.gouv.fr/wxs?map=/opt/data/stack/mapfiles/1.4/org_38088/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6.intranet.map&SERVICE=WFS&REQUEST=GetCapabilities"
+  }
+ ],
+ "schema": {
+  "name": null,
+  "url": "http://www.opengis.net/def/crs/EPSG/0/2154",
+  "version": null
+ },
+ "slug": "remontees-mecaniques-savoie",
+ "spatial": {
+  "geom": {
+   "coordinates": [
+    [
+     [
+      [
+       7.18419981,
+       45.93758392
+      ],
+      [
+       5.62258482,
+       45.93758392
+      ],
+      [
+       5.62258482,
+       45.05237198
+      ],
+      [
+       7.18419981,
+       45.05237198
+      ],
+      [
+       7.18419981,
+       45.93758392
+      ]
+     ]
+    ]
+   ],
+   "type": "MultiPolygon"
+  },
+  "granularity": "other",
+  "zones": []
+ },
+ "tags": [
+  "donnees-ouvertes",
+  "transports-infrastructure-ferroviaire"
+ ],
+ "temporal_coverage": null,
+ "title": "Remontées mécaniques (Savoie)",
+ "uri": "https://www.data.gouv.fr/api/1/datasets/remontees-mecaniques-savoie/"
+}

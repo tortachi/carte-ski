@@ -1,0 +1,12 @@
+ECHEC OpenStreetMap (Overpass) : Overpass indisponible
+OK   IGN BD TOPO (WFS Géoplateforme)
+  ressource mapinfo tab https://atom.geo-ide.developpement-durable.gouv.fr/atomArchive/GetResource?id=95f13c3f-cab8-41fe-bbf4-fc86f9405ad6&dataType=dataset
+  ressource mapinfo tab https://atom.geo-ide.e2.rie.gouv.fr/atomArchive/GetResource?id=95f13c3f-cab8-41fe-bbf4-fc86f9405ad6&dataType=dataset
+  ressource wms https://ogc.geo-ide.developpement-durable.gouv.fr/wxs?map=/opt/data/stack/mapfiles/1.4/org_38088/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6.internet.map&SERVICE=WMS&R
+  ressource wfs https://ogc.geo-ide.developpement-durable.gouv.fr/wxs?map=/opt/data/stack/mapfiles/1.4/org_38088/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6.internet.map&SERVICE=WFS&R
+  ressource wms https://ogc.geo-ide.e2.rie.gouv.fr/wxs?map=/opt/data/stack/mapfiles/1.4/org_38088/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6.intranet.map&SERVICE=WMS&REQUEST=GetCapab
+  ressource wfs https://ogc.geo-ide.e2.rie.gouv.fr/wxs?map=/opt/data/stack/mapfiles/1.4/org_38088/95f13c3f-cab8-41fe-bbf4-fc86f9405ad6.intranet.map&SERVICE=WFS&REQUEST=GetCapab
+  couches DDT : ms:L_REMONTEE_073
+  WFS https://ogc.geo-ide.developpement-durable.gouv.fr/wxs?map=/opt/data/stack/mapfiles/1.4/org : HTTP Error 500: Erreur Interne de Servlet
+OK   DDT Savoie (data.gouv)
+ECHEC Altitudes IGN RGE ALTI : [Errno 2] No such file or directory: 'out/osm.json'
