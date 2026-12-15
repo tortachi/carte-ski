@@ -15,11 +15,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ski Val-Tignes">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c171f);--snow:light-dark(#f3f6f8,#111f28);--ink:light-dark(#10212c,#e8eef2);--mute:light-dark(#5b6b76,#9fb0bb);--line:light-dark(#dde4e9,#24363f);--head:#0e4a5c;--acc:#ff8a00;--v:#169b48;--b:#1f6fd1;--r:#d62828;--n:light-dark(#111111,#f4f4f4);--lift:light-dark(#2f2f2f,#d5dce0);--route:#ff8a00}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c171f);--snow:light-dark(#f3f6f8,#111f28);--ink:light-dark(#10212c,#e8eef2);--mute:light-dark(#5b6b76,#9fb0bb);--line:light-dark(#dde4e9,#24363f);--head:#0e4a5c;--acc:#ff8a00;--v:#169b48;--b:#1f6fd1;--r:#d62828;--n:#111111;--ncase:light-dark(var(--snow),#e8eef2);--lift:light-dark(#2f2f2f,#d5dce0);--route:#ff8a00}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,select,input,label{touch-action:manipulation}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -41,10 +42,11 @@ main{flex:1;position:relative;overflow:hidden}
 .view{position:absolute;inset:0;overflow:auto;display:none;padding:16px 16px 24px}
 .view.on{display:block}
 #vMap{padding:0;overflow:hidden;background:var(--snow)}
-#map{width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+#map{width:100%;height:100%;display:block;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;box-shadow:0 1px 3px #0003;display:flex;align-items:center;justify-content:center}
 .zoom{position:absolute;right:10px;bottom:22px;display:flex;flex-direction:column;gap:6px;z-index:2}
-.topr{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:6px}.topl{position:absolute;left:10px;top:10px;z-index:2}
+.topr{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:6px}
+@media (max-height:520px){.zoom{flex-direction:row;bottom:10px;right:10px}#addBtn{bottom:10px}.retpill{bottom:62px}.guide,.banner,.sunbar{right:auto;max-width:60%}}.topl{position:absolute;left:10px;top:10px;z-index:2}
 .guide{position:absolute;left:10px;right:10px;top:62px;z-index:4;background:#0b3a48;color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:36px;padding:0 10px;font-weight:600;flex:none}
 .guide.off{background:#c0392b}
 .retpill{position:absolute;left:10px;bottom:74px;z-index:2;border:0;border-radius:12px;height:40px;padding:0 12px;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:0 1px 3px #0003}.retpill.warn{background:#e67e22}.retpill.late{background:#c0392b}
@@ -71,6 +73,7 @@ main{flex:1;position:relative;overflow:hidden}
 #map path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 #map .case{stroke:var(--snow);stroke-width:7}
 #map .pz{stroke-width:3.6}
+.pn .case,.pf .case{stroke:var(--ncase)}
 .pv .pz{stroke:var(--v)}.pb .pz{stroke:var(--b)}.pr .pz{stroke:var(--r)}.pn .pz{stroke:var(--n);stroke-width:4}
 .pf .pz{stroke:var(--n);stroke-dasharray:5 4;stroke-width:3}
 .pf .case{stroke-width:5}
@@ -149,7 +152,7 @@ main{flex:1;position:relative;overflow:hidden}
 .lvl.r{background:var(--r)}.lvl.n{background:#111;outline:1px solid #fff3}
 .card p{margin:6px 0 10px;color:var(--mute);font-size:15px}
 .card ol{margin:0 0 12px;padding-left:22px;font-size:15px}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none;box-shadow:0 0 0 1.5px var(--bg),0 0 0 2.5px var(--line)}
 .btn{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--head);color:#fff;font-weight:600}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.acc{background:var(--acc);color:#111}
@@ -220,7 +223,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="dAdd" aria-label="Ajouter une piste"></select><button class="btn ghost" id="dAddB" style="flex:none">Ajouter</button></div>
     <div class="row" style="margin-top:6px"><button class="btn ghost" id="dSugg">Suggérer selon la neige</button><button class="btn ghost" id="dClear">Vider</button></div>
     <h4 class="sub">Déjeuner</h4>
-    <div class="row" style="flex-wrap:nowrap"><select id="dLunch" aria-label="Restaurant"></select><input type="time" id="dLunchT" style="width:6.2em" aria-label="Heure du déjeuner"><select id="dLunchD" style="width:5.4em" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
+    <select id="dLunch" aria-label="Restaurant" style="margin-bottom:8px"></select><div class="row" style="flex-wrap:nowrap"><label for="dLunchT" class="small" style="flex:none">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" style="width:7em;flex:none" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
     <label class="chk"><input type="checkbox" id="dSnow" checked> Tenir compte du soleil et de la neige</label>
     <button class="btn acc" id="dGo" style="width:100%;margin-top:10px">Optimiser ma journée</button>
     <div id="dOut"></div>
@@ -277,7 +280,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 </style>
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
-  <p class="lead">Du 20 au 27 mars. Pistes faites, favoris et points perso restent sur ce téléphone.</p>
+  <p class="lead">Du 20 au 27 mars. Pistes faites, favoris et points perso restent sur ce téléphone.<span id="pwaNote"></span></p>
   <div class="secnav" aria-label="Sections"><a href="#sCarnet">Carnet</a><a href="#sDefis">Défis</a><a href="#gpsCard">GPS</a><a href="#sFav">Favoris</a><a href="#sReg">Réglages</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
