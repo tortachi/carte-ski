@@ -294,7 +294,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 </style>
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
-  <p class="lead">Du 20 au 27 mars. Pistes faites, lieux et traces restent sur ce téléphone (pensez à la sauvegarde).</p>
+  <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span> Pistes faites, lieux et traces restent sur ce téléphone (pensez à la sauvegarde).</p>
   <div class="secnav" aria-label="Sections"><a href="#sPlan">Planning</a><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Infos</a><a href="#sPack">Affaires</a><a href="#sReg">Réglages</a><a href="#sBk">Sauvegarde</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
@@ -325,6 +325,8 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <label for="sHome">Maison</label><select id="sHome"></select>
     <label>Rythme</label><div class="seg" id="sPace"><button data-p="0.65">Calme</button><button data-p="1">Moyen</button><button data-p="1.4">Rapide</button></div>
     <label for="sWait">Attente remontées</label><select id="sWait"><option value="1">1 min</option><option value="3">3 min</option><option value="6">6 min</option><option value="10">10 min</option></select>
+    <label for="sFrom">Séjour : premier jour</label><input type="date" id="sFrom">
+    <label for="sTo">Dernier jour</label><input type="date" id="sTo">
     <label for="sLink">Dernières liaisons</label><input type="time" id="sLink">
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
     <label for="sEco">Économie de batterie</label><label class="chk" style="margin:0"><input type="checkbox" id="sEco"> thème sombre, GPS moins fréquent, sans 3D</label>
@@ -339,7 +341,6 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
    <input type="file" id="bkFile" accept=".json,application/json" hidden>
   </div>
   <button class="btn ghost" id="reset" style="margin-top:14px">Tout effacer</button>
-  <p class="small" style="margin-top:12px">Vous préférez l'ancienne présentation ? <a href="v1/" style="color:inherit">Ouvrir l'ancienne version</a> (mêmes données : pistes faites, favoris et points).</p>
   <button class="vers" id="verB" type="button" aria-label="Version de l'appli, toucher pour chercher une mise à jour">Version <span id="verN">…</span></button>
 </div></section>
 <div class="lay" id="lay" role="dialog" aria-label="Calques">
@@ -474,6 +475,18 @@ details.fold>summary h3{font-size:19px}
   <div class="row"><button class="btn" style="background:var(--r)" type="submit">Effacer</button><button class="btn ghost" type="button" id="rCancel">Annuler</button></div>
 </form></div>
 
-<script src="app.js"></script>
+<script src="js/00-saison.js"></script>
+<script src="js/01-outils.js"></script>
+<script src="js/02-constantes.js"></script>
+<script src="js/03-plan-officiel.js"></script>
+<script src="js/04-etat.js"></script>
+<script src="js/05-carte.js"></script>
+<script src="js/06-trajet.js"></script>
+<script src="js/07-vues.js"></script>
+<script src="js/08-vue-3d.js"></script>
+<script src="js/09-meteo-soleil.js"></script>
+<script src="js/10-gps.js"></script>
+<script src="js/11-sejour.js"></script>
+<script src="js/12-outils-ski.js"></script>
 </body>
 </html>

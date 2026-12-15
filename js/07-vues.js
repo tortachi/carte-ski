@@ -1,0 +1,214 @@
+/*
+ * Onglet Trajet (« Idées de journées »), recherche de pistes et lieux, statistiques « Mon séjour ».
+ */
+/* ================= Idées de journées ================= */
+const itP = t =>
+  t.p
+    // une piste notée noire peut être devenue naturide (noire non damée) avec le plan officiel
+    .map(
+      ([n, c]) =>
+        PI.filter(p => p.n && key(p.n) === key(n) && (p.c === c || (c === 'n' && p.nat))).sort((a, b) => b.pL - a.pL)[0]
+    )
+    .filter(Boolean);
+function renderIt() {
+  $('#itList').innerHTML = IT.map(t => {
+    const L = itP(t);
+    return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn acc" data-act="it" data-id="${t.id}" style="width:100%">Calculer cette journée</button></div>`;
+  }).join('');
+}
+function showIt(id) {
+  const t = IT.find(x => x.id === id);
+  if (!t) return;
+  if (WIDE.matches) PANEL = 'vIt';
+  DAY.list = itP(t).map(p => p.id);
+  save('tvi3.day', DAY);
+  itMode('J');
+  optimizeDay().then(() => {
+    const b = $('#dShow');
+    if (b) b.click();
+  });
+  $('#itIdeas').open = false;
+  toast('Journée chargée dans « Ma journée »');
+}
+function itMode(m) {
+  document.querySelectorAll('#itMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  if (m === 'I') m = 'J';
+  document.querySelectorAll('#itMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  ['A', 'J'].forEach(x => ($('#it' + x).hidden = x !== m));
+  if (m === 'J' && PI.length) renderDay();
+  if (m === 'J' && PI.length) renderIt();
+}
+$('#itMode').addEventListener('click', e => {
+  const b = e.target.closest('[data-m]');
+  if (b) itMode(b.dataset.m);
+});
+$('#bannerX').onclick = () => {
+  svg.classList.remove('hl');
+  $('#banner').classList.remove('on');
+  $('#rSteps').classList.remove('on');
+  $('#gRoute').innerHTML = '';
+  ROUTE = null;
+  ROUTEV = null;
+  declutter();
+  if (T3) T3.paint();
+};
+
+/* ================= Chercher ================= */
+function renderList() {
+  const q = key($('#q').value || '');
+  const m = s => key(s || '').includes(q);
+  const so = $('#sort').value;
+  const prow = p =>
+    `<div class="item"><div class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></div><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
+  const orow = (x, sub) =>
+    `<div class="item"><div class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${esc(sub)}</small></div><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(x.id)}" data-act="fav" data-id="${esc(x.id)}">${fav.has(x.id) ? '★' : '☆'}</button></div>`;
+  const srt = so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => b[so] - a[so];
+  let h = '';
+  if (so === 'n') {
+    for (const c of ['n', 'r', 'f', 'b', 'v']) {
+      const ps = PI.filter(p => p.n && p.c === c && m(p.n)).sort(srt);
+      if (ps.length)
+        h += `<div class="grp"><h3><span class="dot" style="background:${CC[c]}"></span>${CN[c]}${c === 'f' ? '' : 's'} (${ps.length})</h3>${ps.map(prow).join('')}</div>`;
+    }
+  } else {
+    const ps = PI.filter(p => p.n && m(p.n))
+      .sort(srt)
+      .slice(0, 80);
+    h += `<div class="grp"><h3>Pistes par ${$('#sort').selectedOptions[0].text.toLowerCase()}</h3>${ps.map(prow).join('')}</div>`;
+  }
+  const ls = LI.filter(l => l.t !== 'Tapis' && !l.hide && m(l.n)).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+  if (ls.length && (q || so === 'n'))
+    h += `<div class="grp"><h3>Remontées (${ls.length})</h3>${ls.map(l => orow(l, l.t + ' · +' + (l.top - l.bot) + ' m · ' + km(l.L))).join('')}</div>`;
+  const rs = PO.filter(o => o.t === 'resto' && o.n && m(o.n)).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+  if (rs.length && q)
+    h += `<div class="grp"><h3>Restaurants (${rs.length})</h3>${rs.map(o => orow(o, o.vil ? 'Restaurant du village' : "Restaurant d'altitude")).join('')}</div>`;
+  $('#list').innerHTML = h || '<p class="lead">Aucun résultat.</p>';
+}
+$('#q').addEventListener('input', () => {
+  const e = !$('#q').value.trim();
+  $('.nearbox').hidden = !e;
+  renderList();
+});
+$('#sort').addEventListener('change', renderList);
+
+/* ================= Mon séjour ================= */
+let lieuxF = 'all';
+$('#lieuxF').onclick = e => {
+  const b = e.target.closest('button[data-lf]');
+  if (!b) return;
+  lieuxF = b.dataset.lf;
+  applyLieux();
+};
+function applyLieux() {
+  document.querySelectorAll('#lieuxF button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lf === lieuxF));
+  $('#favBox').hidden = lieuxF === 'pts';
+  $('#ptsBox').hidden = lieuxF === 'fav';
+}
+function renderMe() {
+  applyLieux();
+  const dp = PI.filter(p => done.has(p.id));
+  const L = dp.reduce((s, p) => s + p.L, 0),
+    Z = dp.reduce((s, p) => s + p.dz, 0);
+  $('#stats').innerHTML =
+    `<div class="stat"><b>${dp.filter(p => p.n).length}</b><span>pistes faites</span></div><div class="stat" style="background:var(--r)"><b>${km(L)}</b><span>de pistes</span></div><div class="stat" style="background:#111"><b>${(Z / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div>`;
+  $('#bars').innerHTML = ['n', 'r', 'b', 'f']
+    .map(c => {
+      const all = PI.filter(p => p.c === c && p.n),
+        t = all.length,
+        d = all.filter(p => done.has(p.id)).length;
+      return `<div class="bar"><span class="lab">${c === 'f' ? 'Naturide' : CN[c] + 's'}</span><span class="t"><i style="width:${t ? (d / t) * 100 : 0}%;background:${CC[c]}"></i></span><span class="num">${d}/${t}</span></div>`;
+    })
+    .join('');
+  const fv = [...fav].map(findItem).filter(Boolean);
+  $('#favs').innerHTML = fv.length
+    ? fv
+        .map(
+          x =>
+            `<div class="item"><div class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n || 'Sans nom')}</b><small>${x.k === 'p' ? CN[x.c] : x.k === 'l' ? esc(x.t) : (PT[x.t] || PT.vue)[2]}</small></div><button class="tg f" aria-pressed="true" aria-label="Retirer" data-act="fav" data-id="${esc(x.id)}">★</button></div>`
+        )
+        .join('')
+    : '<p class="lead">Touchez ☆ sur une piste, une remontée ou un resto.</p>';
+  $('#mypts').innerHTML = mine.length
+    ? mine
+        .map(
+          x =>
+            `<div class="item"><div class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${(PT[x.t] || PT.vue)[2]} · ${esc(x.ts || '')}</small></div><button class="tg" aria-label="Supprimer" data-act="del" data-id="${esc(x.id)}">✕</button></div>`
+        )
+        .join('')
+    : '<p class="lead">Sur la carte, touchez « + Mon point » puis l\'endroit voulu : coin pique-nique, belle vue, lieu de rendez-vous…</p>';
+  $('#sHome').innerHTML = VILLAGES.map(v => `<option value="${v[0]}">${esc(v[1])}</option>`).join('');
+  $('#sHome').value = ST.home;
+  document.querySelectorAll('#sPace button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === ST.pace));
+  $('#sWait').value = String(ST.wait);
+  $('#sLink').value = ST.link;
+  $('#sClose').value = ST.close;
+  $('#sFrom').value = STAY.from;
+  $('#sTo').value = STAY.to;
+}
+const setSave = () => {
+  save('tvi3.set', ST);
+  fillPlaces();
+  homeDeadline();
+};
+$('#sHome').onchange = e => {
+  ST.home = e.target.value;
+  setSave();
+};
+$('#sWait').onchange = e => {
+  ST.wait = pick(+e.target.value, [1, 3, 6, 10], 6);
+  setSave();
+};
+$('#sLink').onchange = e => {
+  if (isHM(e.target.value)) {
+    ST.link = e.target.value;
+    setSave();
+  } else e.target.value = ST.link;
+};
+$('#sClose').onchange = e => {
+  if (isHM(e.target.value)) {
+    ST.close = e.target.value;
+    setSave();
+  } else e.target.value = ST.close;
+};
+// Dates du séjour : le dernier jour ne peut pas précéder le premier
+const stayInput = () => {
+  const a = $('#sFrom').value,
+    b = $('#sTo').value;
+  if (!isDay(a) || !isDay(b) || b < a) {
+    $('#sFrom').value = STAY.from;
+    $('#sTo').value = STAY.to;
+    toast('Le dernier jour doit suivre le premier');
+    return;
+  }
+  ST.from = a;
+  ST.to = b;
+  setStay();
+  save('tvi3.set', ST);
+  renderMe();
+  renderPlan();
+};
+$('#sFrom').onchange = stayInput;
+$('#sTo').onchange = stayInput;
+$('#sPace').onclick = e => {
+  const b = e.target.closest('[data-p]');
+  if (!b) return;
+  ST.pace = +b.dataset.p;
+  setSave();
+  renderMe();
+};
+$('#reset').onclick = () => $('#dlgReset').classList.add('on');
+$('#rCancel').onclick = () => $('#dlgReset').classList.remove('on');
+$('#fReset').addEventListener('submit', e => {
+  e.preventDefault();
+  done.clear();
+  fav.clear();
+  mine = [];
+  persist();
+  drawPoi();
+  drawDone();
+  renderList();
+  renderMe();
+  renderIt();
+  fillPlaces();
+  $('#dlgReset').classList.remove('on');
+});

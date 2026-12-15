@@ -1,0 +1,952 @@
+/*
+ * Calcul d'itinéraire sur le réseau de graph.json.
+ * Format du réseau (après graph()) : G.N nœuds, G.X = coordonnées [x0,y0,x1,y1…], G.Z = altitudes,
+ * arêtes en tableaux compacts (G.off = début des arêtes de chaque nœud, G.to = arrivée, G.fr = départ,
+ * G.ty = type, G.rf = référence, G.ln = longueur en mètres).
+ * Types d'arêtes : 0 piste, 1 montée en remontée, 2 passage à pied, 3 descente en remontée,
+ * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens).
+ * dijkstra() cherche le trajet le plus rapide à partir d'une heure de départ, en tenant compte du niveau,
+ * du rythme, de l'attente et des heures de fermeture (voir SAISON).
+ */
+/* ================= Itinéraire (graphe + Dijkstra) ================= */
+let GR8 = null,
+  grP = null;
+// Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
+// sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.
+function stitch(g) {
+  const N = g.z.length,
+    X = g.n,
+    Z = g.z,
+    E = g.e,
+    have = new Set();
+  for (let i = 0; i < E.length; i += 5) have.add(E[i] * N + E[i + 1]);
+  const cell = new Map(),
+    ck = (x, y) => Math.floor(x) + ',' + Math.floor(y);
+  for (let u = 0; u < N; u++) {
+    const kk = ck(X[2 * u], X[2 * u + 1]);
+    if (!cell.has(kk)) cell.set(kk, []);
+    cell.get(kk).push(u);
+  }
+  const add = [];
+  for (let u = 0; u < N; u++) {
+    const cx = Math.floor(X[2 * u]),
+      cy = Math.floor(X[2 * u + 1]);
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) {
+        const L = cell.get(cx + dx + ',' + (cy + dy));
+        if (!L) continue;
+        for (const v of L) {
+          if (v <= u) continue;
+          const d = Math.hypot(X[2 * u] - X[2 * v], X[2 * u + 1] - X[2 * v + 1]);
+          if (d > 0.8 || Math.abs(Z[u] - Z[v]) > 8) continue;
+          const m = Math.max(1, d * 10);
+          if (!have.has(u * N + v)) add.push(u, v, 2, 0, m);
+          if (!have.has(v * N + u)) add.push(v, u, 2, 0, m);
+        }
+      }
+  }
+  // Jonctions visibles sur le plan officiel 2026-27 mais absentes des tracés OSM (haut d'une piste ↔ piste ou gare voisine)
+  const nodesOf = (ty, ref) => {
+    const S = new Set();
+    for (let i = 0; i < E.length; i += 5)
+      if (E[i + 2] === ty && E[i + 3] === ref) {
+        S.add(E[i]);
+        S.add(E[i + 1]);
+      }
+    return [...S];
+  };
+  const pis = (n, c) =>
+    PI.map((p, i) => [p, i])
+      .filter(([p]) => p.n && key(p.n) === n && p.c === c)
+      .map(([, i]) => i);
+  const lEnd = (n, e) => {
+    const i = LI.findIndex(l => key(l.n) === n);
+    for (let j = 0; j < E.length; j += 5) if (E[j + 2] === 1 && E[j + 3] === i) return [e === 'top' ? E[j + 1] : E[j]];
+    return [];
+  };
+  const endOf = (ids, e) => {
+    let b = -1;
+    ids.forEach(i =>
+      nodesOf(0, i).forEach(u => {
+        if (b < 0 || (e === 'top' ? Z[u] > Z[b] : Z[u] < Z[b])) b = u;
+      })
+    );
+    return b;
+  };
+  const link = (u, cands) => {
+    let b = -1,
+      bd = 1e9;
+    cands.forEach(v => {
+      const d = Math.hypot(X[2 * u] - X[2 * v], X[2 * u + 1] - X[2 * v + 1]);
+      if (d < bd && v !== u) {
+        bd = d;
+        b = v;
+      }
+    });
+    if (b < 0 || bd > 60) return 0;
+    const m = Math.max(1, bd * 10);
+    add.push(u, b, 2, 0, m, b, u, 2, 0, m);
+    return 1;
+  };
+  let joins = 0;
+  for (const [a, c, e, to] of PLAN_JOIN) {
+    const u = endOf(pis(a, c), e);
+    if (u < 0) continue;
+    const cands = to[0] === 'l' ? lEnd(to[1], to[2]) : pis(to[1], to[2]).flatMap(i => nodesOf(0, i));
+    joins += link(u, cands);
+  }
+  // Remontées conseillées aux débutants pour rentrer : la redescente en cabine doit exister dans le réseau
+  LI.forEach((l, i) => {
+    if (!l.beg) return;
+    let up = null,
+      down = false;
+    for (let j = 0; j < E.length; j += 5) {
+      if (E[j + 3] !== i) continue;
+      if (E[j + 2] === 1) up = [E[j], E[j + 1], E[j + 4]];
+      if (E[j + 2] === 3) down = true;
+    }
+    if (up && !down) add.push(up[1], up[0], 3, i, up[2]);
+  });
+  g.e = E.concat(add);
+  g.stitched = add.length / 5;
+  g.joins = joins;
+  return g;
+}
+function graph() {
+  if (GR8) return Promise.resolve(GR8);
+  if (!grP)
+    grP = fetch('graph.json')
+      .then(r => {
+        if (!r.ok) throw new Error('graph');
+        return r.json();
+      })
+      .then(stitch)
+      .then(g => {
+        const N = g.z.length,
+          E = g.e,
+          M = E.length / 5;
+        const cnt = new Int32Array(N + 1);
+        for (let i = 0; i < M; i++) cnt[E[i * 5] + 1]++;
+        for (let i = 0; i < N; i++) cnt[i + 1] += cnt[i];
+        const to = new Int32Array(M),
+          ty = new Int8Array(M),
+          rf = new Int32Array(M),
+          ln = new Float32Array(M),
+          fill = cnt.slice(0, N);
+        for (let i = 0; i < M; i++) {
+          const j = fill[E[i * 5]]++;
+          to[j] = E[i * 5 + 1];
+          ty[j] = E[i * 5 + 2];
+          rf[j] = E[i * 5 + 3];
+          ln[j] = E[i * 5 + 4];
+        }
+        const fr = new Int32Array(M);
+        for (let u = 0; u < N; u++) for (let j = cnt[u]; j < cnt[u + 1]; j++) fr[j] = u;
+        const lift = [];
+        for (let j = 0; j < M; j++) if (ty[j] === 1) lift[rf[j]] = [fr[j], to[j]];
+        GR8 = { N, X: g.n, Z: g.z, off: cnt, to, ty, rf, ln, fr, lift, stitched: g.stitched, joins: g.joins };
+        return GR8;
+      })
+      .catch(e => {
+        grP = null;
+        throw e;
+      });
+  return grP;
+}
+const graphOr = () => graph().catch(() => null);
+// Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
+function retSet(G, lvl) {
+  G.ret = G.ret || {};
+  const kk = lvl + '|' + ST.home;
+  if (G.ret[kk]) return G.ret[kk];
+  if (!G.rin) {
+    const cnt = new Int32Array(G.N + 1);
+    for (let j = 0; j < G.to.length; j++) cnt[G.to[j] + 1]++;
+    for (let i = 0; i < G.N; i++) cnt[i + 1] += cnt[i];
+    const ix = new Int32Array(G.to.length),
+      f = cnt.slice(0, G.N);
+    for (let j = 0; j < G.to.length; j++) ix[f[G.to[j]]++] = j;
+    G.rin = { cnt, ix };
+  }
+  const ok = new Uint8Array(G.N),
+    q = placeNodes(G, 'home:');
+  q.forEach(n => (ok[n] = 1));
+  while (q.length) {
+    const v = q.pop();
+    for (let a = G.rin.cnt[v]; a < G.rin.cnt[v + 1]; a++) {
+      const j = G.rin.ix[a],
+        t = G.ty[j];
+      if ((t === 0 || t === 5) && rkP(PI[G.rf[j]]) > lvl) continue;
+      if ((t === 1 || t === 3) && LI[G.rf[j]].hide) continue;
+      const u = G.fr[j];
+      if (!ok[u]) {
+        ok[u] = 1;
+        q.push(u);
+      }
+    }
+  }
+  return (G.ret[kk] = ok);
+}
+// Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
+const retLvl = (G, n) => {
+  for (const l of [1, 2, 3]) if (retSet(G, l)[n]) return l;
+  return 4;
+};
+const LVN = ['', 'bleu', 'rouge', 'noir'];
+const IOS =
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const findMy = (cls = 'btn ghost') =>
+  IOS
+    ? `<a class="${cls}" href="findmy://" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Où est l'autre ? (Localiser)</a>`
+    : '';
+function pisteBot(G, pi) {
+  G.bot = G.bot || {};
+  if (G.bot[pi] === undefined) {
+    const s = mainSeg(PI[pi]);
+    G.bot[pi] = nearOn(G, pi, s[s.length - 2], s[s.length - 1]);
+  }
+  return G.bot[pi];
+}
+const NOGR =
+  '<div class="warn">Le calcul de trajet n\'a pas pu se charger. Reconnectez-vous une fois au réseau puis réessayez.</div>';
+// Grille de recherche des nœuds du réseau (cases de 300 m) : on ne regarde que les cases autour du point
+// au lieu des 6 000 nœuds, ce qui compte pendant le guidage GPS (appelé à chaque nouvelle position).
+const GRID_C = 30;
+function gridOf(G) {
+  if (G.grid) return G.grid;
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (let i = 0; i < G.N; i++) {
+    x0 = Math.min(x0, G.X[2 * i]);
+    x1 = Math.max(x1, G.X[2 * i]);
+    y0 = Math.min(y0, G.X[2 * i + 1]);
+    y1 = Math.max(y1, G.X[2 * i + 1]);
+  }
+  const nx = Math.floor((x1 - x0) / GRID_C) + 1,
+    ny = Math.floor((y1 - y0) / GRID_C) + 1,
+    cells = Array.from({ length: nx * ny }, () => []);
+  for (let i = 0; i < G.N; i++)
+    cells[Math.floor((G.X[2 * i + 1] - y0) / GRID_C) * nx + Math.floor((G.X[2 * i] - x0) / GRID_C)].push(i);
+  return (G.grid = { x0, y0, nx, ny, cells });
+}
+const gridCell = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / GRID_C)));
+// Nœud le plus proche (à égalité, le plus petit numéro, comme un parcours complet)
+const near = (G, x, y) => {
+  const g = gridOf(G),
+    cx = gridCell(g, x, g.x0, g.nx),
+    cy = gridCell(g, y, g.y0, g.ny);
+  let b = -1,
+    bd = Infinity;
+  const look = (i, j) => {
+    if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return;
+    for (const n of g.cells[j * g.nx + i]) {
+      const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
+      if (d < bd || (d === bd && n < b)) {
+        bd = d;
+        b = n;
+      }
+    }
+  };
+  // anneaux de cases de plus en plus larges ; au-delà de l'anneau r, tout nœud est à plus de r cases
+  for (let r = 0, rMax = Math.max(g.nx, g.ny); r <= rMax; r++) {
+    if (r === 0) look(cx, cy);
+    else
+      for (let k = -r; k <= r; k++) {
+        look(cx + k, cy - r);
+        look(cx + k, cy + r);
+        if (k > -r && k < r) {
+          look(cx - r, cy + k);
+          look(cx + r, cy + k);
+        }
+      }
+    if (b >= 0 && bd <= (r * GRID_C) ** 2) break;
+  }
+  return Math.max(b, 0);
+};
+// Plusieurs nœuds proches (≈300 m) : la position GPS ou un point libre peut tomber sur une piste d'un autre niveau ou un bout isolé du réseau
+const nearK = (G, x, y) => {
+  const g = gridOf(G),
+    b = near(G, x, y),
+    lim = Math.max(((G.X[2 * b] - x) ** 2 + (G.X[2 * b + 1] - y) ** 2) * 4, 900),
+    R = Math.sqrt(lim),
+    c = [];
+  for (let j = gridCell(g, y - R, g.y0, g.ny); j <= gridCell(g, y + R, g.y0, g.ny); j++)
+    for (let i = gridCell(g, x - R, g.x0, g.nx); i <= gridCell(g, x + R, g.x0, g.nx); i++)
+      for (const n of g.cells[j * g.nx + i]) {
+        const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
+        if (d <= lim) c.push([d, n]);
+      }
+  c.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  return c.slice(0, 10).map(v => v[1]);
+};
+const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };
+// Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
+const TRAIN = [SAISON.trainViolet.versVal.map(toMin), SAISON.trainViolet.versTignes.map(toMin)];
+function nearOn(G, pi, x, y) {
+  if (!G.pn) {
+    G.pn = new Map();
+    for (let j = 0; j < G.ty.length; j++)
+      if (G.ty[j] === 0) {
+        const r = G.rf[j];
+        if (!G.pn.has(r)) G.pn.set(r, new Set());
+        G.pn.get(r).add(G.fr[j]).add(G.to[j]);
+      }
+  }
+  const S = G.pn.get(pi);
+  if (!S) return near(G, x, y);
+  let b = -1,
+    bd = 1e18;
+  for (const n of S) {
+    const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
+    if (d < bd) {
+      bd = d;
+      b = n;
+    }
+  }
+  return b;
+}
+function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
+  const N = G.N,
+    dist = new Float64Array(N).fill(Infinity),
+    pe = new Int32Array(N).fill(-1),
+    T = new Set(dst);
+  const h = [];
+  const push = (d, u) => {
+    h.push([d, u]);
+    let i = h.length - 1;
+    while (i) {
+      const p = (i - 1) >> 1;
+      if (h[p][0] <= h[i][0]) break;
+      [h[p], h[i]] = [h[i], h[p]];
+      i = p;
+    }
+  };
+  const pop = () => {
+    const t = h[0],
+      l = h.pop();
+    if (h.length) {
+      h[0] = l;
+      let i = 0;
+      for (;;) {
+        const a = 2 * i + 1,
+          b = a + 1;
+        let m = i;
+        if (a < h.length && h[a][0] < h[m][0]) m = a;
+        if (b < h.length && h[b][0] < h[m][0]) m = b;
+        if (m === i) break;
+        [h[m], h[i]] = [h[i], h[m]];
+        i = m;
+      }
+    }
+    return t;
+  };
+  src.forEach(s => {
+    dist[s] = 0;
+    push(0, s);
+  });
+  const pace = ST.pace,
+    wait = ST.wait * 60,
+    cls = toMin(ST.close),
+    lk = toMin(ST.link);
+  let hit = -1;
+  while (h.length) {
+    const [d, u] = pop();
+    if (d > dist[u]) continue;
+    if (T.has(u)) {
+      hit = u;
+      break;
+    }
+    const clock = dep + d / 60;
+    for (let j = G.off[u]; j < G.off[u + 1]; j++) {
+      const t = G.ty[j],
+        r = G.rf[j],
+        L = G.ln[j];
+      let c;
+      if (t === 0 || t === 5) {
+        const p = PI[r];
+        if (rkP(p) > maxr) continue;
+        c = t === 0 ? L / ((SPD[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
+      } else if (t === 1 || t === 3) {
+        const l = LI[r];
+        if (l.hide) continue;
+        const cl = LINK.has(key(l.n)) ? lk : cls;
+        let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
+        if (clock < OPEN) w += (OPEN - clock) * 60;
+        if (clock + w / 60 > cl) continue;
+        c = L / l.v + w;
+      } else if (t === 4) {
+        if (clock > BUS_END) continue;
+        c = r * 60 + 300;
+      } else if (t === 6) {
+        if (noTrain) continue;
+        const nx = TRAIN[r].find(x => x >= clock + 1);
+        if (nx === undefined) continue;
+        c = (nx - clock) * 60 + 600;
+      } else c = L / 1.2;
+      const nd = d + c,
+        v = G.to[j];
+      if (nd < dist[v]) {
+        dist[v] = nd;
+        pe[v] = j;
+        push(nd, v);
+      }
+    }
+  }
+  if (full) return dist;
+  if (hit < 0) return null;
+  const path = [];
+  let u = hit;
+  while (pe[u] >= 0) {
+    path.push(pe[u]);
+    u = G.fr[pe[u]];
+  }
+  path.reverse();
+  return { t: dist[hit], path, dep, dist };
+}
+const STOPS = [
+  ['Daille', 'La Daille'],
+  ['Funival', 'La Daille'],
+  ['Olympique', "Val d'Isère"],
+  ['Solaise', "Val d'Isère"],
+  ['Fornet', 'Le Fornet'],
+  ['Tufs', 'Val Claret'],
+  ['Tovière', 'Tignes Le Lac'],
+  ['TSD6 Chaudannes', 'Le Lavachet'],
+  ['TCD10 des Boisses', 'Tignes 1800'],
+  ['TCD8 des Brévières', 'Les Brévières']
+];
+function stopName(G, n) {
+  for (const [l, v] of STOPS) {
+    const i = liftByName(l);
+    if (i >= 0 && G.lift[i] && G.lift[i][0] === n) return v;
+  }
+  return '';
+}
+function summarize(G, R) {
+  const st = [];
+  let ski = 0,
+    desc = 0,
+    lifts = 0;
+  const pace = ST.pace;
+  let walkBefore = 0;
+  for (const j of R.path) {
+    const t = G.ty[j],
+      r = G.rf[j],
+      L = G.ln[j],
+      a = G.fr[j],
+      b = G.to[j];
+    let kind, ref, lab, sec;
+    if (t === 0 || t === 5) {
+      const p = PI[r];
+      kind = 'p';
+      ref = p.c + '|' + (p.n || '');
+      lab = p.n || 'Piste ' + CN[p.c].toLowerCase();
+      sec = t === 0 ? L / ((SPD[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
+      ski += L;
+      desc += Math.max(0, G.Z[a] - G.Z[b]);
+      st.c = p.c;
+    } else if (t === 1 || t === 3) {
+      const l = LI[r];
+      kind = 'l';
+      ref = l.id + t;
+      lab =
+        (t === 3 ? 'Descente en ' : '') + l.t.toLowerCase() + ' ' + l.n + (t === 3 ? ' (si autorisée ce jour-là)' : '');
+      sec = L / l.v;
+      lifts++;
+    } else if (t === 4) {
+      kind = 'bus';
+      ref = 'bus';
+      const A = stopName(G, a),
+        B = stopName(G, b);
+      lab = `Navette gratuite${A && B ? ' ' + A + ' → ' + B : ''}`;
+      sec = r * 60;
+    } else if (t === 6) {
+      kind = 'bus';
+      ref = 'tr' + j;
+      const dp = R.dep + R.dist[b] / 60 - 10;
+      lab = `Train violet ${r === 0 ? "Tignes 1800 → Val d'Isère" : "Val d'Isère → Tignes 1800"}, départ ${fmt(dp)}`;
+      sec = 600;
+    } else {
+      // passage à pied : rattaché à l'étape précédente, son temps compris (sinon les étapes ne font pas le total)
+      const walk = R.dist ? R.dist[b] - R.dist[a] : L / 1.2;
+      if (st.length) {
+        st[st.length - 1].L += L;
+        st[st.length - 1].sec += walk;
+        st[st.length - 1].pts.push(G.X[2 * b], G.X[2 * b + 1]);
+      } else walkBefore += walk;
+      continue;
+    }
+    if (R.dist) sec = Math.max(sec, R.dist[b] - R.dist[a]);
+    // marche avant la première étape : comptée dans celle-ci
+    sec += walkBefore;
+    walkBefore = 0;
+    const last = st[st.length - 1];
+    if (last && last.kind === kind && last.ref === ref) {
+      last.sec += sec;
+      last.L += L;
+      last.pts.push(G.X[2 * b], G.X[2 * b + 1]);
+      if (kind === 'bus' && ref === 'bus') {
+        const B = stopName(G, b);
+        if (B) last.lab = last.lab.replace(/→ .*$/, '→ ' + B);
+      }
+    } else
+      st.push({
+        kind,
+        ref,
+        lab,
+        sec,
+        L,
+        c: kind === 'p' ? PI[r].c : null,
+        id: kind === 'p' ? PI[r].id : kind === 'l' ? LI[r].id : null,
+        up: t === 1,
+        t,
+        pts: [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]]
+      });
+  }
+  // fusionner les petits tronçons de piste sans nom dans le précédent de même couleur
+  const out = [];
+  for (const s of st) {
+    const l = out[out.length - 1];
+    if (l && s.kind === 'p' && l.kind === 'p' && (!s.ref.split('|')[1] || s.L < 80) && l.c === s.c) {
+      l.sec += s.sec;
+      l.L += s.L;
+      l.pts.push(...s.pts);
+    } else out.push(s);
+  }
+  return { steps: out, ski, desc, lifts };
+}
+
+/* lieux */
+let PLACES = [];
+function liftByName(n) {
+  return LI.findIndex(l => l.n === n);
+}
+function placeNodes(G, v) {
+  if (!v) return [];
+  const [t, a] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
+  if (t === 'home') return placeNodes(G, 'v:' + ST.home);
+  if (t === 'gps') return ME ? nearK(G, ME.x, ME.y) : [];
+  if (t === 'v') {
+    const vv = VILLAGES.find(x => x[0] === a);
+    return vv
+      ? vv[2]
+          .map(liftByName)
+          .filter(i => i >= 0 && G.lift[i])
+          .map(i => G.lift[i][0])
+      : [];
+  }
+  if (t === 'lt' || t === 'lb') {
+    const L = G.lift[+a];
+    return L ? [L[t === 'lt' ? 1 : 0]] : [];
+  }
+  if (t === 'xy') {
+    const [x, y] = a.split(',').map(Number);
+    return nearK(G, x, y);
+  }
+  if (t === 'pt' || t === 'pb') {
+    const p = byId[a];
+    if (!p || p.k !== 'p') return [];
+    const s = mainSeg(p);
+    return [t === 'pt' ? near(G, s[0], s[1]) : near(G, s[s.length - 2], s[s.length - 1])];
+  }
+  if (t === 'o' || t === 'm') {
+    const o = findItem(a);
+    return o ? [near(G, o.x, o.y)] : [];
+  }
+  return [];
+}
+let extraOpt = { from: null, to: null };
+function fillPlaces() {
+  const og = (l, a) =>
+    `<optgroup label="${esc(l)}">${a.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</optgroup>`;
+  const home = VILLAGES.find(v => v[0] === ST.home) || VILLAGES[0];
+  const vil = VILLAGES.filter(v => v[0] !== 'valdaille').map(v => ['v:' + v[0], v[1]]);
+  const rest = PO.filter(o => o.t === 'resto' && !o.vil && o.n)
+    .sort((a, b) => a.n.localeCompare(b.n, 'fr'))
+    .map(o => ['o:' + o.id, o.n]);
+  const tops = LI.map((l, i) => [l, i])
+    .filter(([l]) => l.t !== 'Tapis' && !l.hide && l.t !== 'Fil neige' && !/^(Téléski|Télésiège|Télécabine)$/.test(l.n))
+    .sort((a, b) => a[0].n.localeCompare(b[0].n, 'fr'));
+  const my = mine.map(m => ['m:' + m.id, m.n]);
+  const gpsO = GEO ? og('Position', [['gps:', 'Ma position (GPS)']]) : '';
+  for (const w of ['from', 'to', 'day']) {
+    const sel = $(w === 'from' ? '#rFrom' : w === 'to' ? '#rTo' : '#dFrom');
+    const cur = sel.value;
+    const ex = w === 'day' ? null : extraOpt[w];
+    sel.innerHTML =
+      (ex ? og('Point choisi', [ex]) : '') +
+      gpsO +
+      og('Maison', [['home:', 'Maison · ' + home[1]]]) +
+      og('Villages', vil) +
+      og("Restaurants d'altitude", rest) +
+      og(
+        'Haut des remontées',
+        tops.map(([l, i]) => ['lt:' + i, l.n + ' (haut, ' + l.top + ' m)'])
+      ) +
+      og(
+        'Bas des remontées',
+        tops.map(([l, i]) => ['lb:' + i, l.n + ' (bas, ' + l.bot + ' m)'])
+      ) +
+      (my.length ? og('Mes points', my) : '');
+    if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+  }
+}
+function setPlaceFromItem(w, id) {
+  const it = findItem(id);
+  if (!it) return;
+  let v, n;
+  if (it.k === 'p') {
+    v = (w === 'to' ? 'pt:' : 'pt:') + id;
+    n = 'Départ de ' + (it.n || 'la piste');
+  } else if (it.k === 'l') {
+    v = (w === 'to' ? 'lb:' : 'lt:') + it.i;
+    n = it.n + (w === 'to' ? ' (bas)' : ' (haut)');
+  } else {
+    v = (it.own ? 'm:' : 'o:') + id;
+    n = it.n || 'Point';
+  }
+  extraOpt[w] = [v, n];
+  fillPlaces();
+  $(w === 'from' ? '#rFrom' : '#rTo').value = v;
+}
+function pickAt(w, x, y) {
+  pickMode = null;
+  $('#pickhint').classList.remove('on');
+  extraOpt[w] = ['xy:' + x + ',' + y, 'Point touché sur la carte'];
+  fillPlaces();
+  $(w === 'from' ? '#rFrom' : '#rTo').value = 'xy:' + x + ',' + y;
+  (go('vIt'), itMode('A'));
+  routeNow();
+}
+document.querySelectorAll('[data-pick]').forEach(
+  b =>
+    (b.onclick = () => {
+      pickMode = b.dataset.pick;
+      go('vMap');
+      $('#pickhint').textContent =
+        pickMode === 'from' ? 'Touchez la carte pour choisir le départ' : "Touchez la carte pour choisir l'arrivée";
+      $('#pickhint').classList.add('on');
+    })
+);
+function initRoute() {
+  fillPlaces();
+  $('#rFrom').value = 'home:';
+  $('#rTo').value = 'v:lac';
+  $('#rDep').value = fmt(depDefault());
+  setLvl(ST.lvl);
+  $('#rLvl').onclick = e => {
+    const b = e.target.closest('[data-l]');
+    if (b) {
+      setLvl(+b.dataset.l);
+      ST.lvl = +b.dataset.l;
+      save('tvi3.set', ST);
+    }
+  };
+  $('#rSwap').onclick = () => {
+    const a = $('#rFrom').value,
+      b = $('#rTo').value;
+    [extraOpt.from, extraOpt.to] = [extraOpt.to, extraOpt.from];
+    fillPlaces();
+    $('#rFrom').value = b;
+    $('#rTo').value = a;
+  };
+  $('#rNow').onclick = () => {
+    $('#rDep').value = fmt(depDefault());
+  };
+  $('#rGo').onclick = routeNow;
+  $('#rFrom').onchange = () => homeDeadline();
+}
+function setLvl(l) {
+  document.querySelectorAll('#rLvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
+}
+let lastRoute = null;
+async function routeNow() {
+  const out = $('#rOut');
+  out.innerHTML = '<p class="small">Calcul…</p>';
+  const G = await graphOr();
+  if (!G) {
+    out.innerHTML = NOGR;
+    return;
+  }
+  const fv = $('#rFrom').value,
+    tv = $('#rTo').value;
+  if (!ME && (fv === 'gps:' || tv === 'gps:')) {
+    out.innerHTML =
+      '<div class="warn">Position GPS pas encore trouvée : touchez le bouton de localisation sur la carte, puis réessayez.</div>';
+    if (GEO) gpsStart();
+    return;
+  }
+  const src = placeNodes(G, fv),
+    dst = placeNodes(G, tv);
+  if (!src.length || !dst.length) {
+    out.innerHTML = '<div class="warn">Choisissez un départ et une arrivée.</div>';
+    return;
+  }
+  if (src.some(s => dst.includes(s))) {
+    out.innerHTML = '<div class="warn">Vous y êtes déjà.</div>';
+    return;
+  }
+  const dep = toMin($('#rDep').value) ?? depDefault(),
+    lvl = ST.lvl;
+  const R = dijkstra(G, src, dst, dep, lvl);
+  if (!R) {
+    const r2 = dijkstra(G, src, dst, OPEN, lvl);
+    out.innerHTML = `<div class="warn">${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : 'Pas de trajet trouvé à ce niveau. Essayez un niveau supérieur ou un autre point.'}</div>`;
+    clearRoute();
+    homeDeadline();
+    return;
+  }
+  const S = summarize(G, R);
+  lastRoute = { G, R, S, dst, maxr: lvl };
+  const rl = $('#rTo').value === 'home:' ? 1 : Math.min(...dst.map(n => retLvl(G, n)));
+  const rwarn =
+    rl > lvl
+      ? `<div class="warn">${rl > 3 ? "Depuis l'arrivée, aucune piste ne ramène à la maison : prévoyez de redescendre en remontée." : "Attention : depuis l'arrivée, le retour vers la maison demande le niveau " + LVN[rl] + '.'}</div>`
+      : '';
+  const ico = s =>
+    s.kind === 'l'
+      ? `<span class="ic2" style="background:var(--head)">${s.up ? '↑' : '↓'}</span>`
+      : s.kind === 'bus'
+        ? '<span class="ic2" style="background:#6d8b74">Bus</span>'
+        : `<span class="ic2" style="background:${CC[s.c]}">${CN[s.c][0]}</span>`;
+  out.innerHTML = `<div class="res"><div class="big">${dur(R.t)} · arrivée ${fmt(dep + R.t / 60)}</div>${S.ski || S.lifts ? `<div class="kv"><div><b>${km(S.ski)}</b>de pistes</div><div><b>${Math.round(S.desc)} m</b>descendus</div><div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div></div>` : '<div class="small" style="color:#fff;opacity:.9;margin-top:6px">Sans piste ni remontée : trajet en navette et à pied.</div>'}</div>
+${rwarn} <ol class="steps">${S.steps.map(s => `<li>${ico(s)}<span>${s.id ? `<a href="#" data-act="show" data-id="${esc(s.id)}" style="color:inherit">${esc(s.lab)}</a>` : esc(s.lab)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`).join('')}</ol>
+ <p class="small">Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.</p>
+ <div class="row"><button class="btn" id="rShow" style="flex:1">Voir sur la carte</button>${GEO ? '<button class="btn acc" id="rGuide" style="flex:1">Guider</button>' : ''}</div>`;
+  $('#rShow').onclick = () => showRoute();
+  if (GEO)
+    $('#rGuide').onclick = () => {
+      showRoute();
+      startGuide(S.steps, { dst, maxr: lvl, eta: dep + R.t / 60 });
+    };
+  homeDeadline();
+}
+function routeCoords(L) {
+  const { G, R } = L;
+  const segs = [];
+  let cur = [];
+  for (const j of R.path) {
+    if (G.ty[j] === 4) {
+      if (cur.length) segs.push(cur);
+      cur = [];
+      continue;
+    }
+    const a = G.fr[j],
+      b = G.to[j];
+    if (!cur.length) cur.push(G.X[2 * a], G.X[2 * a + 1]);
+    cur.push(G.X[2 * b], G.X[2 * b + 1]);
+  }
+  if (cur.length) segs.push(cur);
+  return segs;
+}
+let ROUTE = null;
+function drawRoute(segs, marks) {
+  ROUTE = { segs, marks: marks || [] };
+  const d = pathOf(segs);
+  $('#gRoute').innerHTML =
+    `<path class="rt0" d="${d}"/><path class="rt1" d="${d}"/><g id="gArr"></g><g id="gStep"></g>` +
+    (marks || [])
+      .map(
+        m =>
+          `<g transform="translate(${m.x} ${m.y})"><g class="ic"><circle r="10" fill="${m.c || '#fff'}" stroke="#ff8a00" stroke-width="3"/><text class="num" text-anchor="middle" y="4" style="fill:${m.tc || '#111'}">${esc(m.t)}</text></g></g>`
+      )
+      .join('');
+  scaleIcons();
+  drawArrows();
+}
+function drawArrows() {
+  const g = $('#gArr');
+  if (!g || !ROUTE || !svg.clientWidth) return;
+  const sp = Math.max(1, (70 * unit()) / k);
+  let h = '',
+    na = 0;
+  for (const s of ROUTE.segs) {
+    let acc = sp * 0.5;
+    for (let i = 2; i < s.length; i += 2) {
+      const x0 = s[i - 2],
+        y0 = s[i - 1],
+        x1 = s[i],
+        y1 = s[i + 1];
+      const L = Math.hypot(x1 - x0, y1 - y0);
+      if (!L) continue;
+      let t = acc;
+      while (t < L) {
+        const x = x0 + ((x1 - x0) * t) / L,
+          y = y0 + ((y1 - y0) * t) / L;
+        if (++na > 1500) break;
+        h += `<g class="arr" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI).toFixed(0)})"><g class="ic"><path d="M-3.5-4.5L1.5 0L-3.5 4.5"/></g></g>`;
+        t += sp;
+      }
+      acc = t - L;
+    }
+  }
+  g.innerHTML = h;
+  scaleIcons();
+}
+let ROUTEV = null;
+const stepKm = s => {
+  const p = s.pts || [];
+  let L = 0;
+  for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
+  return L * 10;
+};
+const stepIco = s =>
+  s.kind === 'l'
+    ? ['var(--head)', s.up ? '↑' : '↓']
+    : s.kind === 'bus'
+      ? ['#6d8b74', 'Bus']
+      : s.kind === 'R'
+        ? ['#8a3ffc', 'R']
+        : s.kind === 'H'
+          ? ['var(--head)', '⌂']
+          : [CC[s.c] || '#888', ''];
+function routeView(o) {
+  ROUTEV = o;
+  const marks = [...(o.marks || [])];
+  if (o.num) {
+    o.steps.forEach((s, i) => {
+      if (!s.pts || s.pts.length < 2) return;
+      const [c] = stepIco(s);
+      marks.push({ x: s.pts[0], y: s.pts[1], t: String(i + 1), c: c.startsWith('var') ? '#0e4a5c' : c, tc: '#fff' });
+    });
+  }
+  drawRoute(o.segs, marks);
+  svg.classList.remove('hl');
+  sunOff && sunOff();
+  $('#bannerTxt').textContent = o.title;
+  $('#bannerSub').textContent = o.sub || '';
+  $('#banner').classList.add('on');
+  $('#bannerSt').hidden = !o.steps.length;
+  $('#rSteps').innerHTML =
+    '<ol>' +
+    o.steps
+      .map((s, i) => {
+        const [c, t] = stepIco(s);
+        const kmv = s.kind === 'p' || s.kind === 'l' ? stepKm(s) : 0;
+        const sec = s.sec || 0;
+        return `<li data-st="${i}"><span class="n" style="background:${c}">${o.num ? i + 1 : t || ''}</span><span>${esc(s.lab)}${s.kind === 'p' && s.c ? `<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? `<small>${km(kmv)}</small>` : s.sub ? `<small>${esc(s.sub)}</small>` : ''}</span><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span></li>`;
+      })
+      .join('') +
+    '</ol>';
+  $('#rSteps').classList.remove('on');
+  $('#bannerSt').textContent = 'Étapes';
+  go('vMap');
+  let a = 1e9,
+    b = 1e9,
+    c = -1e9,
+    e = -1e9;
+  o.segs.forEach(s => {
+    for (let i = 0; i < s.length; i += 2) {
+      a = Math.min(a, s[i]);
+      c = Math.max(c, s[i]);
+      b = Math.min(b, s[i + 1]);
+      e = Math.max(e, s[i + 1]);
+    }
+  });
+  fitBox(a, b, c, e);
+  if (T3) T3.paint();
+}
+$('#bannerSt').onclick = () => {
+  const on = $('#rSteps').classList.toggle('on');
+  $('#bannerSt').textContent = on ? 'Masquer' : 'Étapes';
+};
+$('#rSteps').addEventListener('click', e => {
+  const li = e.target.closest('[data-st]');
+  if (!li || !ROUTEV) return;
+  const s = ROUTEV.steps[+li.dataset.st];
+  if (!s.pts || s.pts.length < 2) return;
+  $('#gStep').innerHTML = `<path class="rtS" d="${pathOf([s.pts])}"/>`;
+  let a = 1e9,
+    b = 1e9,
+    c = -1e9,
+    d = -1e9;
+  for (let i = 0; i < s.pts.length; i += 2) {
+    a = Math.min(a, s.pts[i]);
+    c = Math.max(c, s.pts[i]);
+    b = Math.min(b, s.pts[i + 1]);
+    d = Math.max(d, s.pts[i + 1]);
+  }
+  const m = Math.max(c - a, d - b) * 0.25 + 15;
+  fitBox(a - m, b - m, c + m, d + m);
+  $('#rSteps').classList.remove('on');
+  $('#bannerSt').textContent = 'Étapes';
+});
+function showRoute() {
+  if (!lastRoute) return;
+  const { R, S } = lastRoute;
+  const liftL = S.steps.filter(s => s.kind === 'l').reduce((a, s) => a + stepKm(s), 0);
+  routeView({
+    title: `${$('#rFrom').selectedOptions[0]?.text || ''} → ${$('#rTo').selectedOptions[0]?.text || ''}`,
+    sub: `${dur(R.t)} · arrivée ${fmt(R.dep + R.t / 60)} · ${km(S.ski)} de pistes${liftL ? ' + ' + km(liftL) + ' en remontée' : ''} · ${Math.round(S.desc)} m D-`,
+    segs: routeCoords(lastRoute),
+    steps: S.steps,
+    num: true
+  });
+}
+function clearRoute() {
+  $('#gRoute').innerHTML = '';
+  ROUTE = null;
+  ROUTEV = null;
+  $('#rSteps').classList.remove('on');
+  if (T3) T3.paint();
+}
+async function homeDeadline() {
+  const out = $('#tdDeadR'),
+    sel = $('#tdFrom');
+  if (!out || !sel || ME) return;
+  const G = await graphOr();
+  if (!G || !$('#tdDeadR')) return;
+  const src = placeNodes(G, sel.value),
+    dst = placeNodes(G, 'home:');
+  if (!src.length) {
+    out.innerHTML = '';
+    return;
+  }
+  if (src.some(s => dst.includes(s))) {
+    out.innerHTML = '<p class="small">Le départ choisi est déjà à la maison.</p>';
+    return;
+  }
+  const lvl = ST.lvl;
+  const D = latestDep(G, src, dst, lvl);
+  if (!D) {
+    out.innerHTML = '<div class="warn">Pas de trajet vers la maison à ce niveau depuis ce point.</div>';
+    return;
+  }
+  const now = nowMin(),
+    left = D.ski !== null ? D.ski - now : -1;
+  out.innerHTML = D.free
+    ? `<div class="res"><div class="big">Retour à skis, sans remontée</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Environ ${dur(D.skiT)} : aucune remontée à prendre, donc pas d'heure limite (rentrez avant la fermeture des pistes).</div></div>`
+    : (D.ski !== null
+        ? `<div class="res" style="background:${left < 30 && left > -600 ? 'var(--r)' : 'var(--head)'}"><div class="big">Partir avant ${fmt(D.ski)}</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">À skis et en remontées, trajet ${dur(D.skiT)} au niveau ${['', 'bleu', 'rouge', 'noir'][lvl]}, marge de 5 min comprise${left > 0 && left < 600 ? ' · il reste ' + dur(left * 60) : ''}.</div></div>`
+        : '') +
+      (D.bus !== null && (D.ski === null || D.bus > D.ski + 10)
+        ? `<div class="warn">Plan B si vous ratez la liaison : train violet gratuit, partir au plus tard à ${fmt(D.bus)} pour l'attraper.</div>`
+        : '');
+}
+function latestDep(G, src, dst, lvl) {
+  const H0 = toMin(ST.close) + 150;
+  const f = nt => {
+    let lo = OPEN,
+      hi = H0;
+    if (!dijkstra(G, src, dst, lo, lvl, false, nt)) return null;
+    if (dijkstra(G, src, dst, hi, lvl, false, nt)) return hi;
+    while (hi - lo > 2) {
+      const m = (lo + hi) >> 1;
+      dijkstra(G, src, dst, m, lvl, false, nt) ? (lo = m) : (hi = m);
+    }
+    return lo;
+  };
+  const a = f(true),
+    b = f(false);
+  if (a === null && b === null) return null;
+  const R = dijkstra(G, src, dst, a !== null ? Math.min(a, nowMin()) : OPEN, lvl, false, true);
+  const free = a === H0;
+  return {
+    ski: a !== null && !free ? a - 5 : null,
+    free,
+    skiT: R ? R.t : 0,
+    bus: b !== null && b !== H0 && !free ? b - 5 : null
+  };
+}

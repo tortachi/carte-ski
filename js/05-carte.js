@@ -1,0 +1,879 @@
+/*
+ * Carte 2D en SVG : dessin des pistes, remontées et points, fonds IGN par tuiles,
+ * zoom et déplacement au doigt, étiquettes sans chevauchement, calques, fiche détail d'un élément.
+ */
+/* ================= Dessin 2D ================= */
+const pathOf = segs =>
+  segs
+    .map(s => {
+      let d = 'M' + s[0] + ' ' + s[1];
+      for (let i = 2; i < s.length; i += 2) d += 'L' + s[i] + ' ' + s[i + 1];
+      return d;
+    })
+    .join('');
+const segLen = s => {
+  let L = 0;
+  for (let i = 2; i < s.length; i += 2) L += Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]);
+  return L;
+};
+const midOf = segs => {
+  const s = segs.reduce((a, b) => (segLen(b) > segLen(a) ? b : a));
+  let h = segLen(s) / 2;
+  for (let i = 2; i < s.length; i += 2) {
+    const l = Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]);
+    if (h <= l) {
+      const t = h / l;
+      return [s[i - 2] + (s[i] - s[i - 2]) * t, s[i - 1] + (s[i + 1] - s[i - 1]) * t];
+    }
+    h -= l;
+  }
+  return [s[0], s[1]];
+};
+const mainSeg = p => p.s.reduce((a, b) => (segLen(b) > segLen(a) ? b : a));
+const centerOf = it => (it.k === 'p' ? midOf(it.s) : it.k === 'l' ? midOf([it.s]) : [it.x, it.y]);
+const ORDER = { b: 1, v: 2, r: 3, n: 4, f: 5 };
+let LABS = [];
+function draw() {
+  const ps = [...PI].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDER[a.c] - ORDER[b.c]);
+  const pist = ps
+    .map(p => {
+      const d = pathOf(p.s);
+      return `<g class="piste p${p.c}" data-id="${esc(p.id)}"><path class="case" d="${d}"/><path class="pz" d="${d}"/><path class="hit" d="${d}"/></g>`;
+    })
+    .join('');
+  const lifts = LI.map(l => {
+    if (l.hide) return '';
+    const d = pathOf([l.s]);
+    return `<g class="lift" data-id="${esc(l.id)}"><path class="lf${l.ap ? ' ap' : ''}" d="${d}"/><path class="hit" d="${d}"/></g>`;
+  }).join('');
+  LABS = [];
+  PI.filter(p => p.n).forEach(p => {
+    const [x, y] = midOf(p.s);
+    LABS.push({
+      x,
+      y,
+      t: p.n,
+      cls: 'lbl p' + p.c,
+      id: p.id,
+      pr: { n: 55, r: 50, f: 44, b: 42, v: 38 }[p.c] + Math.min(10, p.L / 500),
+      mz: p.L > 1500 || p.c === 'n' ? 2.2 : 4,
+      dy: '-0.5em'
+    });
+  });
+  LI.filter(l => l.t !== 'Tapis' && !l.hide).forEach(l => {
+    const [x, y] = midOf([l.s]);
+    const big = ['Télécabine', 'Téléphérique', 'Funiculaire'].includes(l.t);
+    LABS.push({ x, y, t: l.n, cls: 'lbl lt lift', id: l.id, pr: big ? 60 : 35, mz: big ? 2.2 : 5, dy: '1.2em' });
+  });
+  PO.filter(o => o.t === 'pic' && o.n && o.x > X0 && o.x < X0 + VW && o.y > Y0 && o.y < Y0 + VH).forEach(o =>
+    LABS.push({ x: o.x, y: o.y, t: o.n + (o.e ? ' ' + o.e : ''), cls: 'lbl pk', pr: 20, mz: 4, dy: '1.4em' })
+  );
+  VIL.forEach(([t, x, y]) => LABS.push({ x, y, t, cls: 'lbl v', pr: 100, mz: 0, dy: '0.35em', big: 1 }));
+  const lab = LABS.map(
+    (l, i) =>
+      `<text class="${l.cls} off" data-li="${i}"${l.id ? ` data-for="${esc(l.id)}"` : ''} x="${l.x}" y="${l.y}" dy="${l.dy}" text-anchor="middle">${esc(l.t)}</text>`
+  ).join('');
+  vp.innerHTML = `<rect x="${X0 - 3000}" y="${Y0 - 3000}" width="${VW + 6000}" height="${VH + 6000}" fill="var(--snow)"/><g id="gBg"></g><g id="gSun"></g><g id="gP">${pist}</g><g id="gDone"></g><g id="gL">${lifts}</g><g id="gRoute"></g><g id="gLab">${lab}</g><g id="gPoi"></g><g id="gTrk"></g><g id="gMe"></g>`;
+  LABS.forEach((l, i) => (l.el = vp.querySelector(`[data-li="${i}"]`)));
+  drawPoi();
+  drawDone();
+}
+function poiG(o, cls) {
+  const [c, t] =
+    o.t === 'serv' ? ['#0e4a5c', o.sv.includes('wc') ? 'WC' : o.sv.includes('sec') ? '+' : 'i'] : PT[o.t] || PT.vue;
+  const pk = o.t === 'pic';
+  return `<g class="poi ${cls}" data-id="${esc(o.id)}" transform="translate(${o.x} ${o.y})"><g class="ic">${pk ? `<path d="M0-7L7 5H-7Z" fill="${c}" stroke="var(--snow)" stroke-width="1.5"/><circle r="12" fill="transparent"/>` : `<circle r="${t.length > 1 ? 10 : 8.5}" fill="${c}"/><text text-anchor="middle" y="3.5">${t}</text>`}</g></g>`;
+}
+function drawPoi() {
+  $('#gPoi').innerHTML =
+    PO.filter(o => o.t !== 'pic' || (o.n && o.x > X0 && o.x < X0 + VW && o.y > Y0 && o.y < Y0 + VH))
+      .map(o => {
+        let c = 'poi-' + o.t;
+        if (o.t === 'serv') c += ' z3';
+        else if (o.t === 'resto' && o.vil) c = 'poi-rvil z3';
+        else if (o.t === 'banc' || o.t === 'abri' || o.t === 'pic') c += ' z3';
+        else if (o.t === 'pique') c += ' z3';
+        return poiG(o, c);
+      })
+      .join('') + mine.map(o => poiG(o, 'poi-mine')).join('');
+  scaleIcons();
+}
+function drawDone() {
+  $('#gDone').innerHTML = PI.filter(p => done.has(p.id))
+    .map(p => `<path class="dn" d="${pathOf(p.s)}"/>`)
+    .join('');
+}
+
+/* fond IGN */
+const BB = [6.84, 7.11, 45.385, 45.535],
+  NT = 4,
+  HX = 7,
+  HY = 6,
+  HL0 = 6.86,
+  HLA = 45.515,
+  HD = 0.03,
+  HDL = 0.021;
+const hLoaded = new Set();
+let hiDone = false;
+const bgImg = (f, lo0, lo1, la0, la1) => {
+  const [x0, y0] = PRJ(lo0, la1),
+    [x1, y1] = PRJ(lo1, la0);
+  return `<image href="fond/${f}.webp" x="${x0}" y="${y0}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}" preserveAspectRatio="none"/>`;
+};
+function drawBg() {
+  const g = $('#gBg');
+  hiDone = false;
+  hLoaded.clear();
+  g.setAttribute('class', 'bg-' + bgMode);
+  svg.classList.toggle('photo', bgMode === 'ortho');
+  if (typeof sizeText === 'function' && X0 !== undefined) sizeText();
+  g.innerHTML =
+    bgMode === 'aucun'
+      ? ''
+      : bgImg(bgMode + '_lo', BB[0], BB[1], BB[2], BB[3]) +
+        '<g id="gHi"></g><g id="gHi2"></g><g id="gWp"></g><g id="gWc"></g>';
+  wK.clear();
+  hiBg();
+  document.querySelectorAll('#bgSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.bg === bgMode));
+}
+function viewRect() {
+  const r = svg.getBoundingClientRect();
+  const a = toSvg(r.left, r.top),
+    b = toSvg(r.right, r.bottom);
+  return [(a.x - tx) / k, (a.y - ty) / k, (b.x - tx) / k, (b.y - ty) / k];
+}
+function hiBg() {
+  if (bgMode === 'aucun') return;
+  const eco = ST && ST.eco;
+  wmts();
+  if (!hiDone && k >= 1.8) {
+    hiDone = true;
+    const dlo = (BB[1] - BB[0]) / NT,
+      dla = (BB[3] - BB[2]) / NT;
+    let s = '';
+    for (let i = 0; i < NT; i++)
+      for (let j = 0; j < NT; j++)
+        s += bgImg(
+          `${bgMode}_${i}_${j}`,
+          BB[0] + i * dlo,
+          BB[0] + (i + 1) * dlo,
+          BB[3] - (j + 1) * dla,
+          BB[3] - j * dla
+        );
+    $('#gHi').innerHTML = s;
+  }
+  if (k < 3.2 || eco) return;
+  const [vx0, vy0, vx1, vy1] = viewRect();
+  let s = '';
+  for (let i = 0; i < HX; i++)
+    for (let j = 0; j < HY; j++) {
+      const id = i + '_' + j;
+      if (hLoaded.has(id)) continue;
+      const lo0 = HL0 + i * HD,
+        la1 = HLA - j * HDL;
+      const [x0, y0] = PRJ(lo0, la1),
+        [x1, y1] = PRJ(lo0 + HD, la1 - HDL);
+      if (x1 < vx0 || x0 > vx1 || y1 < vy0 || y0 > vy1) continue;
+      hLoaded.add(id);
+      s += bgImg(`${bgMode}_h${i}_${j}`, lo0, lo0 + HD, la1 - HDL, la1);
+    }
+  if (s) $('#gHi2').insertAdjacentHTML('beforeend', s);
+}
+
+/* tuiles IGN détaillées (WMTS, version installée, mises en cache par le service worker) */
+const wK = new Set();
+const WL = {
+  plan: ['GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'image/png'],
+  ortho: ['ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'],
+  cont: ['ELEVATION.CONTOUR.LINE', 'image/png']
+};
+const wURL = (L, z, x, y) =>
+  `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${WL[L][0]}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILECOL=${x}&TILEROW=${y}&FORMAT=${WL[L][1]}`;
+const t2lo = (x, z) => (x / 2 ** z) * 360 - 180,
+  t2la = (y, z) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
+const lo2t = (lo, z) => Math.floor(((lo + 180) / 360) * 2 ** z),
+  la2t = (la, z) => {
+    const r = (la * Math.PI) / 180;
+    return Math.floor(((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * 2 ** z);
+  };
+const PRJf = (lo, la) => [(lo - 6.85) * KX, (45.53 - la) * KY];
+function wmts() {
+  const gp = $('#gWp'),
+    gc = $('#gWc');
+  if (!gp) return;
+  if (!HOSTED || (ST && ST.eco) || k < 6) {
+    if (wK.size) {
+      gp.innerHTML = '';
+      gc.innerHTML = '';
+      wK.clear();
+    }
+    return;
+  }
+  const mc = (10 * unit()) / k;
+  const zo = mc < 1.6 ? 18 : 17;
+  const lays =
+    bgMode === 'ortho'
+      ? [['ortho', 17, gp], ...(zo > 17 ? [['ortho', 18, gp]] : [])]
+      : [
+          ['plan', 17, gp],
+          ['cont', 17, gc]
+        ];
+  const [vx0, vy0, vx1, vy1] = viewRect();
+  const lo0 = vx0 / KX + 6.85,
+    lo1 = vx1 / KX + 6.85,
+    laN = 45.53 - vy0 / KY,
+    laS = 45.53 - vy1 / KY;
+  const want = new Set();
+  for (const [L, z, g] of lays) {
+    const x0 = lo2t(lo0, z),
+      x1 = lo2t(lo1, z),
+      y0 = la2t(laN, z),
+      y1 = la2t(laS, z);
+    if ((x1 - x0 + 1) * (y1 - y0 + 1) > 140) continue;
+    let h = '';
+    for (let x = x0; x <= x1; x++)
+      for (let y = y0; y <= y1; y++) {
+        const kk = L + z + '/' + x + '/' + y;
+        want.add(kk);
+        if (wK.has(kk)) continue;
+        wK.add(kk);
+        const [a, b] = PRJf(t2lo(x, z), t2la(y, z)),
+          [c, d] = PRJf(t2lo(x + 1, z), t2la(y + 1, z));
+        h += `<image data-k="${kk}" href="${wURL(L, z, x, y)}" x="${a.toFixed(2)}" y="${b.toFixed(2)}" width="${(c - a + 0.05).toFixed(2)}" height="${(d - b + 0.05).toFixed(2)}" preserveAspectRatio="none"/>`;
+      }
+    if (h) g.insertAdjacentHTML('beforeend', h);
+  }
+  [gp, gc].forEach(g =>
+    g.querySelectorAll('image').forEach(im => {
+      if (!want.has(im.dataset.k)) {
+        wK.delete(im.dataset.k);
+        im.remove();
+      }
+    })
+  );
+}
+document.addEventListener(
+  'error',
+  e => {
+    const t = e.target;
+    if (t && t.dataset && t.dataset.k && t.parentNode && /^g(Wp|Wc)$/.test(t.parentNode.id)) t.style.display = 'none';
+  },
+  true
+);
+/* détail hors ligne : plan + courbes au niveau 17 le long des pistes et remontées */
+function offTiles() {
+  const S = new Set();
+  const add = (x, y) => {
+    const lo = x / KX + 6.85,
+      la = 45.53 - y / KY;
+    S.add(lo2t(lo, 17) + '/' + la2t(la, 17));
+  };
+  PI.forEach(p =>
+    p.s.forEach(s => {
+      for (let i = 0; i < s.length; i += 2) add(s[i], s[i + 1]);
+    })
+  );
+  LI.forEach(l => {
+    const s = l.s;
+    for (let i = 0; i < s.length; i += 2) add(s[i], s[i + 1]);
+  });
+  return [...S];
+}
+async function renderOff() {
+  const b = $('#layOff');
+  if (!HOSTED || !('caches' in window)) {
+    b.hidden = true;
+    return;
+  }
+  b.hidden = false;
+  const T = offTiles();
+  const c = await caches.open('tvi-tiles-pack');
+  const have = (await c.keys()).length;
+  const tot = T.length * 2;
+  b.innerHTML = `<h4>Détail hors ligne</h4><p class="small" style="margin:0 0 8px">En zoomant fort, la carte charge le plan IGN détaillé et les courbes de niveau (tous les 5 m) quand il y a du réseau. Pour les avoir aussi sans réseau le long des pistes : ${tot} images, environ ${Math.round(tot * 0.03)} Mo, à faire en wifi. La photo aérienne détaillée reste en ligne seulement.</p><div class="row"><button class="btn ghost" id="offDl" style="flex:1">${have >= tot * 0.95 ? 'Déjà téléchargé ✓ (mettre à jour)' : have ? `Reprendre (${Math.round((have / tot) * 100)} %)` : 'Télécharger'}</button>${have ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="small" id="offP"></div>`;
+  $('#offDl').onclick = offDl;
+  if ($('#offRm'))
+    $('#offRm').onclick = async () => {
+      await caches.delete('tvi-tiles-pack');
+      renderOff();
+    };
+}
+let offBusy = false;
+async function offDl() {
+  if (offBusy) return;
+  offBusy = true;
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  } catch (e) {}
+  const c = await caches.open('tvi-tiles-pack');
+  const have = new Set((await c.keys()).map(r => r.url));
+  const U = [];
+  offTiles().forEach(t => {
+    const [x, y] = t.split('/');
+    ['plan', 'cont'].forEach(L => {
+      const u = wURL(L, 17, x, y);
+      if (!have.has(u)) U.push(u);
+    });
+  });
+  let ok = 0,
+    ko = 0;
+  const n = U.length;
+  const p = $('#offP');
+  const job = async () => {
+    while (U.length) {
+      const u = U.shift();
+      try {
+        const r = await fetch(u, { mode: 'cors' });
+        if (r.ok) {
+          await c.put(u, r);
+          ok++;
+        } else ko++;
+      } catch (e) {
+        ko++;
+      }
+      if (p) p.textContent = `${ok + ko} / ${n}${ko ? ' · ' + ko + ' échecs' : ''}`;
+    }
+  };
+  await Promise.all([job(), job(), job(), job()]);
+  offBusy = false;
+  toast(ko ? `Terminé avec ${ko} échecs : relancez plus tard` : 'Détail hors ligne enregistré');
+  renderOff();
+}
+$('#layBtn').addEventListener('click', () =>
+  setTimeout(() => {
+    if ($('#lay').classList.contains('on')) renderOff();
+  }, 0)
+);
+
+/* ================= Zoom, déplacement, étiquettes ================= */
+let k = 1,
+  tx = 0,
+  ty = 0,
+  raf = 0,
+  dtm = 0;
+const unit = () => Math.max(VW / (svg.clientWidth || 1), VH / (svg.clientHeight || 1));
+function scaleIcons() {
+  const s = `scale(${(unit() / k).toFixed(4)})`;
+  vp.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', s));
+}
+const style = document.createElement('style');
+document.head.appendChild(style);
+function sizeText() {
+  const u = unit() / k;
+  const f = svg.classList.contains('photo') ? 1.6 : 1;
+  style.textContent = `.lbl{font-size:${(12 * u).toFixed(3)}px!important;stroke-width:${(3.5 * u * f).toFixed(3)}px}.lbl.v{font-size:${(17 * u).toFixed(3)}px!important;stroke-width:${(4 * u * f).toFixed(3)}px}`;
+}
+function declutter() {
+  const m = vp.getScreenCTM();
+  if (!m) return;
+  const r = svg.getBoundingClientRect();
+  const hl = svg.classList.contains('hl');
+  const placed = [];
+  const order = LABS.map((l, i) => i).sort((a, b) => LABS[b].pr - LABS[a].pr);
+  for (const i of order) {
+    const l = LABS[i];
+    let show = k >= l.mz && !(hl && l.id && !l.el.classList.contains('on'));
+    if (show && l.id) {
+      const f = l.id[0] === 'l' ? 'l' : (byId[l.id] || {}).c;
+      if (f && !filt[f]) show = false;
+    }
+    if (show) {
+      const sx = m.a * l.x + m.c * l.y + m.e,
+        sy = m.b * l.x + m.d * l.y + m.f;
+      const fs = l.big ? 17 : 12;
+      const w = l.t.length * fs * 0.52 + 6,
+        h = fs * 1.25;
+      const oy = l.dy === '-0.5em' ? -fs * 0.9 : l.dy === '0.35em' ? 0 : fs * 1.1;
+      const bx = [sx - w / 2, sy + oy - h / 2, sx + w / 2, sy + oy + h / 2];
+      if (bx[2] < r.left - 20 || bx[0] > r.right + 20 || bx[3] < r.top - 20 || bx[1] > r.bottom + 20) show = false;
+      else if (placed.some(p => !(bx[2] < p[0] || bx[0] > p[2] || bx[3] < p[1] || bx[1] > p[3]))) show = false;
+      else placed.push(bx);
+    }
+    if (l.el.classList.contains('off') === show) l.el.classList.toggle('off', !show);
+  }
+}
+const apply = () => {
+  vp.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
+  if (!raf)
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      svg.classList.toggle('k3', k >= 3.2 && k < 7);
+      svg.classList.toggle('k4', k >= 7);
+      scaleIcons();
+      sizeText();
+    });
+  clearTimeout(dtm);
+  dtm = setTimeout(() => {
+    declutter();
+    hiBg();
+    drawArrows();
+  }, 120);
+};
+const toSvg = (cx, cy) => {
+  const pt = svg.createSVGPoint();
+  pt.x = cx;
+  pt.y = cy;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+};
+let userMoved = 0;
+const zoomAt = (px, py, f) => {
+  const nk = Math.min(HOSTED ? 40 : 14, Math.max(0.8, k * f));
+  tx = px - ((px - tx) * nk) / k;
+  ty = py - ((py - ty) * nk) / k;
+  k = nk;
+  apply();
+};
+const fit = () => {
+  k = 1;
+  tx = 0;
+  ty = 0;
+  apply();
+};
+const focusOn = (x, y, z = 4.5) => {
+  k = z;
+  tx = CX - x * k;
+  ty = CY - y * k;
+  apply();
+};
+function fitBox(a, b, c, d) {
+  const z = Math.min(9, 0.8 * Math.min(VW / Math.max(c - a, 30), VH / Math.max(d - b, 30)));
+  focusOn((a + c) / 2, (b + d) / 2, z);
+}
+const ptrs = new Map();
+let start = null,
+  downT = null,
+  moved = 0,
+  pinch = null;
+svg.addEventListener('pointerdown', e => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) {
+    start = { x: e.clientX, y: e.clientY, tx, ty };
+    downT = e.target;
+    moved = 0;
+  } else if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k };
+  }
+});
+window.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 2 && pinch) {
+    const [a, b] = [...ptrs.values()];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    const m = toSvg((a.x + b.x) / 2, (a.y + b.y) / 2);
+    zoomAt(m.x, m.y, (pinch.k * d) / pinch.d / k);
+    moved = 99;
+    userMoved = Date.now();
+  } else if (ptrs.size === 1 && start) {
+    moved = Math.max(moved, Math.hypot(e.clientX - start.x, e.clientY - start.y));
+    if (moved > 6) {
+      userMoved = Date.now();
+      const p0 = toSvg(start.x, start.y),
+        p1 = toSvg(e.clientX, e.clientY);
+      tx = start.tx + p1.x - p0.x;
+      ty = start.ty + p1.y - p0.y;
+      apply();
+    }
+  }
+});
+const up = e => {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch = null;
+  if (ptrs.size === 0) {
+    if (moved <= 6 && start) tap(e);
+    start = null;
+  } else {
+    const r = [...ptrs.values()][0];
+    start = { x: r.x, y: r.y, tx, ty };
+    moved = 99;
+  }
+};
+window.addEventListener('pointerup', up);
+window.addEventListener('pointercancel', e => {
+  ptrs.delete(e.pointerId);
+  start = null;
+  pinch = null;
+});
+svg.addEventListener(
+  'wheel',
+  e => {
+    e.preventDefault();
+    const p = toSvg(e.clientX, e.clientY);
+    zoomAt(p.x, p.y, e.deltaY < 0 ? 1.2 : 1 / 1.2);
+  },
+  { passive: false }
+);
+const zc = () => {
+  const r = svg.getBoundingClientRect();
+  return toSvg(r.left + r.width / 2, r.top + r.height / 2);
+};
+$('#zin').onclick = () => {
+  const c = zc();
+  zoomAt(c.x, c.y, 1.6);
+};
+$('#zout').onclick = () => {
+  const c = zc();
+  zoomAt(c.x, c.y, 1 / 1.6);
+};
+$('#zfit').onclick = fit;
+new ResizeObserver(() => {
+  if (X0 !== undefined) apply();
+}).observe(svg);
+
+let addMode = false,
+  pending = null,
+  pickMode = null;
+function worldOf(e) {
+  const p = toSvg(e.clientX, e.clientY);
+  return { x: +((p.x - tx) / k).toFixed(1), y: +((p.y - ty) / k).toFixed(1) };
+}
+function tap(e) {
+  if (pickMode) {
+    const w = worldOf(e);
+    pickAt(pickMode, w.x, w.y);
+    return;
+  }
+  if (addMode) {
+    pending = worldOf(e);
+    $('#pName').value = '';
+    $('#dlgAdd').classList.add('on');
+    $('#pName').focus();
+    return;
+  }
+  $('#lay').classList.remove('on');
+  if (downT && downT.closest && downT.closest('#gMe')) {
+    openMe();
+    return;
+  }
+  const g = downT && downT.closest && downT.closest('[data-id]');
+  if (g) openSheet(g.dataset.id);
+  else closeSheet();
+}
+const setAdd = v => {
+  addMode = v;
+  $('#addBtn').setAttribute('aria-pressed', v);
+  $('#addBtn').textContent = v ? 'Touchez la carte…' : '+ Mon point';
+};
+$('#addBtn').onclick = () => {
+  setAdd(!addMode);
+  closeSheet();
+};
+$('#fAdd').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('#pName').value.trim();
+  if (!n || !pending) return;
+  mine.push({
+    id: 'm' + Date.now(),
+    n,
+    t: $('#pType').value,
+    x: pending.x,
+    y: pending.y,
+    own: 1,
+    ts: new Date().toLocaleDateString('fr-FR')
+  });
+  persist();
+  drawPoi();
+  renderMe();
+  fillPlaces();
+  $('#dlgAdd').classList.remove('on');
+  setAdd(false);
+});
+$('#pCancel').onclick = () => $('#dlgAdd').classList.remove('on');
+
+/* ================= Calques ================= */
+const FP = [
+  ['v', 'Vertes', 'var(--v)'],
+  ['b', 'Bleues', 'var(--b)'],
+  ['r', 'Rouges', 'var(--r)'],
+  ['n', 'Noires', '#111'],
+  ['f', 'Naturide', '#555']
+];
+const FO = [
+  ['l', 'Remontées', 'var(--lift)'],
+  ['resto', "Restos d'altitude", '#8a3ffc'],
+  ['rvil', 'Restos du village', '#b48cff'],
+  ['pique', 'Pique-nique & bancs', '#2e7d32'],
+  ['vue', 'Vues, photos & infos', '#0e8a7e'],
+  ['serv', 'Toilettes, secours, infos', '#0e4a5c'],
+  ['mine', 'Mes points', '#c2185b']
+];
+function renderLayers() {
+  const ch = a =>
+    a
+      .map(
+        ([f, n, c]) =>
+          `<button class="chip" data-f="${f}" aria-pressed="${!!filt[f]}"><i style="background:${c}"></i>${n}</button>`
+      )
+      .join('');
+  $('#chP').innerHTML = ch(FP);
+  $('#chO').innerHTML = ch(FO);
+  [...FP, ...FO].forEach(([f]) => svg.classList.toggle('hide-' + f, !filt[f]));
+  const lbl = (a, big) => {
+    const off = a.some(([f]) => !filt[f]);
+    return big ? (off ? 'Tout afficher' : 'Tout masquer') : off ? 'tout afficher' : 'tout masquer';
+  };
+  $('#layAll').textContent = lbl([...FP, ...FO], 1);
+  document.querySelectorAll('#lay [data-grp]').forEach(b => (b.textContent = lbl(b.dataset.grp === 'P' ? FP : FO)));
+  if (typeof T3 !== 'undefined' && T3) T3.paint();
+  const off = [...FP, ...FO].filter(([f]) => !filt[f]).length;
+  $('#layBtn').textContent = off ? `Calques · ${off} masqué${off > 1 ? 's' : ''}` : 'Calques';
+  declutter();
+}
+$('#layBtn').onclick = () => {
+  $('#lay').classList.toggle('on');
+  closeSheet();
+};
+$('#lay').addEventListener('click', e => {
+  const a = e.target.closest('#layAll,[data-grp]');
+  if (a) {
+    const L = a.id === 'layAll' ? [...FP, ...FO] : a.dataset.grp === 'P' ? FP : FO;
+    const v = L.some(([f]) => !filt[f]) ? 1 : 0;
+    L.forEach(([f]) => (filt[f] = v));
+    save('tvi3.filt', filt);
+    renderLayers();
+    return;
+  }
+  const b = e.target.closest('[data-f]');
+  if (b) {
+    filt[b.dataset.f] = filt[b.dataset.f] ? 0 : 1;
+    save('tvi3.filt', filt);
+    renderLayers();
+    return;
+  }
+  const g = e.target.closest('[data-bg]');
+  if (g) {
+    bgMode = g.dataset.bg;
+    save('tvi3.bg', bgMode);
+    drawBg();
+  }
+});
+
+/* ================= Fiche détail ================= */
+let selEl = null;
+const findItem = id =>
+  byId[id] ||
+  (() => {
+    const m = mine.find(m => m.id === id);
+    return m && { ...m, k: 'o', own: 1 };
+  })();
+function favBtn(id) {
+  return `<button class="btn ghost" data-act="fav" data-id="${esc(id)}">${fav.has(id) ? '★ Favori' : '☆ Favori'}</button>`;
+}
+function goBtns(id) {
+  return `<button class="btn ghost" data-act="goto" data-id="${esc(id)}">Y aller</button><button class="btn ghost" data-act="from" data-id="${esc(id)}">Partir d'ici</button><button class="btn ghost" data-tact="rdv" data-id="${esc(id)}">Envoyer à l'autre</button>`;
+}
+function profSvg(p) {
+  const z = p.pr;
+  if (!z || z.length < 2) return '';
+  const mx = Math.max(...z),
+    mn = Math.min(...z),
+    W = 300,
+    H = 70,
+    pad = 4;
+  const sx = i => pad + (i * (W - 2 * pad)) / (z.length - 1),
+    sy = v => pad + ((mx - v) / (mx - mn || 1)) * (H - 2 * pad - 12);
+  const pts = z.map((v, i) => sx(i).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ');
+  return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Profil de la piste"><polygon points="${pad},${H - 12} ${pts} ${W - pad},${H - 12}" fill="${p.c === 'n' ? 'currentColor' : CC[p.c]}" opacity=".18"/><polyline points="${pts}" fill="none" stroke="${p.c === 'n' ? 'currentColor' : CC[p.c]}" stroke-width="2.5" vector-effect="non-scaling-stroke"/><text x="${pad}" y="${H - 1}" font-size="10" fill="currentColor" opacity=".6">${mx} m</text><text x="${W - pad}" y="${H - 1}" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">${mn} m · ${km(p.pL)}</text></svg>`;
+}
+const liftClose = l => (LINK.has(key(l.n)) ? ST.link : ST.close);
+function openSheet(id) {
+  const it = findItem(id);
+  if (!it) return;
+  $('#lay').classList.remove('on');
+  if (selEl) selEl.classList.remove('sel');
+  selEl = vp.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  if (selEl && it.k !== 'o') selEl.classList.add('sel');
+  let h = '';
+  if (it.k === 'p') {
+    const nt = NOTES[key(it.n)];
+    h = `<h3><span class="badge" style="background:${CC[it.c]}">${CN[it.c]}</span>${esc(it.n || 'Piste sans nom')}</h3>
+  <div class="kv4"><div><b>${km(it.L)}</b>longueur</div><div><b>${it.dz} m</b>dénivelé</div><div><b>${it.avg} %</b>pente moy.</div><div><b>${it.max} %</b>pente max</div></div>
+  <div class="meta">Haut ${it.top} m → bas ${it.bot} m${it.g && GR[it.g] ? ' · ' + GR[it.g] : ''}${it.n ? '' : " · nom absent d'OSM"}${it.s.length > 1 ? ' · ' + it.s.length + ' tronçons' : ''} · pentes calculées sur le relief IGN</div>
+  ${profSvg(it)}${nt ? `<p class="note">${esc(nt)}</p>` : it.c === 'f' ? '<p class="note">Itinéraire balisé non damé ou hors-piste : vérifier les conditions et l\'équipement.</p>' : ''}
+  ${snowLine(it)}<div class="row"><button class="btn ${done.has(id) ? '' : 'acc'}" data-act="done" data-id="${esc(id)}">${done.has(id) ? '✓ Faite' : 'Marquer faite'}</button>${favBtn(id)}${it.n ? `<button class="btn ghost" data-act="dayadd" data-id="${esc(id)}">${DAY.list.includes(id) ? '✓ Dans ma journée' : '+ Ma journée'}</button>` : ''}${goBtns(id)}</div>`;
+  } else if (it.k === 'l') {
+    const tr = it.L / it.v / 60;
+    h = `<h3><span class="badge" style="background:var(--head)">${esc(it.t)}</span>${esc(it.n)}</h3>
+  <div class="kv4"><div><b>+${it.top - it.bot} m</b>montée</div><div><b>${km(it.L)}</b>longueur</div><div><b>${Math.max(1, Math.round(tr))} min</b>trajet</div><div><b>${liftClose(it)}</b>fermeture*</div></div>
+  <div class="meta">Bas ${it.bot} m → haut ${it.top} m${it.o ? ' · ' + esc(it.o) + ' places' : ''}</div>
+  <p class="note">${it.ap ? 'Funiculaire souterrain : tracé approximatif. ' : ''}${esc(LNOTES[key(it.n)] || '')} <span class="small">*Heure indicative, réglable dans Mon séjour.</span></p>
+  ${[
+    it.hard ? 'Téléski difficile (bons skieurs)' : '',
+    it.last ? 'Dernière remontée de retour vers ' + SIDE[it.last] + ' : ne la ratez pas' : '',
+    it.beg ? 'Conseillée aux débutants pour rentrer à ' + SIDE[it.beg] : ''
+  ]
+    .filter(Boolean)
+    .map(t => `<div class="warn" style="background:var(--snow);color:var(--ink)">${esc(t)}</div>`)
+    .join(
+      ''
+    )}${it.sv ? `<p class="note">${it.sv.t ? '<b>Au sommet</b> : ' + it.sv.t.map(c => esc(SERV_T[c])).join(', ') + '<br>' : ''}${it.sv.b ? '<b>Au départ</b> : ' + it.sv.b.map(c => esc(SERV_T[c])).join(', ') : ''}</p>` : ''}
+  <div id="liftRet"></div><div class="row">${favBtn(id)}${goBtns(id)}</div>`;
+    graphOr().then(G => {
+      const el = $('#liftRet');
+      if (!G || !el || !G.lift[it.i]) return;
+      const L = retLvl(G, G.lift[it.i][1]);
+      if (L > ST.lvl)
+        el.innerHTML = `<div class="warn">${L > 3 ? 'Au sommet, aucune piste ne ramène à la maison : redescente en remontée.' : 'Au sommet, le retour vers la maison demande le niveau ' + LVN[L] + " (d'après les tracés OSM)."}</div>`;
+    });
+  } else {
+    const [c, , tn] = PT[it.t] || PT.vue;
+    const info = [
+      it.e ? it.e + ' m' : '',
+      it.op ? 'Horaires : ' + it.op : '',
+      it.cu ? 'Cuisine : ' + it.cu.replace(/;/g, ', ') : '',
+      it.ph ? 'Tél. ' + it.ph : '',
+      it.t === 'banc' && it.ba === 'yes' ? 'avec dossier' : '',
+      it.ts ? 'Ajouté le ' + it.ts : ''
+    ]
+      .filter(Boolean)
+      .map(esc)
+      .join(' · ');
+    h = `<h3><span class="badge" style="background:${c}">${tn}</span>${esc(it.n || tn)}</h3>${info ? `<div class="meta">${info}</div>` : ''}${it.nt ? `<p class="note">${esc(it.nt)}</p>` : ''}${it.we && /^https?:\/\//i.test(it.we) ? `<p class="note"><a href="${esc(it.we)}" target="_blank" rel="noopener">Site web</a></p>` : ''}${it.sv ? `<p class="note">${it.sv.map(c => esc(SERV_T[c])).join(' · ')}</p><p class="small">D'après le plan officiel 2026-27.</p>` : ''}${it.t === 'pique' && !it.own ? '<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>' : ''}
+  <div class="row">${it.own ? `<button class="btn ghost" data-act="del" data-id="${esc(id)}">Supprimer</button>` : favBtn(id)}${goBtns(id)}</div>`;
+  }
+  $('#sheetBody').innerHTML = h;
+  $('#sheet').classList.add('on');
+}
+function closeSheet() {
+  $('#sheet').classList.remove('on');
+  $('#sheet').style.transform = '';
+  if (selEl) selEl.classList.remove('sel');
+  selEl = null;
+}
+// glisser vers le bas pour fermer
+{
+  let y0 = null;
+  const g = $('#grab'),
+    sh = $('#sheet');
+  g.addEventListener('pointerdown', e => {
+    y0 = e.clientY;
+    g.setPointerCapture(e.pointerId);
+    sh.style.transition = 'none';
+  });
+  g.addEventListener('pointermove', e => {
+    if (y0 === null) return;
+    const dy = Math.max(0, e.clientY - y0);
+    sh.style.transform = `translateY(${dy}px)`;
+  });
+  const end = e => {
+    if (y0 === null) return;
+    const dy = e.clientY - y0;
+    y0 = null;
+    sh.style.transition = '';
+    sh.style.transform = '';
+    if (dy > 50 || Math.abs(dy) < 4) closeSheet();
+  };
+  g.addEventListener('pointerup', end);
+  g.addEventListener('pointercancel', end);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const id = b.dataset.id,
+    a = b.dataset.act;
+  if (b.tagName === 'A') e.preventDefault();
+  if (a === 'done') {
+    if (done.has(id)) {
+      done.delete(id);
+      delete DONEAT[id];
+    } else {
+      done.add(id);
+      DONEAT[id] = todayStr();
+    }
+    save('tvi3.doneAt', DONEAT);
+  } else if (a === 'fav') {
+    fav.has(id) ? fav.delete(id) : fav.add(id);
+  } else if (a === 'del') {
+    mine = mine.filter(m => m.id !== id);
+    closeSheet();
+    drawPoi();
+    fillPlaces();
+  } else if (a === 'show') {
+    const it = findItem(id);
+    if (!it) {
+      toast('Élément introuvable');
+      return;
+    }
+    go('vMap');
+    if (it) {
+      const [x, y] = centerOf(it);
+      focusSheet(x, y);
+      openSheet(id);
+    }
+    return;
+  } else if (a === 'it') {
+    showIt(id);
+    return;
+  } else if (a === 'dayadd') {
+    dayToggle(id);
+    if ($('#sheet').classList.contains('on')) openSheet(id);
+    return;
+  } else if (a === 'dayrm') {
+    dayToggle(id);
+    return;
+  } else if (a === 'share') {
+    const it = id === 'me' ? ME && { n: 'Ma position', x: ME.x, y: ME.y } : findItem(id);
+    if (it) shareXY(it.n || 'Point', it.x, it.y);
+    return;
+  } else if (a === 'mesave') {
+    if (ME) {
+      mine.push({
+        id: 'm' + Date.now(),
+        n: 'Point GPS ' + fmt(nowMin()),
+        t: 'rdv',
+        x: ME.x,
+        y: ME.y,
+        own: 1,
+        ts: new Date().toLocaleDateString('fr-FR')
+      });
+      persist();
+      drawPoi();
+      renderMe();
+      fillPlaces();
+      toast('Point ajouté à vos points');
+    }
+    return;
+  } else if (a === 'gpsoff') {
+    gpsStop();
+    closeSheet();
+    toast('GPS arrêté');
+    return;
+  } else if (a === 'trkview') {
+    showTrack(id);
+    return;
+  } else if (a === 'trkgpx') {
+    gpx(id);
+    return;
+  } else if (a === 'trkdel') {
+    try {
+      localStorage.removeItem('tvi3.trk.' + id);
+    } catch (e) {}
+    renderTrk();
+    renderCarnet();
+    $('#gTrk').innerHTML = '';
+    toast('Trace supprimée');
+    return;
+  } else if (a === 'cshow') {
+    const it = findItem(id);
+    if (!it) return;
+    go('vMap');
+    const [x, y] = centerOf(it);
+    focusSheet(x, y);
+    openSheet(id);
+    return;
+  } else if (a === 'goto' || a === 'from') {
+    setPlaceFromItem(a === 'goto' ? 'to' : 'from', id);
+    (go('vIt'), itMode('A'));
+    routeNow();
+    return;
+  }
+  persist();
+  drawDone();
+  renderList();
+  renderMe();
+  renderIt();
+  if ($('#vMe').classList.contains('on')) renderCarnet();
+  if (a !== 'del' && $('#sheet').classList.contains('on')) openSheet(id);
+});

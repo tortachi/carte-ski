@@ -1,0 +1,1342 @@
+/*
+ * Tout ce qui concerne le séjour : carnet et défis, liste d'affaires, onglets,
+ * écran « Aujourd'hui » (et mise en page grand écran), rendez-vous à deux, demain, installation,
+ * hors ligne, résumé du séjour en image, données datées, sauvegarde (export / import).
+ */
+/* ================= Carnet & défis ================= */
+const sideOf = p => {
+  const [x] = midOf(p.s);
+  return x > 770 ? 'val' : 'tig';
+};
+async function dayStats() {
+  const days = {};
+  Object.entries(DONEAT).forEach(([id, d]) => {
+    const p = byId[id];
+    if (!p) return;
+    (days[d] = days[d] || { p: [], trk: null }).p.push(p);
+  });
+  for (const d of trkDays()) {
+    (days[d] = days[d] || { p: [], trk: null }).trk = await trkStats(trkLoad(d));
+    days[d].first = (trkLoad(d)[0] || [0])[0];
+    days[d].last = (trkLoad(d).slice(-1)[0] || [0])[0];
+  }
+  // une piste découpée en tronçons de même nom compte une fois (après les journées GPS, qui peuvent n'avoir aucune piste cochée)
+  Object.values(days).forEach(D => {
+    const seen = new Set();
+    D.u = D.p.filter(p => {
+      const k2 = (p.n || p.id) + '|' + p.c;
+      if (seen.has(k2)) return false;
+      seen.add(k2);
+      return true;
+    });
+  });
+  return days;
+}
+async function renderCarnet() {
+  const days = await dayStats();
+  const ks = Object.keys(days).sort();
+  const tot = { n: 0, dz: 0, km: 0, vmax: 0 };
+  let best = null;
+  const rows = ks
+    .map(d => {
+      const D = days[d];
+      const dz = D.p.reduce((a, p) => a + p.dz, 0);
+      const dd = Math.max(dz, D.trk ? D.trk.desc : 0);
+      tot.n += D.u.length;
+      tot.dz += dd;
+      tot.km += D.trk ? D.trk.dist : D.p.reduce((a, p) => a + p.L, 0);
+      if (D.trk) tot.vmax = Math.max(tot.vmax, D.trk.vmax);
+      if (!best || dd > best.dd) best = { d, dd };
+      return `<div class="card" style="padding:10px 12px"><b>${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b><div class="small">${D.u.length} piste${D.u.length > 1 ? 's' : ''} · ${(dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé${D.trk ? ` · ${km(D.trk.dist)} parcourus · max ${Math.round(D.trk.vmax)} km/h${D.trk.dur ? ' · ' + dur(D.trk.dur) : ''}` : ''}</div><div class="chips" style="margin-top:6px">${D.u
+        .slice(0, 14)
+        .map(
+          p =>
+            `<span class="chip" style="height:28px;font-size:13px" data-act="show" data-id="${esc(p.id)}"><i style="background:${CC[p.c]}"></i>${esc(p.n || 'sans nom')}</span>`
+        )
+        .join(
+          ''
+        )}${D.u.length > 14 ? `<span class="small">+${D.u.length - 14}</span>` : ''}</div>${(D.trk && D.trk.dist > 0) || trkHas(d) ? `<div class="row" style="margin-top:8px"><button class="btn ghost" style="min-height:40px;padding:0 12px" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost" style="min-height:40px;padding:0 12px" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost" style="min-height:40px;padding:0 12px" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}</div>`;
+    })
+    .reverse();
+  $('#carnet').innerHTML = ks.length
+    ? `<div class="stats"><div class="stat"><b>${ks.length}</b><span>jour${ks.length > 1 ? 's' : ''} de ski</span></div><div class="stat" style="background:#111"><b>${(tot.dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div><div class="stat" style="background:var(--r)"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div></div>${best ? `<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.join('')}<button class="btn acc" id="shareOpen" style="width:100%;margin-top:4px">Partager mon séjour</button>`
+    : '<p class="small">Cochez vos pistes ou enregistrez vos journées au GPS : le carnet se remplit tout seul.</p>';
+  BILAN = () =>
+    `Mon ski à Tignes – Val d'Isère : ${ks.length} jours, ${done.size} pistes, ${(tot.dz / 1000).toFixed(1).replace('.', ',')} km de dénivelé${tot.vmax ? ', record ' + Math.round(tot.vmax) + ' km/h' : ''}. Badges : ${BADGES_OK.join(', ') || 'aucun'}.`;
+  renderBadges(days);
+}
+let BADGES_OK = [],
+  BILAN = null;
+const trkHas = d => {
+  try {
+    return localStorage.getItem('tvi3.trk.' + d) !== null;
+  } catch (e) {
+    return false;
+  }
+};
+document.addEventListener('click', e => {
+  if (e.target.closest('#shareOpen')) {
+    $('#dlgShare').classList.add('on');
+    return;
+  }
+  if (e.target.closest('#dlgShare button')) $('#dlgShare').classList.remove('on');
+});
+$('#shareBilan').onclick = async () => {
+  if (!BILAN) return;
+  const t = BILAN();
+  try {
+    if (navigator.share) {
+      await navigator.share({ text: t });
+      return;
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(t);
+    toast('Bilan copié');
+  } catch (e) {
+    toast(t);
+  }
+};
+function renderBadges(days) {
+  const has = n => PI.some(p => key(p.n) === n && done.has(p.id));
+  const named = PI.filter(p => p.n);
+  const dn = named.filter(p => done.has(p.id));
+  const bl = s => named.filter(p => p.c === 'n' && sideOf(p) === s);
+  const cnt = a => a.filter(p => done.has(p.id)).length;
+  const dv = Object.values(days);
+  const maxD = Math.max(
+    0,
+    ...dv.map(D =>
+      Math.max(
+        D.p.reduce((a, p) => a + p.dz, 0),
+        D.trk ? D.trk.desc : 0
+      )
+    )
+  );
+  const vmax = Math.max(0, ...dv.map(D => (D.trk ? D.trk.vmax : 0)));
+  const both = dv.some(D => D.p.some(p => sideOf(p) === 'val') && D.p.some(p => sideOf(p) === 'tig'));
+  const early = dv.some(D => D.trk && D.first && D.first < 9 * 3600);
+  const late = dv.some(D => D.trk && D.last >= 16.5 * 3600);
+  const B = [
+    ['La Face', 'Face de Bellevarde, piste olympique', has('face de bellevarde')],
+    ['La Sache', 'La plus longue noire du domaine', has('sache')],
+    ['La Leisse', 'Naturide du glacier', has('leisse')],
+    ['La Forêt', 'Les bosses dans les arbres du Fornet', has('foret')],
+    ['Glacier', 'Une piste qui part au-dessus de 3300 m', dn.some(p => p.top >= 3300)],
+    ['Deux stations', "Tignes et Val d'Isère le même jour", both],
+    ['Noires de Val', "Toutes les noires côté Val d'Isère", cnt(bl('val')), bl('val').length],
+    ['Noires de Tignes', 'Toutes les noires côté Tignes', cnt(bl('tig')), bl('tig').length],
+    ['20 rouges', '20 rouges différentes', Math.min(20, dn.filter(p => p.c === 'r').length), 20],
+    ['50 pistes', '50 pistes différentes', Math.min(50, dn.length), 50],
+    ['5 000 m', '5 000 m de dénivelé en une journée', Math.min(5000, Math.round(maxD)), 5000],
+    ['80 km/h', 'Une pointe à 80 km/h (GPS)', Math.min(80, Math.round(vmax)), 80],
+    ['Lève-tôt', 'Sur les skis avant 9 h (GPS)', early],
+    ['Dernière benne', 'Encore sur les pistes à 16 h 30 (GPS)', late]
+  ];
+  BADGES_OK = [];
+  $('#badges').innerHTML = B.map(([n, d, v, max]) => {
+    const ok = max ? v >= max : !!v;
+    if (ok) BADGES_OK.push(n);
+    return `<div class="bdg ${ok ? 'ok' : ''}"><b>${ok ? '★ ' : ''}${esc(n)}</b><small>${esc(d)}</small>${max ? `<div class="t"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></div><small>${v} / ${max}</small>` : ''}</div>`;
+  }).join('');
+  $('#bdgN').textContent = `(${BADGES_OK.length}/${B.length})`;
+}
+
+/* ================= Liste d'affaires, mode éco ================= */
+const PACK = [
+  'Casque',
+  'Masque et lunettes de soleil',
+  'Crème solaire indice 50 et stick lèvres',
+  'Gants + sous-gants',
+  'Sous-couches et polaire',
+  'Tour de cou / cagoule',
+  'Forfaits',
+  'Batterie externe et câble',
+  'Carte vitale et assurance ski (secours sur piste payants)',
+  'Petit sac à dos, gourde, en-cas',
+  "Pièce d'identité, carte bancaire",
+  'DVA, pelle, sonde (hors-piste uniquement)'
+];
+function renderPack() {
+  const P = obj(load('tvi3.pack', {}));
+  $('#pack').innerHTML =
+    PACK.map(
+      (t, i) =>
+        `<label class="chk" style="margin:4px 0;font-weight:500"><input type="checkbox" data-pk="${i}" ${P[i] ? 'checked' : ''}> ${esc(t)}</label>`
+    ).join('') + '<button class="btn ghost" id="packR" style="margin-top:6px">Tout décocher</button>';
+  $('#pack').onchange = e => {
+    const i = e.target.dataset.pk;
+    if (i === undefined) return;
+    const P2 = obj(load('tvi3.pack', {}));
+    P2[i] = e.target.checked;
+    save('tvi3.pack', P2);
+  };
+  $('#packR').onclick = () => {
+    save('tvi3.pack', {});
+    renderPack();
+  };
+}
+function applyEco() {
+  const on = !!ST.eco;
+  if (on) document.documentElement.dataset.theme = 'dark';
+  else if (document.documentElement.dataset.theme === 'dark' && ECO_SET) delete document.documentElement.dataset.theme;
+  ECO_SET = on;
+  $('#b3d').hidden = on;
+  $('#sEco').checked = on;
+  if (on && bgMode !== 'aucun') {
+    $('#gHi2') && ($('#gHi2').innerHTML = '');
+    hLoaded.clear();
+  }
+  if (watchId !== null) {
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    gpsStart();
+  }
+}
+let ECO_SET = false;
+$('#sGlove').onchange = e => {
+  ST.glove = e.target.checked;
+  save('tvi3.set', ST);
+  applyGlove();
+};
+$('#sEco').onchange = e => {
+  ST.eco = e.target.checked;
+  save('tvi3.set', ST);
+  applyEco();
+  toast(ST.eco ? 'Mode économie activé' : 'Mode économie désactivé');
+};
+function initExtras2() {
+  DONEAT = obj(load('tvi3.doneAt', {}));
+  for (const k2 in DONEAT) if (!isDay(DONEAT[k2])) delete DONEAT[k2];
+  renderPack();
+  applyEco();
+}
+
+/* ================= Onglets ================= */
+function go(v) {
+  const wide = WIDE.matches;
+  if (PANELS.includes(v)) PANEL = v;
+  const pv = wide && v === 'vMap' ? PANEL : v;
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === pv || (wide && s.id === 'vMap')));
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === pv));
+  if (!wide || v === 'vMap') closeSheet();
+  $('#lay').classList.remove('on');
+  if (v !== 'vMap' && !wide) {
+    pickMode = null;
+    $('#pickhint').classList.remove('on');
+  }
+  if ((v === 'vMap' || wide) && X0 !== undefined) apply();
+  if (pv === 'vToday' && PI.length) renderToday();
+  if (pv === 'vMe' && PI.length) {
+    renderTrk();
+    renderCarnet();
+    renderPack();
+  }
+  if (pv === 'vSos' && PI.length) renderSos();
+  if (pv === 'vList' && PI.length && nearCat) renderNear();
+  if (pv === 'vMe' && PI.length) renderPlan();
+  if (pv !== 'vMap' && v !== 'vMap') {
+    const el = $('#' + pv);
+    if (el) el.scrollTop = 0;
+  }
+}
+document.querySelector('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-v]');
+  if (b) go(b.dataset.v);
+});
+$('#sosBtn').onclick = () => go('vSos');
+document.querySelector('.secnav').addEventListener('click', e => {
+  const a = e.target.closest('a');
+  if (!a) return;
+  e.preventDefault();
+  const t = document.querySelector(a.getAttribute('href'));
+  if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+$('#sosBack').onclick = () => go('vMap');
+$('#srchBtn').onclick = () => {
+  go('vList');
+  $('.nearbox').hidden = !!$('#q').value.trim();
+};
+$('#srchBack').onclick = () => go('vMap');
+
+/* ================= Aujourd'hui + grand écran ================= */
+function focusSheet(x, y) {
+  focusOn(x, y);
+  if (!WIDE.matches) {
+    ty -= svg.clientHeight * 0.24 * unit();
+    apply();
+  }
+}
+const tdCard = (t, b, id, fold) =>
+  fold
+    ? `<details class="card fold"${id ? ` id="${id}"` : ''}><summary><h3>${t}</h3></summary>${b}</details>`
+    : `<div class="card"${id ? ` id="${id}"` : ''}><h3>${t}</h3>${b}</div>`;
+const dDiff = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+function tdHead() {
+  const t = todayStr();
+  const lbl = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const before = dDiff(t, STAY.from),
+    day = dDiff(STAY.from, t) + 1,
+    len = dDiff(STAY.from, STAY.to) + 1;
+  const sub =
+    before > 1
+      ? `J-${before} avant le séjour. La veille du départ, ouvrez la carte une fois en wifi pour la dernière version.`
+      : before === 1
+        ? 'Départ demain : ouvrez la carte en wifi ce soir pour tout mettre à jour.'
+        : day <= len
+          ? `Jour ${day} sur ${len} du séjour.`
+          : 'Séjour terminé : le carnet reste dans « Séjour ».';
+  return `<p class="tdate">${esc(lbl)}</p><h2>Aujourd'hui</h2><p class="lead">${sub}</p>`;
+}
+function tdWx(fold) {
+  if (!HOSTED) return '';
+  if (!WX)
+    return tdCard(
+      'Météo',
+      '<p class="small">Pas encore de météo : connectez-vous au réseau.</p><button class="btn ghost" data-tact="wx">Actualiser</button>',
+      '',
+      fold
+    );
+  if (!wxCovers())
+    return tdCard('Météo', wxTooOld() + '<button class="btn ghost" data-tact="wx">Actualiser</button>', '', fold);
+  const m = Math.min(Math.max(nowMin(), 480), 1080),
+    age = Math.round((Date.now() - WX.t) / 60000);
+  const rows = WXP.map((p, i) => {
+    const T = wxVal(i, 'temperature_2m', m),
+      C = wxVal(i, 'weather_code', m),
+      G = wxVal(i, 'wind_gusts_10m', m);
+    return `<div class="tdwx"><span>${esc(p[0])}</span><b>${T === null ? '—' : Math.round(T) + '°'}</b><small>${T === null ? 'pas de données' : WMO(C) + ' · rafales ' + Math.round(G) + ' km/h'}</small></div>`;
+  }).join('');
+  const al = wxAlerts()
+    .map(a => `<div class="warn">${esc(a)}</div>`)
+    .join('');
+  return tdCard(
+    `Météo à ${fmt(m)}`,
+    rows +
+      al +
+      `${freshLine(WX.t, 180, 'Prévision Open-Meteo')}<p class="small" style="margin:2px 0 0"><a href="#" data-tact="cond" style="color:inherit">Détail par altitude, heure par heure</a></p>`,
+    '',
+    fold
+  );
+}
+function tdBest(fold) {
+  const m = Math.min(Math.max(nowMin(), 540), 1020);
+  const L = bestAt(m, 3)
+    .map(
+      ({ p, o, s }) =>
+        `<div class="item"><div class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s > 0.5 ? 'soleil' : 'ombre'} · ${ASP(p.asp)} · ${p.alt} m</small></div><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`
+    )
+    .join('');
+  return tdCard(
+    `Où skier à ${fmt(m)} ?`,
+    `<p>Les meilleures pistes de votre niveau selon le soleil et la neige (estimation).</p>${L}<div class="row" style="margin-top:10px"><button class="btn" data-tact="sun">Voir le soleil sur la carte</button><button class="btn ghost" data-tact="cond">Plan soleil du jour</button></div>`,
+    '',
+    fold
+  );
+}
+function tdDead(fold) {
+  const home = (VILLAGES.find(v => v[0] === ST.home) || VILLAGES[0])[1],
+    m = nowMin(),
+    last = m >= 840 && m <= toMin(ST.close) + 10;
+  let from = '';
+  if (!ME) {
+    const o = [...$('#rFrom').options].filter(x => x.value && x.value !== 'gps:' && x.value !== 'home:');
+    const cur = o.some(x => x.value === tdFromV)
+      ? tdFromV
+      : (o.find(x => x.value.startsWith('lt:')) || o.find(x => !x.value.startsWith('v:')) || o[0] || {}).value;
+    tdFromV = cur;
+    from = `<label for="tdFrom">Depuis</label><select id="tdFrom">${o.map(x => `<option value="${esc(x.value)}"${x.value === cur ? ' selected' : ''}>${esc(x.textContent)}</option>`).join('')}</select>${GEO ? '<button class="btn ghost" data-tact="gps" style="margin-top:8px">Utiliser ma position</button>' : ''}`;
+  }
+  return tdCard(
+    'Rentrer à la maison',
+    `<p class="small" style="margin-top:0">Vers <b>${esc(home)}</b> : dernières liaisons vers ${esc(ST.link)}, autres remontées vers ${esc(ST.close)} (à vérifier sur place, réglables dans « Séjour »).</p>${from}<div id="tdDead"><div id="tdDeadR">${ME ? '<p class="small">Calcul…</p>' : ''}</div></div>${last ? `<h4 class="sub">Dernière descente idéale</h4><div id="tdLast">${ME ? '<p class="small">Calcul…</p>' : '<p class="small">La plus belle descente qui finit à la maison : elle se calcule depuis votre position GPS.</p>'}</div>` : ''}`,
+    'tdHome',
+    fold
+  );
+}
+let tdFromV = '';
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'tdFrom') {
+    tdFromV = e.target.value;
+    homeDeadline();
+  }
+});
+async function tdDeadCalc() {
+  if (!ME) {
+    homeDeadline();
+    return;
+  }
+  const o = $('#tdDeadR');
+  if (!o) return;
+  const f = $('#tdFrom');
+  if (f) {
+    f.previousElementSibling.remove();
+    if (f.nextElementSibling && f.nextElementSibling.dataset.tact === 'gps') f.nextElementSibling.remove();
+    f.remove();
+  }
+  const G = await graphOr();
+  if (!G || !ME || !$('#tdDeadR')) return;
+  const src = placeNodes(G, 'gps:'),
+    dst = placeNodes(G, 'home:');
+  if (!src.length) return;
+  if (src.some(s => dst.includes(s))) {
+    o.innerHTML = '<p>Vous êtes déjà à la maison.</p>';
+    return;
+  }
+  const D = latestDep(G, src, dst, ST.lvl);
+  if (!D) {
+    o.innerHTML = '<div class="warn">Pas de trajet vers la maison à votre niveau depuis votre position.</div>';
+    return;
+  }
+  const left = D.ski !== null ? D.ski - nowMin() : null;
+  o.innerHTML = D.free
+    ? `<div class="res"><div class="big">Retour à skis</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Environ ${dur(D.skiT)}, sans remontée à prendre.</div></div>`
+    : D.ski !== null
+      ? `<div class="res" style="background:${left !== null && left < 30 ? 'var(--r)' : 'var(--head)'}"><div class="big">Partir avant ${fmt(D.ski)}</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Depuis votre position, trajet ${dur(D.skiT)}${left > 0 && left < 600 ? ' · il reste ' + dur(left * 60) : left !== null && left <= 0 ? ' · liaison probablement ratée' : ''}.</div></div>` +
+        (D.bus !== null && D.bus > D.ski + 10
+          ? `<div class="warn">Plan B : train violet gratuit, partir au plus tard à ${fmt(D.bus)}.</div>`
+          : '')
+      : D.bus !== null
+        ? `<div class="warn">Liaison à skis fermée : train violet gratuit, partir au plus tard à ${fmt(D.bus)}.</div>`
+        : '';
+}
+function tdIdeaPick() {
+  const ok = IT.filter(t => t.lvl === 'r' || ST.lvl >= 3);
+  const windy = WX && wxAlerts().some(a => a.startsWith('Rafales'));
+  let pool = windy ? ok.filter(t => !/Glacier|Iseran/.test(t.n)) : ok;
+  if (!pool.length) pool = ok;
+  return { t: pool[((dDiff('2026-01-01', todayStr()) % pool.length) + pool.length) % pool.length], windy };
+}
+const itUl = t =>
+  `<ul class="itp">${itP(t)
+    .map(
+      p =>
+        `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`
+    )
+    .join('')}</ul>`;
+function tdProg(fold) {
+  const d = todayStr(),
+    P = stayDays().includes(d) && makePlan()[d];
+  if (P) {
+    const t = P.S.it && IT.find(x => x.id === P.S.it),
+      ok = t && ST.lvl >= 2 && (t.lvl === 'r' || ST.lvl >= 3);
+    return tdCard(
+      'Programme du jour',
+      `<p style="color:var(--ink);font-weight:600;margin-bottom:4px">${esc(P.S.n)}</p><p class="small" style="margin-top:0">${P.manual ? 'Votre choix.' : esc(secWhy(P.S, P.w))}</p>${ok ? `<p class="small" style="margin:6px 0 0">Idée : ${esc(t.n)}</p>${itUl(t)}` : ''}<div class="row"><button class="btn acc" data-tact="planday" data-id="${P.S.id}">${ok ? 'Calculer cette journée' : 'Préparer la journée'}</button><button class="btn ghost" data-tact="plansee">Toute la semaine</button></div>`,
+      'tdProg',
+      fold
+    );
+  }
+  if (ST.lvl < 2)
+    return tdCard(
+      'Programme du jour',
+      '<p>Laissez l\'appli choisir des pistes de votre niveau selon le soleil et la neige.</p><button class="btn acc" data-tact="sugg" style="width:100%">Me proposer une journée</button>',
+      'tdProg',
+      fold
+    );
+  const { t, windy } = tdIdeaPick();
+  return tdCard(
+    'Programme du jour',
+    `<p style="color:var(--ink);font-weight:600;margin-bottom:4px">Idée : ${esc(t.n)}</p><p class="small" style="margin-top:0">${esc(t.d)}${windy ? " Choisie à l'abri du vent." : ''}</p>${itUl(t)}<div class="row"><button class="btn acc" data-act="it" data-id="${t.id}">Calculer cette journée</button><button class="btn ghost" data-tact="sugg">Autre chose</button></div>`,
+    'tdProg',
+    fold
+  );
+}
+function tdResume() {
+  const t = todayStr(),
+    last = dDiff(STAY.to, t);
+  if (last < 0 || (last === 0 && nowMin() < 900)) return '';
+  if (!Object.keys(DONEAT).length && !trkDays().length) return '';
+  return tdCard(
+    last === 0 ? 'Dernier jour : votre résumé' : 'Votre résumé du séjour',
+    '<p>Une image avec la carte de vos traces, le dénivelé de chaque jour, vos records et vos défis, prête à envoyer.</p><button class="btn acc" data-tact="resume" style="width:100%">Créer l\'image du séjour</button>'
+  );
+}
+function tdMine(fold) {
+  const t = todayStr(),
+    nd = Object.values(DONEAT).filter(d => d === t).length,
+    nl = DAY.list.length;
+  return tdCard(
+    'Ma journée',
+    `<div class="stats" style="margin:4px 0 10px"><div class="stat"><b>${nd}</b><span>piste${nd > 1 ? 's' : ''} faite${nd > 1 ? 's' : ''} aujourd'hui</span></div><div class="stat" style="background:var(--acc);color:#111"><b>${nl}</b><span>piste${nl > 1 ? 's' : ''} prévue${nl > 1 ? 's' : ''}</span></div><button class="stat" style="background:#c0392b;border:0;text-align:left" data-tact="sos"><b>SOS</b><span>urgence</span></button></div><div class="row"><button class="btn ghost" data-tact="near">Le plus proche</button><button class="btn ghost" data-tact="day" style="flex:1">${nl ? 'Optimiser ma journée' : 'Préparer ma journée'}</button>${findMy()}</div>`,
+    '',
+    fold
+  );
+}
+// Les cartes du moment d'abord et ouvertes ; les autres repliées en dessous
+function tdSlot(m = nowMin()) {
+  const cl = toMin(ST.close) || 1020;
+  return m < 660 ? 'am' : m < 840 ? 'day' : m <= cl + 10 ? 'pm' : 'eve';
+}
+const TD_ORDER = {
+  am: [
+    ['prog', 'wx', 'mine'],
+    ['best', 'home', 'tom']
+  ],
+  day: [
+    ['best', 'wx', 'mine'],
+    ['prog', 'home', 'tom']
+  ],
+  pm: [
+    ['home', 'best', 'mine'],
+    ['wx', 'prog', 'tom']
+  ],
+  eve: [
+    ['tom', 'mine'],
+    ['wx', 'prog', 'home', 'best']
+  ]
+};
+function renderToday() {
+  const F = { prog: tdProg, wx: tdWx, best: tdBest, home: tdDead, mine: tdMine, tom: tdTomorrow },
+    [op, fo] = TD_ORDER[tdSlot()];
+  $('#tdOut').innerHTML =
+    tdHead() +
+    tdRdv() +
+    tdInstall() +
+    tdResume() +
+    op.map(k => F[k](false)).join('') +
+    (fo.length ? '<p class="small tdlater">Plus tard ou plus tôt dans la journée</p>' : '') +
+    fo.map(k => F[k](true)).join('');
+  tdDeadCalc();
+  rdvCalc();
+  tdLastCalc();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tact]');
+  if (!b) return;
+  e.preventDefault();
+  const a = b.dataset.tact;
+  if (a === 'rdv') {
+    rdvOpen(b.dataset.id);
+    return;
+  }
+  if (a.startsWith('rdv')) {
+    rdvAct(a);
+    return;
+  }
+  if (a === 'neargo') {
+    nearGo(b.dataset.id);
+    return;
+  }
+  if (a === 'near') {
+    nearCat = 'wc';
+    $('#q').value = '';
+    go('vList');
+    renderList();
+    return;
+  }
+  if (a === 'lastshow') {
+    lastShow();
+    return;
+  }
+  if (a === 'planday') {
+    planDay(b.dataset.id);
+    return;
+  }
+  if (a === 'plansee') {
+    go('vMe');
+    setTimeout(() => {
+      const g = $('#sPlan');
+      if (g) g.scrollIntoView({ block: 'start' });
+    }, 60);
+    return;
+  }
+  if (a === 'instok') {
+    save('tvi3.instOk', true);
+    renderToday();
+    return;
+  }
+  if (a === 'wx') fetchWx(true);
+  else if (a === 'cond') openMore();
+  else if (a === 'sos') go('vSos');
+  else if (a === 'sun') {
+    go('vMap');
+    sunOn(Math.min(Math.max(nowMin(), 540), 1020));
+  } else if (a === 'day') {
+    go('vIt');
+    itMode('J');
+  } else if (a === 'sugg') {
+    go('vIt');
+    itMode('J');
+    $('#dSugg').click();
+    optimizeDay();
+  } else if (a === 'gps') {
+    if (watchId === null) gpsStart();
+    b.disabled = true;
+    b.textContent = 'Recherche de votre position…';
+    let n = 0;
+    const iv = setInterval(() => {
+      if (ME || ++n > 30) {
+        clearInterval(iv);
+        if (ME) {
+          tdDeadCalc();
+          rdvCalc();
+          tdLastCalc();
+        } else {
+          b.disabled = false;
+          b.textContent = 'Position introuvable, réessayer';
+        }
+      }
+    }, 1000);
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  const d = document.querySelector('.dlg.on');
+  if (d) {
+    d.classList.remove('on');
+    return;
+  }
+  if ($('#lay').classList.contains('on')) {
+    $('#lay').classList.remove('on');
+    return;
+  }
+  if ($('#sheet').classList.contains('on')) closeSheet();
+});
+function initToday() {
+  applyGlove();
+  $('#nearTabs').onclick = e => {
+    const b = e.target.closest('button[data-c]');
+    if (!b) return;
+    nearCat = nearCat === b.dataset.c ? null : b.dataset.c;
+    renderNear();
+  };
+  graphOr().then(G => {
+    if (G && $('#vToday').classList.contains('on')) renderToday();
+  });
+  WIDE.addEventListener('change', () => go(WIDE.matches ? 'vMap' : PANEL));
+  const t = todayStr(),
+    first = load('tvi3.todaySeen', '') !== t;
+  save('tvi3.todaySeen', t);
+  netBadge();
+  if (RDV_IN && rdvLive()) toast(`Rendez-vous reçu : ${RDV.n}, ${dayLbl(RDV.d)} à ${RDV.t}`);
+  if (WIDE.matches) go('vMap');
+  else if (first || RDV_IN) go('vToday');
+}
+
+/* ================= Rendez-vous à deux ================= */
+const rdvOK = r =>
+  !!r &&
+  typeof r.id === 'string' &&
+  isFinite(r.x) &&
+  isFinite(r.y) &&
+  isHM(r.t) &&
+  isDay(r.d) &&
+  typeof r.n === 'string';
+let RDV = load('tvi3.rdv', null),
+  rdvPend = null;
+if (!rdvOK(RDV)) RDV = null;
+const tomorrowStr = () => {
+  const d = new Date(Date.now() + 864e5);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+const rdvLive = () => RDV && (RDV.d > todayStr() || (RDV.d === todayStr() && toMin(RDV.t) + 60 > nowMin()));
+const dayLbl = d =>
+  d === todayStr()
+    ? "aujourd'hui"
+    : d === tomorrowStr()
+      ? 'demain'
+      : new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+function rdvOpen(id) {
+  const it = id === 'me' ? ME && { n: 'Ma position', x: ME.x, y: ME.y } : findItem(id);
+  if (!it) return;
+  const [x, y] = id === 'me' ? [it.x, it.y] : centerOf(it);
+  rdvPend = { id: id === 'me' ? 'sh' + Math.round(x) + '_' + Math.round(y) : id, x, y };
+  $('#rdvOn').checked = false;
+  rdvWhenUI();
+  const m = nowMin();
+  const t = m < 600 ? 750 : Math.min(Math.ceil((m + 40) / 15) * 15, 1020);
+  $('#rdvName').value = (it.n || 'Point de rendez-vous').slice(0, 40);
+  $('#rdvT').value = fmt(t);
+  $('#rdvD').value = todayStr();
+  $('#dlgRdv').classList.add('on');
+}
+function rdvWhenUI() {
+  const on = $('#rdvOn').checked;
+  $('#rdvWhen').hidden = !on;
+  $('#rdvGo').textContent = on ? 'Enregistrer et envoyer' : 'Envoyer le lieu';
+}
+$('#rdvOn').onchange = () => {
+  rdvWhenUI();
+  if ($('#rdvOn').checked) $('#rdvT').focus();
+};
+function rdvLink(r) {
+  const [lo, la] = unPRJ(r.x, r.y);
+  return `${location.origin}${location.pathname}?pt=${la.toFixed(5)},${lo.toFixed(5)}&n=${encodeURIComponent(r.n)}&rdv=${r.t}&d=${r.d}`;
+}
+async function rdvShare(r) {
+  const text = `Rendez-vous ${dayLbl(r.d)} à ${r.t.replace(':', 'h')} : ${r.n}`,
+    url = rdvLink(r);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Rendez-vous ski', text, url });
+      return;
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(text + '\n' + url);
+    toast('Lien du rendez-vous copié');
+  } catch (e) {
+    toast(text);
+  }
+}
+$('#fRdv').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!rdvPend) return;
+  if (!$('#rdvOn').checked) {
+    const n = $('#rdvName').value.trim() || 'Point';
+    $('#dlgRdv').classList.remove('on');
+    shareXY(n, rdvPend.x, rdvPend.y);
+    return;
+  }
+  const t = $('#rdvT').value,
+    d = isDay($('#rdvD').value) ? $('#rdvD').value : todayStr();
+  if (!isHM(t)) {
+    toast('Choisissez une heure');
+    return;
+  }
+  RDV = { id: rdvPend.id, n: $('#rdvName').value.trim() || 'Rendez-vous', x: rdvPend.x, y: rdvPend.y, t, d };
+  save('tvi3.rdv', RDV);
+  $('#dlgRdv').classList.remove('on');
+  closeSheet();
+  toast(`Rendez-vous ${dayLbl(d)} à ${t}`);
+  rdvShare(RDV);
+  if ($('#vToday').classList.contains('on')) renderToday();
+});
+$('#rdvCancel').onclick = () => $('#dlgRdv').classList.remove('on');
+function rdvRead() {
+  try {
+    const q = new URLSearchParams(location.search);
+    const pt = q.get('pt'),
+      t = q.get('rdv'),
+      d = q.get('d');
+    if (!pt || !isHM(t) || !isDay(d)) return;
+    const [la, lo] = pt.split(',').map(Number);
+    if (!isFinite(la) || !isFinite(lo)) return;
+    const [x, y] = PRJ(lo, la);
+    if (x < -3000 || x > 5000 || y < -3000 || y > 5000) return;
+    RDV = {
+      id: 'sh' + Math.round(la * 1e5) + '_' + Math.round(lo * 1e5),
+      n: (q.get('n') || 'Rendez-vous').slice(0, 40),
+      x,
+      y,
+      t,
+      d
+    };
+    save('tvi3.rdv', RDV);
+    RDV_IN = true;
+  } catch (e) {}
+}
+let RDV_IN = false;
+async function rdvCalc() {
+  const o = $('#tdRdv');
+  if (!o || !rdvLive() || RDV.d !== todayStr()) return;
+  const T = toMin(RDV.t);
+  if (!ME) {
+    o.innerHTML = GEO ? '<button class="btn ghost" data-tact="gps">Quand partir ? (ma position)</button>' : '';
+    return;
+  }
+  const G = await graphOr();
+  if (!G || !ME || !RDV) return;
+  const src = placeNodes(G, 'gps:'),
+    dst = placeNodes(G, 'xy:' + RDV.x + ',' + RDV.y);
+  if (!src.length || !dst.length) return;
+  if (src.some(s => dst.includes(s)) || Math.hypot(ME.x - RDV.x, ME.y - RDV.y) < 15) {
+    o.innerHTML = '<p><b>Vous y êtes.</b></p>';
+    return;
+  }
+  const ok = m => {
+    const R = dijkstra(G, src, dst, m, ST.lvl);
+    return R && m + R.t / 60 <= T;
+  };
+  const now = nowMin();
+  if (!ok(now)) {
+    const R = dijkstra(G, src, dst, now, ST.lvl);
+    o.innerHTML = `<div class="warn">${R ? `En partant maintenant, arrivée vers ${fmt(now + R.t / 60)} : prévenez l'autre.` : 'Pas de trajet à votre niveau depuis votre position.'}</div>`;
+    return;
+  }
+  let lo = now,
+    hi = T;
+  while (hi - lo > 2) {
+    const m = (lo + hi) >> 1;
+    ok(m) ? (lo = m) : (hi = m);
+  }
+  const R = dijkstra(G, src, dst, lo, ST.lvl),
+    left = lo - 5 - now;
+  o.innerHTML = `<div class="res" style="background:${left < 10 ? 'var(--r)' : 'var(--head)'}"><div class="big">${left <= 0 ? 'Partez maintenant' : 'Partir avant ' + fmt(lo - 5)}</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Trajet ${dur(R.t)} depuis votre position, marge de 5 min comprise${left > 0 ? ' · il reste ' + dur(left * 60) : ''}.</div></div>`;
+}
+function tdRdv() {
+  if (!rdvLive()) return '';
+  const today = RDV.d === todayStr(),
+    left = toMin(RDV.t) - nowMin();
+  return `<div class="card rdvc"><h3>Rendez-vous ${dayLbl(RDV.d)} à ${esc(RDV.t)}</h3><p style="color:var(--ink);font-weight:600;margin-bottom:4px">${esc(RDV.n)}</p>${today && left > 0 ? `<p class="small" style="margin-top:0">dans ${dur(left * 60)}</p>` : ''}<div id="tdRdv"></div><div class="row" style="margin-top:8px"><button class="btn acc" data-tact="rdvgo">Itinéraire</button><button class="btn ghost" data-tact="rdvmap">Sur la carte</button><button class="btn ghost" data-tact="rdvsh">Renvoyer</button>${findMy()}</div><button class="rdvx" data-tact="rdvdel" aria-label="Supprimer le rendez-vous">✕</button></div>`;
+}
+function rdvAct(a) {
+  if (!RDV) return;
+  if (a === 'rdvsh') rdvShare(RDV);
+  else if (a === 'rdvdel') {
+    RDV = null;
+    save('tvi3.rdv', null);
+    renderToday();
+  } else if (a === 'rdvmap') {
+    go('vMap');
+    focusOn(RDV.x, RDV.y, 5);
+    if (findItem(RDV.id)) openSheet(RDV.id);
+  } else if (a === 'rdvgo') {
+    const it = findItem(RDV.id);
+    if (it) setPlaceFromItem('to', RDV.id);
+    else {
+      extraOpt.to = ['xy:' + RDV.x + ',' + RDV.y, RDV.n];
+      fillPlaces();
+      $('#rTo').value = 'xy:' + RDV.x + ',' + RDV.y;
+    }
+    if (ME) $('#rFrom').value = 'gps:';
+    $('#rDep').value = fmt(depDefault());
+    go('vIt');
+    itMode('A');
+    routeNow();
+  }
+}
+
+/* ================= Demain ================= */
+function tdTomorrow(fold) {
+  if (!WX) return '';
+  const d = tomorrowStr(),
+    v = (k, h) => wxVal(1, k, h * 60, d);
+  if (v('temperature_2m', 9) === null) return '';
+  let sn = 0,
+    night = 0;
+  for (let h = 0; h < 24; h++) {
+    const s = v('snowfall', h) || 0;
+    sn += s;
+    if (h < 8) night += s;
+  }
+  for (let h = 18; h < 24; h++) night += wxVal(1, 'snowfall', h * 60) || 0;
+  const cl = [9, 10, 11, 12, 13, 14, 15, 16].map(h => v('cloud_cover', h)).filter(x => x !== null),
+    cm = cl.reduce((a, b) => a + b, 0) / (cl.length || 1);
+  const gm = Math.max(0, ...[9, 11, 13, 15].map(h => wxVal(2, 'wind_gusts_10m', h * 60, d) || 0)),
+    c13 = v('weather_code', 13);
+  const sky = cm < 25 ? 'Grand beau' : cm < 55 ? 'Soleil et nuages' : cm < 85 ? 'Plutôt nuageux' : 'Couvert';
+  const tips = [];
+  if (night >= 10)
+    tips.push(
+      `${Math.round(night)} cm de fraîche cette nuit : premières bennes pour la poudreuse, et les pistes damées seront parfaites.`
+    );
+  else if (cm < 25 && sn < 2)
+    tips.push('Grand beau : commencez par les versants est, la neige de printemps décaille vers 10 h.');
+  if (gm >= 70) tips.push('Vent fort en altitude : le glacier risque de fermer, prévoyez une journée plus basse.');
+  if (cm >= 85) tips.push('Jour blanc probable : restez près des arbres (La Daille, Le Fornet, Les Brévières).');
+  const oldW = (Date.now() - WX.t) / 60000 > 180;
+  return tdCard(
+    `Demain · ${esc(new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long' }))}`,
+    `<div class="wx" style="margin-top:4px"><div><small>Ciel</small><b style="font-size:20px">${sky}</b><small>${c13 === null ? '' : WMO(c13)}</small></div><div><small>Bellevarde</small><b>${Math.round(v('temperature_2m', 9))}° / ${Math.round(v('temperature_2m', 13))}°</b><small>9 h / 13 h</small></div><div><small>Neige 24 h</small><b>${Math.round(sn)} cm</b><small>rafales ${Math.round(gm)} km/h</small></div></div>${tips.map(t => `<p class="small" style="color:var(--ink);margin:6px 0 0">${esc(t)}</p>`).join('')}${oldW ? freshLine(WX.t, 180, 'Prévision Open-Meteo') : ''}`,
+    '',
+    fold
+  );
+}
+
+/* ================= Installation ================= */
+function tdInstall() {
+  if (!HOSTED || navigator.standalone || matchMedia('(display-mode: standalone)').matches || load('tvi3.instOk', false))
+    return '';
+  const ios =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return tdCard(
+    'Installer la carte',
+    `<p>${ios ? "Dans Safari, touchez <b>Partager</b> puis <b>Sur l'écran d'accueil</b>." : "Dans le menu du navigateur, choisissez <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>."} La carte marche alors sans réseau sur les pistes. Ouvrez-la toujours depuis l'icône : le navigateur et l'icône gardent des données séparées.</p><button class="btn ghost" data-tact="instok">C'est fait</button>`
+  );
+}
+
+/* ================= Hors ligne ================= */
+function netBadge() {
+  $('#offB').hidden = navigator.onLine;
+}
+window.addEventListener('online', netBadge);
+window.addEventListener('offline', netBadge);
+
+/* ================= Résumé du séjour (image à partager) ================= */
+const HEX = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111111', f: '#555555' };
+const DAYCOL = ['#ff8a00', '#8a3ffc', '#00a3a3', '#e6197a', '#2e7d32', '#1f6fd1', '#c0392b', '#795548'];
+async function makeResume() {
+  const days = await dayStats(),
+    ks = Object.keys(days).sort();
+  if (!ks.length) {
+    toast("Rien à résumer pour l'instant");
+    return null;
+  }
+  try {
+    await document.fonts.ready;
+  } catch (e) {}
+  const W = 1080,
+    H = 1350,
+    cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d');
+  const F = (w, s, f) => `${w} ${s}px ${f === 'c' ? '"Barlow Condensed"' : 'Barlow'},sans-serif`;
+  // fond et en-tête
+  c.fillStyle = '#f3f6f8';
+  c.fillRect(0, 0, W, H);
+  c.fillStyle = '#0e4a5c';
+  c.fillRect(0, 0, W, 190);
+  const dl = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  c.fillStyle = '#fff';
+  c.font = F(700, 64, 'c');
+  c.fillText("Tignes – Val d'Isère", 56, 92);
+  c.font = F(500, 32);
+  c.globalAlpha = 0.85;
+  c.fillText(ks.length > 1 ? `Du ${dl(ks[0])} au ${dl(ks[ks.length - 1])}` : dl(ks[0]), 56, 146);
+  c.globalAlpha = 1;
+  // chiffres
+  let dz = 0,
+    dist = 0,
+    vmax = 0;
+  const uniq = new Set(),
+    per = [];
+  ks.forEach(d => {
+    const D = days[d];
+    const d1 = Math.max(
+      D.p.reduce((a, p) => a + p.dz, 0),
+      D.trk ? D.trk.desc : 0
+    );
+    dz += d1;
+    dist += D.trk ? D.trk.dist : D.p.reduce((a, p) => a + p.L, 0);
+    if (D.trk) vmax = Math.max(vmax, D.trk.vmax);
+    D.u.forEach(p => uniq.add((p.n || p.id) + '|' + p.c));
+    per.push([d, d1]);
+  });
+  const tiles = [
+    [String(ks.length), ks.length > 1 ? 'jours de ski' : 'jour de ski'],
+    [(dz / 1000).toFixed(1).replace('.', ',') + ' km', 'de dénivelé'],
+    [String(uniq.size), 'pistes différentes'],
+    [vmax ? Math.round(vmax) + ' km/h' : '—', 'record de vitesse']
+  ];
+  const tw = (W - 56 * 2 - 3 * 20) / 4;
+  tiles.forEach(([v, l], i) => {
+    const x = 56 + i * (tw + 20),
+      y = 220;
+    c.fillStyle = ['#0e4a5c', '#111', '#169b48', '#d62828'][i];
+    rr(c, x, y, tw, 150, 22);
+    c.fill();
+    c.fillStyle = '#fff';
+    c.font = F(700, v.length > 7 ? 52 : 62, 'c');
+    c.fillText(v, x + 20, y + 78);
+    c.font = F(500, 24);
+    c.globalAlpha = 0.9;
+    c.fillText(l, x + 20, y + 122);
+    c.globalAlpha = 1;
+  });
+  // carte : pistes en fond, pistes faites en couleur, traces GPS par jour
+  const mx = 56,
+    my = 400,
+    mw = W - 112,
+    mh = 560;
+  c.fillStyle = '#fff';
+  rr(c, mx, my, mw, mh, 24);
+  c.fill();
+  const allDone = new Set();
+  ks.forEach(d => days[d].p.forEach(p => allDone.add(p.id)));
+  const trks = ks.map(d => trkLoad(d));
+  let bx0 = 1e9,
+    by0 = 1e9,
+    bx1 = -1e9,
+    by1 = -1e9;
+  const grow = (x, y) => {
+    bx0 = Math.min(bx0, x);
+    by0 = Math.min(by0, y);
+    bx1 = Math.max(bx1, x);
+    by1 = Math.max(by1, y);
+  };
+  trks.forEach(a => a.forEach(p => grow(p[1], p[2])));
+  PI.forEach(p => {
+    if (allDone.has(p.id))
+      p.s.forEach(s => {
+        for (let i = 0; i < s.length; i += 2) grow(s[i], s[i + 1]);
+      });
+  });
+  if (bx0 > bx1) {
+    bx0 = X0;
+    by0 = Y0;
+    bx1 = X0 + VW;
+    by1 = Y0 + VH;
+  }
+  const pad = 60;
+  bx0 -= pad;
+  by0 -= pad;
+  bx1 += pad;
+  by1 += pad;
+  const sc = Math.min((mw - 40) / (bx1 - bx0), (mh - 40) / (by1 - by0)),
+    ox = mx + (mw - (bx1 - bx0) * sc) / 2,
+    oy = my + (mh - (by1 - by0) * sc) / 2;
+  const P = (x, y) => [ox + (x - bx0) * sc, oy + (y - by0) * sc];
+  c.save();
+  rr(c, mx, my, mw, mh, 24);
+  c.clip();
+  c.lineCap = c.lineJoin = 'round';
+  const line = s => {
+    c.beginPath();
+    for (let i = 0; i < s.length; i += 2) {
+      const [x, y] = P(s[i], s[i + 1]);
+      i ? c.lineTo(x, y) : c.moveTo(x, y);
+    }
+    c.stroke();
+  };
+  c.strokeStyle = '#d9e1e6';
+  c.lineWidth = 2;
+  PI.forEach(p => p.s.forEach(line));
+  LI.forEach(l => {
+    if (l.t !== 'Tapis' && !l.hide) {
+      c.setLineDash([6, 5]);
+      c.strokeStyle = '#b8c3ca';
+      line(l.s);
+      c.setLineDash([]);
+      c.strokeStyle = '#d9e1e6';
+    }
+  });
+  c.lineWidth = 5;
+  PI.forEach(p => {
+    if (!allDone.has(p.id)) return;
+    c.strokeStyle = HEX[p.c] || '#111';
+    p.s.forEach(line);
+  });
+  c.lineWidth = 3;
+  c.globalAlpha = 0.85;
+  trks.forEach((a, i) => {
+    if (a.length < 2) return;
+    c.strokeStyle = DAYCOL[i % DAYCOL.length];
+    c.beginPath();
+    a.forEach((p, j) => {
+      const [x, y] = P(p[1], p[2]);
+      const q = a[j - 1];
+      j && p[0] - q[0] < 180 && Math.hypot(p[1] - q[1], p[2] - q[2]) < 50 ? c.lineTo(x, y) : c.moveTo(x, y);
+    });
+    c.stroke();
+  });
+  c.globalAlpha = 1;
+  VIL.forEach(([n, x, y]) => {
+    const [px, py] = P(x, y);
+    if (px < mx || px > mx + mw || py < my || py > my + mh) return;
+    c.font = F(700, 24, 'c');
+    c.lineWidth = 6;
+    c.strokeStyle = '#fff';
+    c.strokeText(n, px + 8, py + 6);
+    c.fillStyle = '#10212c';
+    c.fillText(n, px + 8, py + 6);
+    c.beginPath();
+    c.arc(px, py, 5, 0, 7);
+    c.fill();
+  });
+  c.restore();
+  // dénivelé par jour
+  const by = 1000,
+    bh = 170,
+    max = Math.max(1, ...per.map(p => p[1]));
+  c.fillStyle = '#10212c';
+  c.font = F(700, 30, 'c');
+  c.fillText('Dénivelé par jour', 56, by);
+  const n = per.length,
+    gap = 14,
+    bw = Math.min(110, (W - 112 - gap * (n - 1)) / n);
+  per.forEach(([d, v], i) => {
+    const h = Math.max(4, (v / max) * bh),
+      x = 56 + i * (bw + gap),
+      y = by + 20 + bh - h;
+    c.fillStyle = DAYCOL[i % DAYCOL.length];
+    rr(c, x, y, bw, h, 8);
+    c.fill();
+    c.fillStyle = '#10212c';
+    c.font = F(600, 22);
+    c.textAlign = 'center';
+    c.fillText((v / 1000).toFixed(1).replace('.', ','), x + bw / 2, y - 8);
+    c.fillStyle = '#5b6b76';
+    c.fillText(
+      new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''),
+      x + bw / 2,
+      by + 20 + bh + 30
+    );
+    c.textAlign = 'left';
+  });
+  // défis et pied
+  const ok = BADGES_OK.slice(0, 6);
+  c.fillStyle = '#10212c';
+  c.font = F(700, 30, 'c');
+  c.fillText(ok.length ? `Défis réussis (${BADGES_OK.length})` : 'Défis', 56, 1280);
+  c.font = F(500, 24);
+  c.fillStyle = '#5b6b76';
+  c.fillText(ok.length ? ok.join(' · ').slice(0, 80) : 'À vous de jouer la prochaine fois !', 56, 1318);
+  c.textAlign = 'right';
+  c.font = F(500, 20);
+  c.fillText(`${km(dist)} parcourus · carte ski`, W - 56, 1318);
+  c.textAlign = 'left';
+  return cv;
+}
+function rr(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+async function shareResume(btn) {
+  const t0 = btn && btn.textContent;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Préparation de l'image…";
+  }
+  try {
+    await renderCarnet();
+    const cv = await makeResume();
+    if (!cv) return;
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    const f = new File([blob], 'resume-ski-tignes-val-disere.png', { type: 'image/png' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [f] })) {
+        await navigator.share({ files: [f], title: 'Mon séjour au ski' });
+        return;
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+    const u = URL.createObjectURL(blob),
+      a = document.createElement('a');
+    a.href = u;
+    a.download = f.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 30000);
+    toast('Image enregistrée');
+  } catch (e) {
+    toast("L'image n'a pas pu être créée");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = t0;
+    }
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tact=resume]');
+  if (b) {
+    e.preventDefault();
+    shareResume(b);
+  }
+});
+
+/* ================= Données périmées : on garde, on date, on prévient ================= */
+// Toute donnée téléchargée (météo aujourd'hui, état des pistes peut-être un jour) reste affichée
+// même sans réseau ; on indique simplement de quand elle date et, au-delà d'un seuil, qu'elle est peut-être dépassée.
+function ageTxt(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1
+    ? "à l'instant"
+    : m < 60
+      ? `il y a ${m} min`
+      : m < 1440
+        ? `il y a ${Math.round(m / 60)} h`
+        : `il y a ${Math.round(m / 1440)} j`;
+}
+// « de 16 h 35 » le jour même, « du vendredi 11 à 17 h 05 » sinon
+function whenTxt(t) {
+  const d = new Date(t),
+    td = new Date();
+  const hm = d.toTimeString().slice(0, 5).replace(':', ' h ');
+  return d.toDateString() === td.toDateString()
+    ? 'de ' + hm
+    : 'du ' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' }) + ' à ' + hm;
+}
+function freshLine(t, okMin, src) {
+  const old = (Date.now() - t) / 60000 > okMin;
+  return `<p class="small fresh${old ? ' old' : ''}">${old ? '⚠ ' : ''}${esc(src)} ${esc(whenTxt(t))} (${ageTxt(t)})${old ? (navigator.onLine ? ' : peut-être dépassée, touchez Actualiser' : ' : peut-être dépassée, pas de réseau pour la mettre à jour') : ''}</p>`;
+}
+// La météo couvre-t-elle encore aujourd'hui ? (prévision sur 3 jours)
+const wxCovers = () => !!WX && wxVal(1, 'temperature_2m', Math.min(Math.max(nowMin(), 0), 1439)) !== null;
+function wxTooOld() {
+  return `<div class="warn">La dernière météo date ${esc(whenTxt(WX.t))} et ne couvre plus aujourd'hui. ${navigator.onLine ? 'Touchez Actualiser.' : 'Elle se mettra à jour dès que vous aurez du réseau.'}</div>`;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && HOSTED && navigator.onLine && (!WX || Date.now() - WX.t > 3600e3))
+    fetchWx();
+});
+
+/* ================= Sauvegarde : exporter / importer ses données ================= */
+const BK_SKIP = new Set(['tvi3.wx', 'tvi3.todaySeen']);
+function bkKeys() {
+  const ks = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k2 = localStorage.key(i);
+      if (k2 && k2.startsWith('tvi3.') && !BK_SKIP.has(k2)) ks.push(k2);
+    }
+  } catch (e) {}
+  return ks.sort();
+}
+function bkSummary(data) {
+  const J = k2 => {
+    try {
+      return JSON.parse(data[k2]);
+    } catch (e) {
+      return null;
+    }
+  };
+  const n = v => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
+  const days = Object.keys(data).filter(k2 => k2.startsWith('tvi3.trk.')).length;
+  return (
+    [
+      [n(J('tvi3.done')), 'piste faite', 'pistes faites'],
+      [n(J('tvi3.fav')), 'favori', 'favoris'],
+      [n(J('tvi3.pois')), 'point perso', 'points perso'],
+      [days, 'journée GPS', 'journées GPS'],
+      [J('tvi3.rdv') ? 1 : 0, 'rendez-vous', 'rendez-vous']
+    ]
+      .filter(x => x[0])
+      .map(([v, a, b]) => `${v} ${v > 1 ? b : a}`)
+      .join(' · ') || 'aucune donnée'
+  );
+}
+async function bkExport(btn) {
+  const data = {};
+  bkKeys().forEach(k2 => {
+    try {
+      data[k2] = localStorage.getItem(k2);
+    } catch (e) {}
+  });
+  const blob = new Blob([JSON.stringify({ app: 'carte-ski', v: 1, date: new Date().toISOString(), data })], {
+      type: 'application/json'
+    }),
+    name = `carte-ski-sauvegarde-${todayStr()}.json`,
+    f = new File([blob], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      await navigator.share({ files: [f], title: 'Sauvegarde carte ski' });
+      return;
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+  }
+  const u = URL.createObjectURL(blob),
+    a = document.createElement('a');
+  a.href = u;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 30000);
+  toast('Sauvegarde enregistrée : ' + bkSummary(data));
+}
+let bkPend = null;
+async function bkPick(file) {
+  if (!file) return;
+  if (file.size > 8e6) {
+    toast('Fichier trop gros pour une sauvegarde');
+    return;
+  }
+  let o;
+  try {
+    o = JSON.parse(await file.text());
+  } catch (e) {
+    toast("Ce fichier n'est pas une sauvegarde de la carte");
+    return;
+  }
+  if (!o || o.app !== 'carte-ski' || !o.data || typeof o.data !== 'object') {
+    toast("Ce fichier n'est pas une sauvegarde de la carte");
+    return;
+  }
+  const data = {};
+  for (const [k2, v] of Object.entries(o.data))
+    if (typeof k2 === 'string' && /^tvi3\.[\w.-]+$/.test(k2) && !BK_SKIP.has(k2) && typeof v === 'string') data[k2] = v;
+  if (!Object.keys(data).length) {
+    toast('Sauvegarde vide');
+    return;
+  }
+  bkPend = data;
+  $('#bkInfo').innerHTML =
+    `<b>${esc(file.name)}</b><br>${o.date ? 'Créée le ' + esc(new Date(o.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })) + '<br>' : ''}Contient : ${esc(bkSummary(data))}`;
+  $('#dlgBk').classList.add('on');
+}
+function bkApply(mode) {
+  const data = bkPend;
+  if (!data) return;
+  const J = (s, d) => {
+    try {
+      const v = JSON.parse(s);
+      return v ?? d;
+    } catch (e) {
+      return d;
+    }
+  };
+  const cur = k2 => {
+    try {
+      return localStorage.getItem(k2);
+    } catch (e) {
+      return null;
+    }
+  };
+  const put = (k2, v) => {
+    try {
+      localStorage.setItem(k2, typeof v === 'string' ? v : JSON.stringify(v));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+  let ok = true;
+  if (mode === 'replace') {
+    bkKeys().forEach(k2 => {
+      try {
+        localStorage.removeItem(k2);
+      } catch (e) {}
+    });
+    for (const [k2, v] of Object.entries(data)) ok = put(k2, v) && ok;
+  } else
+    for (const [k2, v] of Object.entries(data)) {
+      const c = cur(k2);
+      if (c === null) {
+        ok = put(k2, v) && ok;
+        continue;
+      }
+      const a = J(c, null),
+        b = J(v, null);
+      if (k2 === 'tvi3.done' || k2 === 'tvi3.fav') ok = put(k2, [...new Set([...arr(a), ...arr(b)])]) && ok;
+      else if (k2 === 'tvi3.doneAt') {
+        const m = { ...obj(b), ...obj(a) };
+        ok = put(k2, m) && ok;
+      } else if (k2 === 'tvi3.pois') {
+        const ids = new Set(arr(a).map(p => p && p.id));
+        ok = put(k2, [...arr(a), ...arr(b).filter(p => p && !ids.has(p.id))]) && ok;
+      } else if (k2.startsWith('tvi3.trk.')) {
+        const seen = new Set(),
+          m = [...arr(a), ...arr(b)]
+            .filter(p => Array.isArray(p) && !seen.has(p[0]) && seen.add(p[0]))
+            .sort((x, y) => x[0] - y[0]);
+        ok = put(k2, m) && ok;
+      }
+      // réglages, journée prévue, calques, affaires, rendez-vous : on garde ceux de ce téléphone
+    }
+  $('#dlgBk').classList.remove('on');
+  bkPend = null;
+  if (!ok) {
+    toast('Mémoire du téléphone pleine : import incomplet');
+    return;
+  }
+  toast(mode === 'replace' ? 'Données remplacées, rechargement…' : 'Données fusionnées, rechargement…');
+  setTimeout(() => location.reload(), 900);
+}
+$('#bkExp').onclick = e => bkExport(e.currentTarget);
+$('#bkImp').onclick = () => $('#bkFile').click();
+$('#bkFile').onchange = e => {
+  bkPick(e.target.files[0]);
+  e.target.value = '';
+};
+$('#bkMerge').onclick = () => bkApply('merge');
+$('#bkRepl').onclick = () => bkApply('replace');
+$('#bkCancel').onclick = () => {
+  $('#dlgBk').classList.remove('on');
+  bkPend = null;
+};
