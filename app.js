@@ -50,6 +50,9 @@ let SUNM=null,sunImg3=null,ME=null,DAY,GUIDE=null,DONEAT={};
 const HOSTED=window.isSecureContext&&!/claude|anthropic|claudeusercontent/i.test(location.hostname);
 const GEO=HOSTED&&'geolocation' in navigator;
 let done,fav,mine,filt,bgMode,ST;
+// Séjour (dates affichées dans « Aujourd'hui ») et mise en page grand écran (carte + panneau)
+const STAY={from:'2027-03-20',to:'2027-03-27'};
+const WIDE=matchMedia('(min-width:900px)'),PANELS=['vToday','vIt','vCond','vMe'];let PANEL='vToday';
 const svg=$('#map'),vp=$('#vp');
 let X0,Y0,VW,VH,CX,CY;
 
@@ -73,7 +76,7 @@ function init(D){
  svg.setAttribute('viewBox',`${X0} ${Y0} ${VW} ${VH}`);
  $('#loading').remove();
  draw();drawBg();renderLayers();renderIt();renderList();renderMe();initRoute();initExtras();initExtras2();
- focusOn(720,790,svg.clientWidth<700?2.3:1.3);
+ focusOn(720,790,svg.clientWidth<700?2.3:1.3);initToday();
 }
 const persist=()=>{save('tvi3.done',[...done]);save('tvi3.fav',[...fav]);save('tvi3.pois',mine)};
 
@@ -254,7 +257,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a==='done'){if(done.has(id)){done.delete(id);delete DONEAT[id]}else{done.add(id);DONEAT[id]=todayStr()}save('tvi3.doneAt',DONEAT)}
  else if(a==='fav'){fav.has(id)?fav.delete(id):fav.add(id)}
  else if(a==='del'){mine=mine.filter(m=>m.id!==id);closeSheet();drawPoi();fillPlaces()}
- else if(a==='show'){go('vMap');const it=findItem(id);if(it){const[x,y]=centerOf(it);focusOn(x,y);openSheet(id)}return}
+ else if(a==='show'){go('vMap');const it=findItem(id);if(it){const[x,y]=centerOf(it);focusSheet(x,y);openSheet(id)}return}
  else if(a==='it'){showIt(id);return}
  else if(a==='dayadd'){dayToggle(id);if($('#sheet').classList.contains('on'))openSheet(id);return}
  else if(a==='dayrm'){dayToggle(id);return}
@@ -264,7 +267,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  else if(a==='trkview'){showTrack(id);return}
  else if(a==='trkgpx'){gpx(id);return}
  else if(a==='trkdel'){try{localStorage.removeItem('tvi3.trk.'+id)}catch(e){}renderTrk();return}
- else if(a==='cshow'){go('vMap');const it=findItem(id);const[x,y]=centerOf(it);focusOn(x,y);openSheet(id);return}
+ else if(a==='cshow'){go('vMap');const it=findItem(id);const[x,y]=centerOf(it);focusSheet(x,y);openSheet(id);return}
  else if(a==='goto'||a==='from'){setPlaceFromItem(a==='goto'?'to':'from',id);(go('vIt'),itMode('A'));routeNow();return}
  persist();drawDone();renderList();renderMe();renderIt();if($('#vMe').classList.contains('on'))renderCarnet();if(a!=='del'&&$('#sheet').classList.contains('on'))openSheet(id)});
 
@@ -401,7 +404,7 @@ function latestDep(G,src,dst,lvl){const H0=toMin(ST.close)+(150);const f=(nt)=>{
 /* ================= Idées de journées ================= */
 const itP=t=>t.p.map(([n,c])=>PI.filter(p=>p.n&&key(p.n)===key(n)&&p.c===c).sort((a,b)=>b.pL-a.pL)[0]).filter(Boolean);
 function renderIt(){$('#itList').innerHTML=IT.map(t=>{const L=itP(t);return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl==='r'?'Rouge':'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p=>`<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id)?'✓':''}</li>`).join('')}</ul><button class="btn acc" data-act="it" data-id="${t.id}" style="width:100%">Calculer cette journée</button></div>`}).join('')}
-function showIt(id){const t=IT.find(x=>x.id===id);DAY.list=itP(t).map(p=>p.id);save('tvi3.day',DAY);itMode('J');optimizeDay().then(()=>{const b=$('#dShow');if(b)b.click()});toast('Journée chargée dans « Plusieurs pistes »')}
+function showIt(id){const t=IT.find(x=>x.id===id);if(WIDE.matches)PANEL='vIt';DAY.list=itP(t).map(p=>p.id);save('tvi3.day',DAY);itMode('J');optimizeDay().then(()=>{const b=$('#dShow');if(b)b.click()});toast('Journée chargée dans « Plusieurs pistes »')}
 function itMode(m){document.querySelectorAll('#itMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));['A','J','I'].forEach(x=>$('#it'+x).hidden=x!==m);if(m==='J'&&PI.length)renderDay();if(m==='I'&&PI.length)renderIt();if(m==='A'&&PI.length)homeDeadline()}
 $('#itMode').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)itMode(b.dataset.m)});
 $('#bannerX').onclick=()=>{svg.classList.remove('hl');$('#banner').classList.remove('on');$('#rSteps').classList.remove('on');$('#gRoute').innerHTML='';ROUTE=null;ROUTEV=null;declutter();if(T3)T3.paint()};
@@ -525,7 +528,7 @@ const WMO=c=>c===0?'Grand soleil':c<=1?'Peu nuageux':c===2?'Nuageux':c===3?'Couv
 async function fetchWx(manual){if(!HOSTED||wxBusy)return;wxBusy=true;$('#wxR').textContent='…';
  try{const res=await Promise.all(WXP.map(p=>fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p[1]}&longitude=${p[2]}&elevation=${p[3]}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility,freezing_level_height,snowfall,weather_code&timezone=Europe%2FParis&forecast_days=3`).then(r=>{if(!r.ok)throw 0;return r.json()})));
   WX={t:Date.now(),d:res.map(r=>r.hourly)};save('tvi3.wx',WX)}catch(e){if(manual===true)toast(navigator.onLine?'Météo indisponible pour le moment':'Pas de réseau : météo en cache')}
- wxBusy=false;$('#wxR').textContent='Actualiser';renderWx();if($('#vCond').classList.contains('on'))renderCond()}
+ wxBusy=false;$('#wxR').textContent='Actualiser';renderWx();if($('#vCond').classList.contains('on'))renderCond();if($('#vToday').classList.contains('on'))renderToday()}
 const wxIdx=(h,day,hour)=>h.time.indexOf(day+'T'+String(hour).padStart(2,'0')+':00');
 function wxVal(i,v,m,day){if(!WX)return null;const h=WX.d[i];const k=wxIdx(h,day||todayStr(),Math.floor(m/60));return k<0?null:h[v][k]}
 function renderWx(){const o=$('#wxOut');
@@ -537,11 +540,14 @@ function renderWx(){const o=$('#wxOut');
  const fl=[...Array(24).keys()].map(hh=>wxVal(1,'freezing_level_height',hh*60)).filter(v=>v!==null);
  let sn=0;for(let hh=0;hh<24;hh++){const v=wxVal(1,'snowfall',hh*60);if(v)sn+=v}
  const hrs=[8,9,10,11,12,13,14,15,16,17].map(hh=>{const T=wxVal(1,'temperature_2m',hh*60),W=wxVal(1,'wind_gusts_10m',hh*60),C=wxVal(1,'cloud_cover',hh*60);return T===null?'':`<div><b>${hh} h</b>${Math.round(T)}°<br>${C<25?'soleil':C<70?'nuages':'couvert'}<br>${Math.round(W)} km/h</div>`}).join('');
+ const al=wxAlerts();
+ o.innerHTML=`<div class="wx">${cards}</div>${fl.length?`<p class="small">Isotherme 0 °C aujourd'hui : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm</p>`:''}<h4 class="sub">Bellevarde heure par heure</h4><div class="hr">${hrs||'<p class="small">Pas de prévision pour aujourd\'hui.</p>'}</div>${al.map(a=>`<div class="warn">${esc(a)}</div>`).join('')}<p class="small">Open-Meteo · mis à jour il y a ${age<60?age+' min':Math.round(age/60)+' h'}${age>180?' (actualisez dès que vous captez)':''}.</p>`}
+
+function wxAlerts(){if(!WX)return[];let sn=0;for(let hh=0;hh<24;hh++){const v=wxVal(1,'snowfall',hh*60);if(v)sn+=v}
  const gmax=Math.max(0,...[9,10,11,12,13,14,15,16].map(hh=>wxVal(2,'wind_gusts_10m',hh*60)||0)),vmin=Math.min(1e5,...[9,10,11,12,13,14,15,16].map(hh=>wxVal(1,'visibility',hh*60)??1e5));
  const al=[];if(gmax>=70)al.push(`Rafales jusqu'à ${Math.round(gmax)} km/h en altitude : les remontées exposées (Grande Motte, Pissaillas, Aiguille Percée) risquent de fermer.`);
  if(vmin<1500)al.push('Visibilité faible : privilégiez les pistes en forêt (Forêt au Fornet, La Daille, Les Brévières).');
- if(sn>=10)al.push(`${Math.round(sn)} cm de neige prévus sur 24 h à Bellevarde : poudreuse demain matin, prudence hors-piste.`);
- o.innerHTML=`<div class="wx">${cards}</div>${fl.length?`<p class="small">Isotherme 0 °C aujourd'hui : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm</p>`:''}<h4 class="sub">Bellevarde heure par heure</h4><div class="hr">${hrs||'<p class="small">Pas de prévision pour aujourd\'hui.</p>'}</div>${al.map(a=>`<div class="warn">${esc(a)}</div>`).join('')}<p class="small">Open-Meteo · mis à jour il y a ${age<60?age+' min':Math.round(age/60)+' h'}${age>180?' (actualisez dès que vous captez)':''}.</p>`}
+ if(sn>=10)al.push(`${Math.round(sn)} cm de neige prévus sur 24 h à Bellevarde : poudreuse demain matin, prudence hors-piste.`);return al}
 
 /* ================= Soleil & neige ================= */
 const sunF=(p,m)=>{const i=(m-480)/30;if(i<0||i>20||!p.sun)return 0;const a=Math.floor(i),b=Math.min(20,a+1),f=i-a;return((+p.sun[a])*(1-f)+(+p.sun[b])*f)/9};
@@ -776,10 +782,54 @@ $('#sEco').onchange=e=>{ST.eco=e.target.checked;save('tvi3.set',ST);applyEco();t
 function initExtras2(){DONEAT=load('tvi3.doneAt',{});renderPack();applyEco()}
 
 /* ================= Onglets ================= */
-function go(v){document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id===v));document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));closeSheet();$('#lay').classList.remove('on');
- if(v!=='vMap'){pickMode=null;$('#pickhint').classList.remove('on')}if(v==='vMap'&&X0!==undefined)apply();if(v==='vIt'&&PI.length)homeDeadline();if(v==='vCond'&&PI.length)renderCond();if(v==='vDay'&&PI.length)renderDay();if(v==='vMe'&&PI.length){renderTrk();renderCarnet()}if(v==='vSos'&&PI.length)renderSos()}
+function go(v){const wide=WIDE.matches;if(PANELS.includes(v))PANEL=v;const pv=wide&&v==='vMap'?PANEL:v;
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id===pv||(wide&&s.id==='vMap')));document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===pv));if(!wide||v==='vMap')closeSheet();$('#lay').classList.remove('on');
+ if(v!=='vMap'&&!wide){pickMode=null;$('#pickhint').classList.remove('on')}if((v==='vMap'||wide)&&X0!==undefined)apply();if(pv==='vToday'&&PI.length)renderToday();if(pv==='vIt'&&PI.length)homeDeadline();if(pv==='vCond'&&PI.length)renderCond();if(pv==='vMe'&&PI.length){renderTrk();renderCarnet()}if(pv==='vSos'&&PI.length)renderSos();if(pv!=='vMap'&&v!=='vMap'){const el=$('#'+pv);if(el)el.scrollTop=0}}
 document.querySelector('#tabs').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 $('#sosBtn').onclick=()=>go('vSos');
 document.querySelector('.secnav').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})});$('#sosBack').onclick=()=>go('vMap');
 $('#srchBtn').onclick=()=>{go('vList');setTimeout(()=>$('#q').focus(),50)};$('#srchBack').onclick=()=>go('vMap');
+
+/* ================= Aujourd'hui + grand écran ================= */
+function focusSheet(x,y){focusOn(x,y);if(!WIDE.matches){ty-=svg.clientHeight*.24*unit();apply()}}
+const tdCard=(t,b,id)=>`<div class="card"${id?` id="${id}"`:''}><h3>${t}</h3>${b}</div>`;
+const dDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+function tdHead(){const t=todayStr();const lbl=new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+ const before=dDiff(t,STAY.from),day=dDiff(STAY.from,t)+1,len=dDiff(STAY.from,STAY.to)+1;
+ const sub=before>1?`J-${before} avant le séjour. La veille du départ, ouvrez la carte une fois en wifi pour la dernière version.`:before===1?'Départ demain : ouvrez la carte en wifi ce soir pour tout mettre à jour.':day<=len?`Jour ${day} sur ${len} du séjour.`:'Séjour terminé : le carnet reste dans « Séjour ».';
+ return `<p class="tdate">${esc(lbl)}</p><h2>Aujourd'hui</h2><p class="lead">${sub}</p>`}
+function tdWx(){if(!HOSTED)return '';
+ if(!WX)return tdCard('Météo','<p class="small">Pas encore de météo : connectez-vous au réseau.</p><button class="btn ghost" data-tact="wx">Actualiser</button>');
+ const m=Math.min(Math.max(nowMin(),480),1080),age=Math.round((Date.now()-WX.t)/60000);
+ const rows=WXP.map((p,i)=>{const T=wxVal(i,'temperature_2m',m),C=wxVal(i,'weather_code',m),G=wxVal(i,'wind_gusts_10m',m);
+  return `<div class="tdwx"><span>${esc(p[0])}</span><b>${T===null?'—':Math.round(T)+'°'}</b><small>${T===null?'pas de données':WMO(C)+' · rafales '+Math.round(G)+' km/h'}</small></div>`}).join('');
+ const al=wxAlerts().map(a=>`<div class="warn">${esc(a)}</div>`).join('');
+ return tdCard(`Météo à ${fmt(m)}`,rows+al+`<p class="small" style="margin:6px 0 0">Open-Meteo · il y a ${age<60?age+' min':Math.round(age/60)+' h'} · <a href="#" data-tact="cond" style="color:inherit">détail heure par heure</a></p>`)}
+function tdBest(){const m=Math.min(Math.max(nowMin(),540),1020);
+ const L=bestAt(m,3).map(({p,o,s})=>`<div class="item"><div class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s>.5?'soleil':'ombre'} · ${ASP(p.asp)} · ${p.alt} m</small></div><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id)?'✓':'+'}</button></div>`).join('');
+ return tdCard(`Où skier à ${fmt(m)} ?`,`<p>Les meilleures pistes de votre niveau selon le soleil et la neige (estimation).</p>${L}<div class="row" style="margin-top:10px"><button class="btn" data-tact="sun">Voir le soleil sur la carte</button><button class="btn ghost" data-tact="cond">Plan soleil du jour</button></div>`)}
+function tdDead(){const home=(VILLAGES.find(v=>v[0]===ST.home)||VILLAGES[0])[1];
+ return tdCard('Rentrer à la maison',`<div id="tdDead"><p>Dernières liaisons vers <b>${esc(home)}</b> vers <b>${esc(ST.link)}</b>, autres remontées vers <b>${esc(ST.close)}</b> (à vérifier sur place, réglables dans « Séjour »).</p>${GEO?'<button class="btn ghost" data-tact="gps">Heure limite depuis ma position</button>':''}</div>`)}
+async function tdDeadCalc(){const o=$('#tdDead');if(!o||!ME)return;const G=await graph();const src=placeNodes(G,'gps:'),dst=placeNodes(G,'home:');if(!src.length)return;
+ if(src.some(s=>dst.includes(s))){o.innerHTML='<p>Vous êtes déjà à la maison.</p>';return}
+ const D=latestDep(G,src,dst,ST.lvl);if(!D){o.innerHTML='<div class="warn">Pas de trajet vers la maison à votre niveau depuis votre position.</div>';return}
+ const left=D.ski!==null?D.ski-nowMin():null;
+ o.innerHTML=D.free?`<div class="res"><div class="big">Retour à skis</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Environ ${dur(D.skiT)}, sans remontée à prendre.</div></div>`:D.ski!==null?`<div class="res" style="background:${left!==null&&left<30?'var(--r)':'var(--head)'}"><div class="big">Partir avant ${fmt(D.ski)}</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Depuis votre position, trajet ${dur(D.skiT)}${left>0&&left<600?' · il reste '+dur(left*60):left!==null&&left<=0?' · liaison probablement ratée':''}.</div></div>`+(D.bus!==null&&D.bus>D.ski+10?`<div class="warn">Plan B : train violet gratuit, partir au plus tard à ${fmt(D.bus)}.</div>`:''):D.bus!==null?`<div class="warn">Liaison à skis fermée : train violet gratuit, partir au plus tard à ${fmt(D.bus)}.</div>`:''}
+function tdIdea(){if(ST.lvl<2)return tdCard('Idée de journée','<p>Laissez l\'appli choisir des pistes de votre niveau selon le soleil et la neige.</p><button class="btn acc" data-tact="sugg" style="width:100%">Me proposer une journée</button>');
+ const ok=IT.filter(t=>t.lvl==='r'||ST.lvl>=3);const windy=WX&&wxAlerts().some(a=>a.startsWith('Rafales'));
+ let pool=windy?ok.filter(t=>!/Glacier|Iseran/.test(t.n)):ok;if(!pool.length)pool=ok;const t=pool[dDiff('2026-01-01',todayStr())%pool.length];const L=itP(t);
+ return tdCard(`Idée : ${esc(t.n)}`,`<p>${esc(t.d)}${windy?' Choisie à l\'abri du vent.':''}</p><ul class="itp">${L.map(p=>`<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id)?'✓':''}</li>`).join('')}</ul><button class="btn acc" data-act="it" data-id="${t.id}" style="width:100%">Calculer cette journée</button>`)}
+function tdMine(){const t=todayStr(),nd=Object.values(DONEAT).filter(d=>d===t).length,nl=DAY.list.length;
+ return tdCard('Ma journée',`<div class="stats" style="margin:4px 0 10px"><div class="stat"><b>${nd}</b><span>piste${nd>1?'s':''} faite${nd>1?'s':''} aujourd'hui</span></div><div class="stat" style="background:var(--acc);color:#111"><b>${nl}</b><span>piste${nl>1?'s':''} prévue${nl>1?'s':''}</span></div><button class="stat" style="background:#c0392b;border:0;text-align:left" data-tact="sos"><b>SOS</b><span>urgence</span></button></div><button class="btn ghost" data-tact="day" style="width:100%">${nl?'Optimiser ma journée':'Préparer ma journée'}</button>`)}
+function renderToday(){$('#tdOut').innerHTML=tdHead()+tdWx()+tdBest()+tdDead()+tdIdea()+tdMine();tdDeadCalc()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tact]');if(!b)return;e.preventDefault();const a=b.dataset.tact;
+ if(a==='wx')fetchWx(true);else if(a==='cond')go('vCond');else if(a==='sos')go('vSos');
+ else if(a==='sun'){go('vMap');sunOn(Math.min(Math.max(nowMin(),540),1020))}
+ else if(a==='day'){go('vIt');itMode('J')}
+ else if(a==='sugg'){go('vIt');itMode('J');$('#dSugg').click();optimizeDay()}
+ else if(a==='gps'){if(watchId===null)gpsStart();b.disabled=true;b.textContent='Recherche de votre position…';let n=0;const iv=setInterval(()=>{if(ME||++n>30){clearInterval(iv);if(ME)tdDeadCalc();else{b.disabled=false;b.textContent='Position introuvable, réessayer'}}},1000)}});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=document.querySelector('.dlg.on');if(d){d.classList.remove('on');return}if($('#lay').classList.contains('on')){$('#lay').classList.remove('on');return}if($('#sheet').classList.contains('on'))closeSheet()});
+function initToday(){WIDE.addEventListener('change',()=>go(WIDE.matches?'vMap':PANEL));
+ const t=todayStr(),first=load('tvi3.todaySeen','')!==t;save('tvi3.todaySeen',t);
+ if(WIDE.matches)go('vMap');else if(first)go('vToday')}
 }
