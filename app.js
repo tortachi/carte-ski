@@ -23,11 +23,13 @@ const VIL=[["Val d'Isère",1003,906],['La Daille',890,765],['Le Fornet',1257,880
 const CN={v:'Verte',b:'Bleue',r:'Rouge',n:'Noire',f:'Naturide'};
 const CC={v:'var(--v)',b:'var(--b)',r:'var(--r)',n:'#111',f:'#555'};
 const RK={v:0,b:1,r:2,n:3,f:4};
-const PT={resto:['#8a3ffc','R','Restaurant'],pique:['#2e7d32','P','Pique-nique'],banc:['#6d8b74','B','Banc'],abri:['#6d8b74','A','Abri'],vue:['#0e8a7e','V','Point de vue'],info:['#ff8a00','!','Info pratique'],pic:['#7a8792','▲','Sommet'],photo:['#c2185b','Ph','Spot photo'],rdv:['#0e4a5c','RV','Rendez-vous']};
+// niveau exigé pour emprunter une piste : les naturides du plan officiel (noires non damées) comptent comme des noires
+const rkP=p=>p.nat?3:RK[p.c];
+const PT={resto:['#8a3ffc','R','Restaurant'],pique:['#2e7d32','P','Pique-nique'],banc:['#6d8b74','B','Banc'],abri:['#6d8b74','A','Abri'],vue:['#0e8a7e','V','Point de vue'],info:['#ff8a00','!','Info pratique'],pic:['#7a8792','▲','Sommet'],photo:['#c2185b','Ph','Spot photo'],rdv:['#0e4a5c','RV','Rendez-vous'],serv:['#0e4a5c','i','Services']};
 const GR={backcountry:'non damée',mogul:'bosses',classic:'damée'};
-const NOTES={'face de bellevarde':'Piste de la descente olympique hommes de 1992. Pente maxi annoncée 71 %.','coupe du monde':'Tracé de la piste Coupe du monde « OK » (Oreiller-Killy), qui arrive à La Daille.','ok':'Piste Coupe du monde « OK » (Oreiller-Killy), arrivée à La Daille.','orange':'Rouge qui part au même endroit que la OK, au-dessus de l\'arrivée du Funival.','epaule du charvet':'Noire à bosses, réservée aux bons skieurs. Peut fermer en cas de risque d\'avalanche.','piste s':'Noire naturide du secteur Solaise : balisée, sécurisée, non damée.','foret':'Noire du Fornet, à bosses, dans les arbres.','trolles':'Ancien nom de la piste Johan Clarey.','sache':'La plus longue noire du domaine selon le plan officiel : environ 10 km et 1 200 m de dénivelé jusqu\'aux Brévières. Pas toujours damée. OSM ne nomme qu\'une partie du tracé.','leisse':'Naturide du glacier de la Grande Motte : balisée, sécurisée, non damée.','johan clarey':'Noire de Tovière vers Tignes Le Lac, anciennement « Trolles ».','vallons de la sache':'Itinéraire hors-piste : DVA, pelle, sonde et idéalement un guide.'};
+const NOTES={'face de bellevarde':'Piste de la descente olympique hommes de 1992. Pente maxi annoncée 71 %.','coupe du monde':'Tracé de la piste Coupe du monde « OK » (Oreiller-Killy), qui arrive à La Daille.','ok':'Piste Coupe du monde « OK » (Oreiller-Killy), arrivée à La Daille.','orange':'Rouge qui part au même endroit que la OK, au-dessus de l\'arrivée du Funival.','epaule du charvet':'Noire à bosses, réservée aux bons skieurs. Peut fermer en cas de risque d\'avalanche.','piste s':'Noire naturide du secteur Solaise : balisée, sécurisée, non damée.','foret':'Naturide du Fornet (noire non damée, balisée et sécurisée), dans les arbres.','trolles':'Ancien nom de la piste Johan Clarey.','sache':'La plus longue noire du domaine selon le plan officiel : environ 10 km et 1 200 m de dénivelé jusqu\'aux Brévières. Pas toujours damée. OSM ne nomme qu\'une partie du tracé.','leisse':'Naturide du glacier de la Grande Motte : balisée, sécurisée, non damée.','johan clarey':'Noire de Tovière vers Tignes Le Lac, anciennement « Trolles ».','vallons de la sache':'Itinéraire hors-piste : DVA, pelle, sonde et idéalement un guide.'};
 const LNOTES={borsat:'Liaison vers Tignes. Restaurant Les Marmottes au départ.',toviere:'Liaison Tignes Le Lac ↔ sommet de Tovière, vers Val d\'Isère. Point photo au sommet (avec votre forfait).','grande motte':'Téléphérique jusqu\'à 3 456 m, point culminant du domaine.','aiguille percee':'Télésiège 6 places débrayable (2025-26).','tcd10 des boisses':'Point photo à l\'arrivée (avec votre forfait).',olympique:'Du village au Rocher de Bellevarde. Les piétons peuvent faire l\'aller-retour.','perce-neige':'Funiculaire jusqu\'au glacier (3 032 m, restaurant Le Panoramic). Point photo à l\'arrivée.',merles:'Snowpark en haut du télésiège ; Phototrap juste avant l\'arrivée.','vallon de l\'iseran':'Nouvelle télécabine mise en service pour l\'hiver 2024-25.'};
-const LINK=new Set(['toviere','fresse','tommeuses','borsat']);
+const LINK=new Set(['toviere','fresse','tufs','tommeuses','borsat']);
 const EXTRA=[
  ['x2','Folie Douce / La Fruitière','resto',6.94331,45.45701,'Restaurants et après-ski à l\'arrivée de la télécabine de La Daille (2 300 m).'],
  ['x12','Le Refuge de Solaise','resto',6.99258,45.43475,'Hôtel-restaurant au sommet de Solaise, à 2 551 m, dans l\'ancienne gare du téléphérique.'],
@@ -39,6 +41,29 @@ const EXTRA=[
  ['x6','Aiguille Percée','photo',6.89018,45.48352,'Le rocher troué, à voir de près selon le plan officiel.'],
  ['x17','Snowpark (télésiège des Merles)','info',6.87608,45.45977,'Snowpark de Tignes en haut du télésiège des Merles. Phototrap juste avant l\'arrivée.']
 ];
+/* ================= Plan officiel des pistes 2026-27 =================
+   Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
+const PLAN_COL={'combe folle':'n','cugnai':'r','pays desert':'b','rabotch':'r','rosset':'v'};
+const PLAN_NAT=new Set(['3000','aiguille percee','campanules','envers de campanules','foret','golf','guerlain chicherit','marmottons','paquerettes','piste s','silene','tunnel']);
+const PLAN_HIDE=new Set(['rosolin i','rosolin ii','termignon 1','termignon 2','champagny']);
+const PLAN_HARD=new Set(['signal 1','signal 2','3000','tkd1 chardonnet']);
+const PLAN_BEG={val:['fornet','solaise','olympique','funival'],tig:['toviere','tcd10 des boisses']};
+const PLAN_LAST={val:['toviere','fresse','tufs'],tig:['borsat','tommeuses']};
+const SERV_T={wc:'Toilettes',hs:'Salle hors-sac',sec:'Poste de secours',info:'Point info - météo',vue:'Vue panoramique',photo:'Spot photo',det:'Zone détente',dva:'Point de contrôle DVA',sk:'Vente de forfaits'};
+const SERV=[['cascade','b','wc'],['cascade','t','sec info'],['montet','t','photo vue'],['cema','t','info wc vue hs photo'],['signal 1','t','photo'],['signal 1','b','dva'],['3000','t','photo'],
+ ['fornet','t','vue info sec wc det'],['fornet','b','wc info sk'],['cugnai','t','dva'],['madeleine express','t','vue det'],['glacier','t','photo'],['solaise','t','wc info sec hs vue photo'],
+ ['olympique','b','sec wc sk'],['olympique','t','wc info sec det vue photo'],['grand pre','t','dva vue photo'],['daille','b','wc hs info sk'],['daille','t','wc photo'],['slalom','b','sec info'],
+ ['fresse','t','det vue'],['toviere','t','vue dva sec info photo det'],['toviere','b','wc sk info'],['grande motte','t','vue'],['perce-neige','t','info dva wc sec'],['tkd1 col du palet','t','vue'],
+ ['tsd6 grattalu','t','info sec dva vue'],['aiguille percee','t','sec info dva vue'],['tsd6 aiguille rouge','t','det vue photo'],['tsd6 bollin','b','sk wc'],['lavachet','b','sec'],
+ ['tcd8 des brevieres','b','hs wc sk info'],['tcd10 des boisses','b','sk info']];
+// [piste, couleur, bout de la piste (haut/bas), cible : piste voisine ou gare (sommet ou départ d'une remontée)]
+const PLAN_JOIN=[['violettes','b','top',['p','creux','b']],['arollay','b','top',['l','laisinant','top']],['bruyeres','b','top',['l','aiguille percee','top']],['genepy','b','top',['l','perce-neige','top']],['pyramides','b','bot',['l','fornet','top']],['vallon','b','bot',['l','fornet','top']],['lac/parc a moutons','b','bot',['l','solaise','top']]];
+const SIDE={val:"Val d'Isère",tig:'Tignes'};
+function planFix(){
+ PI.forEach(p=>{const k=key(p.n||'');if(PLAN_COL[k])p.c=PLAN_COL[k];else if(k==='signal'&&p.c==='n')p.c='b';if(PLAN_NAT.has(k)){p.c='f';p.nat=1}});
+ LI.forEach(l=>{const k=key(l.n);if(PLAN_HIDE.has(k))l.hide=1;if(PLAN_HARD.has(k))l.hard=1;for(const sd of['val','tig']){if(PLAN_BEG[sd].includes(k))l.beg=sd;if(PLAN_LAST[sd].includes(k))l.last=sd}});
+ SERV.forEach(([n,e,codes],i)=>{const l=LI.find(q=>key(q.n)===n);if(!l)return;const s=l.s,m=s.length,sv=codes.split(' ');const x=e==='b'?s[0]:s[m-2],y=e==='b'?s[1]:s[m-1];
+  PO.push({id:'sv'+i,t:'serv',n:(e==='t'?'Sommet · ':'Départ · ')+l.n,x:+x+(e==='t'?4:-4),y:+y,sv,cur:1});(l.sv=l.sv||{})[e]=sv})}
 const VILLAGES=[['valdaille',"Val d'Isère ou La Daille",['Olympique','Solaise','Daille','Funival']],['val',"Val d'Isère (village)",['Olympique','Solaise']],['daille','La Daille',['Daille','Funival']],['fornet','Le Fornet',['Fornet']],['lac','Tignes Le Lac',['Tovière','Palafour']],['lavachet','Le Lavachet',['TSD6 Chaudannes']],['claret','Val Claret',['Tufs','Perce-Neige','Fresse']],['1800','Tignes 1800',['TCD10 des Boisses']],['brev','Les Brévières',['TCD8 des Brévières']]];
 const IT=[
  {id:'i1',n:'Le grand tour Val ↔ Tignes',lvl:'r',d:'Des rouges des deux côtés : Bellevarde et La Daille côté Val d\'Isère, Grande Motte et Palafour côté Tignes.',p:[['Coupe du Monde','r'],['Santons haut','r'],['Double M','r'],['Merles','r']]},
@@ -66,6 +91,7 @@ function bootFail(code){const l=$('#loading');if(!l)return;l.innerHTML=`<div sty
 function init(D){
  PI=D.pistes;LI=D.lifts;PO=D.pois;OLD=D.old||{};
  EXTRA.forEach(([id,n,t,lo,la,nt])=>{const[x,y]=PRJ(lo,la);PO.push({id,n,t,x,y,nt,cur:1})});
+ planFix();
  PI.forEach((p,i)=>byId[p.id]={...p,k:'p',i});LI.forEach((l,i)=>byId[l.id]={...l,k:'l',i});PO.forEach(o=>byId[o.id]={...o,k:'o'});
  // stockage + migration des versions précédentes
  const mig=ids=>{const out=new Set();(ids||[]).forEach(i=>{if(byId[i])out.add(i);else if(OLD[i])out.add(OLD[i])});return out};
@@ -73,7 +99,7 @@ function init(D){
  done=Array.isArray(load('tvi3.done',null))?new Set(ids(load('tvi3.done',[]))):mig(ids(load('tvi2.done',[])));
  fav=Array.isArray(load('tvi3.fav',null))?new Set(ids(load('tvi3.fav',[]))):mig(ids(load('tvi2.fav',[])));
  mine=arr(load('tvi3.pois',null)??load('tvi2.pois',[])).filter(m=>m&&typeof m.id==='string'&&isFinite(m.x)&&isFinite(m.y)).map(m=>({...m,n:String(m.n||'Point').slice(0,40),t:PT[m.t]?m.t:'rdv',x:+m.x,y:+m.y}));
- filt=Object.assign({v:1,b:1,r:1,n:1,f:1,l:1,resto:1,rvil:1,pique:1,vue:1,mine:1},obj(load('tvi3.filt',{})));
+ filt=Object.assign({v:1,b:1,r:1,n:1,f:1,l:1,resto:1,rvil:1,pique:1,vue:1,mine:1,serv:1},obj(load('tvi3.filt',{})));
  bgMode=load('tvi3.bg',load('tvi2.bg','plan'));if(bgMode!=='plan'&&bgMode!=='ortho')bgMode='plan';
  ST=Object.assign({home:'valdaille',pace:1,wait:6,link:'16:15',close:'16:45',lvl:2},obj(load('tvi3.set',{})));
  ST.home=pick(ST.home,VILLAGES.map(v=>v[0]),'valdaille');ST.pace=pick(+ST.pace,[.65,1,1.4],1);ST.wait=pick(+ST.wait,[1,3,6,10],6);ST.lvl=pick(+ST.lvl,[1,2,3],2);
@@ -99,10 +125,10 @@ let LABS=[];
 function draw(){
  const ps=[...PI].sort((a,b)=>(a.n?1:0)-(b.n?1:0)||ORDER[a.c]-ORDER[b.c]);
  const pist=ps.map(p=>{const d=pathOf(p.s);return `<g class="piste p${p.c}" data-id="${esc(p.id)}"><path class="case" d="${d}"/><path class="pz" d="${d}"/><path class="hit" d="${d}"/></g>`}).join('');
- const lifts=LI.map(l=>{const d=pathOf([l.s]);return `<g class="lift" data-id="${esc(l.id)}"><path class="lf${l.ap?' ap':''}" d="${d}"/><path class="hit" d="${d}"/></g>`}).join('');
+ const lifts=LI.map(l=>{if(l.hide)return '';const d=pathOf([l.s]);return `<g class="lift" data-id="${esc(l.id)}"><path class="lf${l.ap?' ap':''}" d="${d}"/><path class="hit" d="${d}"/></g>`}).join('');
  LABS=[];
  PI.filter(p=>p.n).forEach(p=>{const[x,y]=midOf(p.s);LABS.push({x,y,t:p.n,cls:'lbl p'+p.c,id:p.id,pr:{n:55,r:50,f:44,b:42,v:38}[p.c]+Math.min(10,p.L/500),mz:p.L>1500||p.c==='n'?2.2:4,dy:'-0.5em'})});
- LI.filter(l=>l.t!=='Tapis').forEach(l=>{const[x,y]=midOf([l.s]);const big=['Télécabine','Téléphérique','Funiculaire'].includes(l.t);LABS.push({x,y,t:l.n,cls:'lbl lt lift',id:l.id,pr:big?60:35,mz:big?2.2:5,dy:'1.2em'})});
+ LI.filter(l=>l.t!=='Tapis'&&!l.hide).forEach(l=>{const[x,y]=midOf([l.s]);const big=['Télécabine','Téléphérique','Funiculaire'].includes(l.t);LABS.push({x,y,t:l.n,cls:'lbl lt lift',id:l.id,pr:big?60:35,mz:big?2.2:5,dy:'1.2em'})});
  PO.filter(o=>o.t==='pic'&&o.n&&o.x>X0&&o.x<X0+VW&&o.y>Y0&&o.y<Y0+VH).forEach(o=>LABS.push({x:o.x,y:o.y,t:o.n+(o.e?' '+o.e:''),cls:'lbl pk',pr:20,mz:4,dy:'1.4em'}));
  VIL.forEach(([t,x,y])=>LABS.push({x,y,t,cls:'lbl v',pr:100,mz:0,dy:'0.35em',big:1}));
  const lab=LABS.map((l,i)=>`<text class="${l.cls} off" data-li="${i}"${l.id?` data-for="${esc(l.id)}"`:''} x="${l.x}" y="${l.y}" dy="${l.dy}" text-anchor="middle">${esc(l.t)}</text>`).join('');
@@ -110,10 +136,10 @@ function draw(){
  LABS.forEach((l,i)=>l.el=vp.querySelector(`[data-li="${i}"]`));
  drawPoi();drawDone();
 }
-function poiG(o,cls){const[c,t]=PT[o.t]||PT.vue;const pk=o.t==='pic';
+function poiG(o,cls){const[c,t]=o.t==='serv'?['#0e4a5c',o.sv.includes('wc')?'WC':o.sv.includes('sec')?'+':'i']:PT[o.t]||PT.vue;const pk=o.t==='pic';
  return `<g class="poi ${cls}" data-id="${esc(o.id)}" transform="translate(${o.x} ${o.y})"><g class="ic">${pk?`<path d="M0-7L7 5H-7Z" fill="${c}" stroke="var(--snow)" stroke-width="1.5"/><circle r="12" fill="transparent"/>`:`<circle r="${t.length>1?10:8.5}" fill="${c}"/><text text-anchor="middle" y="3.5">${t}</text>`}</g></g>`}
 function drawPoi(){$('#gPoi').innerHTML=PO.filter(o=>o.t!=='pic'||(o.n&&o.x>X0&&o.x<X0+VW&&o.y>Y0&&o.y<Y0+VH)).map(o=>{
-  let c='poi-'+o.t;if(o.t==='resto'&&o.vil)c='poi-rvil z3';else if(o.t==='banc'||o.t==='abri'||o.t==='pic')c+=' z3';else if(o.t==='pique')c+=' z3';return poiG(o,c)}).join('')+mine.map(o=>poiG(o,'poi-mine')).join('');scaleIcons()}
+  let c='poi-'+o.t;if(o.t==='serv')c+=' z3';else if(o.t==='resto'&&o.vil)c='poi-rvil z3';else if(o.t==='banc'||o.t==='abri'||o.t==='pic')c+=' z3';else if(o.t==='pique')c+=' z3';return poiG(o,c)}).join('')+mine.map(o=>poiG(o,'poi-mine')).join('');scaleIcons()}
 function drawDone(){$('#gDone').innerHTML=PI.filter(p=>done.has(p.id)).map(p=>`<path class="dn" d="${pathOf(p.s)}"/>`).join('')}
 
 /* fond IGN */
@@ -215,7 +241,7 @@ $('#pCancel').onclick=()=>$('#dlgAdd').classList.remove('on');
 
 /* ================= Calques ================= */
 const FP=[['v','Vertes','var(--v)'],['b','Bleues','var(--b)'],['r','Rouges','var(--r)'],['n','Noires','#111'],['f','Naturide','#555']];
-const FO=[['l','Remontées','var(--lift)'],['resto','Restos d\'altitude','#8a3ffc'],['rvil','Restos du village','#b48cff'],['pique','Pique-nique & bancs','#2e7d32'],['vue','Vues, photos & infos','#0e8a7e'],['mine','Mes points','#c2185b']];
+const FO=[['l','Remontées','var(--lift)'],['resto','Restos d\'altitude','#8a3ffc'],['rvil','Restos du village','#b48cff'],['pique','Pique-nique & bancs','#2e7d32'],['vue','Vues, photos & infos','#0e8a7e'],['serv','Toilettes, secours, infos','#0e4a5c'],['mine','Mes points','#c2185b']];
 function renderLayers(){const ch=a=>a.map(([f,n,c])=>`<button class="chip" data-f="${f}" aria-pressed="${!!filt[f]}"><i style="background:${c}"></i>${n}</button>`).join('');
  $('#chP').innerHTML=ch(FP);$('#chO').innerHTML=ch(FO);[...FP,...FO].forEach(([f])=>svg.classList.toggle('hide-'+f,!filt[f]));
  const off=[...FP,...FO].filter(([f])=>!filt[f]).length;$('#layBtn').textContent=off?`Calques · ${off} masqué${off>1?'s':''}`:'Calques';declutter()}
@@ -247,11 +273,12 @@ function openSheet(id){
   <div class="kv4"><div><b>+${it.top-it.bot} m</b>montée</div><div><b>${km(it.L)}</b>longueur</div><div><b>${Math.max(1,Math.round(tr))} min</b>trajet</div><div><b>${liftClose(it)}</b>fermeture*</div></div>
   <div class="meta">Bas ${it.bot} m → haut ${it.top} m${it.o?' · '+esc(it.o)+' places':''}</div>
   <p class="note">${it.ap?'Funiculaire souterrain : tracé approximatif. ':''}${esc(LNOTES[key(it.n)]||'')} <span class="small">*Heure indicative, réglable dans Mon séjour.</span></p>
+  ${[it.hard?'Téléski difficile (bons skieurs)':'',it.last?'Dernière remontée de retour vers '+SIDE[it.last]+' : ne la ratez pas':'',it.beg?'Conseillée aux débutants pour rentrer à '+SIDE[it.beg]:''].filter(Boolean).map(t=>`<div class="warn" style="background:var(--snow);color:var(--ink)">${esc(t)}</div>`).join('')}${it.sv?`<p class="note">${it.sv.t?'<b>Au sommet</b> : '+it.sv.t.map(c=>esc(SERV_T[c])).join(', ')+'<br>':''}${it.sv.b?'<b>Au départ</b> : '+it.sv.b.map(c=>esc(SERV_T[c])).join(', '):''}</p>`:''}
   <div id="liftRet"></div><div class="row">${favBtn(id)}${goBtns(id)}</div>`;
   graphOr().then(G=>{const el=$('#liftRet');if(!G||!el||!G.lift[it.i])return;const L=retLvl(G,G.lift[it.i][1]);if(L>ST.lvl)el.innerHTML=`<div class="warn">${L>3?'Au sommet, aucune piste ne ramène à la maison : redescente en remontée.':'Au sommet, le retour vers la maison demande le niveau '+LVN[L]+' (d\'après les tracés OSM).'}</div>`})}
  else{const[c,,tn]=PT[it.t]||PT.vue;
   const info=[it.e?it.e+' m':'',it.op?'Horaires : '+it.op:'',it.cu?'Cuisine : '+it.cu.replace(/;/g,', '):'',it.ph?'Tél. '+it.ph:'',it.t==='banc'&&it.ba==='yes'?'avec dossier':'',it.ts?'Ajouté le '+it.ts:''].filter(Boolean).map(esc).join(' · ');
-  h=`<h3><span class="badge" style="background:${c}">${tn}</span>${esc(it.n||tn)}</h3>${info?`<div class="meta">${info}</div>`:''}${it.nt?`<p class="note">${esc(it.nt)}</p>`:''}${it.we&&/^https?:\/\//i.test(it.we)?`<p class="note"><a href="${esc(it.we)}" target="_blank" rel="noopener">Site web</a></p>`:''}${it.t==='pique'&&!it.own?'<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>':''}
+  h=`<h3><span class="badge" style="background:${c}">${tn}</span>${esc(it.n||tn)}</h3>${info?`<div class="meta">${info}</div>`:''}${it.nt?`<p class="note">${esc(it.nt)}</p>`:''}${it.we&&/^https?:\/\//i.test(it.we)?`<p class="note"><a href="${esc(it.we)}" target="_blank" rel="noopener">Site web</a></p>`:''}${it.sv?`<p class="note">${it.sv.map(c=>esc(SERV_T[c])).join(' · ')}</p><p class="small">D'après le plan officiel 2026-27.</p>`:''}${it.t==='pique'&&!it.own?'<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>':''}
   <div class="row">${it.own?`<button class="btn ghost" data-act="del" data-id="${esc(id)}">Supprimer</button>`:favBtn(id)}${goBtns(id)}<button class="btn ghost" data-act="share" data-id="${esc(id)}">Partager</button></div>`}
  $('#sheetBody').innerHTML=h;$('#sheet').classList.add('on');
 }
@@ -289,20 +316,29 @@ function stitch(g){const N=g.z.length,X=g.n,Z=g.z,E=g.e,have=new Set();for(let i
  const add=[];for(let u=0;u<N;u++){const cx=Math.floor(X[2*u]),cy=Math.floor(X[2*u+1]);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const L=cell.get((cx+dx)+','+(cy+dy));if(!L)continue;
   for(const v of L){if(v<=u)continue;const d=Math.hypot(X[2*u]-X[2*v],X[2*u+1]-X[2*v+1]);if(d>.8||Math.abs(Z[u]-Z[v])>8)continue;const m=Math.max(1,d*10);
    if(!have.has(u*N+v))add.push(u,v,2,0,m);if(!have.has(v*N+u))add.push(v,u,2,0,m)}}}
- g.e=E.concat(add);g.stitched=add.length/5;return g}
+ // Jonctions visibles sur le plan officiel 2026-27 mais absentes des tracés OSM (haut d'une piste ↔ piste ou gare voisine)
+ const nodesOf=(ty,ref)=>{const S=new Set();for(let i=0;i<E.length;i+=5)if(E[i+2]===ty&&E[i+3]===ref){S.add(E[i]);S.add(E[i+1])}return[...S]};
+ const pis=(n,c)=>PI.map((p,i)=>[p,i]).filter(([p])=>p.n&&key(p.n)===n&&p.c===c).map(([,i])=>i);
+ const lEnd=(n,e)=>{const i=LI.findIndex(l=>key(l.n)===n);for(let j=0;j<E.length;j+=5)if(E[j+2]===1&&E[j+3]===i)return[e==='top'?E[j+1]:E[j]];return[]};
+ const endOf=(ids,e)=>{let b=-1;ids.forEach(i=>nodesOf(0,i).forEach(u=>{if(b<0||(e==='top'?Z[u]>Z[b]:Z[u]<Z[b]))b=u}));return b};
+ const link=(u,cands)=>{let b=-1,bd=1e9;cands.forEach(v=>{const d=Math.hypot(X[2*u]-X[2*v],X[2*u+1]-X[2*v+1]);if(d<bd&&v!==u){bd=d;b=v}});if(b<0||bd>60)return 0;const m=Math.max(1,bd*10);add.push(u,b,2,0,m,b,u,2,0,m);return 1};
+ let joins=0;for(const[a,c,e,to]of PLAN_JOIN){const u=endOf(pis(a,c),e);if(u<0)continue;const cands=to[0]==='l'?lEnd(to[1],to[2]):pis(to[1],to[2]).flatMap(i=>nodesOf(0,i));joins+=link(u,cands)}
+ // Remontées conseillées aux débutants pour rentrer : la redescente en cabine doit exister dans le réseau
+ LI.forEach((l,i)=>{if(!l.beg)return;let up=null,down=false;for(let j=0;j<E.length;j+=5){if(E[j+3]!==i)continue;if(E[j+2]===1)up=[E[j],E[j+1],E[j+4]];if(E[j+2]===3)down=true}if(up&&!down)add.push(up[1],up[0],3,i,up[2])});
+ g.e=E.concat(add);g.stitched=add.length/5;g.joins=joins;return g}
 function graph(){if(GR8)return Promise.resolve(GR8);if(!grP)grP=fetch('graph.json').then(r=>{if(!r.ok)throw new Error('graph');return r.json()}).then(stitch).then(g=>{
   const N=g.z.length,E=g.e,M=E.length/5;const cnt=new Int32Array(N+1);for(let i=0;i<M;i++)cnt[E[i*5]+1]++;for(let i=0;i<N;i++)cnt[i+1]+=cnt[i];
   const to=new Int32Array(M),ty=new Int8Array(M),rf=new Int32Array(M),ln=new Float32Array(M),fill=cnt.slice(0,N);
   for(let i=0;i<M;i++){const j=fill[E[i*5]]++;to[j]=E[i*5+1];ty[j]=E[i*5+2];rf[j]=E[i*5+3];ln[j]=E[i*5+4]}
   const fr=new Int32Array(M);for(let u=0;u<N;u++)for(let j=cnt[u];j<cnt[u+1];j++)fr[j]=u;
   const lift=[];for(let j=0;j<M;j++)if(ty[j]===1)lift[rf[j]]=[fr[j],to[j]];
-  GR8={N,X:g.n,Z:g.z,off:cnt,to,ty,rf,ln,fr,lift,stitched:g.stitched};return GR8}).catch(e=>{grP=null;throw e});return grP}
+  GR8={N,X:g.n,Z:g.z,off:cnt,to,ty,rf,ln,fr,lift,stitched:g.stitched,joins:g.joins};return GR8}).catch(e=>{grP=null;throw e});return grP}
 const graphOr=()=>graph().catch(()=>null);
 // Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
 function retSet(G,lvl){G.ret=G.ret||{};const kk=lvl+'|'+ST.home;if(G.ret[kk])return G.ret[kk];
  if(!G.rin){const cnt=new Int32Array(G.N+1);for(let j=0;j<G.to.length;j++)cnt[G.to[j]+1]++;for(let i=0;i<G.N;i++)cnt[i+1]+=cnt[i];const ix=new Int32Array(G.to.length),f=cnt.slice(0,G.N);for(let j=0;j<G.to.length;j++)ix[f[G.to[j]]++]=j;G.rin={cnt,ix}}
  const ok=new Uint8Array(G.N),q=placeNodes(G,'home:');q.forEach(n=>ok[n]=1);
- while(q.length){const v=q.pop();for(let a=G.rin.cnt[v];a<G.rin.cnt[v+1];a++){const j=G.rin.ix[a],t=G.ty[j];if((t===0||t===5)&&RK[PI[G.rf[j]].c]>lvl)continue;const u=G.fr[j];if(!ok[u]){ok[u]=1;q.push(u)}}}
+ while(q.length){const v=q.pop();for(let a=G.rin.cnt[v];a<G.rin.cnt[v+1];a++){const j=G.rin.ix[a],t=G.ty[j];if((t===0||t===5)&&rkP(PI[G.rf[j]])>lvl)continue;if((t===1||t===3)&&LI[G.rf[j]].hide)continue;const u=G.fr[j];if(!ok[u]){ok[u]=1;q.push(u)}}}
  return G.ret[kk]=ok}
 // Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
 const retLvl=(G,n)=>{for(const l of[1,2,3])if(retSet(G,l)[n])return l;return 4};
@@ -322,8 +358,8 @@ function dijkstra(G,src,dst,dep,maxr,full,noTrain){
  src.forEach(s=>{dist[s]=0;push(0,s)});const pace=ST.pace,wait=ST.wait*60,cls=toMin(ST.close),lk=toMin(ST.link);let hit=-1;
  while(h.length){const[d,u]=pop();if(d>dist[u])continue;if(T.has(u)){hit=u;break}const clock=dep+d/60;
   for(let j=G.off[u];j<G.off[u+1];j++){const t=G.ty[j],r=G.rf[j],L=G.ln[j];let c;
-   if(t===0||t===5){const p=PI[r];if(RK[p.c]>maxr)continue;c=t===0?L/(SPD[p.c]*pace/3.6):L/(8*pace/3.6)}
-   else if(t===1||t===3){const l=LI[r];const cl=LINK.has(key(l.n))?lk:cls;let w=l.t==='Tapis'?0:l.t==='Téléski'?Math.min(wait,120):wait;if(clock<525)w+=(525-clock)*60;if(clock+w/60>cl)continue;c=L/l.v+w}
+   if(t===0||t===5){const p=PI[r];if(rkP(p)>maxr)continue;c=t===0?L/(SPD[p.c]*pace/3.6):L/(8*pace/3.6)}
+   else if(t===1||t===3){const l=LI[r];if(l.hide)continue;const cl=LINK.has(key(l.n))?lk:cls;let w=l.t==='Tapis'?0:l.t==='Téléski'?Math.min(wait,120):wait;if(clock<525)w+=(525-clock)*60;if(clock+w/60>cl)continue;c=L/l.v+w}
    else if(t===4){if(clock>19*60)continue;c=r*60+300}
    else if(t===6){if(noTrain)continue;const nx=TRAIN[r].find(x=>x>=clock+1);if(nx===undefined)continue;c=(nx-clock)*60+600}
    else c=L/1.2;
@@ -367,7 +403,7 @@ function fillPlaces(){const og=(l,a)=>`<optgroup label="${esc(l)}">${a.map(([v,n
  const home=VILLAGES.find(v=>v[0]===ST.home)||VILLAGES[0];
  const vil=VILLAGES.filter(v=>v[0]!=='valdaille').map(v=>['v:'+v[0],v[1]]);
  const rest=PO.filter(o=>o.t==='resto'&&!o.vil&&o.n).sort((a,b)=>a.n.localeCompare(b.n,'fr')).map(o=>['o:'+o.id,o.n]);
- const tops=LI.map((l,i)=>[l,i]).filter(([l])=>l.t!=='Tapis'&&l.t!=='Fil neige'&&!/^(Téléski|Télésiège|Télécabine)$/.test(l.n)).sort((a,b)=>a[0].n.localeCompare(b[0].n,'fr'));
+ const tops=LI.map((l,i)=>[l,i]).filter(([l])=>l.t!=='Tapis'&&!l.hide&&l.t!=='Fil neige'&&!/^(Téléski|Télésiège|Télécabine)$/.test(l.n)).sort((a,b)=>a[0].n.localeCompare(b[0].n,'fr'));
  const my=mine.map(m=>['m:'+m.id,m.n]);
  const gpsO=GEO?og('Position',[['gps:','Ma position (GPS)']]):'';
  for(const w of['from','to','day']){const sel=$(w==='from'?'#rFrom':w==='to'?'#rTo':'#dFrom');const cur=sel.value;const ex=w==='day'?null:extraOpt[w];
@@ -446,7 +482,7 @@ function renderList(){const q=key($('#q').value||'');const m=s=>key(s||'').inclu
  const srt=so==='n'?(a,b)=>a.n.localeCompare(b.n,'fr'):(a,b)=>b[so]-a[so];let h='';
  if(so==='n'){for(const c of ['n','r','f','b','v']){const ps=PI.filter(p=>p.n&&p.c===c&&m(p.n)).sort(srt);if(ps.length)h+=`<div class="grp"><h3><span class="dot" style="background:${CC[c]}"></span>${CN[c]}${c==='f'?'':'s'} (${ps.length})</h3>${ps.map(prow).join('')}</div>`}}
  else{const ps=PI.filter(p=>p.n&&m(p.n)).sort(srt).slice(0,80);h+=`<div class="grp"><h3>Pistes par ${$('#sort').selectedOptions[0].text.toLowerCase()}</h3>${ps.map(prow).join('')}</div>`}
- const ls=LI.filter(l=>l.t!=='Tapis'&&m(l.n)).sort((a,b)=>a.n.localeCompare(b.n,'fr'));if(ls.length&&(q||so==='n'))h+=`<div class="grp"><h3>Remontées (${ls.length})</h3>${ls.map(l=>orow(l,l.t+' · +'+(l.top-l.bot)+' m · '+km(l.L))).join('')}</div>`;
+ const ls=LI.filter(l=>l.t!=='Tapis'&&!l.hide&&m(l.n)).sort((a,b)=>a.n.localeCompare(b.n,'fr'));if(ls.length&&(q||so==='n'))h+=`<div class="grp"><h3>Remontées (${ls.length})</h3>${ls.map(l=>orow(l,l.t+' · +'+(l.top-l.bot)+' m · '+km(l.L))).join('')}</div>`;
  const rs=PO.filter(o=>o.t==='resto'&&o.n&&m(o.n)).sort((a,b)=>a.n.localeCompare(b.n,'fr'));if(rs.length&&q)h+=`<div class="grp"><h3>Restaurants (${rs.length})</h3>${rs.map(o=>orow(o,o.vil?'Restaurant du village':'Restaurant d\'altitude')).join('')}</div>`;
  $('#list').innerHTML=h||'<p class="lead">Aucun résultat.</p>'}
 $('#q').addEventListener('input',renderList);$('#sort').addEventListener('change',renderList);
@@ -493,7 +529,7 @@ function init3d(H,img){
  sc.add(new T.Mesh(geo,new T.MeshLambertMaterial({map:tex})));
  sc.add(new T.HemisphereLight(0xffffff,0x8899aa,.75));const sun=new T.DirectionalLight(0xffffff,.55);sun.position.set(-1,1.2,-.6);sc.add(sun);
  const hAt=(x,z)=>{const c=Math.max(0,Math.min(GW-1.001,(x-XW)/(XE-XW)*(GW-1))),r=Math.max(0,Math.min(GH-1.001,(z-ZN)/(ZS-ZN)*(GH-1)));const c0=c|0,r0=r|0,fc=c-c0,fr=r-r0,g=(a,b)=>H[b*GW+a]/100*EX;return g(c0,r0)*(1-fc)*(1-fr)+g(c0+1,r0)*fc*(1-fr)+g(c0,r0+1)*(1-fc)*fr+g(c0+1,r0+1)*fc*fr};
- const lg=new T.Group();LI.forEach(l=>{if(l.t==='Tapis')return;const s=l.s,n=s.length;const g=new T.BufferGeometry().setFromPoints([new T.Vector3(s[0],hAt(s[0],s[1])+2,s[1]),new T.Vector3(s[n-2],hAt(s[n-2],s[n-1])+3,s[n-1])]);const ln=new T.Line(g,new T.LineBasicMaterial({color:0x222222}));ln.userData.id=l.id;lg.add(ln)});sc.add(lg);
+ const lg=new T.Group();LI.forEach(l=>{if(l.t==='Tapis'||l.hide)return;const s=l.s,n=s.length;const g=new T.BufferGeometry().setFromPoints([new T.Vector3(s[0],hAt(s[0],s[1])+2,s[1]),new T.Vector3(s[n-2],hAt(s[n-2],s[n-1])+3,s[n-1])]);const ln=new T.Line(g,new T.LineBasicMaterial({color:0x222222}));ln.userData.id=l.id;lg.add(ln)});sc.add(lg);
  const px=x=>(x-XW)/(XE-XW)*TW,pz=z=>(z-ZN)/(ZS-ZN)*TH,sw=TW/2400;const COL={v:'#169b48',b:'#1f6fd1',r:'#d62828',n:'#111',f:'#333'};
  const stroke=segs=>{cx.beginPath();segs.forEach(s=>{cx.moveTo(px(s[0]),pz(s[1]));for(let i=2;i<s.length;i+=2)cx.lineTo(px(s[i]),pz(s[i+1]))})};
  function paint(){cx.globalAlpha=1;cx.drawImage(T3?T3.img:img,0,0,TW,TH);const hl=svg.classList.contains('hl');const on=new Set([...vp.querySelectorAll('.piste.on,.lift.on')].map(g=>g.dataset.id));const rt=!!ROUTE;
@@ -773,17 +809,18 @@ setInterval(()=>retTick(),60000);
 
 /* ================= SOS ================= */
 function nearestPiste(x,y){let b=null,bd=1e9;PI.forEach(p=>p.s.forEach(s=>{for(let i=0;i<s.length;i+=2){const d=Math.hypot(s[i]-x,s[i+1]-y);if(d<bd){bd=d;b=p}}}));return{p:b,d:bd*10}}
-function nearestLift(x,y){let b=null,bd=1e9;LI.forEach(l=>{if(l.t==='Tapis')return;for(let i=0;i<l.s.length;i+=2){const d=Math.hypot(l.s[i]-x,l.s[i+1]-y);if(d<bd){bd=d;b=l}}});return{l:b,d:bd*10}}
+function nearestLift(x,y){let b=null,bd=1e9;LI.forEach(l=>{if(l.t==='Tapis'||l.hide)return;for(let i=0;i<l.s.length;i+=2){const d=Math.hypot(l.s[i]-x,l.s[i+1]-y);if(d<bd){bd=d;b=l}}});return{l:b,d:bd*10}}
 const dms=(v,p,n)=>{const a=Math.abs(v),d=Math.floor(a),m=Math.floor((a-d)*60),s=((a-d)*60-m)*60;return `${d}°${String(m).padStart(2,'0')}′${s.toFixed(1).padStart(4,'0')}″ ${v>=0?p:n}`};
 async function renderSos(){const o=$('#sosPos');
  if(!GEO){o.innerHTML='<p>Dans la version installée sur votre site, votre position GPS, la piste la plus proche et un bouton SMS s\'affichent ici. Sinon, repérez le nom de la piste et le numéro de la balise la plus proche.</p>';return}
  if(!ME&&GPS_DENIED){o.innerHTML='<p>La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la plus proche, ou autorisez la position (Réglages › Safari › Position) puis touchez Réessayer.</p><button class="btn ghost" id="sosRetry">Réessayer</button>';$('#sosRetry').onclick=()=>{GPS_DENIED=false;renderSos()};return}
  if(!ME){gpsStart();o.innerHTML='<p>Recherche de votre position… Si rien ne s\'affiche, vérifiez que la localisation est autorisée pour Safari.</p>';setTimeout(()=>{if($('#vSos').classList.contains('on'))renderSos()},4000);return}
  await heights();const[lo,la]=unPRJ(ME.x,ME.y);const np=nearestPiste(ME.x,ME.y),nl=nearestLift(ME.x,ME.y);const z=Math.round(zAt(ME.x,ME.y));
+ const secs=PO.filter(o=>o.t==='serv'&&o.sv.includes('sec')).map(o=>({o,d:Math.hypot(o.x-ME.x,o.y-ME.y)*10})).sort((a,b)=>a.d-b.d);const ps=secs[0];
  const pz=np.p&&np.d<150?`${np.p.n||'piste '+CN[np.p.c].toLowerCase()+' sans nom'} (${CN[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`:'hors piste';
  const msg=`URGENCE ski. Position : ${la.toFixed(5)}, ${lo.toFixed(5)} (±${Math.round(ME.acc)} m), altitude ≈ ${z} m. Près de : ${pz}${nl.l?', remontée '+nl.l.n+' à '+Math.round(nl.d)+' m':''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
  o.innerHTML=`<p style="font-size:18px;margin:4px 0"><b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br><span class="small">${dms(la,'N','S')} · ${dms(lo,'E','O')} · précision ± ${Math.round(ME.acc)} m</span></p>
- <p>Altitude ≈ <b>${z} m</b><br>Piste : <b>${esc(pz)}</b>${nl.l?`<br>Remontée la plus proche : <b>${esc(nl.l.n)}</b> à ${Math.round(nl.d)} m`:''}</p>
+ <p>Altitude ≈ <b>${z} m</b><br>Piste : <b>${esc(pz)}</b>${nl.l?`<br>Remontée la plus proche : <b>${esc(nl.l.n)}</b> à ${Math.round(nl.d)} m`:''}${ps?`<br>Poste de secours le plus proche : <b>${esc(ps.o.n.replace(/^(Sommet|Départ) · /,(m,a)=>a==='Sommet'?'sommet de ':'départ de '))}</b> à ${km(ps.d)}`:''}</p>
  <div class="row"><a class="btn acc" href="sms:${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)?'&':'?'}body=${encodeURIComponent(msg)}" style="display:inline-flex;align-items:center;text-decoration:none">Envoyer par SMS</a><button class="btn ghost" id="sosShare">Partager</button><button class="btn ghost" id="sosRef">Actualiser</button></div>
  <p class="small">Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.</p>`;
  $('#sosShare').onclick=async()=>{try{if(navigator.share){await navigator.share({text:msg});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(msg);toast('Message copié')}catch(e){}};$('#sosRef').onclick=renderSos}
