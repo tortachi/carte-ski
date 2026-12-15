@@ -1,0 +1,101 @@
+Remontées de l'appli : 79 (+ 5 masquées)
+  dans 3 sources ou plus : 69 | sans aucun écart : 43
+  sans aucune source : []
+
+• TCD10 des Boisses [OSM, IGN, DDT 2012, plan 2026-27]
+    - durée : appli ≈ 3.0 min (estimation 6 m/s), OSM 4.67 min
+• Daille [OSM, IGN, DDT 2012, plan 2026-27]
+    - identifiant CAIRN : OSM 737836, DDT 733007
+• Tommeuses [OSM, IGN, DDT 2012, plan 2026-27]
+    - nom : appli « Tommeuses », DDT 2012 « tommeuse »
+• TSD6 Tichot [OSM, IGN, DDT 2012, plan 2026-27]
+    - nom : appli « TSD6 Tichot », DDT 2012 « tichots »
+• Lavachet [OSM, IGN, DDT 2012, plan 2026-27]
+    - durée : appli ≈ 1.4 min (estimation 3 m/s), OSM 2.3 min
+• Grand Huit [OSM, IGN, DDT 2012, plan 2026-27]
+    - durée : appli ≈ 2.7 min (estimation 5 m/s), OSM 7 min
+• Grande Motte [OSM, IGN, DDT 2012, plan 2026-27]
+    - durée : appli ≈ 3.4 min (estimation 8 m/s), OSM 5 min
+    - identifiant CAIRN : OSM 736003, DDT 731009
+• TS Fontaine [OSM, IGN, DDT 2012, plan 2026-27]
+    - nom : appli « TS Fontaine », DDT 2012 « Fontaine Froide »
+• Vallon de l'Iseran [OSM, IGN, DDT 2012, plan 2026-27]
+    - durée : appli ≈ 7.5 min (estimation 6 m/s), OSM 11 min
+• Signal 1 [OSM, IGN, DDT 2012, plan 2026-27]
+    - altitudes DDT 2012 2337→2922 m (ancienne remontée ou erreur DDT)
+    - identifiant CAIRN : OSM 735370, DDT 735451
+• Glacier [OSM, IGN, DDT 2012, plan 2026-27]
+    - nom : appli « Glacier », DDT 2012 « glaciers »
+• Datcha [OSM, IGN, DDT 2012, plan 2026-27]
+    - identifiant CAIRN : OSM 737799, DDT 734327
+• Bellevarde Express [OSM, IGN, DDT 2012, plan 2026-27]
+    - durée : appli ≈ 3.2 min (estimation 5 m/s), OSM 4.8 min
+• Grand Pré [OSM, IGN, DDT 2012, plan 2026-27]
+    - durée : appli ≈ 2.9 min (estimation 5 m/s), OSM 7 min
+• Centre [OSM, IGN, DDT 2012]
+    - nom absent de la liste lue sur le plan officiel
+• Olympique [OSM, IGN, DDT 2012, plan 2026-27]
+    - type : appli télécabine, DDT téléphérique
+    - altitudes DDT 2012 2827→1844 m (ancienne remontée ou erreur DDT)
+• Rosset [OSM, IGN, DDT 2012, plan 2026-27]
+    - durée : appli ≈ 1.9 min (estimation 2.3 m/s), OSM 3.9 min
+• Savonnette 1 [OSM, IGN, DDT 2012, plan 2026-27]
+    - nom : appli « Savonnette 1 », DDT 2012 « savonnette 2 »
+    - durée : appli ≈ 1.2 min (estimation 3 m/s), OSM 2.2 min
+    - identifiant CAIRN : OSM 735606, DDT 735633
+• Almes [OSM, IGN, DDT 2012, plan 2026-27]
+    - type : appli télésiège, DDT téléski
+    - identifiant CAIRN : OSM 737769, DDT 735658
+• Panoramic [OSM, IGN, DDT 2012, plan 2026-27]
+    - OSM la marque comme démontée ou hors service
+• Tapis 1 Tignes 1800 [OSM, IGN, DDT 2012]
+    - nom : appli « Tapis 1 Tignes 1800 », DDT 2012 « tapis n°1 tignes 1800 »
+    - nom absent de la liste lue sur le plan officiel
+• Poum [OSM, IGN, DDT 2012]
+    - nom absent de la liste lue sur le plan officiel
+• Pim [OSM, DDT 2012]
+    - nom : appli « Pim », DDT 2012 « pam »
+    - nom absent de la liste lue sur le plan officiel
+    - identifiant CAIRN : OSM 737734, DDT 737752
+• TCD8 des Brévières [OSM, IGN, plan 2026-27]
+    - durée : appli ≈ 2.5 min (estimation 6 m/s), OSM 8 min
+• TKE Grande Parei [OSM, plan 2026-27]
+    - durée : appli ≈ 0.7 min (estimation 3 m/s), OSM 3 min
+• Club Méditerrannée [OSM, DDT 2012]
+    - nom : appli « Club Méditerrannée », DDT 2012 « club méditerranée »
+    - nom absent de la liste lue sur le plan officiel
+• Club PiouPiou [OSM, DDT 2012]
+    - nom : appli « Club PiouPiou », DDT 2012 « piou piou »
+    - nom absent de la liste lue sur le plan officiel
+• Val Claret [OSM, IGN]
+    - nom absent de la liste lue sur le plan officiel
+• Tapis 2 Tignes 1800 [OSM, IGN, DDT 2012]
+    - nom : appli « Tapis 2 Tignes 1800 », DDT 2012 « tapis n°2 tignes 1800 »
+    - nom absent de la liste lue sur le plan officiel
+• Snowtubing [OSM]
+    - nom absent de la liste lue sur le plan officiel
+• Carpe Diem [OSM, IGN, DDT 2012]
+    - nom absent de la liste lue sur le plan officiel
+    - durée : appli ≈ 2.8 min (estimation 1 m/s), OSM 4 min
+• Savonnette 2 [OSM, IGN, DDT 2012, plan 2026-27]
+    - nom : appli « Savonnette 2 », DDT 2012 « savonnette »
+    - durée : appli ≈ 1.2 min (estimation 3 m/s), OSM 2.2 min
+    - identifiant CAIRN : OSM 735633, DDT 735606
+• Lanche [OSM, IGN, DDT 2012, plan 2026-27]
+    - nom : appli « Lanche », DDT 2012 « lanche 2 »
+    - identifiant CAIRN : OSM 734330, DDT 735625
+• Pam [OSM, IGN, DDT 2012]
+    - nom : appli « Pam », DDT 2012 « pim »
+    - nom absent de la liste lue sur le plan officiel
+    - identifiant CAIRN : OSM 737752, DDT 737734
+• Signal 2 [OSM, IGN, DDT 2012, plan 2026-27]
+    - identifiant CAIRN : OSM 735451, DDT 735370
+• Tapis [OSM, DDT 2012]
+    - nom : appli « Tapis », DDT 2012 « kid's club »
+    - nom absent de la liste lue sur le plan officiel
+
+Masquées (PLAN_HIDE) : [('Termignon 1', ['OSM', 'IGN', 'DDT 2012', 'plan 2026-27']), ('Termignon 2', ['OSM', 'IGN', 'DDT 2012', 'plan 2026-27']), ('Rosolin II', ['OSM', 'DDT 2012', 'plan 2026-27']), ('Rosolin I', ['OSM', 'DDT 2012', 'plan 2026-27']), ('Champagny', ['OSM', 'plan 2026-27'])]
+
+IGN BD TOPO sans équivalent dans l'appli : [('Autre remontée mécanique', None, 1841, 1845), ('Autre remontée mécanique', None, 2105, 2105), ('Tapis roulant de stations de montagne', None, None, None), ('Tapis roulant de stations de montagne', None, 2089, 2092), ('Téléski', 'Téléski du Col 1', 2575, 2796), ('Téléski', 'Téléski du Col 2', 2574, 2796), ('Téléski', 'Ascenseur des Brévières', 1562, 1606)]
+
+DDT 2012 sans équivalent : 38 [('claret', 'teleski à perche d'), ('ecolesemanmille', 'teleski à perche d'), ('millonex 2', 'teleski à perche d'), ('sache', 'telecabine à attac'), ('leisse', 'telesiege à attach'), ('solaise', 'telepherique bicâb'), ('lanche 1', 'teleski à perche f'), ('millonex 1', 'teleski à perche d'), ('grande motte', 'funiculaire'), ('repetow ouillet', 'Engins divers'), ('funival', 'funiculaire'), ('solaise express', 'telesiege à attach'), ('fresse', 'telesiege à attach'), ('champagny', 'teleski à enrouleu'), ('etroits', 'telesiege à attach'), ('pitots', 'teleski à perche d'), ('col 2', 'teleski à perche d'), ('col 1', 'teleski à perche d'), ('rosset', 'téleski à corde ba'), ('chamois', 'telesiege à attach'), ('aiguille rouge', 'telesiege à attach'), ('marmottons 2', 'teleski à cable ba'), ('lac', 'teleski à cable ba'), ('ilots', 'teleski à cable ba'), ('debutants', 'teleski à cable ba'), ('corniche 2', 'teleski à cable ba'), ('corniche 1', 'teleski à cable ba'), ('borsat', 'teleski à cable ba'), ('jard enf daille', 'teleski à corde ba'), ('bambi', 'teleski à corde ba'), ('stade', 'teleski à cable ba'), ('parking gde motte', 'teleski à corde ba'), ('breviere', 'télésiège à attach'), ('Tignes 1800', 'teleski à cable ba'), ("Jardin d'enfant", 'tapis roulant de s'), ('snow park', 'téleski à corde ba'), ('jackson', 'tapis roulant de s'), ('piou piou', 'téleski à cable ba')]
