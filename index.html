@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c171f);--snow:light-dark(#f3f6f8,#111f28);--ink:light-dark(#10212c,#e8eef2);--mute:light-dark(#5b6b76,#9fb0bb);--line:light-dark(#dde4e9,#24363f);--head:#0e4a5c;--acc:#ff8a00;--v:#169b48;--b:#1f6fd1;--r:#d62828;--n:light-dark(#111111,#f4f4f4);--lift:light-dark(#2f2f2f,#d5dce0);--route:#ff8a00}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
@@ -45,6 +45,9 @@ main{flex:1;position:relative;overflow:hidden}
 .mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;box-shadow:0 1px 3px #0003;display:flex;align-items:center;justify-content:center}
 .zoom{position:absolute;right:10px;bottom:22px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .topr{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:6px}.topl{position:absolute;left:10px;top:10px;z-index:2}
+.guide{position:absolute;left:10px;right:10px;top:62px;z-index:4;background:#0b3a48;color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:36px;padding:0 10px;font-weight:600;flex:none}
+.guide.off{background:#c0392b}
+.retpill{position:absolute;left:10px;bottom:74px;z-index:2;border:0;border-radius:12px;height:40px;padding:0 12px;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:0 1px 3px #0003}.retpill.warn{background:#e67e22}.retpill.late{background:#c0392b}
 .sunbar{position:absolute;left:10px;right:10px;top:62px;z-index:3;background:var(--head);color:#fff;border-radius:12px;padding:8px 12px;display:none}
 .sunbar.on{display:block}.sunbar b{font:700 22px "Barlow Condensed"}.sunbar button{margin-left:auto;border:0;background:#fff3;color:#fff;border-radius:8px;height:34px;padding:0 12px;font-weight:600}
 .sunbar input{width:100%;accent-color:var(--acc);height:28px}
@@ -105,15 +108,17 @@ main{flex:1;position:relative;overflow:hidden}
 <section class="view on" id="vMap" aria-label="Carte">
   <div class="loading" id="loading">Chargement de la carte…</div>
   <svg id="map" aria-label="Carte du domaine"><g id="vp"></g></svg>
-  <div class="topl"><button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
+  <div class="topl"><button class="pill" id="sosBtn" style="background:#c0392b;color:#fff;border-color:#c0392b">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
   <div class="sunbar" id="sunbar"><div class="row" style="flex-wrap:nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small" style="color:#fff;opacity:.9"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i style="background:#2ecc71"></i>neige idéale</span><span><i style="background:#f1c40f"></i>correcte</span><span><i style="background:#e74c3c"></i>dure ou lourde</span><span><i style="background:#14234f;opacity:.5"></i>ombre</span></div></div>
   <div class="banner" id="banner"><span id="bannerTxt"></span><button id="bannerX">Fermer</button></div>
+  <div class="guide" id="guide"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ic2" id="gIco" style="width:38px;height:38px;font-size:18px">↑</span><div style="flex:1"><b id="gTxt">…</b><div id="gSub" class="small" style="color:#fff;opacity:.9"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="small" style="color:#fff;opacity:.85;margin-top:4px"></div></div>
+  <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
   <button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button>
   <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn" id="b3d" aria-label="Vue 3D" style="font-size:16px;background:var(--head);color:#fff;border-color:var(--head)">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="mbtn" id="zfit" aria-label="Tout voir" style="font-size:16px">⤢</button></div>
   <div id="v3d" aria-label="Vue 3D">
     <canvas id="c3d"></canvas><div id="lab3d"></div>
-    <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button></div>
+    <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><small style="display:none"></small><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
     <div class="msg3d" id="msg3d">Chargement du relief…</div>
     <div class="osm" style="z-index:4"><span>© IGN · © OpenStreetMap · relief ×1,25</span></div>
   </div>
@@ -124,6 +129,9 @@ main{flex:1;position:relative;overflow:hidden}
 #v3d.on{display:block}
 #c3d{width:100%;height:100%;display:block;touch-action:none}
 .bar3d{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap}
+.panobar .pill{color:var(--ink);height:38px;padding:0 10px}
+.panobar{position:absolute;left:10px;right:10px;bottom:30px;display:none;gap:8px;align-items:center;background:#000a;color:#fff;border-radius:12px;padding:8px 10px;font-weight:600}.panobar.on{display:flex}.panobar span{flex:1;font-size:14px}
+#lab3d span.far{background:#fff7;font-style:italic}
 .msg3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;pointer-events:none;text-align:center;padding:20px}
 #lab3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #lab3d span{position:absolute;transform:translate(-50%,-100%);font:700 13px Barlow,sans-serif;color:#10212c;background:#ffffffd9;border-radius:6px;padding:1px 6px;white-space:nowrap}
@@ -158,6 +166,10 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .wx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.wx div{background:var(--snow);border-radius:12px;padding:8px}.wx b{display:block;font:700 26px/1 "Barlow Condensed"}.wx small{display:block;color:var(--mute);font-size:12px}
 .hr{display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}.hr div{flex:none;width:52px;text-align:center;background:var(--snow);border-radius:8px;padding:4px 2px;font-size:12px}.hr b{display:block;font-size:14px}
 .snow{font:600 12px Barlow;border-radius:6px;padding:2px 7px;color:#111;white-space:nowrap}
+.sosbig{display:block;background:#c0392b;color:#fff;border-radius:16px;padding:16px;margin:10px 0;text-decoration:none;font:700 26px/1.1 "Barlow Condensed"}.sosbig small{display:block;font:500 14px Barlow;opacity:.9;margin-top:4px}
+.sosl{padding-left:20px}.sosl li{margin:6px 0}
+.secnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}.secnav a{flex:none;border:1px solid var(--line);border-radius:16px;padding:5px 12px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.bdg{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}.bdg b{display:block;font-size:15px}.bdg small{color:var(--mute);font-size:12px}.bdg.ok{background:#fff6dc;border-color:#f1c40f;color:#3d2c00}.bdg.ok small{color:#6b5300}.bdg .t{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.bdg .t i{display:block;height:100%;background:var(--acc)}
 .res{border-radius:14px;background:var(--head);color:#fff;padding:14px;margin:12px 0}
 .res .big{font:700 34px/1 "Barlow Condensed"}
 .res .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;font-size:13px;opacity:.95}
@@ -221,7 +233,28 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <div class="row" style="flex-wrap:nowrap;margin-bottom:8px"><input type="time" id="cT" aria-label="Heure"><button class="btn" id="cMap" style="flex:none">Voir sur la carte</button></div>
     <div id="cOut"></div></div>
   <div class="card"><h3>Le plan soleil du jour</h3><div id="cPlan"></div></div>
+  <div class="card" id="infos"><h3>Infos pratiques</h3>
+   <h4 class="sub">Navettes gratuites</h4>
+   <p class="small" style="color:var(--ink)"><b>Train rouge</b> La Daille ↔ Val d'Isère ↔ Le Fornet : toutes les 5 min environ de 7 h à 17 h 40 (dernier départ du Fornet 17 h 55), puis toutes les 20 min le soir.<br><b>Train violet</b> Val d'Isère (Funival) ↔ Tignes 1800, environ 10 min :<br>· départs de Tignes 1800 : 8:15, 8:45, 11:00, 14:30, 16:35, 17:35, 18:30<br>· départs de Funival : 8:05, 8:35, 10:50, 14:20, 16:25, 17:25, 18:20<br><b>Tignes</b> : navettes gratuites entre Val Claret, Le Lac, Le Lavachet et Tignes 1800 (toutes les 15 min environ entre Le Lac et 1800).</p>
+   <div class="row"><a class="btn ghost" href="https://www.valdisere.com/en/free-shuttle" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Horaires Val d'Isère</a><a class="btn ghost" href="https://zenbus.net/publicapp/web/tignes" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Navettes Tignes en direct</a></div>
+   <p class="small">Horaires de la saison 2026-27, publiés par Val d'Isère ; vérifiez sur place ou dans l'appli Val d'Isère Ski.</p>
+   <h4 class="sub">Numéros utiles</h4>
+   <p class="small" style="color:var(--ink)">Urgences : <b>112</b> · SAMU : <b>15</b> · urgences par SMS (sourds, malentendants) : <b>114</b><br>Secours des pistes (plan officiel) : <b>+33 4 79 06 32 00</b></p>
+   <h4 class="sub">Liste d'affaires</h4><div id="pack"></div>
+  </div>
   <p class="small">Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous voyez sur place.</p>
+</div></section>
+<section class="view" id="vSos" aria-label="SOS"><div class="wrap">
+  <div class="row" style="justify-content:space-between"><h2 style="color:#c0392b">SOS · Urgence</h2><button class="btn ghost" id="sosBack">← Carte</button></div>
+  <a class="sosbig" href="tel:112">Appeler le 112<small>Urgences, gratuit, même sans réseau de votre opérateur</small></a>
+  <a class="sosbig" style="background:#e67e22" href="tel:+33479063200">Secours des pistes<small>+33 4 79 06 32 00 · numéro indiqué sur le plan des pistes officiel 2026-27</small></a>
+  <div class="card"><h3>Ma position à donner</h3><div id="sosPos"><p class="small">Chargement…</p></div></div>
+  <div class="card"><h3>Que faire en cas d'accident</h3>
+   <ol class="sosl"><li><b>Protéger</b> : plantez des skis en croix en amont du blessé, ou restez au-dessus pour faire ralentir les skieurs.</li>
+   <li><b>Alerter</b> : donnez le nom de la piste, le <b>numéro de la balise</b> la plus proche (il y en a une tous les 200 m environ le long des pistes), le nombre de blessés et leur état, votre nom et votre numéro.</li>
+   <li><b>Secourir</b> : ne déplacez pas le blessé, ne lui retirez pas son casque, couvrez-le et restez avec lui jusqu'à l'arrivée des pisteurs.</li></ol>
+   <p class="small">Sans réseau : prévenez le personnel au départ ou à l'arrivée de la remontée la plus proche.</p></div>
+  <div class="card"><h3>Avalanche et hors-piste</h3><p>Le bulletin d'estimation du risque d'avalanche (BERA) de Météo-France concerne le hors-piste, pas les pistes balisées ouvertes. Il paraît chaque jour vers 16 h pour le lendemain.</p><a class="btn ghost" href="https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Bulletin Alpes du Nord (Haute-Tarentaise)</a><p class="small" style="margin-top:8px">Hors-piste : DVA, pelle, sonde, jamais seul, idéalement avec un guide.</p></div>
 </div></section>
 <section class="view" id="vList" aria-label="Chercher"><div class="wrap">
   <div class="row" style="justify-content:space-between"><h2>Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
@@ -245,20 +278,24 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead">Du 20 au 27 mars. Pistes faites, favoris et points perso restent sur ce téléphone.</p>
+  <div class="secnav" aria-label="Sections"><a href="#sCarnet">Carnet</a><a href="#sDefis">Défis</a><a href="#gpsCard">GPS</a><a href="#sFav">Favoris</a><a href="#sReg">Réglages</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
+  <div class="grp" id="sCarnet"><h3>Carnet de la semaine</h3><div id="carnet"></div></div>
+  <div class="grp" id="sDefis"><h3>Défis <span class="small" id="bdgN"></span></h3><div class="badges" id="badges"></div></div>
   <div class="card" id="gpsCard" hidden><div class="row" style="justify-content:space-between"><h3>Suivi GPS de la journée</h3><button class="btn acc" id="trkB">Démarrer</button></div>
     <p id="trkNote">L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe.</p>
     <div class="stats" id="trkStats"></div><div class="row" id="trkAct"></div><div id="trkDays"></div></div>
-  <div class="grp"><h3>Favoris</h3><div id="favs"></div></div>
+  <div class="grp" id="sFav"><h3>Favoris</h3><div id="favs"></div></div>
   <div class="grp"><h3>Mes points</h3><div id="mypts"></div></div>
-  <div class="grp"><h3>Réglages</h3>
+  <div class="grp" id="sReg"><h3>Réglages</h3>
    <div class="card set">
     <label for="sHome">Maison</label><select id="sHome"></select>
     <label>Rythme</label><div class="seg" id="sPace"><button data-p="0.65">Calme</button><button data-p="1">Moyen</button><button data-p="1.4">Rapide</button></div>
     <label for="sWait">Attente remontées</label><select id="sWait"><option value="1">1 min</option><option value="3">3 min</option><option value="6">6 min</option><option value="10">10 min</option></select>
     <label for="sLink">Dernières liaisons</label><input type="time" id="sLink">
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
+    <label for="sEco">Économie de batterie</label><label class="chk" style="margin:0"><input type="checkbox" id="sEco"> thème sombre, GPS moins fréquent, sans 3D</label>
    </div>
    <p class="small">Horaires indicatifs : vérifiez les heures affichées au pied des remontées et dans l'appli officielle. Liaisons : Tovière, Fresse, Tommeuses, Borsat. Rythme moyen : vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises (calme ×0,65, rapide ×1,4). Navettes gratuites comptées 5 min d'attente + trajet.</p>
   </div>
@@ -304,7 +341,7 @@ nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
 .dlg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
 .dlg input,.dlg select{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 </style>
-<nav role="tablist">
+<nav role="tablist" id="tabs">
   <button role="tab" aria-selected="true" data-v="vMap">Carte</button>
   <button role="tab" aria-selected="false" data-v="vIt">Trajet</button>
   <button role="tab" aria-selected="false" data-v="vDay">Journée</button>
