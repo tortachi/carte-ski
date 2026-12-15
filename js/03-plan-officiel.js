@@ -6,8 +6,6 @@
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
 const PLAN_COL = {
   'combe folle': 'n',
-  cugnai: 'r',
-  'pays desert': 'b',
   rabotch: 'r',
   'traversee du rogoney': 'b'
 };
