@@ -1,0 +1,22 @@
+# Télécharge les sources ouvertes à croiser (OSM, IGN BD TOPO, DDT Savoie, altitudes IGN)
+# et les range sur la branche « sources ». Ne touche ni main ni le site.
+name: sources-croisement
+on:
+  push:
+    branches: [croisement-sources]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Télécharger
+        run: python3 tools/fetch_sources.py
+      - name: Publier sur la branche sources
+        run: |
+          cd out
+          git init -q -b sources
+          git -c user.name="Claude" -c user.email="noreply@anthropic.com" add -A
+          git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -qm "Sources téléchargées le $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" sources
