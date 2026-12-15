@@ -122,7 +122,7 @@ function renderBadges(days) {
   const B = [
     ['La Face', 'Face de Bellevarde, piste olympique', has('face de bellevarde')],
     ['La Sache', 'La plus longue noire du domaine', has('sache')],
-    ['La Leisse', 'Naturide du glacier', has('leisse')],
+    ['La Leisse', 'Hors-piste du glacier', has('leisse')],
     ['La Forêt', 'Les bosses dans les arbres du Fornet', has('foret')],
     ['Glacier', 'Une piste qui part au-dessus de 3300 m', dn.some(p => p.top >= 3300)],
     ['Deux stations', "Tignes et Val d'Isère le même jour", both],
@@ -413,7 +413,7 @@ const itUl = t =>
   `<ul class="itp">${itP(t)
     .map(
       p =>
-        `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`
+        `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CNp(p)} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`
     )
     .join('')}</ul>`;
 function tdProg(fold) {

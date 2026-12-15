@@ -13,7 +13,7 @@ const itP = t =>
 function renderIt() {
   $('#itList').innerHTML = IT.map(t => {
     const L = itP(t);
-    return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn acc" data-act="it" data-id="${t.id}" style="width:100%">Calculer cette journée</button></div>`;
+    return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit"><b>${esc(p.n)}</b></a> <small>${CNp(p)} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn acc" data-act="it" data-id="${t.id}" style="width:100%">Calculer cette journée</button></div>`;
   }).join('');
 }
 function showIt(id) {
@@ -59,16 +59,23 @@ function renderList() {
   const m = s => key(s || '').includes(q);
   const so = $('#sort').value;
   const prow = p =>
-    `<div class="item"><div class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></div><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
+    `<div class="item"><div class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CNp(p)} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></div><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
   const orow = (x, sub) =>
     `<div class="item"><div class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${esc(sub)}</small></div><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(x.id)}" data-act="fav" data-id="${esc(x.id)}">${fav.has(x.id) ? '★' : '☆'}</button></div>`;
   const srt = so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => b[so] - a[so];
   let h = '';
   if (so === 'n') {
-    for (const c of ['n', 'r', 'f', 'b', 'v']) {
-      const ps = PI.filter(p => p.n && p.c === c && m(p.n)).sort(srt);
+    for (const [c, nm, ok] of [
+      ['n', 'Noires', () => 1],
+      ['r', 'Rouges', () => 1],
+      ['f', 'Naturides (sécurisées, non damées)', p => p.nat],
+      ['b', 'Bleues', () => 1],
+      ['v', 'Vertes', () => 1],
+      ['f', 'Hors-piste (OpenStreetMap, non sécurisés)', p => !p.nat]
+    ]) {
+      const ps = PI.filter(p => p.n && p.c === c && ok(p) && m(p.n)).sort(srt);
       if (ps.length)
-        h += `<div class="grp"><h3><span class="dot" style="background:${CC[c]}"></span>${CN[c]}${c === 'f' ? '' : 's'} (${ps.length})</h3>${ps.map(prow).join('')}</div>`;
+        h += `<div class="grp"><h3><span class="dot" style="background:${CC[c]}"></span>${nm} (${ps.length})</h3>${ps.map(prow).join('')}</div>`;
     }
   } else {
     const ps = PI.filter(p => p.n && m(p.n))
@@ -113,7 +120,7 @@ function renderMe() {
     `<div class="stat"><b>${dp.filter(p => p.n).length}</b><span>pistes faites</span></div><div class="stat" style="background:var(--r)"><b>${km(L)}</b><span>de pistes</span></div><div class="stat" style="background:#111"><b>${(Z / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div>`;
   $('#bars').innerHTML = ['n', 'r', 'b', 'f']
     .map(c => {
-      const all = PI.filter(p => p.c === c && p.n),
+      const all = PI.filter(p => p.c === c && p.n && (c !== 'f' || p.nat)),
         t = all.length,
         d = all.filter(p => done.has(p.id)).length;
       return `<div class="bar"><span class="lab">${c === 'f' ? 'Naturide' : CN[c] + 's'}</span><span class="t"><i style="width:${t ? (d / t) * 100 : 0}%;background:${CC[c]}"></i></span><span class="num">${d}/${t}</span></div>`;
@@ -124,7 +131,7 @@ function renderMe() {
     ? fv
         .map(
           x =>
-            `<div class="item"><div class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n || 'Sans nom')}</b><small>${x.k === 'p' ? CN[x.c] : x.k === 'l' ? esc(x.t) : (PT[x.t] || PT.vue)[2]}</small></div><button class="tg f" aria-pressed="true" aria-label="Retirer" data-act="fav" data-id="${esc(x.id)}">★</button></div>`
+            `<div class="item"><div class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n || 'Sans nom')}</b><small>${x.k === 'p' ? CNp(x) : x.k === 'l' ? esc(x.t) : (PT[x.t] || PT.vue)[2]}</small></div><button class="tg f" aria-pressed="true" aria-label="Retirer" data-act="fav" data-id="${esc(x.id)}">★</button></div>`
         )
         .join('')
     : '<p class="lead">Touchez ☆ sur une piste, une remontée ou un resto.</p>';

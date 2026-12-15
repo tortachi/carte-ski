@@ -422,7 +422,7 @@ function renderDayList() {
   $('#dList').innerHTML = L.length
     ? L.map(
         p =>
-          `<div class="item"><div class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${p.dz} m D- · ${ASP(p.asp)}</small></div><button class="tg" aria-label="Retirer" data-act="dayrm" data-id="${esc(p.id)}">✕</button></div>`
+          `<div class="item"><div class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CNp(p)} · ${p.dz} m D- · ${ASP(p.asp)}</small></div><button class="tg" aria-label="Retirer" data-act="dayrm" data-id="${esc(p.id)}">✕</button></div>`
       ).join('')
     : '<p class="small">Ajoutez des pistes ci-dessous, depuis la fiche d\'une piste (« + Ma journée ») ou avec « Suggérer ».</p>';
 }
@@ -436,7 +436,9 @@ function renderDay() {
     ['n', 'r', 'b', 'f', 'v']
       .map(
         c =>
-          `<optgroup label="${CN[c]}${c === 'f' ? '' : 's'}">${PI.filter(p => p.n && p.c === c && p.L > 300)
+          `<optgroup label="${c === 'f' ? 'Naturides et hors-piste' : CN[c] + 's'}">${PI.filter(
+            p => p.n && p.c === c && p.L > 300
+          )
             .sort((a, b) => a.n.localeCompare(b.n, 'fr'))
             .map(p => `<option value="${esc(p.id)}">${esc(p.n)} · ${p.dz} m D-</option>`)
             .join('')}</optgroup>`

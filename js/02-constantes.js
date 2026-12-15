@@ -26,6 +26,9 @@ const VIL = [
 const CN = { v: 'Verte', b: 'Bleue', r: 'Rouge', n: 'Noire', f: 'Naturide' };
 const CC = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: '#555' };
 const RK = { v: 0, b: 1, r: 2, n: 3, f: 4 };
+// catégorie affichée : les naturides du plan officiel (p.nat) sont sécurisées et balisées par les pisteurs ;
+// les autres tracés gris viennent d'OpenStreetMap (hors-piste, itinéraires) et ne le sont pas
+const CNp = p => (p.c === 'f' && !p.nat ? 'Hors-piste' : CN[p.c]);
 // niveau exigé pour emprunter une piste : les naturides du plan officiel (noires non damées) comptent comme des noires
 const rkP = p => (p.nat ? 3 : RK[p.c]);
 const PT = {

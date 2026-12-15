@@ -588,7 +588,7 @@ const FP = [
   ['b', 'Bleues', 'var(--b)'],
   ['r', 'Rouges', 'var(--r)'],
   ['n', 'Noires', '#111'],
-  ['f', 'Naturide', '#555']
+  ['f', 'Naturide / hors-piste', '#555']
 ];
 const FO = [
   ['l', 'Remontées', 'var(--lift)'],
@@ -688,10 +688,10 @@ function openSheet(id) {
   let h = '';
   if (it.k === 'p') {
     const nt = NOTES[key(it.n)];
-    h = `<h3><span class="badge" style="background:${CC[it.c]}">${CN[it.c]}</span>${esc(it.n || 'Piste sans nom')}</h3>
+    h = `<h3><span class="badge" style="background:${CC[it.c]}">${CNp(it)}</span>${esc(it.n || 'Piste sans nom')}</h3>
   <div class="kv4"><div><b>${km(it.L)}</b>longueur</div><div><b>${it.dz} m</b>dénivelé</div><div><b>${it.avg} %</b>pente moy.</div><div><b>${it.max} %</b>pente max</div></div>
   <div class="meta">Haut ${it.top} m → bas ${it.bot} m${it.g && GR[it.g] ? ' · ' + GR[it.g] : ''}${it.n ? '' : " · nom absent d'OSM"}${it.s.length > 1 ? ' · ' + it.s.length + ' tronçons' : ''} · pentes calculées sur le relief IGN</div>
-  ${profSvg(it)}${nt ? `<p class="note">${esc(nt)}</p>` : it.c === 'f' ? '<p class="note">Itinéraire balisé non damé ou hors-piste : vérifier les conditions et l\'équipement.</p>' : ''}
+  ${profSvg(it)}${nt ? `<p class="note">${esc(nt)}</p>` : it.nat ? '<p class="note">Naturide (plan officiel) : piste noire sécurisée et balisée par les pisteurs, mais non damée.</p>' : it.c === 'f' ? '<p class="note">Hors-piste : tracé repris d\'OpenStreetMap, absent du plan officiel, ni damé ni sécurisé par les pisteurs. Vérifier le risque d\'avalanche et partir équipé (DVA, pelle, sonde).</p>' : ''}
   ${snowLine(it)}<div class="row"><button class="btn ${done.has(id) ? '' : 'acc'}" data-act="done" data-id="${esc(id)}">${done.has(id) ? '✓ Faite' : 'Marquer faite'}</button>${favBtn(id)}${it.n ? `<button class="btn ghost" data-act="dayadd" data-id="${esc(id)}">${DAY.list.includes(id) ? '✓ Dans ma journée' : '+ Ma journée'}</button>` : ''}${goBtns(id)}</div>`;
   } else if (it.k === 'l') {
     const tr = it.L / it.v / 60;

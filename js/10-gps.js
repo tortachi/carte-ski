@@ -551,7 +551,7 @@ async function guideTick() {
   const remSec =
     g.steps.slice(si + 1).reduce((a, s) => a + s.sec, 0) + st.sec * Math.min(1, rem / Math.max(1, st.L || rem || 1));
   $('#gIco').style.background = st.kind === 'p' ? CC[st.c] : st.kind === 'bus' ? '#6d8b74' : 'var(--head)';
-  $('#gIco').textContent = st.kind === 'p' ? CN[st.c][0] : st.kind === 'bus' ? 'Bus' : st.up ? '↑' : '↓';
+  $('#gIco').textContent = st.kind === 'p' ? (st.cn || CN[st.c])[0] : st.kind === 'bus' ? 'Bus' : st.up ? '↑' : '↓';
   $('#gTxt').textContent = verb(st);
   $('#gSub').textContent =
     `${rem < 1000 ? Math.round(rem / 10) * 10 + ' m' : km(rem)} sur cette étape · arrivée vers ${fmt(nowMin() + remSec / 60)}`;
@@ -709,7 +709,7 @@ async function renderSos() {
   const ps = secs[0];
   const pz =
     np.p && np.d < 150
-      ? `${np.p.n || 'piste ' + CN[np.p.c].toLowerCase() + ' sans nom'} (${CN[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
+      ? `${np.p.n || 'piste ' + CNp(np.p).toLowerCase() + ' sans nom'} (${CNp(np.p).toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
   const msg = `URGENCE ski. Position : ${la.toFixed(5)}, ${lo.toFixed(5)} (±${Math.round(ME.acc)} m), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
   o.innerHTML = `<p style="font-size:18px;margin:4px 0"><b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br><span class="small">${dms(la, 'N', 'S')} · ${dms(lo, 'E', 'O')} · précision ± ${Math.round(ME.acc)} m</span></p>
