@@ -290,7 +290,10 @@ async function renderOff() {
   const c = await caches.open('tvi-tiles-pack');
   const have = (await c.keys()).length;
   const tot = T.length * 2;
-  b.innerHTML = `<h4>Détail hors ligne</h4><p class="small" style="margin:0 0 8px">En zoomant fort, la carte charge le plan IGN détaillé et les courbes de niveau (tous les 5 m) quand il y a du réseau. Pour les avoir aussi sans réseau le long des pistes : ${tot} images, environ ${Math.round(tot * 0.03)} Mo, à faire en wifi. La photo aérienne détaillée reste en ligne seulement.</p><div class="row"><button class="btn ghost" id="offDl" style="flex:1">${have >= tot * 0.95 ? 'Déjà téléchargé ✓ (mettre à jour)' : have ? `Reprendre (${Math.round((have / tot) * 100)} %)` : 'Télécharger'}</button>${have ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="small" id="offP"></div>`;
+  const mo = Math.round(tot * 0.03),
+    ok = have >= tot * 0.95,
+    pc = Math.round((have / tot) * 100);
+  b.innerHTML = `<h4>Carte détaillée hors ligne ${ok ? '<span class="small">✓ prête</span>' : ''}</h4><p class="small">Plan et courbes de niveau au zoom maximum le long des pistes, même sans réseau. ${mo} Mo, à faire en wifi.</p><div class="row" style="flex-wrap:nowrap"><button class="btn ${ok ? 'ghost' : 'acc'}" id="offDl" style="flex:1">${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button>${have && !offBusy ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="offbar"${have && !ok ? '' : ' hidden'} id="offBar"><i style="width:${pc}%"></i></div><div class="small" id="offP"></div>`;
   $('#offDl').onclick = offDl;
   if ($('#offRm'))
     $('#offRm').onclick = async () => {
@@ -305,6 +308,10 @@ async function offDl() {
   try {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch (e) {}
+  if ($('#offDl')) {
+    $('#offDl').disabled = true;
+    $('#offDl').textContent = 'Téléchargement…';
+  }
   const c = await caches.open('tvi-tiles-pack');
   const have = new Set((await c.keys()).map(r => r.url));
   const U = [];
@@ -331,7 +338,12 @@ async function offDl() {
       } catch (e) {
         ko++;
       }
-      if (p) p.textContent = `${ok + ko} / ${n}${ko ? ' · ' + ko + ' échecs' : ''}`;
+      if (p) p.textContent = ko ? `${ko} échec${ko > 1 ? 's' : ''}` : '';
+      const bar = $('#offBar');
+      if (bar) {
+        bar.hidden = false;
+        bar.firstChild.style.width = Math.round(((ok + ko) / (n || 1)) * 100) + '%';
+      }
     }
   };
   await Promise.all([job(), job(), job(), job()]);
@@ -588,15 +600,15 @@ const FP = [
   ['b', 'Bleues', 'var(--b)'],
   ['r', 'Rouges', 'var(--r)'],
   ['n', 'Noires', '#111'],
-  ['f', 'Naturide', '#555']
+  ['f', 'Hors-piste & naturides', '#555']
 ];
 const FO = [
   ['l', 'Remontées', 'var(--lift)'],
-  ['resto', "Restos d'altitude", '#8a3ffc'],
-  ['rvil', 'Restos du village', '#b48cff'],
-  ['pique', 'Pique-nique & bancs', '#2e7d32'],
-  ['vue', 'Vues, photos & infos', '#0e8a7e'],
-  ['serv', 'Toilettes, secours, infos', '#0e4a5c'],
+  ['resto', 'Restos piste', '#8a3ffc'],
+  ['rvil', 'Restos village', '#b48cff'],
+  ['pique', 'Pique-nique', '#2e7d32'],
+  ['vue', 'Points de vue', '#0e8a7e'],
+  ['serv', 'WC, secours, infos', '#0e4a5c'],
   ['mine', 'Mes points', '#c2185b']
 ];
 function renderLayers() {
@@ -737,6 +749,7 @@ function openSheet(id) {
   $('#sheet').classList.add('on');
 }
 function closeSheet() {
+  if (typeof T3 !== 'undefined' && T3 && T3.sel) T3.select(null);
   $('#sheet').classList.remove('on');
   $('#sheet').style.transform = '';
   if (selEl) selEl.classList.remove('sel');

@@ -134,6 +134,7 @@ main{flex:1;position:relative;overflow:hidden}
 #v3d{position:absolute;inset:0;z-index:5;display:none;background:light-dark(#cfe2ee,#0c171f)}
 #v3d.on{display:block}
 #c3d{width:100%;height:100%;display:block;touch-action:none}
+main:has(#v3d.on) .sheet{max-height:55%}
 .bar3d{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap}
 .panobar .pill{color:var(--ink);height:38px;padding:0 10px}
 .panobar{position:absolute;left:10px;right:10px;bottom:30px;display:none;gap:8px;align-items:center;background:#000a;color:#fff;border-radius:12px;padding:8px 10px;font-weight:600}.panobar.on{display:flex}.panobar span{flex:1;font-size:14px}
@@ -205,7 +206,8 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 #lab3d span.poi3.open{font-weight:600;font-size:13px}
 </style>
 <section class="view" id="vToday" aria-label="Aujourd'hui"><div class="wrap"><div id="tdOut"><p class="small">Chargement…</p></div>
-  <details class="card" id="tdMore"><summary><h3>Météo détaillée, où skier et plan soleil</h3></summary>
+  <details class="card" id="tdMore"><summary><h3>Météo heure par heure et soleil</h3></summary>
+   <p class="small" style="margin:8px 0 0">Pour préparer la suite : la météo à chaque altitude d'heure en heure, les pistes les mieux exposées à l'heure de votre choix, et quel versant viser selon l'heure.</p>
    <div class="row" style="justify-content:space-between;margin-top:8px"><h4 class="sub" style="margin:0">Météo par altitude</h4><button class="btn ghost" id="wxR">Actualiser</button></div><div id="wxOut"><p class="small">Chargement…</p></div>
    <h4 class="sub">Où skier à une autre heure</h4><p>Pistes de votre niveau classées selon le soleil et l'état probable de la neige de printemps.</p>
     <div class="row" style="flex-wrap:nowrap;margin-bottom:8px"><input type="time" id="cT" aria-label="Heure"><button class="btn" id="cMap" style="flex:none">Voir sur la carte</button></div>
@@ -240,7 +242,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <h4 class="sub">Déjeuner</h4>
     <select id="dLunch" aria-label="Restaurant" style="margin-bottom:8px"></select><div class="row" style="flex-wrap:nowrap"><label for="dLunchT" class="small" style="flex:none">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" style="width:7em;flex:none" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
     <label class="chk"><input type="checkbox" id="dSnow" checked> Tenir compte du soleil et de la neige</label>
-    <button class="btn acc" id="dGo" style="width:100%;margin-top:10px">Optimiser ma journée</button>
+    <button class="btn acc" id="dGo" style="width:100%;margin-top:10px">Calculer l'ordre et les horaires</button>
     <div id="dOut"></div>
   </div>
   </div>
@@ -334,7 +336,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
    </div>
    <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
   </div>
-  <p class="small" style="margin-top:14px">Tracés OpenStreetMap : quelques pistes n'y ont pas de nom, et les funiculaires Funival et Perce-Neige sont tracés de façon approximative. Toilettes, salles hors-sac, postes de secours et points info : d'après la légende du plan officiel 2026-27, placés à la gare la plus proche (calque « Toilettes, secours, infos »).</p><p class="small"><b>Sources</b> : tracés des pistes, remontées, sommets et restaurants © contributeurs OpenStreetMap ; fonds de carte et relief © IGN ; météo Open-Meteo ; numéro des secours, plus longue noire, points photo et naturides : plan des pistes officiel Tignes – Val d'Isère ; navettes et train violet : valdisere.com (hiver 2026-27) ; pente de la Face : presse spécialisée ; restaurants : valdisere.com, skiresort.info, refuges.info. Ensoleillement et état de la neige : calculs de l'application, pas des observations.</p>
+  <p class="small" style="margin-top:14px">Tracés OpenStreetMap : quelques pistes n'y ont pas de nom, et les funiculaires Funival et Perce-Neige sont tracés de façon approximative. Toilettes, salles hors-sac, postes de secours et points info : d'après la légende du plan officiel 2026-27, placés à la gare la plus proche (calque « WC, secours, infos »).</p><p class="small"><b>Sources</b> : tracés des pistes, remontées, sommets et restaurants © contributeurs OpenStreetMap ; fonds de carte et relief © IGN ; météo Open-Meteo ; numéro des secours, plus longue noire, points photo et naturides : plan des pistes officiel Tignes – Val d'Isère ; navettes et train violet : valdisere.com (hiver 2026-27) ; pente de la Face : presse spécialisée ; restaurants : valdisere.com, skiresort.info, refuges.info. Ensoleillement et état de la neige : calculs de l'application, pas des observations.</p>
   <div class="grp" id="sBk"><h3>Sauvegarde</h3>
    <p class="small">Vos pistes faites, favoris, points, traces GPS, rendez-vous et réglages ne sont gardés que sur ce téléphone. Exportez-les dans un fichier pour les mettre à l'abri (Fichiers, iCloud Drive, e-mail) ou les passer sur un autre téléphone.</p>
    <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button></div>
@@ -344,10 +346,10 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
   <button class="vers" id="verB" type="button" aria-label="Version de l'appli, toucher pour chercher une mise à jour">Version <span id="verN">…</span></button>
 </div></section>
 <div class="lay" id="lay" role="dialog" aria-label="Calques">
-  <button class="btn" id="layAll" style="width:100%;margin-bottom:10px">Tout masquer</button>
+  <h4 class="layt">Calques <button class="lnk" id="layAll">Tout masquer</button></h4>
   <h4>Pistes <button class="lnk" data-grp="P">tout masquer</button></h4><div class="chips" id="chP"></div>
   <h4>Sur la carte <button class="lnk" data-grp="O">tout masquer</button></h4><div class="chips" id="chO"></div>
-  <h4>Fond de carte</h4><div class="seg" id="bgSeg"><button data-bg="plan">Plan IGN</button><button data-bg="ortho">Photo</button></div>
+  <h4>Fond</h4><div class="seg" id="bgSeg"><button data-bg="plan">Plan IGN</button><button data-bg="ortho">Photo</button></div>
   <div id="layOff" hidden></div>
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Détail"><div class="grabz" id="grab"><i></i></div><div id="sheetBody"></div></div>
@@ -371,7 +373,9 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .lay.on{display:block}
 .lay h4{margin:8px 0 6px;font:700 15px Barlow;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lnk{border:0;background:none;color:var(--b);font:600 13px Barlow;padding:0 2px;min-height:32px;cursor:pointer}
-.lay h4:first-child{margin-top:0}
+.lay h4:first-child{margin-top:0}.lay h4.layt{font:700 19px "Barlow Condensed";border-bottom:1px solid var(--line);padding-bottom:6px}
+.lay .seg{margin:4px 0 0}#layOff{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}#layOff .small{margin:0 0 8px}
+.offbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.offbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
 .chip i{width:12px;height:12px;border-radius:50%;display:inline-block}

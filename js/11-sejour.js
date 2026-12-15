@@ -416,6 +416,8 @@ const itUl = t =>
         `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`
     )
     .join('')}</ul>`;
+const SUGG_NOTE =
+  '<p class="small" style="margin:0 0 6px">Suggestion de l\'appli, rien n\'est encore dans votre journée : touchez « Calculer » pour l\'adopter.</p>';
 function tdProg(fold) {
   const d = todayStr(),
     P = stayDays().includes(d) && makePlan()[d];
@@ -423,23 +425,23 @@ function tdProg(fold) {
     const t = P.S.it && IT.find(x => x.id === P.S.it),
       ok = t && ST.lvl >= 2 && (t.lvl === 'r' || ST.lvl >= 3);
     return tdCard(
-      'Programme du jour',
-      `<p style="color:var(--ink);font-weight:600;margin-bottom:4px">${esc(P.S.n)}</p><p class="small" style="margin-top:0">${P.manual ? 'Votre choix.' : esc(secWhy(P.S, P.w))}</p>${ok ? `<p class="small" style="margin:6px 0 0">Idée : ${esc(t.n)}</p>${itUl(t)}` : ''}<div class="row"><button class="btn acc" data-tact="planday" data-id="${P.S.id}">${ok ? 'Calculer cette journée' : 'Préparer la journée'}</button><button class="btn ghost" data-tact="plansee">Toute la semaine</button></div>`,
+      P.manual ? 'Secteur du jour' : "Idée pour aujourd'hui",
+      `${P.manual ? '' : SUGG_NOTE}<p style="color:var(--ink);font-weight:600;margin-bottom:4px">${esc(P.S.n)}</p><p class="small" style="margin-top:0">${P.manual ? 'Votre choix dans le planning de la semaine.' : esc(secWhy(P.S, P.w))}</p>${ok ? `<p class="small" style="margin:6px 0 0">Idée : ${esc(t.n)}</p>${itUl(t)}` : ''}<div class="row"><button class="btn acc" data-tact="planday" data-id="${P.S.id}">${ok ? 'Calculer cette journée' : 'Préparer la journée'}</button><button class="btn ghost" data-tact="plansee">Toute la semaine</button></div>`,
       'tdProg',
       fold
     );
   }
   if (ST.lvl < 2)
     return tdCard(
-      'Programme du jour',
+      "Idée pour aujourd'hui",
       '<p>Laissez l\'appli choisir des pistes de votre niveau selon le soleil et la neige.</p><button class="btn acc" data-tact="sugg" style="width:100%">Me proposer une journée</button>',
       'tdProg',
       fold
     );
   const { t, windy } = tdIdeaPick();
   return tdCard(
-    'Programme du jour',
-    `<p style="color:var(--ink);font-weight:600;margin-bottom:4px">Idée : ${esc(t.n)}</p><p class="small" style="margin-top:0">${esc(t.d)}${windy ? " Choisie à l'abri du vent." : ''}</p>${itUl(t)}<div class="row"><button class="btn acc" data-act="it" data-id="${t.id}">Calculer cette journée</button><button class="btn ghost" data-tact="sugg">Autre chose</button></div>`,
+    "Idée pour aujourd'hui",
+    `${SUGG_NOTE}<p style="color:var(--ink);font-weight:600;margin-bottom:4px">${esc(t.n)}</p><p class="small" style="margin-top:0">${esc(t.d)}${windy ? " Choisie à l'abri du vent." : ''}</p>${itUl(t)}<div class="row"><button class="btn acc" data-act="it" data-id="${t.id}">Calculer cette journée</button><button class="btn ghost" data-tact="sugg">Autre chose</button></div>`,
     'tdProg',
     fold
   );
@@ -455,12 +457,13 @@ function tdResume() {
   );
 }
 function tdMine(fold) {
-  const t = todayStr(),
-    nd = Object.values(DONEAT).filter(d => d === t).length,
-    nl = DAY.list.length;
+  const L = DAY.list.map(id => byId[id]).filter(Boolean);
+  const lst = L.length
+    ? `<ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul>`
+    : '<p class="small" style="margin-top:0">Rien de prévu pour l\'instant : choisissez vos pistes et votre resto, l\'appli calcule l\'ordre, les remontées et l\'heure du retour.</p>';
   return tdCard(
     'Ma journée',
-    `<div class="stats" style="margin:4px 0 10px"><div class="stat"><b>${nd}</b><span>piste${nd > 1 ? 's' : ''} faite${nd > 1 ? 's' : ''} aujourd'hui</span></div><div class="stat" style="background:var(--acc);color:#111"><b>${nl}</b><span>piste${nl > 1 ? 's' : ''} prévue${nl > 1 ? 's' : ''}</span></div><button class="stat" style="background:#c0392b;border:0;text-align:left" data-tact="sos"><b>SOS</b><span>urgence</span></button></div><div class="row"><button class="btn ghost" data-tact="near">Le plus proche</button><button class="btn ghost" data-tact="day" style="flex:1">${nl ? 'Optimiser ma journée' : 'Préparer ma journée'}</button>${findMy()}</div>`,
+    `${lst}<div class="row"><button class="btn ${L.length ? 'acc' : 'ghost'}" data-tact="day" style="flex:1">${L.length ? 'Parcours et horaires' : 'Préparer ma journée'}</button><button class="btn ghost" data-tact="near">Le plus proche</button>${findMy()}</div>`,
     '',
     fold
   );
@@ -472,7 +475,7 @@ function tdSlot(m = nowMin()) {
 }
 const TD_ORDER = {
   am: [
-    ['prog', 'wx', 'mine'],
+    ['mine', 'prog', 'wx'],
     ['best', 'home', 'tom']
   ],
   day: [
@@ -489,8 +492,13 @@ const TD_ORDER = {
   ]
 };
 function renderToday() {
-  const F = { prog: tdProg, wx: tdWx, best: tdBest, home: tdDead, mine: tdMine, tom: tdTomorrow },
-    [op, fo] = TD_ORDER[tdSlot()];
+  const F = { prog: tdProg, wx: tdWx, best: tdBest, home: tdDead, mine: tdMine, tom: tdTomorrow };
+  let [op, fo] = TD_ORDER[tdSlot()];
+  // journée déjà préparée : l'idée de l'appli passe dans les cartes repliées
+  if (DAY.list.length && op.includes('prog')) {
+    op = op.filter(k => k !== 'prog');
+    fo = ['prog', ...fo];
+  }
   $('#tdOut').innerHTML =
     tdHead() +
     tdRdv() +
@@ -557,6 +565,7 @@ document.addEventListener('click', e => {
   } else if (a === 'day') {
     go('vIt');
     itMode('J');
+    if (DAY.list.length) optimizeDay();
   } else if (a === 'sugg') {
     go('vIt');
     itMode('J');
