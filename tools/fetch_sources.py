@@ -11,9 +11,14 @@ def save(name, b): open('out/' + name, 'wb').write(b); print(name, len(b), 'octe
 
 def osm():
     q = f'[out:json][timeout:180];(way["aerialway"]({S},{W},{N},{E});way["piste:type"="downhill"]({S},{W},{N},{E}););out tags geom;'
-    for host in ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']:
-        try: save('osm.json', get(host, urllib.parse.urlencode({'data': q}).encode())); return
+    for k in range(3):
+      for host in ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']:
+        try:
+            b = get(host, urllib.parse.urlencode({'data': q}).encode())
+            if len(json.loads(b).get('elements', [])) > 50: save('osm.json', b); return
+            print(host, 'réponse trop courte :', b[:300])
         except Exception as e: print(host, e)
+      time.sleep(30)
     raise RuntimeError('Overpass indisponible')
 
 def bdtopo():
@@ -23,7 +28,7 @@ def bdtopo():
     for lay in [n for n in names if any(k in n.lower() for k in ['cable', 'piste', 'toponymie_transport', 'zone_d_activite'])]:
         u = ('https://data.geopf.fr/wfs/ows?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=' + lay +
              f'&SRSNAME=EPSG:4326&BBOX={S},{W},{N},{E},urn:ogc:def:crs:EPSG::4326&OUTPUTFORMAT=application/json&COUNT=5000')
-        try: save('bdtopo_' + lay.split(':')[-1] + '.json', get(u))
+        try: save('bdtopo_' + lay.replace(':', '__') + '.json', get(u))
         except Exception as e: LOG.append(f'  couche {lay} : {e}')
 
 def ddt73():
@@ -31,18 +36,25 @@ def ddt73():
     save('ddt73_meta.json', json.dumps(meta, ensure_ascii=False, indent=1).encode())
     for r in meta.get('resources', []):
         u = r.get('url', ''); LOG.append(f'  ressource {r.get("format")} {u[:160]}')
+    for r in meta.get('resources', []):
+        u = r.get('url', '')
+        if 'atomArchive' in u and 'developpement-durable' in u:
+            try: save('ddt73_archive.zip', get(u))
+            except Exception as e: LOG.append(f'  archive : {e}')
     # le jeu vient d'un catalogue géo-IDE : on tente son WFS en GeoJSON
     for r in meta.get('resources', []):
         u = r.get('url', '')
         if 'wfs' in u.lower() or 'ows' in u.lower():
-            base = u.split('?')[0]
+            q0 = urllib.parse.parse_qs(urllib.parse.urlparse(u).query); base = u.split('?')[0] + '?map=' + q0.get('map', [''])[0] + '&'
             try:
-                cap = get(base + '?SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0').decode('utf8', 'ignore')
+                cap = get(base + 'SERVICE=WFS&REQUEST=GetCapabilities&VERSION=2.0.0').decode('utf8', 'ignore')
                 save('ddt73_wfs_cap.xml', cap.encode())
                 lays = [t.split('</Name>')[0] for t in cap.split('<Name>')[1:]]
-                for lay in [l for l in lays if 'remont' in l.lower() or 'rm' in l.lower()][:3]:
-                    save('ddt73_' + lay.split(':')[-1][:40] + '.json', get(base + '?SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=' + lay + '&SRSNAME=EPSG:4326&OUTPUTFORMAT=' + urllib.parse.quote('application/json')))
-            except Exception as e: LOG.append(f'  WFS {base} : {e}')
+                LOG.append('  couches DDT : ' + ', '.join(lays))
+                for lay in lays[:4]:
+                    save('ddt73_' + lay.split(':')[-1][:40] + '.json', get(base + 'SERVICE=WFS&VERSION=2.0.0&REQUEST=GetFeature&TYPENAMES=' + lay + '&SRSNAME=EPSG:4326&OUTPUTFORMAT=' + urllib.parse.quote('application/json')))
+            except Exception as e: LOG.append(f'  WFS {base[:90]} : {e}')
+            break
 
 def alti():
     # altitudes IGN (RGE ALTI) aux deux extrémités de chaque remontée OSM
