@@ -4,7 +4,13 @@
  */
 /* ================= Plan officiel des pistes 2026-27 =================
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
-const PLAN_COL = { 'combe folle': 'n', cugnai: 'r', 'pays desert': 'b', rabotch: 'r', rosset: 'v' };
+const PLAN_COL = {
+  'combe folle': 'n',
+  cugnai: 'r',
+  'pays desert': 'b',
+  rabotch: 'r',
+  'traversee du rogoney': 'b'
+};
 const PLAN_NAT = new Set([
   '3000',
   'aiguille percee',
@@ -19,7 +25,7 @@ const PLAN_NAT = new Set([
   'silene',
   'tunnel'
 ]);
-const PLAN_HIDE = new Set(['rosolin i', 'rosolin ii', 'termignon 1', 'termignon 2', 'champagny']);
+const PLAN_HIDE = new Set(['rosolin i', 'rosolin ii', 'termignon 1', 'termignon 2', 'champagny', 'panoramic']);
 const PLAN_HARD = new Set(['signal 1', 'signal 2', '3000', 'tkd1 chardonnet']);
 const PLAN_BEG = { val: ['fornet', 'solaise', 'olympique', 'funival'], tig: ['toviere', 'tcd10 des boisses'] };
 const PLAN_LAST = { val: ['toviere', 'fresse', 'tufs'], tig: ['borsat', 'tommeuses'] };
