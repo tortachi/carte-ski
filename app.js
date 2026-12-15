@@ -247,7 +247,8 @@ function openSheet(id){
   <div class="kv4"><div><b>+${it.top-it.bot} m</b>montée</div><div><b>${km(it.L)}</b>longueur</div><div><b>${Math.max(1,Math.round(tr))} min</b>trajet</div><div><b>${liftClose(it)}</b>fermeture*</div></div>
   <div class="meta">Bas ${it.bot} m → haut ${it.top} m${it.o?' · '+esc(it.o)+' places':''}</div>
   <p class="note">${it.ap?'Funiculaire souterrain : tracé approximatif. ':''}${esc(LNOTES[key(it.n)]||'')} <span class="small">*Heure indicative, réglable dans Mon séjour.</span></p>
-  <div class="row">${favBtn(id)}${goBtns(id)}</div>`}
+  <div id="liftRet"></div><div class="row">${favBtn(id)}${goBtns(id)}</div>`;
+  graphOr().then(G=>{const el=$('#liftRet');if(!G||!el||!G.lift[it.i])return;const L=retLvl(G,G.lift[it.i][1]);if(L>ST.lvl)el.innerHTML=`<div class="warn">${L>3?'Au sommet, aucune piste ne ramène à la maison : redescente en remontée.':'Au sommet, le retour vers la maison demande le niveau '+LVN[L]+' (d\'après les tracés OSM).'}</div>`})}
  else{const[c,,tn]=PT[it.t]||PT.vue;
   const info=[it.e?it.e+' m':'',it.op?'Horaires : '+it.op:'',it.cu?'Cuisine : '+it.cu.replace(/;/g,', '):'',it.ph?'Tél. '+it.ph:'',it.t==='banc'&&it.ba==='yes'?'avec dossier':'',it.ts?'Ajouté le '+it.ts:''].filter(Boolean).map(esc).join(' · ');
   h=`<h3><span class="badge" style="background:${c}">${tn}</span>${esc(it.n||tn)}</h3>${info?`<div class="meta">${info}</div>`:''}${it.nt?`<p class="note">${esc(it.nt)}</p>`:''}${it.we&&/^https?:\/\//i.test(it.we)?`<p class="note"><a href="${esc(it.we)}" target="_blank" rel="noopener">Site web</a></p>`:''}${it.t==='pique'&&!it.own?'<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>':''}
@@ -281,14 +282,32 @@ else if(a==='show'){const it=findItem(id);if(!it){toast('Élément introuvable')
 
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
 let GR8=null,grP=null;
-function graph(){if(GR8)return Promise.resolve(GR8);if(!grP)grP=fetch('graph.json').then(r=>{if(!r.ok)throw new Error('graph');return r.json()}).then(g=>{
+// Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
+// sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.
+function stitch(g){const N=g.z.length,X=g.n,Z=g.z,E=g.e,have=new Set();for(let i=0;i<E.length;i+=5)have.add(E[i]*N+E[i+1]);
+ const cell=new Map(),ck=(x,y)=>Math.floor(x)+','+Math.floor(y);for(let u=0;u<N;u++){const kk=ck(X[2*u],X[2*u+1]);if(!cell.has(kk))cell.set(kk,[]);cell.get(kk).push(u)}
+ const add=[];for(let u=0;u<N;u++){const cx=Math.floor(X[2*u]),cy=Math.floor(X[2*u+1]);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const L=cell.get((cx+dx)+','+(cy+dy));if(!L)continue;
+  for(const v of L){if(v<=u)continue;const d=Math.hypot(X[2*u]-X[2*v],X[2*u+1]-X[2*v+1]);if(d>.8||Math.abs(Z[u]-Z[v])>8)continue;const m=Math.max(1,d*10);
+   if(!have.has(u*N+v))add.push(u,v,2,0,m);if(!have.has(v*N+u))add.push(v,u,2,0,m)}}}
+ g.e=E.concat(add);g.stitched=add.length/5;return g}
+function graph(){if(GR8)return Promise.resolve(GR8);if(!grP)grP=fetch('graph.json').then(r=>{if(!r.ok)throw new Error('graph');return r.json()}).then(stitch).then(g=>{
   const N=g.z.length,E=g.e,M=E.length/5;const cnt=new Int32Array(N+1);for(let i=0;i<M;i++)cnt[E[i*5]+1]++;for(let i=0;i<N;i++)cnt[i+1]+=cnt[i];
   const to=new Int32Array(M),ty=new Int8Array(M),rf=new Int32Array(M),ln=new Float32Array(M),fill=cnt.slice(0,N);
   for(let i=0;i<M;i++){const j=fill[E[i*5]]++;to[j]=E[i*5+1];ty[j]=E[i*5+2];rf[j]=E[i*5+3];ln[j]=E[i*5+4]}
   const fr=new Int32Array(M);for(let u=0;u<N;u++)for(let j=cnt[u];j<cnt[u+1];j++)fr[j]=u;
   const lift=[];for(let j=0;j<M;j++)if(ty[j]===1)lift[rf[j]]=[fr[j],to[j]];
-  GR8={N,X:g.n,Z:g.z,off:cnt,to,ty,rf,ln,fr,lift};return GR8}).catch(e=>{grP=null;throw e});return grP}
-const graphOr=()=>graph().catch(()=>null);const NOGR='<div class="warn">Le calcul de trajet n\'a pas pu se charger. Reconnectez-vous une fois au réseau puis réessayez.</div>';
+  GR8={N,X:g.n,Z:g.z,off:cnt,to,ty,rf,ln,fr,lift,stitched:g.stitched};return GR8}).catch(e=>{grP=null;throw e});return grP}
+const graphOr=()=>graph().catch(()=>null);
+// Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
+function retSet(G,lvl){G.ret=G.ret||{};const kk=lvl+'|'+ST.home;if(G.ret[kk])return G.ret[kk];
+ if(!G.rin){const cnt=new Int32Array(G.N+1);for(let j=0;j<G.to.length;j++)cnt[G.to[j]+1]++;for(let i=0;i<G.N;i++)cnt[i+1]+=cnt[i];const ix=new Int32Array(G.to.length),f=cnt.slice(0,G.N);for(let j=0;j<G.to.length;j++)ix[f[G.to[j]]++]=j;G.rin={cnt,ix}}
+ const ok=new Uint8Array(G.N),q=placeNodes(G,'home:');q.forEach(n=>ok[n]=1);
+ while(q.length){const v=q.pop();for(let a=G.rin.cnt[v];a<G.rin.cnt[v+1];a++){const j=G.rin.ix[a],t=G.ty[j];if((t===0||t===5)&&RK[PI[G.rf[j]].c]>lvl)continue;const u=G.fr[j];if(!ok[u]){ok[u]=1;q.push(u)}}}
+ return G.ret[kk]=ok}
+// Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
+const retLvl=(G,n)=>{for(const l of[1,2,3])if(retSet(G,l)[n])return l;return 4};
+const LVN=['','bleu','rouge','noir'];
+function pisteBot(G,pi){G.bot=G.bot||{};if(G.bot[pi]===undefined){const s=mainSeg(PI[pi]);G.bot[pi]=nearOn(G,pi,s[s.length-2],s[s.length-1])}return G.bot[pi]}const NOGR='<div class="warn">Le calcul de trajet n\'a pas pu se charger. Reconnectez-vous une fois au réseau puis réessayez.</div>';
 const near=(G,x,y)=>{let b=0,bd=1e18;for(let i=0;i<G.N;i++){const d=(G.X[2*i]-x)**2+(G.X[2*i+1]-y)**2;if(d<bd){bd=d;b=i}}return b};
 // Plusieurs nœuds proches (≈300 m) : la position GPS ou un point libre peut tomber sur une piste d'un autre niveau ou un bout isolé du réseau
 const nearK=(G,x,y)=>{const c=[];for(let i=0;i<G.N;i++)c.push([(G.X[2*i]-x)**2+(G.X[2*i+1]-y)**2,i]);c.sort((a,b)=>a[0]-b[0]);const lim=Math.max(c[0][0]*4,900);return c.filter(v=>v[0]<=lim).slice(0,10).map(v=>v[1])};
@@ -374,10 +393,10 @@ async function routeNow(){const out=$('#rOut');out.innerHTML='<p class="small">C
  if(src.some(s=>dst.includes(s))){out.innerHTML='<div class="warn">Vous y êtes déjà.</div>';return}
  const dep=toMin($('#rDep').value)??depDefault(),lvl=ST.lvl;const R=dijkstra(G,src,dst,dep,lvl);
  if(!R){const r2=dijkstra(G,src,dst,525,lvl);out.innerHTML=`<div class="warn">${r2?'Aucun trajet possible en partant à '+fmt(dep)+' : les remontées nécessaires seront fermées. Essayez plus tôt.':'Pas de trajet trouvé à ce niveau. Essayez un niveau supérieur ou un autre point.'}</div>`;clearRoute();homeDeadline();return}
- const S=summarize(G,R);lastRoute={G,R,S,dst,maxr:lvl};
+ const S=summarize(G,R);lastRoute={G,R,S,dst,maxr:lvl};const rl=$('#rTo').value==='home:'?1:Math.min(...dst.map(n=>retLvl(G,n)));const rwarn=rl>lvl?`<div class="warn">${rl>3?'Depuis l\'arrivée, aucune piste ne ramène à la maison : prévoyez de redescendre en remontée.':'Attention : depuis l\'arrivée, le retour vers la maison demande le niveau '+LVN[rl]+'.'}</div>`:'';
  const ico=s=>s.kind==='l'?`<span class="ic2" style="background:var(--head)">${s.up?'↑':'↓'}</span>`:s.kind==='bus'?'<span class="ic2" style="background:#6d8b74">Bus</span>':`<span class="ic2" style="background:${CC[s.c]}">${CN[s.c][0]}</span>`;
  out.innerHTML=`<div class="res"><div class="big">${dur(R.t)} · arrivée ${fmt(dep+R.t/60)}</div><div class="kv"><div><b>${km(S.ski)}</b>de pistes</div><div><b>${Math.round(S.desc)} m</b>descendus</div><div><b>${S.lifts}</b>remontée${S.lifts>1?'s':''}</div></div></div>
- <ol class="steps">${S.steps.map(s=>`<li>${ico(s)}<span>${s.id?`<a href="#" data-act="show" data-id="${esc(s.id)}" style="color:inherit">${esc(s.lab)}</a>`:esc(s.lab)}</span><span class="t">${Math.max(1,Math.round(s.sec/60))} min</span></li>`).join('')}</ol>
+${rwarn} <ol class="steps">${S.steps.map(s=>`<li>${ico(s)}<span>${s.id?`<a href="#" data-act="show" data-id="${esc(s.id)}" style="color:inherit">${esc(s.lab)}</a>`:esc(s.lab)}</span><span class="t">${Math.max(1,Math.round(s.sec/60))} min</span></li>`).join('')}</ol>
  <p class="small">Rythme ${ST.pace<1?'calme':ST.pace>1?'rapide':'moyen'}, ${ST.wait} min d'attente par remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.</p>
  <div class="row"><button class="btn" id="rShow" style="flex:1">Voir sur la carte</button>${GEO?'<button class="btn acc" id="rGuide" style="flex:1">Guider</button>':''}</div>`;
  $('#rShow').onclick=()=>showRoute();if(GEO)$('#rGuide').onclick=()=>{showRoute();startGuide(S.steps,{dst,maxr:lvl,eta:dep+R.t/60})};homeDeadline()}
@@ -584,7 +603,7 @@ function snowLine(p){if(!p.sun)return '';const m=Math.min(Math.max(nowMin(),540)
  const first=[...p.sun].findIndex(c=>+c>=5),last=20-[...p.sun].reverse().findIndex(c=>+c>=5);
  return `<p class="note">${snowBadge(o)} <small>(estimation)</small> à ${fmt(m)} · exposition ${ASP(p.asp)} · ${s>.5?'au soleil':'à l\'ombre'}${first>=0?` · soleil de ${fmt(480+first*30)} à ${fmt(480+last*30)}`:' · à l\'ombre presque toute la journée'}</p>`}
 const lvlOK=p=>p.n&&(RK[p.c]<=ST.lvl||(p.c==='f'&&ST.lvl>=3))&&p.L>400;
-function bestAt(m,n,excl){return PI.filter(p=>lvlOK(p)&&!(excl&&excl.has(p.id))).map(p=>({p,o:snowOf(p,m),s:sunF(p,m)})).sort((a,b)=>b.o.s-a.o.s||b.s-a.s||b.p.dz-a.p.dz).slice(0,n)}
+function bestAt(m,n,excl){const G=GR8,rs=G?retSet(G,ST.lvl):null;return PI.filter(p=>lvlOK(p)&&!(excl&&excl.has(p.id))&&(!rs||rs[pisteBot(G,byId[p.id].i)])).map(p=>({p,o:snowOf(p,m),s:sunF(p,m)})).sort((a,b)=>b.o.s-a.o.s||b.s-a.s||b.p.dz-a.p.dz).slice(0,n)}
 function renderCond(){renderWx();if(!$('#cT').value)$('#cT').value=fmt(Math.min(Math.max(nowMin(),540),1020));const m=toMin($('#cT').value)||600;
  $('#cOut').innerHTML=bestAt(m,12).map(({p,o,s})=>`<div class="item"><div class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s>.5?'soleil':'ombre'} · ${ASP(p.asp)} · ${p.alt} m · ${p.dz} m D-</small></div></div>`).join('');
  const used=new Set();$('#cPlan').innerHTML=[[570,'Début de matinée','Versants est : ils prennent le soleil en premier et décaillent vers 10 h.'],[690,'Fin de matinée','Plein sud et altitude moyenne : la neige est à point.'],[810,'Début d\'après-midi','Montez en altitude et visez les versants ouest et nord.'],[900,'Fin de journée','Évitez le bas des pistes exposées : neige lourde. Les versants à l\'ombre regèlent vite.']].map(([m,t,d])=>{const b=bestAt(m,4,used);b.forEach(x=>used.add(x.p.id));return `<h4 class="sub">${fmt(m)} · ${t}</h4><p class="small" style="margin:0 0 4px">${d}</p>${b.map(({p,o})=>`<div class="item"><div class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${ASP(p.asp)} · ${p.alt} m</small></div><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id)?'✓':'+'}</button></div>`).join('')}`}).join('')}
@@ -665,13 +684,15 @@ function recPoint(pos){const c=pos.coords;if(c.accuracy>40)return;const[x,y]=PRJ
  const key=trkKey(todayStr());const a=arr(load(key,[]));a.push(p);if(!save(key,a)){if(!recPoint.warned){recPoint.warned=1;toast('Mémoire du téléphone pleine : supprimez une ancienne journée GPS dans Séjour')}return}if(a.length%5===0)renderTrkLive()}
 async function recStart(){gpsStart();REC=true;lastPt=null;$('#trkB').textContent='Arrêter';$('#trkB').classList.remove('acc');try{if('wakeLock' in navigator){wakeL=await navigator.wakeLock.request('screen');document.addEventListener('visibilitychange',reWake)}}catch(e){}toast('Enregistrement démarré : gardez l\'écran allumé');renderTrkLive()}
 async function reWake(){if(REC&&document.visibilityState==='visible'){try{wakeL=await navigator.wakeLock.request('screen')}catch(e){}}}
-async function recStop(){REC=false;$('#trkB').textContent='Démarrer';$('#trkB').classList.add('acc');try{wakeL&&wakeL.release()}catch(e){}wakeL=null;const n=await detectPistes(todayStr());toast(n?`${n} piste${n>1?'s':''} cochée${n>1?'s':''} automatiquement`:'Enregistrement arrêté');renderTrk()}
+async function recStop(){REC=false;$('#trkB').textContent='Démarrer';$('#trkB').classList.add('acc');try{wakeL&&wakeL.release()}catch(e){}wakeL=null;const n=await detectPistes(todayStr());toast(n?`${n} piste${n>1?'s':''} cochée${n>1?'s':''} automatiquement`:'Enregistrement arrêté');renderTrk();renderCarnet()}
 $('#trkB').onclick=()=>REC?recStop():recStart();
 async function trkStats(pts){await heights();let dist=0,desc=0,asc=0,vmax=0,sk=0;
  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];const d=Math.hypot(b[1]-a[1],b[2]-a[2])*10,dt=b[0]-a[0];if(dt<=0||dt>600)continue;dist+=d;const dz=zAt(b[1],b[2])-zAt(a[1],a[2]);if(dz<0){desc-=dz;sk+=dt}else asc+=dz}
- for(let i=0,j=0;i<pts.length;i++){while(j<i&&pts[i][0]-pts[j][0]>12)j++;const dt=pts[i][0]-pts[j][0];if(dt>=6){const v=Math.hypot(pts[i][1]-pts[j][1],pts[i][2]-pts[j][2])*10/dt*3.6;if(v<130&&zAt(pts[i][1],pts[i][2])<zAt(pts[j][1],pts[j][2]))vmax=Math.max(vmax,v)}}
+ const win=new Array(pts.length).fill(null);
+ for(let i=0,j=0;i<pts.length;i++){while(j<i&&pts[i][0]-pts[j][0]>12)j++;const dt=pts[i][0]-pts[j][0];if(dt>=6){const v=Math.hypot(pts[i][1]-pts[j][1],pts[i][2]-pts[j][2])*10/dt*3.6;if(v<130&&zAt(pts[i][1],pts[i][2])<zAt(pts[j][1],pts[j][2]))win[i]=v}}
+ for(let i=0,k=0;i<pts.length;i++){if(win[i]===null)continue;if(k<=i)k=i+1;while(k<pts.length&&pts[k][0]-pts[i][0]<6)k++;if(k<pts.length&&pts[k][0]-pts[i][0]<=14&&win[k]!==null)vmax=Math.max(vmax,Math.min(win[i],win[k]))}
  return{dist,desc,asc,vmax,dur:pts.length?pts[pts.length-1][0]-pts[0][0]:0}}
-async function detectPistes(day){const pts=trkLoad(day);if(pts.length<10)return 0;const cell=new Set();pts.forEach(p=>{for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)cell.add(Math.floor(p[1]/3+dx)+','+Math.floor(p[2]/3+dy))});
+async function detectPistes(day){const all=trkLoad(day);if(all.length<10)return 0;try{await heights()}catch(e){}const pts=all.filter((p,i)=>!HM||i===0||zAt(p[1],p[2])<=zAt(all[i-1][1],all[i-1][2])+1);const cell=new Set();pts.forEach(p=>{for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)cell.add(Math.floor(p[1]/3+dx)+','+Math.floor(p[2]/3+dy))});
  let n=0;PI.forEach(p=>{if(!p.n||done.has(p.id))return;let tot=0,hit=0;p.s.forEach(s=>{for(let i=2;i<s.length;i+=2){const L=Math.hypot(s[i]-s[i-2],s[i+1]-s[i-1]);const m=Math.max(1,Math.round(L/3));for(let k2=0;k2<m;k2++){const x=s[i-2]+(s[i]-s[i-2])*k2/m,y=s[i-1]+(s[i+1]-s[i-1])*k2/m;tot++;if(cell.has(Math.floor(x/3)+','+Math.floor(y/3)))hit++}}});if(tot>5&&hit/tot>=.6){done.add(p.id);DONEAT[p.id]=day;n++}});
  if(n){save('tvi3.doneAt',DONEAT);persist();drawDone();renderMe();renderList()}return n}
 async function renderTrkLive(){const a=trkLoad(todayStr());const s=await trkStats(a);$('#trkStats').innerHTML=`<div class="stat"><b>${km(s.dist)}</b><span>parcourus</span></div><div class="stat" style="background:#111"><b>${Math.round(s.desc)} m</b><span>de descente</span></div><div class="stat" style="background:var(--r)"><b>${Math.round(s.vmax)}</b><span>km/h max</span></div>`;if(REC)showTrack(todayStr(),true)}
@@ -712,15 +733,22 @@ function stopGuide(){GUIDE=null;$('#guide').classList.remove('on','off')}
 $('#gX').onclick=stopGuide;
 const verb=s=>s.kind==='l'?(s.up?'Prenez ↑ ':'Descendez en ')+s.lab.replace(/^descente en /i,''):s.kind==='bus'?s.lab:'Skiez '+s.lab;
 async function guideTick(){const g=GUIDE;if(!g||!ME)return;const P=g.P,n=P.length/2;
- let best=g.i,bd=1e9;const a=Math.max(0,g.i-30),b=g.off>1?n:Math.min(n,g.i+400);for(let i=a;i<b;i++){const d=Math.hypot(P[2*i]-ME.x,P[2*i+1]-ME.y);if(d<bd){bd=d;best=i}}
- const dm=bd*10;if(dm>70+Math.min(60,ME.acc)){g.off++}else{g.off=0;g.i=Math.max(g.i,best)}
+ // distance au SEGMENT i→i+1 du tracé (et non à ses points : une remontée de 1,5 km n'a que deux points)
+ const D=i=>{const ax=P[2*i],ay=P[2*i+1];if(i>=n-1)return Math.hypot(ax-ME.x,ay-ME.y);const bx=P[2*i+2],by=P[2*i+3],vx=bx-ax,vy=by-ay,l2=vx*vx+vy*vy;const u=l2?Math.max(0,Math.min(1,((ME.x-ax)*vx+(ME.y-ay)*vy)/l2)):0;return Math.hypot(ax+u*vx-ME.x,ay+u*vy-ME.y)},tol=(70+Math.min(60,ME.acc))/10;
+ // Fenêtre devant soi ; on retient le PREMIER point aussi proche que le meilleur (à 30 m près) :
+ // sur une journée en boucle, le trajet repasse au même endroit et il ne faut pas sauter au passage suivant.
+ let bd=1e9;const a=Math.max(0,g.i-30),b=g.off>1?n:Math.min(n,g.i+400);for(let i=a;i<b;i++)bd=Math.min(bd,D(i));
+ let best=g.i;for(let i=a;i<b;i++)if(D(i)<=bd+3){best=i;break}
+ // Perdu depuis plusieurs positions : on se recale sur tout le trajet, même en arrière.
+ if(bd>tol&&g.off>=2){let b2=1e9,i2=-1;for(let i=0;i<n;i++){const d=D(i);if(d<b2){b2=d;i2=i}}if(b2<=tol){bd=b2;best=i2;for(let i=0;i<n;i++)if(D(i)<=b2+3){best=i;break};g.i=best}}
+ const dm=bd*10;if(bd>tol){g.off++}else{g.off=0;g.i=Math.max(g.i,best)}
  if(g.off>=1){$('#guide').classList.add('off');if(g.off<2){$('#gTxt').textContent=`Hors trajet (${Math.round(dm)} m)`;$('#gSub').textContent='Rejoignez le trait orange';return}
   if(g.opt.dst&&!g.busy){g.busy=true;$('#gTxt').textContent='Hors trajet · recalcul…';const G=await graphOr();const R=G&&ME?dijkstra(G,nearK(G,ME.x,ME.y),g.opt.dst,nowMin(),g.opt.maxr||ST.lvl):null;g.busy=false;
    if(R&&GUIDE===g){const S=summarize(G,R);lastRoute={G,R,S,dst:g.opt.dst,maxr:g.opt.maxr};drawRoute(routeCoords(lastRoute));startGuide(S.steps,{...g.opt,eta:nowMin()+R.t/60});toast('Nouveau trajet calculé');return}}
   $('#gTxt').textContent=`Hors trajet (${Math.round(dm)} m)`;$('#gSub').textContent='Rejoignez le trait orange';return}
  $('#guide').classList.remove('off');const si=g.sIdx[g.i],st=g.steps[si];let endI=g.i;while(endI<n-1&&g.sIdx[endI+1]===si)endI++;
  const rem=Math.max(0,g.cum[endI]-g.cum[g.i]),toEnd=g.cum[n-1]-g.cum[g.i];
- if(toEnd<40){$('#gTxt').textContent='Vous êtes arrivé';$('#gSub').textContent='';$('#gNext').textContent='';setTimeout(stopGuide,6000);return}
+ if(toEnd<40||(g.i>=n*.7&&Math.hypot(P[2*n-2]-ME.x,P[2*n-1]-ME.y)*10<50)){$('#gTxt').textContent='Vous êtes arrivé';$('#gSub').textContent='';$('#gNext').textContent='';setTimeout(stopGuide,6000);return}
  const remSec=g.steps.slice(si+1).reduce((a,s)=>a+s.sec,0)+st.sec*Math.min(1,rem/Math.max(1,st.L||rem||1));
  $('#gIco').style.background=st.kind==='p'?CC[st.c]:st.kind==='bus'?'#6d8b74':'var(--head)';$('#gIco').textContent=st.kind==='p'?CN[st.c][0]:st.kind==='bus'?'Bus':st.up?'↑':'↓';
  $('#gTxt').textContent=verb(st);$('#gSub').textContent=`${rem<1000?Math.round(rem/10)*10+' m':km(rem)} sur cette étape · arrivée vers ${fmt(nowMin()+remSec/60)}`;
@@ -845,7 +873,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-tact]');if
  else if(a==='sugg'){go('vIt');itMode('J');$('#dSugg').click();optimizeDay()}
  else if(a==='gps'){if(watchId===null)gpsStart();b.disabled=true;b.textContent='Recherche de votre position…';let n=0;const iv=setInterval(()=>{if(ME||++n>30){clearInterval(iv);if(ME){tdDeadCalc();rdvCalc()}else{b.disabled=false;b.textContent='Position introuvable, réessayer'}}},1000)}});
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const d=document.querySelector('.dlg.on');if(d){d.classList.remove('on');return}if($('#lay').classList.contains('on')){$('#lay').classList.remove('on');return}if($('#sheet').classList.contains('on'))closeSheet()});
-function initToday(){WIDE.addEventListener('change',()=>go(WIDE.matches?'vMap':PANEL));
+function initToday(){graphOr().then(G=>{if(G&&$('#vToday').classList.contains('on'))renderToday()});WIDE.addEventListener('change',()=>go(WIDE.matches?'vMap':PANEL));
  const t=todayStr(),first=load('tvi3.todaySeen','')!==t;save('tvi3.todaySeen',t);
  netBadge();if(RDV_IN&&rdvLive())toast(`Rendez-vous reçu : ${RDV.n}, ${dayLbl(RDV.d)} à ${RDV.t}`);
  if(WIDE.matches)go('vMap');else if(first||RDV_IN)go('vToday')}
