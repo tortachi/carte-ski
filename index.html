@@ -114,7 +114,7 @@ main{flex:1;position:relative;overflow:hidden}
 <section class="view on" id="vMap" aria-label="Carte">
   <div class="loading" id="loading">Chargement de la carte…</div>
   <svg id="map" aria-label="Carte du domaine"><g id="vp"></g></svg>
-  <div class="topl"><button class="pill" id="sosBtn" style="background:#c0392b;color:#fff;border-color:#c0392b">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
+  <div class="topl"><button class="pill" id="sosBtn" style="background:#c0392b;color:#fff;border-color:#c0392b">SOS</button> <button class="pill" id="srchBtn">Chercher</button> <button class="pill" id="nearBtn" aria-label="Le plus proche : toilettes, manger, secours">Proche</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
   <div class="sunbar" id="sunbar"><div class="row" style="flex-wrap:nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small" style="color:#fff;opacity:.9"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i style="background:#2ecc71"></i>neige idéale</span><span><i style="background:#f1c40f"></i>correcte</span><span><i style="background:#e74c3c"></i>dure ou lourde</span><span><i style="background:#14234f;opacity:.5"></i>ombre</span></div></div>
   <div class="banner" id="banner"><div style="flex:1;min-width:0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
   <div class="guide" id="guide"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ic2" id="gIco" style="width:38px;height:38px;font-size:18px">↑</span><div style="flex:1"><b id="gTxt">…</b><div id="gSub" class="small" style="color:#fff;opacity:.9"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="small" style="color:#fff;opacity:.85;margin-top:4px"></div></div>
@@ -274,6 +274,12 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
   </div>
   <p class="small">Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous voyez sur place.</p>
 </div></section>
+<section class="view" id="vNear" aria-label="Le plus proche"><div class="wrap">
+  <div class="row" style="justify-content:space-between"><h2>Le plus proche</h2><button class="btn ghost" id="nearBack">← Carte</button></div>
+  <div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="true">Toilettes</button><button data-c="manger" aria-pressed="false">Manger</button><button data-c="hs" aria-pressed="false">Hors-sac</button><button data-c="sec" aria-pressed="false">Secours</button></div>
+  <div id="nearOut"></div>
+  <p class="small">Temps estimés à skis et en remontée, à votre niveau, remontées ouvertes à l'heure actuelle. Toilettes, salles hors-sac et postes de secours : légende du plan officiel 2026-27, placés à la gare la plus proche.</p>
+</div></section>
 <section class="view" id="vSos" aria-label="SOS"><div class="wrap">
   <div class="row" style="justify-content:space-between"><h2 style="color:#c0392b">SOS · Urgence</h2><button class="btn ghost" id="sosBack">← Carte</button></div>
   <a class="sosbig" href="tel:112">Appeler le 112<small>Urgences, gratuit, même sans réseau de votre opérateur</small></a>
@@ -308,9 +314,10 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead">Du 20 au 27 mars. Pistes faites, favoris et points perso restent sur ce téléphone.<span id="pwaNote"></span></p>
-  <div class="secnav" aria-label="Sections"><a href="#sCarnet">Carnet</a><a href="#sDefis">Défis</a><a href="#gpsCard">GPS</a><a href="#sFav">Favoris</a><a href="#sReg">Réglages</a><a href="#sBk">Sauvegarde</a></div>
+  <div class="secnav" aria-label="Sections"><a href="#sPlan">Planning</a><a href="#sCarnet">Carnet</a><a href="#sDefis">Défis</a><a href="#gpsCard">GPS</a><a href="#sFav">Favoris</a><a href="#sReg">Réglages</a><a href="#sBk">Sauvegarde</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
+  <div class="grp" id="sPlan"><h3>Planning de la semaine</h3><div id="planOut"></div></div>
   <div class="grp" id="sCarnet"><h3>Carnet de la semaine</h3><div id="carnet"></div></div>
   <div class="grp" id="sDefis"><h3>Défis <span class="small" id="bdgN"></span></h3><div class="badges" id="badges"></div></div>
   <div class="card" id="gpsCard" hidden><div class="row" style="justify-content:space-between"><h3>Suivi GPS de la journée</h3><button class="btn acc" id="trkB">Démarrer</button></div>
@@ -326,6 +333,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <label for="sLink">Dernières liaisons</label><input type="time" id="sLink">
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
     <label for="sEco">Économie de batterie</label><label class="chk" style="margin:0"><input type="checkbox" id="sEco"> thème sombre, GPS moins fréquent, sans 3D</label>
+    <label for="sGlove">Mode gants</label><label class="chk" style="margin:0"><input type="checkbox" id="sGlove"> gros boutons et textes, pour s'en servir avec des gants</label>
    </div>
    <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
   </div>
@@ -384,6 +392,21 @@ nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
 .tdwx{display:grid;grid-template-columns:minmax(0,1fr) 3em;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .tdwx span{font-weight:600;font-size:15px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:13px}
 button.stat{font:inherit;color:#fff;cursor:pointer}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px Barlow;padding:0 8px}.seg button[aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head)}
+.card.plan select{width:100%;min-height:44px}.pday::first-letter{text-transform:uppercase}.card.plan.today{border:2px solid var(--acc)}
+/* Mode gants : tout plus grand et plus contrasté */
+body.gloves nav button{height:66px;font-size:16px}
+body.gloves .btn{min-height:56px;font-size:17px;padding:0 18px}
+body.gloves .pill{min-height:48px;font-size:16px;padding:0 16px}
+@media (max-width:380px){body.gloves .pill{padding:0 10px;font-size:15px}}
+@media (max-width:340px){.pill{padding:0 8px;font-size:13px}}
+body.gloves .mbtn{width:58px;height:58px}
+body.gloves .chip{min-height:46px;font-size:15px}
+body.gloves #guide{font-size:19px}body.gloves #gTxt{font-size:24px;line-height:1.2}body.gloves #gSub{font-size:16px}
+body.gloves .item{min-height:60px}body.gloves .item .tg{width:54px;height:54px}
+body.gloves #retPill{font-size:17px;padding:10px 16px}
+body.gloves .seg button{min-height:56px;font-size:16px}
+body.gloves .sheet{font-size:17px}
 .fresh{margin:6px 0 0}.fresh.old{color:#8a4b00;font-weight:600}
 .card.rdvc{border:2px solid var(--acc);position:relative}.card.rdvc h3{padding-right:40px}
 .rdvx{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:18px}
