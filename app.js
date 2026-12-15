@@ -21,29 +21,27 @@ const CC={v:'var(--v)',b:'var(--b)',r:'var(--r)',n:'#111',f:'#555'};
 const RK={v:0,b:1,r:2,n:3,f:4};
 const PT={resto:['#8a3ffc','R','Restaurant'],pique:['#2e7d32','P','Pique-nique'],banc:['#6d8b74','B','Banc'],abri:['#6d8b74','A','Abri'],vue:['#0e8a7e','V','Point de vue'],info:['#ff8a00','!','Info pratique'],pic:['#7a8792','▲','Sommet'],photo:['#c2185b','Ph','Spot photo'],rdv:['#0e4a5c','RV','Rendez-vous']};
 const GR={backcountry:'non damée',mogul:'bosses',classic:'damée'};
-const NOTES={'face de bellevarde':'Piste olympique 1992, pente maxi annoncée ~71 %. Très raide et souvent glacée l\'après-midi : à faire le matin.','coupe du monde':'Le tracé de la descente Coupe du monde (piste « OK ») jusqu\'à La Daille.','ok':'Piste de la descente Coupe du monde, jusqu\'à La Daille.','orange':'Longue rouge variée jusqu\'au fond de vallée, à La Daille.','epaule du charvet':'Noire engagée, souvent bosselée. Réservée aux bons skieurs.','piste s':'Noire exigeante sur le front de Solaise, souvent non damée.','foret':'La noire la plus exigeante de Val d\'Isère : bosses dans les arbres. Top par mauvaise visibilité.','trolles':'Noire raide qui plonge sur Tignes Le Lac.','sache':'La plus longue noire du domaine (~10 km au total) dans un vallon sauvage jusqu\'aux Brévières. Souvent bosselée ; OSM ne nomme qu\'une partie du tracé.','leisse':'Naturide du glacier de la Grande Motte : balisée et sécurisée, mais non damée.','double m':'Rouge réputée pour sa neige régulière.','genepy':'Longue bleue panoramique.','johan clarey':'Noire qui descend sur Le Lac / Le Lavachet.','vallons de la sache':'Itinéraire hors-piste : DVA, pelle, sonde et idéalement un guide.'};
-const LNOTES={borsat:'Liaison vers Bellevarde. Ses pistes larges et faciles sont idéales pour s\'échauffer, face à la Grande Motte. Resto Les Marmottes au départ.',toviere:'L\'axe principal Tignes Le Lac ↔ Val d\'Isère.','grande motte':'Vers le sommet de la Grande Motte. Ouverture selon météo : vérifier le jour même.','aiguille percee':'Télésiège 6 places débrayable (2025-26). Départ de la Sache.','tcd10 des boisses':'Remonte des Boisses vers Tignes. Spot photo à l\'arrivée.',olympique:'Du village au Rocher de Bellevarde. Descente possible en cabine.',solaise:'Accès direct au secteur Solaise. Descente possible en cabine.','vallon de l\'iseran':'Mise en service hiver 2024-25.'};
+const NOTES={'face de bellevarde':'Piste de la descente olympique hommes de 1992. Pente maxi annoncée 71 %.','coupe du monde':'Tracé de la piste Coupe du monde « OK » (Oreiller-Killy), qui arrive à La Daille.','ok':'Piste Coupe du monde « OK » (Oreiller-Killy), arrivée à La Daille.','orange':'Rouge qui part au même endroit que la OK, au-dessus de l\'arrivée du Funival.','epaule du charvet':'Noire à bosses, réservée aux bons skieurs. Peut fermer en cas de risque d\'avalanche.','piste s':'Noire naturide du secteur Solaise : balisée, sécurisée, non damée.','foret':'Noire du Fornet, à bosses, dans les arbres.','trolles':'Ancien nom de la piste Johan Clarey.','sache':'La plus longue noire du domaine selon le plan officiel : environ 10 km et 1 200 m de dénivelé jusqu\'aux Brévières. Pas toujours damée. OSM ne nomme qu\'une partie du tracé.','leisse':'Naturide du glacier de la Grande Motte : balisée, sécurisée, non damée.','johan clarey':'Noire de Tovière vers Tignes Le Lac, anciennement « Trolles ».','vallons de la sache':'Itinéraire hors-piste : DVA, pelle, sonde et idéalement un guide.'};
+const LNOTES={borsat:'Liaison vers Tignes. Restaurant Les Marmottes au départ.',toviere:'Liaison Tignes Le Lac ↔ sommet de Tovière, vers Val d\'Isère. Point photo au sommet (avec votre forfait).','grande motte':'Téléphérique jusqu\'à 3 456 m, point culminant du domaine.','aiguille percee':'Télésiège 6 places débrayable (2025-26).','tcd10 des boisses':'Point photo à l\'arrivée (avec votre forfait).',olympique:'Du village au Rocher de Bellevarde. Les piétons peuvent faire l\'aller-retour.','perce-neige':'Funiculaire jusqu\'au glacier (3 032 m, restaurant Le Panoramic). Point photo à l\'arrivée.',merles:'Snowpark en haut du télésiège ; Phototrap juste avant l\'arrivée.','vallon de l\'iseran':'Nouvelle télécabine mise en service pour l\'hiver 2024-25.'};
 const LINK=new Set(['toviere','fresse','tommeuses','borsat']);
 const EXTRA=[
- ['x2','Folie Douce / La Fruitière','resto',6.9433,45.4572,'Ambiance après-ski en altitude, en haut de la télécabine de La Daille.'],
- ['x12','Le Refuge de Solaise','resto',6.9942,45.4318,'Restaurant au sommet de Solaise (2551 m), avec vue sur les sommets.'],
- ['x13','Les Marmottes','resto',6.9386,45.4489,'Self-service au carrefour Val d\'Isère / Tignes, au pied du Borsat Express. Bon rapport qualité-prix.'],
- ['x14','Le Palet','resto',6.8850,45.4660,'Restaurant récent du secteur Palet, à 2431 m. Position approximative.'],
- ['x15','Sommet de Tovière','photo',6.9200,45.4563,'Point photo officiel au sommet, entre Tignes et Val d\'Isère.'],
- ['x16','Arrivée télécabine des Boisses','photo',6.9147,45.4900,'Point photo officiel à l\'arrivée.'],
- ['x6','Arche de l\'Aiguille Percée','photo',6.8902,45.4838,'Le rocher troué emblématique : photo obligatoire.'],
- ['x9','Départ de la Face','photo',6.9520,45.4440,'Départ de la piste olympique, regard plongeant sur le village.'],
- ['x17','Snowpark (télésiège des Merles)','info',6.8762,45.4600,'Snowpark de Tignes en haut du télésiège des Merles, avec un « Phototrap » juste sous l\'arrivée.'],
- ['x10','Dernières remontées vers Val','info',6.9190,45.4570,'Liaisons de retour vers Val d\'Isère : Tovière, Fresse. Heure réglable dans Mon séjour.'],
- ['x11','Dernières remontées vers Tignes','info',6.9505,45.4425,'Liaisons vers Tignes : Tommeuses, Borsat. Heure réglable dans Mon séjour.']
+ ['x2','Folie Douce / La Fruitière','resto',6.94331,45.45701,'Restaurants et après-ski à l\'arrivée de la télécabine de La Daille (2 300 m).'],
+ ['x12','Le Refuge de Solaise','resto',6.99258,45.43475,'Hôtel-restaurant au sommet de Solaise, à 2 551 m, dans l\'ancienne gare du téléphérique.'],
+ ['x13','Les Marmottes','resto',6.93815,45.44924,'Self-service au départ du télésiège du Borsat, au carrefour Val d\'Isère / Tignes.'],
+ ['x14','Le Palet','resto',6.88162,45.45195,'Restaurant d\'altitude au télésiège de Grattalu (2 431 m). Position : départ du télésiège.'],
+ ['x15','Sommet de Tovière','photo',6.91962,45.45581,'Point photo officiel : déclenchez-le avec votre forfait.'],
+ ['x16','Arrivée télécabine des Boisses','photo',6.9151,45.49029,'Point photo officiel : déclenchez-le avec votre forfait.'],
+ ['x18','Arrivée du funiculaire Perce-Neige','photo',6.8912,45.4234,'Point photo officiel : déclenchez-le avec votre forfait.'],
+ ['x6','Aiguille Percée','photo',6.89018,45.48352,'Le rocher troué, à voir de près selon le plan officiel.'],
+ ['x17','Snowpark (télésiège des Merles)','info',6.87608,45.45977,'Snowpark de Tignes en haut du télésiège des Merles. Phototrap juste avant l\'arrivée.']
 ];
 const VILLAGES=[['valdaille',"Val d'Isère ou La Daille",['Olympique','Solaise','Daille','Funival']],['val',"Val d'Isère (village)",['Olympique','Solaise']],['daille','La Daille',['Daille','Funival']],['fornet','Le Fornet',['Fornet']],['lac','Tignes Le Lac',['Tovière','Palafour']],['lavachet','Le Lavachet',['TSD6 Chaudannes']],['claret','Val Claret',['Tufs','Perce-Neige','Fresse']],['1800','Tignes 1800',['TCD10 des Boisses']],['brev','Les Brévières',['TCD8 des Brévières']]];
 const IT=[
  {id:'i1',n:'Le grand tour Val ↔ Tignes',lvl:'r',d:'Aller-retour entre les deux stations par les grands axes, en rouges et bleues.',steps:[['l','Olympique'],['p','Verte, Mont Blanc','vers les Tommeuses'],['l','Tommeuses'],['p','Combe Folle','descente sur Tignes Le Lac'],['l','Tovière'],['p','Coupe du Monde','la « OK », jusqu\'à La Daille'],['l','Daille'],['p','Orange']]},
- {id:'i2',n:'Les noires de Val d\'Isère',lvl:'n',d:'Les classiques à enchaîner le matin quand la neige est encore bonne.',steps:[['l','Solaise'],['p','Piste S'],['p','Rhône-Alpes'],['l','Olympique'],['p','Face de Bellevarde'],['l','Olympique'],['p','Épaule du Charvet'],['p','Santons','retour village']]},
- {id:'i3',n:'Glacier de la Grande Motte',lvl:'r',d:'Haute altitude, neige la plus sûre. Déjeuner au Panoramic. La Leisse (naturide) en option pour les plus forts.',steps:[['l','Perce-Neige'],['l','Grande Motte'],['p','Glacier','haut du glacier','r'],['p','Rimaye'],['p','Dahu'],['p','Leisse','option naturide'],['p','Double M','retour vers Val Claret']]},
- {id:'i4',n:'La Sache jusqu\'aux Brévières',lvl:'n',d:'La plus longue noire du domaine, puis remontée par Tignes 1800.',steps:[['l','Palafour'],['l','Aiguille Percée'],['p','Sache'],['l','TCD8 des Brévières'],['l','TCD10 des Boisses'],['l','TSD6 Aiguille Rouge'],['p','Bleuets','retour vers Le Lac']]},
- {id:'i5',n:'Iseran, Pissaillas & Fornet',lvl:'r',d:'Le secteur le plus calme. Finir par la Forêt, puis navette gratuite pour rentrer au village.',steps:[['l','Solaise'],['l','Glacier'],['p','Pont Abatte'],['l','Cascade'],['p','Moraine'],['p','Combe du Géant'],['p','Vallon','vers Le Signal'],['p','Forêt','jusqu\'au Fornet']]}
+ {id:'i2',n:'Les noires de Val d\'Isère',lvl:'n',d:'Les noires de Solaise et de Bellevarde.',steps:[['l','Solaise'],['p','Piste S'],['p','Rhône-Alpes'],['l','Olympique'],['p','Face de Bellevarde'],['l','Olympique'],['p','Épaule du Charvet'],['p','Santons haut','retour village']]},
+ {id:'i3',n:'Glacier de la Grande Motte',lvl:'r',d:'Le haut du domaine, jusqu\'à 3 456 m. Déjeuner possible au Panoramic (3 032 m). La Leisse (naturide) en option.',steps:[['l','Perce-Neige'],['l','Grande Motte'],['p','Glacier','haut du glacier','r'],['p','Rimaye'],['p','Dahu'],['p','Leisse','option naturide'],['p','Double M','retour vers Val Claret']]},
+ {id:'i4',n:'La Sache jusqu\'aux Brévières',lvl:'n',d:'La plus longue noire du domaine (plan officiel), puis remontée par Tignes 1800.',steps:[['l','Palafour'],['l','Aiguille Percée'],['p','Sache'],['l','TCD8 des Brévières'],['l','TCD10 des Boisses'],['l','TSD6 Aiguille Rouge'],['p','Bleuets','retour vers Le Lac']]},
+ {id:'i5',n:'Iseran, Pissaillas & Fornet',lvl:'r',d:'Le secteur du col de l\'Iseran et du Fornet. Finir par la Forêt, puis navette gratuite pour rentrer au village.',steps:[['l','Solaise'],['l','Glacier'],['p','Pont Abatte'],['l','Cascade'],['p','Moraine'],['p','Combe du Géant'],['p','Vallon','vers Le Signal'],['p','Forêt','jusqu\'au Fornet']]}
 ];
 
 /* ================= État ================= */
@@ -198,7 +196,7 @@ function openSheet(id){
  if(it.k==='p'){const nt=NOTES[key(it.n)];
   h=`<h3><span class="badge" style="background:${CC[it.c]}">${CN[it.c]}</span>${esc(it.n||'Piste sans nom')}</h3>
   <div class="kv4"><div><b>${km(it.L)}</b>longueur</div><div><b>${it.dz} m</b>dénivelé</div><div><b>${it.avg} %</b>pente moy.</div><div><b>${it.max} %</b>pente max</div></div>
-  <div class="meta">Haut ${it.top} m → bas ${it.bot} m${it.g&&GR[it.g]?' · '+GR[it.g]:''}${it.n?'':' · nom absent d\'OSM'}${it.s.length>1?' · '+it.s.length+' tronçons':''}</div>
+  <div class="meta">Haut ${it.top} m → bas ${it.bot} m${it.g&&GR[it.g]?' · '+GR[it.g]:''}${it.n?'':' · nom absent d\'OSM'}${it.s.length>1?' · '+it.s.length+' tronçons':''} · pentes calculées sur le relief IGN</div>
   ${profSvg(it)}${nt?`<p class="note">${esc(nt)}</p>`:it.c==='f'?'<p class="note">Itinéraire balisé non damé ou hors-piste : vérifier les conditions et l\'équipement.</p>':''}
   ${snowLine(it)}<div class="row"><button class="btn ${done.has(id)?'':'acc'}" data-act="done" data-id="${esc(id)}">${done.has(id)?'✓ Faite':'Marquer faite'}</button>${favBtn(id)}${it.n?`<button class="btn ghost" data-act="dayadd" data-id="${esc(id)}">${DAY.list.includes(id)?'✓ Dans ma journée':'+ Ma journée'}</button>`:''}${goBtns(id)}</div>`}
  else if(it.k==='l'){const tr=it.L/it.v/60;
@@ -273,7 +271,7 @@ function summarize(G,R){const st=[];let ski=0,desc=0,lifts=0;const pace=ST.pace;
  for(const j of R.path){const t=G.ty[j],r=G.rf[j],L=G.ln[j],a=G.fr[j],b=G.to[j];
   let kind,ref,lab,sec;
   if(t===0||t===5){const p=PI[r];kind='p';ref=p.c+'|'+(p.n||'');lab=p.n||('Piste '+CN[p.c].toLowerCase());sec=t===0?L/(SPD[p.c]*pace/3.6):L/(8*pace/3.6);ski+=L;desc+=Math.max(0,G.Z[a]-G.Z[b]);st.c=p.c}
-  else if(t===1||t===3){const l=LI[r];kind='l';ref=l.id+t;lab=(t===3?'Descente en ':'')+l.t.toLowerCase()+' '+l.n;sec=L/l.v;lifts++}
+  else if(t===1||t===3){const l=LI[r];kind='l';ref=l.id+t;lab=(t===3?'Descente en ':'')+l.t.toLowerCase()+' '+l.n+(t===3?' (si autorisée ce jour-là)':'');sec=L/l.v;lifts++}
   else if(t===4){kind='bus';ref='bus';const A=stopName(G,a),B=stopName(G,b);lab=`Navette gratuite${A&&B?' '+A+' → '+B:''}`;sec=r*60}
   else if(t===6){kind='bus';ref='tr'+j;const dp=R.dep+R.dist[b]/60-10;lab=`Train violet ${r===0?'Tignes 1800 → Val d\'Isère':'Val d\'Isère → Tignes 1800'}, départ ${fmt(dp)}`;sec=600}
   else{if(st.length){st[st.length-1].L+=L;st[st.length-1].pts.push(G.X[2*b],G.X[2*b+1])}continue}
@@ -512,7 +510,7 @@ const snowCol=o=>o.s>=3?'#2ecc71':o.s>=2?'#f1c40f':'#e74c3c';
 const snowBadge=o=>`<span class="snow" style="background:${snowCol(o)}">${SNL[o.k]}</span>`;
 function snowLine(p){if(!p.sun)return '';const m=Math.min(Math.max(nowMin(),540),1020);const o=snowOf(p,m);const s=sunF(p,m);
  const first=[...p.sun].findIndex(c=>+c>=5),last=20-[...p.sun].reverse().findIndex(c=>+c>=5);
- return `<p class="note">${snowBadge(o)} à ${fmt(m)} · exposition ${ASP(p.asp)} · ${s>.5?'au soleil':'à l\'ombre'}${first>=0?` · soleil de ${fmt(480+first*30)} à ${fmt(480+last*30)}`:' · à l\'ombre presque toute la journée'}</p>`}
+ return `<p class="note">${snowBadge(o)} <small>(estimation)</small> à ${fmt(m)} · exposition ${ASP(p.asp)} · ${s>.5?'au soleil':'à l\'ombre'}${first>=0?` · soleil de ${fmt(480+first*30)} à ${fmt(480+last*30)}`:' · à l\'ombre presque toute la journée'}</p>`}
 const lvlOK=p=>p.n&&(RK[p.c]<=ST.lvl||(p.c==='f'&&ST.lvl>=3))&&p.L>400;
 function bestAt(m,n,excl){return PI.filter(p=>lvlOK(p)&&!(excl&&excl.has(p.id))).map(p=>({p,o:snowOf(p,m),s:sunF(p,m)})).sort((a,b)=>b.o.s-a.o.s||b.s-a.s||b.p.dz-a.p.dz).slice(0,n)}
 function renderCond(){renderWx();if(!$('#cT').value)$('#cT').value=fmt(Math.min(Math.max(nowMin(),540),1020));const m=toMin($('#cT').value)||600;
