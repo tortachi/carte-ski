@@ -308,7 +308,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead">Du 20 au 27 mars. Pistes faites, favoris et points perso restent sur ce téléphone.<span id="pwaNote"></span></p>
-  <div class="secnav" aria-label="Sections"><a href="#sCarnet">Carnet</a><a href="#sDefis">Défis</a><a href="#gpsCard">GPS</a><a href="#sFav">Favoris</a><a href="#sReg">Réglages</a></div>
+  <div class="secnav" aria-label="Sections"><a href="#sCarnet">Carnet</a><a href="#sDefis">Défis</a><a href="#gpsCard">GPS</a><a href="#sFav">Favoris</a><a href="#sReg">Réglages</a><a href="#sBk">Sauvegarde</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
   <div class="grp" id="sCarnet"><h3>Carnet de la semaine</h3><div id="carnet"></div></div>
@@ -327,10 +327,15 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
     <label for="sEco">Économie de batterie</label><label class="chk" style="margin:0"><input type="checkbox" id="sEco"> thème sombre, GPS moins fréquent, sans 3D</label>
    </div>
-   <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons : Tovière, Fresse, Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
+   <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
   </div>
-  <p class="small" style="margin-top:14px">Tracés OpenStreetMap : quelques pistes n'y ont pas de nom, et les funiculaires Funival et Perce-Neige sont tracés de façon approximative. Salles hors-sac (pique-nique au chaud) : le plan des pistes 2024-25 en indique au départ des télécabines de Tovière et des Brévières.</p><p class="small"><b>Sources</b> : tracés des pistes, remontées, sommets et restaurants © contributeurs OpenStreetMap ; fonds de carte et relief © IGN ; météo Open-Meteo ; numéro des secours, plus longue noire, points photo et naturides : plan des pistes officiel Tignes – Val d'Isère ; navettes et train violet : valdisere.com (hiver 2026-27) ; pente de la Face : presse spécialisée ; restaurants : valdisere.com, skiresort.info, refuges.info. Ensoleillement et état de la neige : calculs de l'application, pas des observations.</p>
-  <button class="btn ghost" id="reset">Tout effacer</button>
+  <p class="small" style="margin-top:14px">Tracés OpenStreetMap : quelques pistes n'y ont pas de nom, et les funiculaires Funival et Perce-Neige sont tracés de façon approximative. Toilettes, salles hors-sac, postes de secours et points info : d'après la légende du plan officiel 2026-27, placés à la gare la plus proche (calque « Toilettes, secours, infos »).</p><p class="small"><b>Sources</b> : tracés des pistes, remontées, sommets et restaurants © contributeurs OpenStreetMap ; fonds de carte et relief © IGN ; météo Open-Meteo ; numéro des secours, plus longue noire, points photo et naturides : plan des pistes officiel Tignes – Val d'Isère ; navettes et train violet : valdisere.com (hiver 2026-27) ; pente de la Face : presse spécialisée ; restaurants : valdisere.com, skiresort.info, refuges.info. Ensoleillement et état de la neige : calculs de l'application, pas des observations.</p>
+  <div class="grp" id="sBk"><h3>Sauvegarde</h3>
+   <p class="small">Vos pistes faites, favoris, points, traces GPS, rendez-vous et réglages ne sont gardés que sur ce téléphone. Exportez-les dans un fichier pour les mettre à l'abri (Fichiers, iCloud Drive, e-mail) ou les passer sur un autre téléphone.</p>
+   <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button></div>
+   <input type="file" id="bkFile" accept=".json,application/json" hidden>
+  </div>
+  <button class="btn ghost" id="reset" style="margin-top:14px">Tout effacer</button>
   <p class="small" style="margin-top:12px">Vous préférez l'ancienne présentation ? <a href="v1/" style="color:inherit">Ouvrir l'ancienne version</a> (mêmes données : pistes faites, favoris et points).</p>
 </div></section>
 <div class="lay" id="lay" role="dialog" aria-label="Calques">
@@ -371,7 +376,7 @@ nav button{height:54px;border:0;background:none;font-weight:600;font-size:13.5px
 nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
 .dlg{position:fixed;inset:0;z-index:20;background:#0007;display:none;align-items:center;justify-content:center;padding:16px}
 .dlg.on{display:flex}
-.dlg form{background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:400px}
+.dlg form,.dlg>div{background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:400px}
 .dlg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
 .dlg input,.dlg select{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 /* Aujourd'hui */
@@ -379,6 +384,7 @@ nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
 .tdwx{display:grid;grid-template-columns:minmax(0,1fr) 3em;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .tdwx span{font-weight:600;font-size:15px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:13px}
 button.stat{font:inherit;color:#fff;cursor:pointer}
+.fresh{margin:6px 0 0}.fresh.old{color:#8a4b00;font-weight:600}
 .card.rdvc{border:2px solid var(--acc);position:relative}.card.rdvc h3{padding-right:40px}
 .rdvx{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:18px}
 #itJ .fld{grid-template-columns:3.2em minmax(0,1fr) auto}
@@ -424,6 +430,12 @@ button.stat{font:inherit;color:#fff;cursor:pointer}
   <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><label for="rdvT">Heure</label><input type="time" id="rdvT" required></div><div style="flex:1.3"><label for="rdvD">Jour</label><input type="date" id="rdvD" required></div></div>
   <div class="row" style="margin-top:16px"><button class="btn acc" type="submit">Enregistrer et envoyer</button><button class="btn ghost" type="button" id="rdvCancel">Annuler</button></div>
 </form></div>
+<div class="dlg" id="dlgBk"><div>
+  <h3 style="font-size:24px">Importer une sauvegarde</h3>
+  <p id="bkInfo" style="margin:8px 0"></p>
+  <p class="small"><b>Fusionner</b> ajoute ces pistes, points et traces aux vôtres (vos réglages sont gardés). <b>Remplacer</b> efface les données de ce téléphone et met celles du fichier.</p>
+  <div class="row" style="margin-top:12px"><button class="btn acc" id="bkMerge">Fusionner</button><button class="btn" id="bkRepl" style="background:#c0392b">Remplacer</button><button class="btn ghost" id="bkCancel">Annuler</button></div>
+</div></div>
 <div class="dlg" id="dlgReset"><form id="fReset">
   <h3 style="font-size:24px">Tout effacer ?</h3>
   <p>Pistes faites, favoris et points perso seront supprimés de ce téléphone.</p>

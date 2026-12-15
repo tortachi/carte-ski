@@ -607,6 +607,7 @@ function wxVal(i,v,m,day){if(!WX)return null;const h=WX.d[i];if(!h)return null;c
 function renderWx(){const o=$('#wxOut');
  if(!HOSTED){o.innerHTML='<p class="small">La météo en direct fonctionne dans la version installée sur votre site (GitHub Pages). Ici, la page n\'a pas le droit d\'interroger un service extérieur.</p>';$('#wxR').hidden=true;return}
  if(!WX){o.innerHTML='<p class="small">Pas encore de météo : connectez-vous au réseau puis touchez Actualiser.</p>';return}
+ if(!wxCovers()){o.innerHTML=wxTooOld();return}
  const age=Math.round((Date.now()-WX.t)/60000),m=nowMin(),day=todayStr();
  const cards=WXP.map((p,i)=>{const T=wxVal(i,'temperature_2m',m),W=wxVal(i,'wind_speed_10m',m),G=wxVal(i,'wind_gusts_10m',m),C=wxVal(i,'weather_code',m),V=wxVal(i,'visibility',m);
   return T===null?`<div><small>${esc(p[0])}</small><b>—</b><small>pas de données pour aujourd'hui</small></div>`:`<div><small>${esc(p[0])}</small><b>${Math.round(T)}°</b><small>${WMO(C)}</small><small>Vent ${Math.round(W)} km/h, rafales ${Math.round(G)}</small><small>Visibilité ${V>=10000?'> 10 km':(V/1000).toFixed(1).replace('.',',')+' km'}</small></div>`}).join('');
@@ -614,7 +615,7 @@ function renderWx(){const o=$('#wxOut');
  let sn=0;for(let hh=0;hh<24;hh++){const v=wxVal(1,'snowfall',hh*60);if(v)sn+=v}
  const hrs=[8,9,10,11,12,13,14,15,16,17].map(hh=>{const T=wxVal(1,'temperature_2m',hh*60),W=wxVal(1,'wind_gusts_10m',hh*60),C=wxVal(1,'cloud_cover',hh*60);return T===null?'':`<div><b>${hh} h</b>${Math.round(T)}°<br>${C<25?'soleil':C<70?'nuages':'couvert'}<br>${Math.round(W)} km/h</div>`}).join('');
  const al=wxAlerts();
- o.innerHTML=`<div class="wx">${cards}</div>${fl.length?`<p class="small">Isotherme 0 °C aujourd'hui : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm</p>`:''}<h4 class="sub">Bellevarde heure par heure</h4><div class="hr">${hrs||'<p class="small">Pas de prévision pour aujourd\'hui.</p>'}</div>${al.map(a=>`<div class="warn">${esc(a)}</div>`).join('')}<p class="small">Open-Meteo · mis à jour il y a ${age<60?age+' min':Math.round(age/60)+' h'}${age>180?' (actualisez dès que vous captez)':''}.</p>`}
+ o.innerHTML=`<div class="wx">${cards}</div>${fl.length?`<p class="small">Isotherme 0 °C aujourd'hui : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm</p>`:''}<h4 class="sub">Bellevarde heure par heure</h4><div class="hr">${hrs||'<p class="small">Pas de prévision pour aujourd\'hui.</p>'}</div>${al.map(a=>`<div class="warn">${esc(a)}</div>`).join('')}${freshLine(WX.t,180,'Prévision Open-Meteo')}`}
 
 function wxAlerts(){if(!WX)return[];let sn=0;for(let hh=0;hh<24;hh++){const v=wxVal(1,'snowfall',hh*60);if(v)sn+=v}
  const gmax=Math.max(0,...[9,10,11,12,13,14,15,16].map(hh=>wxVal(2,'wind_gusts_10m',hh*60)||0)),vmin=Math.min(1e5,...[9,10,11,12,13,14,15,16].map(hh=>wxVal(1,'visibility',hh*60)??1e5));
@@ -888,11 +889,12 @@ function tdHead(){const t=todayStr();const lbl=new Date().toLocaleDateString('fr
  return `<p class="tdate">${esc(lbl)}</p><h2>Aujourd'hui</h2><p class="lead">${sub}</p>`}
 function tdWx(){if(!HOSTED)return '';
  if(!WX)return tdCard('Météo','<p class="small">Pas encore de météo : connectez-vous au réseau.</p><button class="btn ghost" data-tact="wx">Actualiser</button>');
+ if(!wxCovers())return tdCard('Météo',wxTooOld()+'<button class="btn ghost" data-tact="wx">Actualiser</button>');
  const m=Math.min(Math.max(nowMin(),480),1080),age=Math.round((Date.now()-WX.t)/60000);
  const rows=WXP.map((p,i)=>{const T=wxVal(i,'temperature_2m',m),C=wxVal(i,'weather_code',m),G=wxVal(i,'wind_gusts_10m',m);
   return `<div class="tdwx"><span>${esc(p[0])}</span><b>${T===null?'—':Math.round(T)+'°'}</b><small>${T===null?'pas de données':WMO(C)+' · rafales '+Math.round(G)+' km/h'}</small></div>`}).join('');
  const al=wxAlerts().map(a=>`<div class="warn">${esc(a)}</div>`).join('');
- return tdCard(`Météo à ${fmt(m)}`,rows+al+`<p class="small" style="margin:6px 0 0">Open-Meteo · il y a ${age<60?age+' min':Math.round(age/60)+' h'} · <a href="#" data-tact="cond" style="color:inherit">détail heure par heure</a></p>`)}
+ return tdCard(`Météo à ${fmt(m)}`,rows+al+`${freshLine(WX.t,180,'Prévision Open-Meteo')}<p class="small" style="margin:2px 0 0"><a href="#" data-tact="cond" style="color:inherit">Détail heure par heure</a></p>`)}
 function tdBest(){const m=Math.min(Math.max(nowMin(),540),1020);
  const L=bestAt(m,3).map(({p,o,s})=>`<div class="item"><div class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s>.5?'soleil':'ombre'} · ${ASP(p.asp)} · ${p.alt} m</small></div><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id)?'✓':'+'}</button></div>`).join('');
  return tdCard(`Où skier à ${fmt(m)} ?`,`<p>Les meilleures pistes de votre niveau selon le soleil et la neige (estimation).</p>${L}<div class="row" style="margin-top:10px"><button class="btn" data-tact="sun">Voir le soleil sur la carte</button><button class="btn ghost" data-tact="cond">Plan soleil du jour</button></div>`)}
@@ -972,7 +974,7 @@ function tdTomorrow(){if(!WX)return '';const d=tomorrowStr(),v=(k,h)=>wxVal(1,k,
  else if(cm<25&&sn<2)tips.push('Grand beau : commencez par les versants est, la neige de printemps décaille vers 10 h.');
  if(gm>=70)tips.push('Vent fort en altitude : le glacier risque de fermer, prévoyez une journée plus basse.');
  if(cm>=85)tips.push('Jour blanc probable : restez près des arbres (La Daille, Le Fornet, Les Brévières).');
- return tdCard(`Demain · ${esc(new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long'}))}`,`<div class="wx" style="margin-top:4px"><div><small>Ciel</small><b style="font-size:20px">${sky}</b><small>${c13===null?'':WMO(c13)}</small></div><div><small>Bellevarde</small><b>${Math.round(v('temperature_2m',9))}° / ${Math.round(v('temperature_2m',13))}°</b><small>9 h / 13 h</small></div><div><small>Neige 24 h</small><b>${Math.round(sn)} cm</b><small>rafales ${Math.round(gm)} km/h</small></div></div>${tips.map(t=>`<p class="small" style="color:var(--ink);margin:6px 0 0">${esc(t)}</p>`).join('')}`)}
+ const oldW=(Date.now()-WX.t)/60000>180;return tdCard(`Demain · ${esc(new Date(d+'T12:00').toLocaleDateString('fr-FR',{weekday:'long'}))}`,`<div class="wx" style="margin-top:4px"><div><small>Ciel</small><b style="font-size:20px">${sky}</b><small>${c13===null?'':WMO(c13)}</small></div><div><small>Bellevarde</small><b>${Math.round(v('temperature_2m',9))}° / ${Math.round(v('temperature_2m',13))}°</b><small>9 h / 13 h</small></div><div><small>Neige 24 h</small><b>${Math.round(sn)} cm</b><small>rafales ${Math.round(gm)} km/h</small></div></div>${tips.map(t=>`<p class="small" style="color:var(--ink);margin:6px 0 0">${esc(t)}</p>`).join('')}${oldW?freshLine(WX.t,180,'Prévision Open-Meteo'):''}`)}
 
 /* ================= Installation ================= */
 function tdInstall(){if(!HOSTED||navigator.standalone||matchMedia('(display-mode: standalone)').matches||load('tvi3.instOk',false))return '';
@@ -1034,4 +1036,53 @@ async function shareResume(btn){const t0=btn&&btn.textContent;if(btn){btn.disabl
  catch(e){toast('L\'image n\'a pas pu être créée')}
  finally{if(btn){btn.disabled=false;btn.textContent=t0}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tact=resume]');if(b){e.preventDefault();shareResume(b)}});
+
+/* ================= Données périmées : on garde, on date, on prévient ================= */
+// Toute donnée téléchargée (météo aujourd'hui, état des pistes peut-être un jour) reste affichée
+// même sans réseau ; on indique simplement de quand elle date et, au-delà d'un seuil, qu'elle est peut-être dépassée.
+function ageTxt(t){const m=Math.round((Date.now()-t)/60000);return m<1?'à l\'instant':m<60?`il y a ${m} min`:m<1440?`il y a ${Math.round(m/60)} h`:`il y a ${Math.round(m/1440)} j`}
+// « de 16 h 35 » le jour même, « du vendredi 11 à 17 h 05 » sinon
+function whenTxt(t){const d=new Date(t),td=new Date();const hm=d.toTimeString().slice(0,5).replace(':',' h ');return d.toDateString()===td.toDateString()?'de '+hm:'du '+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})+' à '+hm}
+function freshLine(t,okMin,src){const old=(Date.now()-t)/60000>okMin;return `<p class="small fresh${old?' old':''}">${old?'⚠ ':''}${esc(src)} ${esc(whenTxt(t))} (${ageTxt(t)})${old?(navigator.onLine?' : peut-être dépassée, touchez Actualiser':' : peut-être dépassée, pas de réseau pour la mettre à jour'):''}</p>`}
+// La météo couvre-t-elle encore aujourd'hui ? (prévision sur 3 jours)
+const wxCovers=()=>!!WX&&wxVal(1,'temperature_2m',Math.min(Math.max(nowMin(),0),1439))!==null;
+function wxTooOld(){return `<div class="warn">La dernière météo date ${esc(whenTxt(WX.t))} et ne couvre plus aujourd'hui. ${navigator.onLine?'Touchez Actualiser.':'Elle se mettra à jour dès que vous aurez du réseau.'}</div>`}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&HOSTED&&navigator.onLine&&(!WX||Date.now()-WX.t>3600e3))fetchWx()});
+
+/* ================= Sauvegarde : exporter / importer ses données ================= */
+const BK_SKIP=new Set(['tvi3.wx','tvi3.todaySeen']);
+function bkKeys(){const ks=[];try{for(let i=0;i<localStorage.length;i++){const k2=localStorage.key(i);if(k2&&k2.startsWith('tvi3.')&&!BK_SKIP.has(k2))ks.push(k2)}}catch(e){}return ks.sort()}
+function bkSummary(data){const J=k2=>{try{return JSON.parse(data[k2])}catch(e){return null}};const n=v=>Array.isArray(v)?v.length:v&&typeof v==='object'?Object.keys(v).length:0;
+ const days=Object.keys(data).filter(k2=>k2.startsWith('tvi3.trk.')).length;
+ return [[n(J('tvi3.done')),'piste faite','pistes faites'],[n(J('tvi3.fav')),'favori','favoris'],[n(J('tvi3.pois')),'point perso','points perso'],[days,'journée GPS','journées GPS'],[J('tvi3.rdv')?1:0,'rendez-vous','rendez-vous']].filter(x=>x[0]).map(([v,a,b])=>`${v} ${v>1?b:a}`).join(' · ')||'aucune donnée'}
+async function bkExport(btn){const data={};bkKeys().forEach(k2=>{try{data[k2]=localStorage.getItem(k2)}catch(e){}});
+ const blob=new Blob([JSON.stringify({app:'carte-ski',v:1,date:new Date().toISOString(),data})],{type:'application/json'}),name=`carte-ski-sauvegarde-${todayStr()}.json`,f=new File([blob],name,{type:'application/json'});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Sauvegarde carte ski'});return}}catch(e){if(e.name==='AbortError')return}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);toast('Sauvegarde enregistrée : '+bkSummary(data))}
+let bkPend=null;
+async function bkPick(file){if(!file)return;if(file.size>8e6){toast('Fichier trop gros pour une sauvegarde');return}
+ let o;try{o=JSON.parse(await file.text())}catch(e){toast('Ce fichier n\'est pas une sauvegarde de la carte');return}
+ if(!o||o.app!=='carte-ski'||!o.data||typeof o.data!=='object'){toast('Ce fichier n\'est pas une sauvegarde de la carte');return}
+ const data={};for(const[k2,v]of Object.entries(o.data))if(typeof k2==='string'&&/^tvi3\.[\w.-]+$/.test(k2)&&!BK_SKIP.has(k2)&&typeof v==='string')data[k2]=v;
+ if(!Object.keys(data).length){toast('Sauvegarde vide');return}
+ bkPend=data;$('#bkInfo').innerHTML=`<b>${esc(file.name)}</b><br>${o.date?'Créée le '+esc(new Date(o.date).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'<br>':''}Contient : ${esc(bkSummary(data))}`;$('#dlgBk').classList.add('on')}
+function bkApply(mode){const data=bkPend;if(!data)return;const J=(s,d)=>{try{const v=JSON.parse(s);return v??d}catch(e){return d}};const cur=k2=>{try{return localStorage.getItem(k2)}catch(e){return null}};
+ const put=(k2,v)=>{try{localStorage.setItem(k2,typeof v==='string'?v:JSON.stringify(v));return true}catch(e){return false}};let ok=true;
+ if(mode==='replace'){bkKeys().forEach(k2=>{try{localStorage.removeItem(k2)}catch(e){}});for(const[k2,v]of Object.entries(data))ok=put(k2,v)&&ok}
+ else for(const[k2,v]of Object.entries(data)){const c=cur(k2);
+  if(c===null){ok=put(k2,v)&&ok;continue}
+  const a=J(c,null),b=J(v,null);
+  if(k2==='tvi3.done'||k2==='tvi3.fav')ok=put(k2,[...new Set([...arr(a),...arr(b)])])&&ok;
+  else if(k2==='tvi3.doneAt'){const m={...obj(b),...obj(a)};ok=put(k2,m)&&ok}
+  else if(k2==='tvi3.pois'){const ids=new Set(arr(a).map(p=>p&&p.id));ok=put(k2,[...arr(a),...arr(b).filter(p=>p&&!ids.has(p.id))])&&ok}
+  else if(k2.startsWith('tvi3.trk.')){const seen=new Set(),m=[...arr(a),...arr(b)].filter(p=>Array.isArray(p)&&!seen.has(p[0])&&seen.add(p[0])).sort((x,y)=>x[0]-y[0]);ok=put(k2,m)&&ok}
+  // réglages, journée prévue, calques, affaires, rendez-vous : on garde ceux de ce téléphone
+ }
+ $('#dlgBk').classList.remove('on');bkPend=null;
+ if(!ok){toast('Mémoire du téléphone pleine : import incomplet');return}
+ toast(mode==='replace'?'Données remplacées, rechargement…':'Données fusionnées, rechargement…');setTimeout(()=>location.reload(),900)}
+$('#bkExp').onclick=e=>bkExport(e.currentTarget);
+$('#bkImp').onclick=()=>$('#bkFile').click();
+$('#bkFile').onchange=e=>{bkPick(e.target.files[0]);e.target.value=''};
+$('#bkMerge').onclick=()=>bkApply('merge');$('#bkRepl').onclick=()=>bkApply('replace');$('#bkCancel').onclick=()=>{$('#dlgBk').classList.remove('on');bkPend=null};
 }
