@@ -340,6 +340,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
   </div>
   <button class="btn ghost" id="reset" style="margin-top:14px">Tout effacer</button>
   <p class="small" style="margin-top:12px">Vous préférez l'ancienne présentation ? <a href="v1/" style="color:inherit">Ouvrir l'ancienne version</a> (mêmes données : pistes faites, favoris et points).</p>
+  <button class="vers" id="verB" type="button" aria-label="Version de l'appli, toucher pour chercher une mise à jour">Version <span id="verN">…</span></button>
 </div></section>
 <div class="lay" id="lay" role="dialog" aria-label="Calques">
   <button class="btn" id="layAll" style="width:100%;margin-bottom:10px">Tout masquer</button>
@@ -408,6 +409,7 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 details.fold>summary h3{font-size:19px}
 .nearbox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
 #rdvWhen[hidden]{display:none}
+.vers{display:block;margin:18px auto 4px;background:none;border:0;padding:8px 12px;color:var(--mute);font:inherit;font-size:12px;opacity:.6;cursor:pointer}.vers.busy{opacity:1;color:var(--ink)}
 #sInfos .card>h4.sub:first-child{margin-top:0}.tdlater{margin:14px 2px 6px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}.fresh.old{color:#8a4b00;font-weight:600}
 .card.rdvc{border:2px solid var(--acc);position:relative}.card.rdvc h3{padding-right:40px}
 .rdvx{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:18px}
