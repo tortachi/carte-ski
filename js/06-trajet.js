@@ -281,7 +281,7 @@ const nearK = (G, x, y) => {
   c.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   return c.slice(0, 10).map(v => v[1]);
 };
-const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };
+const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10, h: 10 };
 // Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
 const TRAIN = [SAISON.trainViolet.versVal.map(toMin), SAISON.trainViolet.versTignes.map(toMin)];
 function nearOn(G, pi, x, y) {
@@ -442,12 +442,11 @@ function summarize(G, R) {
       const p = PI[r];
       kind = 'p';
       ref = p.c + '|' + (p.n || '');
-      lab = p.n || 'Piste ' + CNp(p).toLowerCase();
+      lab = p.n || 'Piste ' + CN[p.c].toLowerCase();
       sec = t === 0 ? L / ((SPD[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       ski += L;
       desc += Math.max(0, G.Z[a] - G.Z[b]);
       st.c = p.c;
-      st.cn = CNp(p);
     } else if (t === 1 || t === 3) {
       const l = LI[r];
       kind = 'l';
@@ -711,7 +710,7 @@ async function routeNow() {
       ? `<span class="ic2" style="background:var(--head)">${s.up ? '↑' : '↓'}</span>`
       : s.kind === 'bus'
         ? '<span class="ic2" style="background:#6d8b74">Bus</span>'
-        : `<span class="ic2" style="background:${CC[s.c]}">${(s.cn || CN[s.c])[0]}</span>`;
+        : `<span class="ic2" style="background:${CC[s.c]}">${CN[s.c][0]}</span>`;
   out.innerHTML = `<div class="res"><div class="big">${dur(R.t)} · arrivée ${fmt(dep + R.t / 60)}</div>${S.ski || S.lifts ? `<div class="kv"><div><b>${km(S.ski)}</b>de pistes</div><div><b>${Math.round(S.desc)} m</b>descendus</div><div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div></div>` : '<div class="small" style="color:#fff;opacity:.9;margin-top:6px">Sans piste ni remontée : trajet en navette et à pied.</div>'}</div>
 ${rwarn} <ol class="steps">${S.steps.map(s => `<li>${ico(s)}<span>${s.id ? `<a href="#" data-act="show" data-id="${esc(s.id)}" style="color:inherit">${esc(s.lab)}</a>` : esc(s.lab)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`).join('')}</ol>
  <p class="small">Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.</p>
@@ -827,7 +826,7 @@ function routeView(o) {
         const [c, t] = stepIco(s);
         const kmv = s.kind === 'p' || s.kind === 'l' ? stepKm(s) : 0;
         const sec = s.sec || 0;
-        return `<li data-st="${i}"><span class="n" style="background:${c}">${o.num ? i + 1 : t || ''}</span><span>${esc(s.lab)}${s.kind === 'p' && s.c ? `<small>${s.cn || CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? `<small>${km(kmv)}</small>` : s.sub ? `<small>${esc(s.sub)}</small>` : ''}</span><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span></li>`;
+        return `<li data-st="${i}"><span class="n" style="background:${c}">${o.num ? i + 1 : t || ''}</span><span>${esc(s.lab)}${s.kind === 'p' && s.c ? `<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? `<small>${km(kmv)}</small>` : s.sub ? `<small>${esc(s.sub)}</small>` : ''}</span><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span></li>`;
       })
       .join('') +
     '</ol>';

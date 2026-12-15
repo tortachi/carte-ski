@@ -31,7 +31,7 @@ const midOf = segs => {
 };
 const mainSeg = p => p.s.reduce((a, b) => (segLen(b) > segLen(a) ? b : a));
 const centerOf = it => (it.k === 'p' ? midOf(it.s) : it.k === 'l' ? midOf([it.s]) : [it.x, it.y]);
-const ORDER = { b: 1, v: 2, r: 3, n: 4, f: 5 };
+const ORDER = { b: 1, v: 2, r: 3, n: 4, f: 5, h: 6 };
 let LABS = [];
 function draw() {
   const ps = [...PI].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDER[a.c] - ORDER[b.c]);
@@ -55,7 +55,7 @@ function draw() {
       t: p.n,
       cls: 'lbl p' + p.c,
       id: p.id,
-      pr: { n: 55, r: 50, f: 44, b: 42, v: 38 }[p.c] + Math.min(10, p.L / 500),
+      pr: { n: 55, r: 50, f: 44, b: 42, v: 38, h: 36 }[p.c] + Math.min(10, p.L / 500),
       mz: p.L > 1500 || p.c === 'n' ? 2.2 : 4,
       dy: '-0.5em'
     });
@@ -588,7 +588,8 @@ const FP = [
   ['b', 'Bleues', 'var(--b)'],
   ['r', 'Rouges', 'var(--r)'],
   ['n', 'Noires', '#111'],
-  ['f', 'Naturide / hors-piste', '#555']
+  ['f', 'Naturides', '#555'],
+  ['h', 'Hors-piste', '#a0612b']
 ];
 const FO = [
   ['l', 'Remontées', 'var(--lift)'],
@@ -688,10 +689,10 @@ function openSheet(id) {
   let h = '';
   if (it.k === 'p') {
     const nt = NOTES[key(it.n)];
-    h = `<h3><span class="badge" style="background:${CC[it.c]}">${CNp(it)}</span>${esc(it.n || 'Piste sans nom')}</h3>
+    h = `<h3><span class="badge" style="background:${CC[it.c]}">${CN[it.c]}</span>${esc(it.n || 'Piste sans nom')}</h3>
   <div class="kv4"><div><b>${km(it.L)}</b>longueur</div><div><b>${it.dz} m</b>dénivelé</div><div><b>${it.avg} %</b>pente moy.</div><div><b>${it.max} %</b>pente max</div></div>
   <div class="meta">Haut ${it.top} m → bas ${it.bot} m${it.g && GR[it.g] ? ' · ' + GR[it.g] : ''}${it.n ? '' : " · nom absent d'OSM"}${it.s.length > 1 ? ' · ' + it.s.length + ' tronçons' : ''} · pentes calculées sur le relief IGN</div>
-  ${profSvg(it)}${nt ? `<p class="note">${esc(nt)}</p>` : it.nat ? '<p class="note">Naturide (plan officiel) : piste noire sécurisée et balisée par les pisteurs, mais non damée.</p>' : it.c === 'f' ? '<p class="note">Hors-piste : tracé repris d\'OpenStreetMap, absent du plan officiel, ni damé ni sécurisé par les pisteurs. Vérifier le risque d\'avalanche et partir équipé (DVA, pelle, sonde).</p>' : ''}
+  ${profSvg(it)}${nt ? `<p class="note">${esc(nt)}</p>` : it.c === 'f' ? '<p class="note">Naturide (plan officiel) : piste noire sécurisée et balisée par les pisteurs, mais non damée.</p>' : it.c === 'h' ? '<p class="note">Hors-piste : tracé repris d\'OpenStreetMap, absent du plan officiel, ni damé ni sécurisé par les pisteurs. Vérifier le risque d\'avalanche et partir équipé (DVA, pelle, sonde).</p>' : ''}
   ${snowLine(it)}<div class="row"><button class="btn ${done.has(id) ? '' : 'acc'}" data-act="done" data-id="${esc(id)}">${done.has(id) ? '✓ Faite' : 'Marquer faite'}</button>${favBtn(id)}${it.n ? `<button class="btn ghost" data-act="dayadd" data-id="${esc(id)}">${DAY.list.includes(id) ? '✓ Dans ma journée' : '+ Ma journée'}</button>` : ''}${goBtns(id)}</div>`;
   } else if (it.k === 'l') {
     const tr = it.L / it.v / 60;

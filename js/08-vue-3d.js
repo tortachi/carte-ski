@@ -138,7 +138,7 @@ function init3d(H, img) {
   const px = x => ((x - XW) / (XE - XW)) * TW,
     pz = z => ((z - ZN) / (ZS - ZN)) * TH,
     sw = TW / 2400;
-  const COL = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111', f: '#333' };
+  const COL = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111', f: '#333', h: '#a0612b' };
   const stroke = segs => {
     cx.beginPath();
     segs.forEach(s => {
@@ -165,7 +165,7 @@ function init3d(H, img) {
           cx.lineWidth = (SUNM !== null ? 10 : 7) * sw;
           cx.stroke();
         } else {
-          cx.setLineDash(p.c === 'f' ? [6 * sw, 5 * sw] : []);
+          cx.setLineDash(p.c === 'f' || p.c === 'h' ? [6 * sw, 5 * sw] : []);
           cx.strokeStyle = COL[p.c];
           cx.lineWidth = (p.c === 'n' ? 4.5 : 4) * sw;
           cx.stroke();

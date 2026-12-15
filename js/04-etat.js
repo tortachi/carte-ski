@@ -73,7 +73,7 @@ function init(D) {
     .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
     .map(m => ({ ...m, n: String(m.n || 'Point').slice(0, 40), t: PT[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
   filt = Object.assign(
-    { v: 1, b: 1, r: 1, n: 1, f: 1, l: 1, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1 },
+    { v: 1, b: 1, r: 1, n: 1, f: 1, h: 1, l: 1, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1 },
     obj(load('tvi3.filt', {}))
   );
   bgMode = load('tvi3.bg', load('tvi2.bg', 'plan'));

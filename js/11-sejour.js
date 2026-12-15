@@ -413,7 +413,7 @@ const itUl = t =>
   `<ul class="itp">${itP(t)
     .map(
       p =>
-        `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CNp(p)} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`
+        `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`
     )
     .join('')}</ul>`;
 function tdProg(fold) {
@@ -859,7 +859,7 @@ window.addEventListener('online', netBadge);
 window.addEventListener('offline', netBadge);
 
 /* ================= Résumé du séjour (image à partager) ================= */
-const HEX = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111111', f: '#555555' };
+const HEX = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111111', f: '#555555', h: '#a0612b' };
 const DAYCOL = ['#ff8a00', '#8a3ffc', '#00a3a3', '#e6197a', '#2e7d32', '#1f6fd1', '#c0392b', '#795548'];
 async function makeResume() {
   const days = await dayStats(),

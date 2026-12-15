@@ -93,7 +93,7 @@ function planFix() {
     if (PLAN_NAT.has(k)) {
       p.c = 'f';
       p.nat = 1;
-    }
+    } else if (p.c === 'f') p.c = 'h'; // tracé OSM sans équivalent sur le plan : hors-piste
   });
   LI.forEach(l => {
     const k = key(l.n);
