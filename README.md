@@ -1,34 +1,89 @@
-# Carte Tignes – Val d'Isère : installation sur GitHub Pages
+# Carte Tignes – Val d'Isère
 
-Durée : environ 15 minutes, une seule fois, depuis un ordinateur.
+Carte des pistes pour le téléphone, utilisable sans réseau : fonds IGN et vue 3D, calcul de trajet avec
+heure d'arrivée, heure limite pour rentrer, pistes au soleil, météo par altitude, suivi GPS, rendez-vous
+à deux, résumé du séjour. C'est un site statique (HTML, CSS et JavaScript, sans compilation) publié avec
+GitHub Pages.
 
-## 1. Créer le dépôt
-1. Connectez-vous sur github.com (créez un compte gratuit si besoin).
-2. En haut à droite : **+** › **New repository**.
-3. Nom : `carte-ski` · visibilité **Public** (obligatoire pour GitHub Pages gratuit) · cliquez **Create repository**.
+## Contenu du dépôt
 
-## 2. Déposer les fichiers (3 envois, GitHub limite à 100 fichiers par envoi)
-1. Sur la page du dépôt vide, cliquez **uploading an existing file**.
-2. Ouvrez le dossier `1-application`, sélectionnez **tout son contenu** (fichiers et dossiers) et glissez-le dans la page. Attendez la fin, puis **Commit changes**.
-3. **Add file** › **Upload files** : glissez le dossier `fond` qui se trouve dans `2-fond-photo`. **Commit changes**.
-4. Recommencez avec le dossier `fond` de `3-fond-plan`. **Commit changes**.
+| Chemin | Rôle |
+|---|---|
+| `index.html` | Interface et styles |
+| `js/00-saison.js` | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet |
+| `js/01-…12-*.js` | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier) |
+| `data.json` | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel) |
+| `graph.json` | Réseau utilisé pour le calcul de trajet |
+| `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D |
+| `sw.js` | Service worker (hors ligne). **Généré** par `tools/build-sw.mjs`, ne pas modifier à la main |
+| `tools/` | Générateur de `sw.js` |
+| `tests/` | Tests automatiques |
 
-À la fin, la racine du dépôt doit contenir `index.html`, `app.js`, `sw.js` et les dossiers `fond`, `sun`, `vendor`, `css`, `icons`.
+Les modules de `js/` sont de simples scripts chargés dans l'ordre par `index.html` ; ils partagent leurs
+variables. Le dernier (`12-outils-ski.js`) lance l'appli une fois tout chargé. Les principales variables
+globales : `PI` (pistes), `LI` (remontées), `PO` (points), `ST` (réglages), `ME` (position GPS),
+`G` (réseau de trajet, décrit en tête de `js/06-trajet.js`). Coordonnées de carte : 1 unité = 10 m.
+Heures : en minutes depuis minuit (540 = 9 h).
 
-## 3. Activer le site
-1. **Settings** › **Pages**.
-2. Source : **Deploy from a branch** · Branch : **main** · dossier **/ (root)** › **Save**.
-3. Après 1 à 2 minutes, l'adresse apparaît : `https://VOTRE-NOM.github.io/carte-ski/`
+## Mettre à jour l'appli
 
-## 4. Sur l'iPhone
-1. Ouvrez l'adresse dans **Safari**, en wifi. Patientez une minute : la carte se met en mémoire pour le hors-ligne (environ 14 Mo).
+Il faut [Node.js](https://nodejs.org) 22 ou plus récent.
+
+```sh
+npm install                 # une seule fois : outils de test et de mise en forme
+# … modifications …
+npm run format              # remet le code en forme (Prettier)
+npm run sw                  # régénère sw.js : indispensable, sinon les téléphones gardent l'ancienne version
+npm test                    # vérifie données, trajets, réglages et hors ligne
+```
+
+Puis envoyez les changements sur la branche `main` : GitHub Pages publie le site en une à deux minutes,
+et les mêmes tests y tournent automatiquement (onglet **Actions**).
+
+`npm run sw` calcule une empreinte de tous les fichiers de l'appli : dès que l'un d'eux change, la version
+change, et chaque téléphone télécharge la nouvelle version à sa prochaine ouverture avec du réseau (ou
+tout de suite avec le bouton « Version … » en bas de l'onglet Séjour). Le test `hors-ligne` échoue si on a
+oublié de la régénérer.
+
+### Chaque nouvelle saison
+
+1. Revoir `js/00-saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
+2. Revoir les textes d'horaires de l'onglet Séjour (« Infos pratiques ») dans `index.html`.
+3. Vérifier les corrections du plan officiel dans `js/03-plan-officiel.js` avec le nouveau plan des pistes.
+   Le test `donnees` signale tout nom de piste ou de remontée qui n'existe pas dans `data.json`.
+4. `npm run sw` puis `npm test`.
+
+Les dates du séjour et les heures de fermeture ne sont que des valeurs par défaut : chacun peut les
+changer sur son téléphone dans Séjour › Réglages.
+
+## Tests
+
+`npm test` lance trois séries :
+
+- `tests/donnees.test.mjs` : `data.json`, `graph.json`, réglages de saison et noms du plan officiel ;
+- `tests/appli.test.mjs` : l'appli dans un vrai navigateur (Chromium) : démarrage sans erreur, retour
+  possible depuis chaque remontée vers chaque village, niveaux, fermetures, heure limite, recherche du
+  point le plus proche, dates du séjour, import de sauvegarde ;
+- `tests/hors-ligne.test.mjs` : `sw.js` à jour et complet.
+
+Le navigateur de test s'installe une fois avec `npx playwright install chromium`.
+
+## Installer sur un iPhone
+
+1. Ouvrez l'adresse du site (`https://VOTRE-NOM.github.io/carte-ski/`) dans **Safari**, en wifi.
+   Patientez une minute : la carte se met en mémoire pour le hors-ligne (environ 14 Mo).
 2. Touchez **Partager** › **Sur l'écran d'accueil**.
 3. Ouvrez la carte depuis l'icône, touchez le bouton de localisation et **autorisez la position**.
 4. La veille du départ, ouvrez-la une fois avec du réseau pour récupérer la dernière version.
 
 Envoyez la même adresse au groupe : chacun a sa propre copie, ses pistes faites et ses points.
+Les données restent sur le téléphone : pensez à l'export (Séjour › Sauvegarde).
 
 ## Bon à savoir
+
 - Suivi GPS : l'écran doit rester allumé (limite de Safari sur iPhone). Prévoir une batterie externe.
 - Météo : Open-Meteo, actualisée quand vous avez du réseau ; sinon la dernière prévision reste affichée.
-- Données : pistes © contributeurs OpenStreetMap (ODbL), fonds et relief © IGN (Licence Ouverte), polices Barlow (OFL), three.js (MIT).
+- Données : pistes © contributeurs OpenStreetMap (ODbL), fonds et relief © IGN (Licence Ouverte),
+  polices Barlow (OFL), three.js (MIT).
+- L'ancienne présentation (`v1/`) a été retirée : elle écrivait dans les mêmes données avec un code plus
+  ancien. Elle reste dans l'historique git si besoin.
