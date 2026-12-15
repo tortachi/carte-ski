@@ -382,7 +382,7 @@ button.stat{font:inherit;color:#fff;cursor:pointer}
 #itJ .fld{grid-template-columns:3.2em minmax(0,1fr) auto}
 @media (max-width:360px){nav button{font-size:12px}}
 /* iPad paysage et ordinateur : carte toujours visible + panneau à droite */
-@media (min-width:900px){
+@media (min-width:900px) and (min-height:560px){
  :root{--pw:clamp(360px,34vw,460px)}
  body{display:grid;grid-template-columns:minmax(0,1fr) var(--pw);grid-template-rows:auto auto minmax(0,1fr)}
  header{grid-column:1/-1;grid-row:1}
@@ -398,7 +398,7 @@ button.stat{font:inherit;color:#fff;cursor:pointer}
  .lay{right:calc(var(--pw) + 10px)}
  #toast{left:calc(50% - var(--pw) / 2)!important;bottom:40px!important}
 }
-@media (min-width:1400px){:root{--pw:480px}}
+@media (min-width:1400px) and (min-height:560px){:root{--pw:480px}}
 </style>
 <nav role="tablist" id="tabs">
   <button role="tab" aria-selected="true" data-v="vMap">Carte</button>
