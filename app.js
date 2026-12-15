@@ -244,9 +244,13 @@ const FP=[['v','Vertes','var(--v)'],['b','Bleues','var(--b)'],['r','Rouges','var
 const FO=[['l','Remontées','var(--lift)'],['resto','Restos d\'altitude','#8a3ffc'],['rvil','Restos du village','#b48cff'],['pique','Pique-nique & bancs','#2e7d32'],['vue','Vues, photos & infos','#0e8a7e'],['serv','Toilettes, secours, infos','#0e4a5c'],['mine','Mes points','#c2185b']];
 function renderLayers(){const ch=a=>a.map(([f,n,c])=>`<button class="chip" data-f="${f}" aria-pressed="${!!filt[f]}"><i style="background:${c}"></i>${n}</button>`).join('');
  $('#chP').innerHTML=ch(FP);$('#chO').innerHTML=ch(FO);[...FP,...FO].forEach(([f])=>svg.classList.toggle('hide-'+f,!filt[f]));
+ const lbl=(a,big)=>{const off=a.some(([f])=>!filt[f]);return big?(off?'Tout afficher':'Tout masquer'):(off?'tout afficher':'tout masquer')};
+ $('#layAll').textContent=lbl([...FP,...FO],1);document.querySelectorAll('#lay [data-grp]').forEach(b=>b.textContent=lbl(b.dataset.grp==='P'?FP:FO));
+ if(typeof T3!=='undefined'&&T3)T3.paint();
  const off=[...FP,...FO].filter(([f])=>!filt[f]).length;$('#layBtn').textContent=off?`Calques · ${off} masqué${off>1?'s':''}`:'Calques';declutter()}
 $('#layBtn').onclick=()=>{$('#lay').classList.toggle('on');closeSheet()};
-$('#lay').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(b){filt[b.dataset.f]=filt[b.dataset.f]?0:1;save('tvi3.filt',filt);renderLayers();return}
+$('#lay').addEventListener('click',e=>{const a=e.target.closest('#layAll,[data-grp]');if(a){const L=a.id==='layAll'?[...FP,...FO]:a.dataset.grp==='P'?FP:FO;const v=L.some(([f])=>!filt[f])?1:0;L.forEach(([f])=>filt[f]=v);save('tvi3.filt',filt);renderLayers();return}
+ const b=e.target.closest('[data-f]');if(b){filt[b.dataset.f]=filt[b.dataset.f]?0:1;save('tvi3.filt',filt);renderLayers();return}
  const g=e.target.closest('[data-bg]');if(g){bgMode=g.dataset.bg;save('tvi3.bg',bgMode);drawBg()}});
 
 /* ================= Fiche détail ================= */
