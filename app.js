@@ -1194,4 +1194,26 @@ function planDay(id){const S=SECT.find(s=>s.id===id);if(!S)return;const t=S.it&&
 
 /* ================= Mode gants ================= */
 function applyGlove(){document.body.classList.toggle('gloves',!!ST.glove);$('#sGlove').checked=!!ST.glove}
+
+/* ================= Mise à jour forcée (bouton discret « Version … » en bas de Séjour) ================= */
+// La nouvelle version est entièrement téléchargée avant de remplacer l'ancienne : si le réseau coupe, la carte hors ligne reste intacte.
+const verOf=t=>{const m=/ski-([0-9a-f]{10})/.exec(t||'');return m?m[1]:null};
+async function verCur(){try{const k=(await caches.keys()).find(k=>/^ski-[0-9a-f]{10}$/.test(k));return k?k.slice(4):null}catch(e){return null}}
+async function verShow(){const v=await verCur();$('#verN').textContent=v?v.slice(0,7):(HOSTED?'non installée':'locale')}
+let verBusy=false;
+async function verUpdate(){if(verBusy)return;const b=$('#verB'),lab=t=>{b.firstChild.textContent=t+' '};
+ if(!HOSTED||!('serviceWorker' in navigator)){location.reload();return}
+ if(!navigator.onLine){toast('Pas de réseau : la mise à jour se fait en wifi ou en 4G');return}
+ verBusy=true;b.classList.add('busy');lab('Recherche…');
+ const done=msg=>{verBusy=false;b.classList.remove('busy');lab('Version');if(msg)toast(msg)};
+ try{const r=await fetch('sw.js?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const neu=verOf(await r.text()),cur=await verCur();
+  if(neu&&cur&&neu===cur){done('Vous avez déjà la dernière version');return}
+  const reg=await navigator.serviceWorker.getRegistration();
+  if(!reg||!navigator.serviceWorker.controller){done();location.reload();return}
+  lab('Téléchargement…');let ok=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(ok)return;ok=true;toast('Nouvelle version installée');setTimeout(()=>location.reload(),400)},{once:true});
+  await reg.update();
+  setTimeout(()=>{if(!ok)done('Mise à jour pas terminée : réessayez avec un meilleur réseau. L\'ancienne version reste utilisable.')},180000)}
+ catch(e){done('Impossible de joindre le site : réessayez plus tard')}}
+$('#verB').onclick=verUpdate;verShow();
 }
