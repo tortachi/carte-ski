@@ -194,3 +194,79 @@ test('sauvegarde : un fichier étranger est refusé, une vraie sauvegarde est re
   assert.ok(r.opened);
   assert.deepEqual(r.kept, ['tvi3.done'], 'seules les clés de l’appli sont importées');
 });
+
+test('emojis : un nom coupé à 40 caractères ne casse jamais un emoji', async () => {
+  const r = await page.evaluate(() => {
+    const s = 'a'.repeat(39) + '🎿🎿';
+    return { cut: cut(s, 40), bad: /[\uD800-\uDBFF]$/.test(cut(s, 40)) };
+  });
+  assert.equal(r.cut, 'a'.repeat(39) + '🎿');
+  assert.equal(r.bad, false);
+});
+
+test('sauvegarde : si la mémoire sature pendant un import « Remplacer », rien n’est perdu', async () => {
+  const r = await page.evaluate(() => {
+    localStorage.setItem('tvi3.done', '["p:chardons"]');
+    localStorage.setItem('tvi3.pois', '[{"id":"m1","n":"Chez nous","t":"rdv","x":1,"y":2}]');
+    const before = { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') };
+    // mémoire pleine simulée : toute écriture de la sauvegarde importée échoue
+    const real = Storage.prototype.setItem;
+    let armed = true;
+    Storage.prototype.setItem = function (k, v) {
+      if (armed && k === 'tvi3.fav') throw new DOMException('plein', 'QuotaExceededError');
+      return real.call(this, k, v);
+    };
+    bkPend = { 'tvi3.done': '["p:autre"]', 'tvi3.fav': '["p:x"]' };
+    try {
+      bkApply('replace');
+    } finally {
+      armed = false;
+      Storage.prototype.setItem = real;
+    }
+    return { before, after: { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') } };
+  });
+  assert.deepEqual(r.after, r.before);
+  assert.deepEqual(errors, []);
+});
+
+test('bouton retour : ferme la fiche, puis revient à la carte au lieu de quitter', async () => {
+  await page.evaluate(() => {
+    go('vMap');
+    openSheet('p:chardons');
+  });
+  await page.goBack();
+  await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.getElementById('sheet').classList.contains('on')), false);
+  await page.evaluate(() => go('vToday'));
+  await page.goBack();
+  await page.waitForTimeout(150);
+  assert.equal(await page.evaluate(() => document.getElementById('vMap').classList.contains('on')), true);
+  assert.ok(page.url().startsWith('http://127.0.0.1'), 'toujours dans l’appli');
+  assert.deepEqual(errors, []);
+});
+
+test('« Tout effacer » efface aussi dates, traces et anciennes données, mais garde les réglages', async () => {
+  await page.evaluate(() => {
+    localStorage.setItem('tvi3.doneAt', '{"p:chardons":"2027-03-21"}');
+    localStorage.setItem('tvi3.trk.2027-03-21', '[[36000,1,2,5]]');
+    localStorage.setItem('tvi2.done', '["p:chardons"]');
+    localStorage.setItem('tvi3.done', '["p:chardons"]');
+    document.getElementById('reset').click();
+  });
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.evaluate(() => document.querySelector('#fReset button[type=submit]').click())
+  ]);
+  await page.waitForFunction(() => typeof PI !== 'undefined' && PI.length);
+  const r = await page.evaluate(() => ({
+    keys: Object.keys(localStorage).filter(k => /doneAt|trk|tvi2/.test(k)),
+    stored: localStorage.getItem('tvi3.done'),
+    set: !!localStorage.getItem('tvi3.set'),
+    done: done.size
+  }));
+  assert.deepEqual(r.keys, []);
+  assert.ok(r.set, 'réglages gardés');
+  assert.equal(r.done, 0);
+  assert.equal(r.stored, '[]');
+  assert.deepEqual(errors, []);
+});
