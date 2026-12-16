@@ -78,7 +78,7 @@ export function loadConstants() {
     'PLAN_JOIN',
     'SERV'
   ];
-  names.push('VILLAGES', 'LINK', 'key', 'toMin', 'OPEN', 'BUS_END', 'IT', 'CN');
+  names.push('VILLAGES', 'LINK', 'key', 'toMin', 'OPEN', 'BUS_END', 'IT', 'CN', 'parisTime', 'dayOf', 'secOf');
   const ctx = vm.createContext({ localStorage: { getItem: () => null, setItem() {} } });
   vm.runInContext(code, ctx);
   return vm.runInContext(`({${names.join(',')}})`, ctx);

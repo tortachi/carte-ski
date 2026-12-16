@@ -96,12 +96,17 @@ const addDays = (d, n) => {
   t.setUTCDate(t.getUTCDate() + n);
   return t.toISOString().slice(0, 10);
 };
-// instant (millisecondes) correspondant au jour d à sec secondes après minuit, heure de Paris
+// décalage de l'heure de Paris sur l'heure universelle à l'instant t (millisecondes : 1 h l'hiver, 2 h l'été)
+const parisOff = t => {
+  const o = parisParts(t);
+  return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second) - Math.floor(t / 1000) * 1000;
+};
+// instant (millisecondes) correspondant au jour d à sec secondes après minuit, heure de Paris.
+// Le décalage est relu à l'instant trouvé : pris une seule fois, il était faux d'une heure les nuits de
+// changement d'heure (le 28 mars 2027 à 1 h, on trouvait 0 h).
 const parisTime = (d, sec) => {
-  const g = Date.parse(d + 'T00:00:00Z') + sec * 1000,
-    o = parisParts(g),
-    off = Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second) - Math.floor(g / 1000) * 1000;
-  return g - off;
+  const g = Date.parse(d + 'T00:00:00Z') + sec * 1000;
+  return g - parisOff(g - parisOff(g));
 };
 const depDefault = () => {
   const m = nowMin();

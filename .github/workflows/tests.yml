@@ -1,7 +1,11 @@
 name: Tests
+# Sur main, et sur chaque pull request (une seule fois : avant, la branche d'une pull request était testée
+# deux fois, pour l'envoi et pour la pull request).
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 # Les tests ne font que lire le dépôt : le jeton GitHub de cette automatisation n'a aucun droit d'écriture.
 permissions:
   contents: read

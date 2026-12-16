@@ -66,3 +66,12 @@ test('relecture ESLint : aucun nom inconnu, aucune variable inutilisée, aucune 
   const out = msgs.map(m => `${where(m.line)}  ${m.message} (${m.ruleId || 'syntaxe'})`);
   assert.deepEqual(out, [], '\n' + out.join('\n'));
 });
+
+test('relecture ESLint du service worker (sw.js, généré depuis tools/sw-body.js)', () => {
+  const msgs = new Linter().verify(readFileSync(join(ROOT, 'sw.js'), 'utf8'), {
+    languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: { ...globals.serviceworker } },
+    rules: RULES
+  });
+  const out = msgs.map(m => `sw.js:${m.line}  ${m.message} (${m.ruleId || 'syntaxe'})`);
+  assert.deepEqual(out, [], '\n' + out.join('\n'));
+});

@@ -100,8 +100,10 @@ changer sur son téléphone dans Séjour › Réglages.
 
 - `tests/code.test.mjs` : relecture automatique du code par ESLint (nom de variable mal tapé ou supprimé,
   variable inutilisée, erreurs classiques). Les modules partageant leurs variables, ils sont relus mis bout à
-  bout, dans l'ordre de `index.html` ; chaque problème est indiqué avec son fichier et sa ligne ;
-- `tests/donnees.test.mjs` : `data.json`, `graph.json`, réglages de saison et noms du plan officiel ;
+  bout, dans l'ordre de `index.html` ; chaque problème est indiqué avec son fichier et sa ligne. `sw.js` est
+  relu à part ;
+- `tests/donnees.test.mjs` : `data.json`, `graph.json`, réglages de saison, noms du plan officiel et heure de
+  Paris (changements d'heure compris) ;
 - `tests/appli.test.mjs` : l'appli dans un vrai navigateur (Chromium) : démarrage sans erreur, retour
   possible depuis chaque remontée vers chaque village, niveaux, fermetures, heure limite, recherche du
   point le plus proche, dates du séjour, import de sauvegarde ;
