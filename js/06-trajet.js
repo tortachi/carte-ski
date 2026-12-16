@@ -726,9 +726,11 @@ function fillPlaces() {
     const cur = sel.value;
     const ex = w === 'day' ? null : extraOpt[w];
     sel.innerHTML =
+      (w === 'to' ? '<option value="">Choisir l’arrivée…</option>' : '') +
+      (w === 'day' ? '' : og('Sur la carte', [['pick:', 'Choisir sur la carte…']])) +
       (ex ? og('Point choisi', [ex]) : '') +
       gpsO +
-      og('Maison', [['home:', 'Maison · ' + home[1]]]) +
+      og('Maison', [['home:', w === 'day' ? 'Maison · ' + home[1] : 'Maison']]) +
       og('Villages', vil) +
       og("Restaurants d'altitude", rest) +
       og(
@@ -771,20 +773,29 @@ function pickAt(w, x, y) {
   itMode('A');
   routeNow();
 }
-document.querySelectorAll('[data-pick]').forEach(
-  b =>
-    (b.onclick = () => {
-      pickMode = b.dataset.pick;
-      go('vMap');
-      $('#pickhint').textContent =
-        pickMode === 'from' ? 'Touchez la carte pour choisir le départ' : "Touchez la carte pour choisir l'arrivée";
-      $('#pickhint').classList.add('on');
-    })
-);
+// « Choisir sur la carte… » : une option des listes De / À (plus clair qu'une icône à côté)
+function startPick(w) {
+  pickMode = w;
+  go('vMap');
+  $('#pickhint').textContent =
+    w === 'from' ? 'Touchez la carte pour choisir le départ' : "Touchez la carte pour choisir l'arrivée";
+  $('#pickhint').classList.add('on');
+}
+for (const w of ['from', 'to']) {
+  const sel = $(w === 'from' ? '#rFrom' : '#rTo');
+  sel.addEventListener('focus', () => (sel.dataset.prev = sel.value));
+  sel.addEventListener('change', () => {
+    if (sel.value !== 'pick:') return (sel.dataset.prev = sel.value);
+    sel.value = sel.dataset.prev || (w === 'from' ? 'home:' : '');
+    startPick(w);
+  });
+}
 function initRoute() {
   fillPlaces();
   $('#rFrom').value = 'home:';
-  $('#rTo').value = 'v:lac';
+  // dernière destination demandée (sinon rien d'imposé : « Choisir l'arrivée… »)
+  const rto = load('tvi3.rto', '');
+  $('#rTo').value = [...$('#rTo').options].some(o => o.value === rto) ? rto : '';
   $('#rDep').value = fmt(depDefault());
   setLvl(ST.lvl);
   $('#rLvl').onclick = e => {
@@ -854,9 +865,10 @@ async function routeNow(opt) {
   const src = placeNodes(G, fv),
     dst = placeNodes(G, tv);
   if (!src.length || !dst.length) {
-    out.innerHTML = '<div class="warn">Choisissez un départ et une arrivée.</div>';
+    out.innerHTML = `<div class="warn">${tv ? 'Choisissez un départ et une arrivée.' : 'Choisissez où vous allez dans « À ».'}</div>`;
     return;
   }
+  if (/^(v|o|lt|lb|m|home):/.test(tv)) save('tvi3.rto', tv); // proposée au prochain lancement
   if (src.some(s => dst.includes(s))) {
     out.innerHTML = '<div class="warn">Vous y êtes déjà.</div>';
     return;

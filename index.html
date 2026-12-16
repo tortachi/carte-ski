@@ -194,6 +194,7 @@ main:has(#v3d.on) .sheet{max-height:55%}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.acc{background:var(--acc);color:#111}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.plus summary{list-style:none;cursor:pointer}.plus summary::-webkit-details-marker{display:none}.plus[open]{flex-basis:100%}.plus[open] summary{display:none}
 .fld{display:grid;grid-template-columns:3.2em minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:8px}
 .fld label{font-weight:600;font-size:14px}
 .fld.wide>:last-child{grid-column:span 2}.fld.txt{grid-template-columns:3.2em minmax(0,1fr) auto}.fld.txt .btn{min-height:44px;padding:0 12px}
@@ -247,8 +248,8 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
   <details class="card tdsec" id="tdGo" open><summary><h3>Aller à…</h3></summary>
   <div id="itA">
     <p class="small" style="margin:6px 0 4px">Le chemin le plus rapide, avec les remontées et les navettes (si vous le souhaitez).</p>
-    <div class="fld"><label for="rFrom">De</label><select id="rFrom"></select><button class="mbtn" data-pick="from" aria-label="Choisir le départ sur la carte">⌖</button></div>
-    <div class="fld"><label for="rTo">À</label><select id="rTo"></select><button class="mbtn" data-pick="to" aria-label="Choisir l'arrivée sur la carte">⌖</button></div>
+    <div class="fld wide"><label for="rFrom">De</label><select id="rFrom"></select></div>
+    <div class="fld wide"><label for="rTo">À</label><select id="rTo"></select></div>
     <button class="lnk" id="rSwap" type="button">⇅ Inverser départ et arrivée</button>
     <div class="fld wide"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div></div>
     <div class="fld txt"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="btn ghost" id="rNow" type="button" aria-label="Partir maintenant">Maintenant</button></div>

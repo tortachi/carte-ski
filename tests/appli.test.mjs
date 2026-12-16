@@ -1017,3 +1017,53 @@ test('trajet tout en navette en pleine journée : le trajet à skis est proposé
   assert.match(r.rapide.texte, /À skis : \d/);
   assert.deepEqual(r.aSkis, { retour: true, navette: false, reglage: false });
 });
+
+test('trajet : pas de destination imposée, la dernière est retenue ; « Choisir sur la carte » est dans la liste', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  const avant = await p.evaluate(async () => {
+    go('vToday');
+    const vide = $('#rTo').value;
+    await routeNow();
+    const msg = $('#rOut').textContent;
+    $('#rTo').value = 'v:lac';
+    await routeNow();
+    return { vide, msg };
+  });
+  assert.equal(avant.vide, '');
+  assert.match(avant.msg, /Choisissez où vous allez/);
+  // « Choisir sur la carte… » : passe sur la carte en mode choix, sans changer la sélection
+  await p.focus('#rTo');
+  await p.selectOption('#rTo', 'pick:');
+  const choix = await p.evaluate(() => ({
+    carte: $('#vMap').classList.contains('on'),
+    aide: $('#pickhint').textContent,
+    a: $('#rTo').value
+  }));
+  assert.deepEqual(choix, { carte: true, aide: "Touchez la carte pour choisir l'arrivée", a: 'v:lac' });
+  await p.reload();
+  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  assert.equal(await p.evaluate(() => $('#rTo').value), 'v:lac'); // retenue au lancement suivant
+  await p.close();
+});
+
+test('fiche piste : « Y aller » en premier, au plus 4 boutons visibles, le reste sous « Plus… »', async () => {
+  const r = await page.evaluate(() => {
+    const p = PI.find(x => x.n);
+    openSheet(p.id);
+    const vis = () =>
+      [...document.querySelectorAll('#sheetBody button, #sheetBody summary')]
+        .filter(b => b.checkVisibility())
+        .map(b => b.textContent.trim());
+    const avant = vis();
+    $('#sheetBody .plus summary').click();
+    $('#sheetBody [data-act=fav]').click(); // la fiche se redessine : « Plus… » reste ouvert
+    const apres = { ouvert: !!$('#sheetBody .plus[open]'), fav: $('#sheetBody [data-act=fav]').textContent };
+    $('#sheetBody [data-act=fav]').click();
+    closeSheet();
+    return { avant, apres };
+  });
+  assert.equal(r.avant[0], 'Y aller');
+  assert.equal(r.avant.length, 4);
+  assert.equal(r.avant[3], 'Plus…');
+  assert.deepEqual(r.apres, { ouvert: true, fav: '★ Favori' });
+});

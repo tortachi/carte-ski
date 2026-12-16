@@ -694,8 +694,16 @@ const findItem = id =>
 function favBtn(id) {
   return `<button class="btn ghost" data-act="fav" data-id="${esc(id)}">${fav.has(id) ? '★ Favori' : '☆ Favori'}</button>`;
 }
-function goBtns(id) {
-  return `<button class="btn ghost" data-act="goto" data-id="${esc(id)}">Y aller</button><button class="btn ghost" data-act="from" data-id="${esc(id)}">Partir d'ici</button><button class="btn ghost" data-tact="rdv" data-id="${esc(id)}">Envoyer à l'autre</button>`;
+// actions d'une fiche : « Y aller » en premier, puis l'essentiel ; au-delà de 4 boutons, le reste sous « Plus… »
+function sheetActs(id, main) {
+  const b = [
+    `<button class="btn acc" data-act="goto" data-id="${esc(id)}">Y aller</button>`,
+    ...main,
+    `<button class="btn ghost" data-act="from" data-id="${esc(id)}">Partir d'ici</button>`,
+    `<button class="btn ghost" data-tact="rdv" data-id="${esc(id)}">Envoyer à l'autre</button>`
+  ];
+  if (b.length <= 4) return `<div class="row">${b.join('')}</div>`;
+  return `<div class="row">${b.slice(0, 3).join('')}<details class="plus"><summary class="btn ghost">Plus…</summary><div class="row">${b.slice(3).join('')}</div></details></div>`;
 }
 function profSvg(p) {
   const z = p.pr;
@@ -725,7 +733,16 @@ function openSheet(id) {
   <div class="kv4"><div><b>${km(it.L)}</b>longueur</div><div><b>${it.dz} m</b>dénivelé</div><div><b>${it.avg} %</b>pente moy.</div><div><b>${it.max} %</b>pente max</div></div>
   <div class="meta">Haut ${it.top} m → bas ${it.bot} m${it.g && GR[it.g] ? ' · ' + GR[it.g] : ''}${it.n ? '' : " · nom absent d'OSM"}${it.s.length > 1 ? ' · ' + it.s.length + ' tronçons' : ''} · pentes calculées sur le relief IGN</div>
   ${profSvg(it)}${nt ? `<p class="note">${esc(nt)}</p>` : it.c === 'f' ? '<p class="note">Itinéraire balisé non damé ou hors-piste : vérifier les conditions et l\'équipement.</p>' : ''}
-  ${snowLine(it)}<div class="row"><button class="btn ${done.has(id) ? '' : 'acc'}" data-act="done" data-id="${esc(id)}">${done.has(id) ? '✓ Faite' : 'Marquer faite'}</button>${favBtn(id)}${it.n ? `<button class="btn ghost" data-act="dayadd" data-id="${esc(id)}">${DAY.list.includes(id) ? '✓ Dans ma journée' : '+ Ma journée'}</button>` : ''}${goBtns(id)}</div>`;
+  ${snowLine(it)}${sheetActs(
+    id,
+    [
+      `<button class="btn ghost" data-act="done" data-id="${esc(id)}" aria-pressed="${done.has(id)}">${done.has(id) ? '✓ Faite' : 'Marquer faite'}</button>`,
+      it.n
+        ? `<button class="btn ghost" data-act="dayadd" data-id="${esc(id)}">${DAY.list.includes(id) ? '✓ Dans ma journée' : '+ Ma journée'}</button>`
+        : '',
+      favBtn(id)
+    ].filter(Boolean)
+  )}`;
   } else if (it.k === 'l') {
     const tr = it.L / it.v / 60;
     h = `<h3><span class="badge" style="background:var(--head)">${esc(it.t)}</span>${esc(it.n)}</h3>
@@ -742,7 +759,7 @@ function openSheet(id) {
     .join(
       ''
     )}${it.sv ? `<p class="note">${it.sv.t ? '<b>Au sommet</b> : ' + it.sv.t.map(c => esc(SERV_T[c])).join(', ') + '<br>' : ''}${it.sv.b ? '<b>Au départ</b> : ' + it.sv.b.map(c => esc(SERV_T[c])).join(', ') : ''}</p>` : ''}
-  <div id="liftRet"></div><div class="row">${favBtn(id)}${goBtns(id)}</div>`;
+  <div id="liftRet"></div>${sheetActs(id, [favBtn(id)])}`;
     graphOr().then(G => {
       const el = $('#liftRet');
       if (!G || !el || !G.lift[it.i]) return;
@@ -764,9 +781,13 @@ function openSheet(id) {
       .map(esc)
       .join(' · ');
     h = `<h3><span class="badge" style="background:${c}">${tn}</span>${esc(it.n || tn)}</h3>${info ? `<div class="meta">${info}</div>` : ''}${it.nt ? `<p class="note">${esc(it.nt)}</p>` : ''}${it.we && /^https?:\/\//i.test(it.we) ? `<p class="note"><a href="${esc(it.we)}" target="_blank" rel="noopener">Site web</a></p>` : ''}${it.sv ? `<p class="note">${it.sv.map(c => esc(SERV_T[c])).join(' · ')}</p><p class="small">D'après le plan officiel 2026-27.</p>` : ''}${it.t === 'pique' && !it.own ? '<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>' : ''}
-  <div class="row">${it.own ? `<button class="btn ghost" data-act="del" data-id="${esc(id)}">Supprimer</button>` : favBtn(id)}${goBtns(id)}</div>`;
+  ${sheetActs(id, [it.own ? `<button class="btn ghost" data-act="del" data-id="${esc(id)}">Supprimer</button>` : favBtn(id)])}`;
   }
+  // « Plus… » reste ouvert quand la fiche se redessine (favori, journée…)
+  const more = $('#sheet').classList.contains('on') && $('#sheet').dataset.id === id && $('#sheetBody .plus[open]');
   $('#sheetBody').innerHTML = h;
+  $('#sheet').dataset.id = id;
+  if (more && $('#sheetBody .plus')) $('#sheetBody .plus').open = true;
   $('#sheet').classList.add('on');
 }
 function closeSheet() {
