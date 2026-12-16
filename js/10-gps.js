@@ -19,7 +19,11 @@ function drawMe() {
     g.innerHTML = '';
     return;
   }
-  g.innerHTML = `<circle class="me0" cx="${ME.x}" cy="${ME.y}" r="${Math.max(1, ME.acc / 10)}"/><g transform="translate(${ME.x} ${ME.y})" class="ptr"><g class="ic"><circle class="me1" r="8"/></g></g>`;
+  g.innerHTML = html`<circle class="me0" cx="${ME.x}" cy="${ME.y}" r="${Math.max(1, ME.acc / 10)}" /><g
+      transform="translate(${ME.x} ${ME.y})"
+      class="ptr"
+      ><g class="ic"><circle class="me1" r="8" /></g
+    ></g>`;
   scaleIcons();
   if (T3 && T3.me) T3.me(ME.x, ME.y);
 }
@@ -78,8 +82,15 @@ function onPos(pos) {
 }
 function openMe() {
   if (!ME) return;
-  $('#sheetBody').innerHTML =
-    `<h3><span class="bg-gps badge">GPS</span>Ma position</h3><div class="meta">Précision ± ${Math.round(ME.acc)} m${HM ? ' · altitude ≈ ' + Math.round(zAt(ME.x, ME.y)) + ' m' : ''}</div><div class="row"><button class="btn ghost" data-tact="rdv" data-id="me">Envoyer ma position à l'autre</button><button class="btn ghost" data-act="mesave">Enregistrer ce point</button>${REC ? '' : '<button class="btn ghost" data-act="gpsoff">Arrêter le GPS</button>'}</div>`;
+  $('#sheetBody').innerHTML = html`<h3><span class="bg-gps badge">GPS</span>Ma position</h3>
+    <div class="meta">
+      Précision ± ${Math.round(ME.acc)} m${HM ? ' · altitude ≈ ' + Math.round(zAt(ME.x, ME.y)) + ' m' : ''}
+    </div>
+    <div class="row">
+      <button class="btn ghost" data-tact="rdv" data-id="me">Envoyer ma position à l'autre</button
+      ><button class="btn ghost" data-act="mesave">Enregistrer ce point</button
+      >${REC ? '' : raw('<button class="btn ghost" data-act="gpsoff">Arrêter le GPS</button>')}
+    </div>`;
   $('#sheet').classList.add('on');
 }
 $('#bGps').onclick = () => {
@@ -297,10 +308,15 @@ async function detectPistes(day) {
 // sous « Enregistrer ma journée » : dit si l'économie de batterie est active, sinon où l'activer
 function trkNote() {
   $('#trkNote').innerHTML =
-    "L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe. " +
-    (ST.eco
-      ? '<b>Économie de batterie activée</b> : un point toutes les 30 s environ, assez pour la trace et le dénivelé.'
-      : 'Batterie qui baisse vite ? Activez <a href="#sReg" data-tact="readyset">l\'économie de batterie</a> : un point toutes les 30 s environ au lieu de quelques secondes.');
+    html`${"L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe. "}${
+      ST.eco
+        ? raw(
+            '<b>Économie de batterie activée</b> : un point toutes les 30 s environ, assez pour la trace et le dénivelé.'
+          )
+        : raw(
+            'Batterie qui baisse vite ? Activez <a href="#sReg" data-tact="readyset">l\'économie de batterie</a> : un point toutes les 30 s environ au lieu de quelques secondes.'
+          )
+    }`;
 }
 async function renderTrkLive() {
   // chiffres de l'enregistrement en cours seulement ; ceux du séjour sont en haut de l'écran Séjour
@@ -308,8 +324,9 @@ async function renderTrkLive() {
   if (!REC) return;
   const a = trkLoad(todayStr());
   const s = await trkStats(a);
-  $('#trkStats').innerHTML =
-    `<div class="stat"><b>${km(s.dist)}</b><span>parcourus</span></div><div class="stat bg-n"><b>${Math.round(s.desc)} m</b><span>de descente</span></div><div class="stat bg-r"><b>${Math.round(s.vmax)}</b><span>km/h max</span></div>`;
+  $('#trkStats').innerHTML = html`<div class="stat"><b>${km(s.dist)}</b><span>parcourus</span></div>
+    <div class="stat bg-n"><b>${Math.round(s.desc)} m</b><span>de descente</span></div>
+    <div class="stat bg-r"><b>${Math.round(s.vmax)}</b><span>km/h max</span></div>`;
   if (REC) showTrack(todayStr(), true);
 }
 function trkDays() {
@@ -331,7 +348,7 @@ function showTrack(d, quiet) {
   if (!a.length) return;
   const seg = [];
   a.forEach(p => seg.push(p[1], p[2]));
-  $('#gTrk').innerHTML = `<path class="trk" d="${pathOf([seg])}"/>`;
+  $('#gTrk').innerHTML = html`<path class="trk" d="${pathOf([seg])}" />`;
   if (!quiet) {
     go('vMap');
     let x0 = 1e9,
@@ -798,12 +815,17 @@ const dms = (v, p, n) => {
 async function renderSos() {
   const o = $('#sosPos');
   if (!GEO) {
-    o.innerHTML =
-      "<p>La position GPS n'est pas disponible ici (ouvrez la carte depuis son adresse en https ou depuis l'icône installée). Donnez aux secours le nom de la piste et le numéro de la balise la plus proche.</p>";
+    o.innerHTML = raw(
+      "<p>La position GPS n'est pas disponible ici (ouvrez la carte depuis son adresse en https ou depuis l'icône installée). Donnez aux secours le nom de la piste et le numéro de la balise la plus proche.</p>"
+    );
     return;
   }
   if (!ME && GPS_DENIED) {
-    o.innerHTML = `<p>La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la plus proche, ou autorisez la position (${esc(GEO_HELP)}) puis touchez Réessayer.</p><button class="btn ghost" id="sosRetry">Réessayer</button>`;
+    o.innerHTML = html`<p>
+        La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la
+        plus proche, ou autorisez la position (${GEO_HELP}) puis touchez Réessayer.
+      </p>
+      <button class="btn ghost" id="sosRetry">Réessayer</button>`;
     $('#sosRetry').onclick = () => {
       GPS_DENIED = false;
       renderSos();
@@ -812,8 +834,9 @@ async function renderSos() {
   }
   if (!ME) {
     gpsStart();
-    o.innerHTML =
-      "<p>Recherche de votre position… Si rien ne s'affiche, vérifiez que la localisation est autorisée pour Safari.</p>";
+    o.innerHTML = raw(
+      "<p>Recherche de votre position… Si rien ne s'affiche, vérifiez que la localisation est autorisée pour Safari.</p>"
+    );
     setTimeout(() => {
       if ($('#vSos').classList.contains('on')) renderSos();
     }, 4000);
@@ -836,10 +859,28 @@ async function renderSos() {
       ? `${np.p.n || 'piste ' + CN[np.p.c].toLowerCase() + ' sans nom'} (${CN[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
   const msg = `URGENCE ski. Position${old ? ` relevée il y a ${age} min` : ''} : ${la.toFixed(5)}, ${lo.toFixed(5)} (±${Math.round(ME.acc)} m), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
-  o.innerHTML = `<p class="fs18 my4"><b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br><span class="small">${dms(la, 'N', 'S')} · ${dms(lo, 'E', 'O')} · précision ± ${Math.round(ME.acc)} m</span></p>
- <p>Altitude ≈ <b>${z} m</b><br>Piste : <b>${esc(pz)}</b>${nl.l ? `<br>Remontée la plus proche : <b>${esc(nl.l.n)}</b> à ${Math.round(nl.d)} m` : ''}${ps ? `<br>Poste de secours le plus proche : <b>${esc(ps.o.n)}</b> à ${km(ps.d)}` : ''}</p>
- ${old ? `<div class="warn">Position relevée il y a ${age} min : le GPS ne capte plus. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}<div class="row"><a class="ibtn nodeco btn acc" href="sms:${IOS || /Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg)}">Envoyer par SMS</a><button class="btn ghost" id="sosShare">Partager</button><button class="btn ghost" id="sosRef">Actualiser</button></div>
- <p class="small">Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.</p>`;
+  o.innerHTML = html`<p class="fs18 my4">
+      <b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br /><span class="small"
+        >${dms(la, 'N', 'S')} · ${dms(lo, 'E', 'O')} · précision ± ${Math.round(ME.acc)} m</span
+      >
+    </p>
+    <p>
+      Altitude ≈ <b>${z} m</b><br />Piste :
+      <b>${pz}</b
+      >${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${Math.round(nl.d)} m` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${km(ps.d)}` : ''}
+    </p>
+    ${old ? html`<div class="warn">Position relevée il y a ${age} min : le GPS ne capte plus. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
+    <div class="row">
+      <a
+        class="ibtn nodeco btn acc"
+        href="sms:${IOS || /Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg)}"
+        >Envoyer par SMS</a
+      ><button class="btn ghost" id="sosShare">Partager</button
+      ><button class="btn ghost" id="sosRef">Actualiser</button>
+    </div>
+    <p class="small">
+      Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.
+    </p>`;
   $('#sosShare').onclick = async () => {
     try {
       if (navigator.share) {

@@ -178,10 +178,16 @@ function wxHoursHTML() {
         C = wxVal(1, 'cloud_cover', hh * 60);
       return T === null
         ? ''
-        : `<div><b>${hh} h</b>${Math.round(T)}°<br>${C === null ? '—' : C < 25 ? 'soleil' : C < 70 ? 'nuages' : 'couvert'}<br>${W === null ? '—' : Math.round(W) + ' km/h'}</div>`;
+        : html`<div>
+            <b>${hh} h</b
+            >${Math.round(T)}°<br />${C === null ? '—' : C < 25 ? 'soleil' : C < 70 ? 'nuages' : 'couvert'}<br />${W === null ? '—' : Math.round(W) + ' km/h'}
+          </div>`;
     })
-    .join('');
-  return `<div class="hr">${hrs || '<p class="small">Pas de prévision pour aujourd\'hui.</p>'}</div>${fl.length ? `<p class="small">Isotherme 0 °C : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm · rafales en km/h</p>` : ''}`;
+    .filter(Boolean);
+  return html`<div class="hr">
+      ${hrs.length ? hrs : raw('<p class="small">Pas de prévision pour aujourd\'hui.</p>')}
+    </div>
+    ${fl.length ? html`<p class="small">Isotherme 0 °C : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm · rafales en km/h</p>` : ''}`;
 }
 
 function wxAlerts() {
@@ -264,7 +270,7 @@ const SNL = {
 };
 const snowCol = o => (o.s >= 3 ? '#2ecc71' : o.s >= 2 ? '#f1c40f' : '#e74c3c');
 const snowCls = o => (o.s >= 3 ? 'sw-ok' : o.s >= 2 ? 'sw-mid' : 'sw-bad');
-const snowBadge = o => `<span class="snow ${snowCls(o)}">${SNL[o.k]}</span>`;
+const snowBadge = o => html`<span class="snow ${snowCls(o)}">${SNL[o.k]}</span>`;
 function snowLine(p) {
   if (!p.sun) return '';
   const m = Math.min(Math.max(nowMin(), 540), 1020);
@@ -272,7 +278,10 @@ function snowLine(p) {
   const s = sunF(p, m);
   const first = [...p.sun].findIndex(c => +c >= 5),
     last = 20 - [...p.sun].reverse().findIndex(c => +c >= 5);
-  return `<p class="note">${snowBadge(o)} <small>(estimation)</small> à ${fmt(m)} · exposition ${ASP(p.asp)} · ${s > 0.5 ? 'au soleil' : "à l'ombre"}${first >= 0 ? ` · soleil de ${fmt(480 + first * 30)} à ${fmt(480 + last * 30)}` : " · à l'ombre presque toute la journée"}</p>`;
+  return html`<p class="note">
+    ${snowBadge(o)} <small>(estimation)</small> à ${fmt(m)} · exposition ${ASP(p.asp)} ·
+    ${s > 0.5 ? 'au soleil' : "à l'ombre"}${first >= 0 ? html` · soleil de ${fmt(480 + first * 30)} à ${fmt(480 + last * 30)}` : " · à l'ombre presque toute la journée"}
+  </p>`;
 }
 const lvlOK = p => p.n && (RK[p.c] <= ST.lvl || (p.c === 'f' && ST.lvl >= 3)) && p.L > 400;
 function bestAt(m, n, excl) {
@@ -288,7 +297,17 @@ let CT_M = null; // heure choisie en minutes ; null = maintenant (suit l'heure q
 const ctNow = () => Math.min(Math.max(nowMin(), 540), 1020);
 const ctMin = () => (CT_M === null ? ctNow() : CT_M);
 const condRow = ({ p, o, s }, sunTxt) =>
-  `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="k-${p.c} dot"></span>${esc(p.n)}</b><small>${snowBadge(o)}${sunTxt ? ' · ' + (s > 0.5 ? 'soleil' : 'ombre') : ''} · ${ASP(p.asp)} · ${p.alt} m · ${p.dz} m D-</small></button><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`;
+  html`<div class="item">
+    <button type="button" class="nm" data-act="cshow" data-id="${p.id}">
+      <b><span class="k-${p.c} dot"></span>${p.n}</b
+      ><small
+        >${snowBadge(o)}${sunTxt ? ' · ' + (s > 0.5 ? 'soleil' : 'ombre') : ''} · ${ASP(p.asp)} · ${p.alt} m ·
+        ${p.dz} m D-</small
+      ></button
+    ><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${p.id}">
+      ${DAY.list.includes(p.id) ? '✓' : '+'}
+    </button>
+  </div>`;
 function condHTML() {
   const m = ctMin(),
     L = bestAt(m, 12),
@@ -300,15 +319,45 @@ function condHTML() {
     [690, 'Fin de matinée', 'Plein sud et altitude moyenne : la neige est à point.'],
     [810, "Début d'après-midi", 'Montez en altitude et visez les versants ouest et nord.'],
     [900, 'Fin de journée', "Évitez le bas des pistes exposées : neige lourde. Les versants à l'ombre regèlent vite."]
-  ]
-    .map(([t, h, d]) => {
-      const b = bestAt(t, 4, used);
-      b.forEach(x => used.add(x.p.id));
-      return `<h4 class="sub">${fmt(t)} · ${h}</h4><p class="m004 small">${d}</p>${b.map(x => condRow(x, false)).join('')}`;
-    })
-    .join('');
-  return `<div class="cthead"><label for="cT">À</label><input type="time" id="cT" value="${fmt(m)}" step="900">${CT_M !== null ? '<button class="mh40 btn ghost" data-tact="ctnow">Maintenant</button>' : ''}<button class="mh40 mlauto btn" data-tact="sun">Voir sur la carte</button></div>
-<p class="small m0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>${top.map(x => condRow(x, true)).join('')}${more.length ? `<details class="more" id="cMoreD"><summary>${more.length} autres pistes</summary>${more.map(x => condRow(x, true)).join('')}</details>` : ''}<details class="more" id="cPlanD"><summary>Plan soleil de la journée</summary>${plan}<p class="small">Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous voyez sur place.</p></details>`;
+  ].map(([t, h, d]) => {
+    const b = bestAt(t, 4, used);
+    b.forEach(x => used.add(x.p.id));
+    return html`<h4 class="sub">${fmt(t)} · ${h}</h4>
+      <p class="m004 small">${d}</p>
+      ${b.map(x => condRow(x, false))}`;
+  });
+  return html`<div class="cthead">
+      <label for="cT">À</label
+      ><input
+        type="time"
+        id="cT"
+        value="${fmt(m)}"
+        step="900"
+      />${CT_M !== null ? raw('<button class="mh40 btn ghost" data-tact="ctnow">Maintenant</button>') : ''}<button
+        class="mh40 mlauto btn"
+        data-tact="sun"
+      >
+        Voir sur la carte
+      </button>
+    </div>
+    <p class="small m0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>
+    ${top.map(x => condRow(x, true))}${
+      more.length
+        ? html`<details class="more" id="cMoreD">
+            <summary>${more.length} autres pistes</summary>
+            ${more.map(x => condRow(x, true))}
+          </details>`
+        : ''
+    }
+    <details class="more" id="cPlanD">
+      <summary>Plan soleil de la journée</summary>
+      ${plan}
+      <p class="small">
+        Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN
+        pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous
+        voyez sur place.
+      </p>
+    </details>`;
 }
 document.addEventListener('change', e => {
   if (!e.target || e.target.id !== 'cT') return;
@@ -326,8 +375,15 @@ function sunOn(m) {
   const f = `sun/o${fmt(m).replace(':', '')}.png`;
   const [x0, y0] = PRJ(BB[0], BB[3]),
     [x1, y1] = PRJ(BB[1], BB[2]);
-  $('#gSun').innerHTML =
-    `<image href="${f}" x="${x0}" y="${y0}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}" preserveAspectRatio="none" class="nopt"/>`;
+  $('#gSun').innerHTML = html`<image
+    href="${f}"
+    x="${x0}"
+    y="${y0}"
+    width="${(x1 - x0).toFixed(1)}"
+    height="${(y1 - y0).toFixed(1)}"
+    preserveAspectRatio="none"
+    class="nopt"
+  />`;
   svg.classList.add('sunmode');
   $('#sunbar').classList.add('on');
   $('#banner').classList.remove('on');
@@ -409,30 +465,33 @@ function renderDayList() {
   $('#dList').innerHTML = L.length
     ? L.map(
         p =>
-          `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="k-${p.c} dot"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${p.dz} m D- · ${ASP(p.asp)}</small></button><button class="tg" aria-label="Retirer" data-act="dayrm" data-id="${esc(p.id)}">✕</button></div>`
-      ).join('')
-    : '<p class="small">Ajoutez des pistes ci-dessous, depuis la fiche d\'une piste (« + Ma journée ») ou avec « Suggérer ».</p>';
+          html`<div class="item">
+            <button type="button" class="nm" data-act="show" data-id="${p.id}">
+              <b><span class="k-${p.c} dot"></span>${p.n}</b
+              ><small>${CN[p.c]} · ${p.dz} m D- · ${ASP(p.asp)}</small></button
+            ><button class="tg" aria-label="Retirer" data-act="dayrm" data-id="${p.id}">✕</button>
+          </div>`
+      )
+    : raw(
+        '<p class="small">Ajoutez des pistes ci-dessous, depuis la fiche d\'une piste (« + Ma journée ») ou avec « Suggérer ».</p>'
+      );
 }
 function renderDay() {
   fillPlaces();
   $('#dFrom').value = DAY.from;
   if (!$('#dFrom').value) $('#dFrom').value = 'home:';
   $('#dDep').value = DAY.dep;
-  $('#dAdd').innerHTML =
-    '<option value="">Ajouter une piste…</option>' +
-    ['n', 'r', 'b', 'f', 'v']
-      .map(
-        c =>
-          `<optgroup label="${CN[c]}${c === 'f' ? '' : 's'}">${PI.filter(p => p.n && p.c === c && p.L > 300)
-            .sort((a, b) => a.n.localeCompare(b.n, 'fr'))
-            .map(p => `<option value="${esc(p.id)}">${esc(p.n)} · ${p.dz} m D-</option>`)
-            .join('')}</optgroup>`
-      )
-      .join('');
+  $('#dAdd').innerHTML = html`${raw('<option value="">Ajouter une piste…</option>')}${['n', 'r', 'b', 'f', 'v'].map(
+    c =>
+      html`<optgroup label="${CN[c]}${c === 'f' ? '' : 's'}">
+        ${PI.filter(p => p.n && p.c === c && p.L > 300)
+          .sort((a, b) => a.n.localeCompare(b.n, 'fr'))
+          .map(p => html`<option value="${p.id}">${p.n} · ${p.dz} m D-</option>`)}
+      </optgroup>`
+  )}`;
   const rest = PO.filter(o => o.t === 'resto' && o.n && (!o.vil || o.cur)).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
   $('#dLunch').innerHTML =
-    '<option value="">Pas de pause déjeuner</option>' +
-    rest.map(o => `<option value="${esc(o.id)}">${esc(o.n)}</option>`).join('');
+    html`${raw('<option value="">Pas de pause déjeuner</option>')}${rest.map(o => html`<option value="${o.id}">${o.n}</option>`)}`;
   $('#dLunch').value = DAY.lunch;
   $('#dLunchT').value = DAY.lt;
   $('#dLunchD').value = String(DAY.ld);
@@ -473,50 +532,10 @@ $('#dSugg').onclick = () => {
   toast('Pistes suggérées ajoutées');
 };
 $('#dGo').onclick = optimizeDay;
-async function optimizeDay() {
-  daySave();
-  const out = $('#dOut');
-  const L = DAY.list.map(id => byId[id]).filter(Boolean);
-  if (!L.length) {
-    out.innerHTML = '<div class="warn">Ajoutez au moins une piste.</div>';
-    return;
-  }
-  out.innerHTML = '<p class="small">Calcul de l\'ordre et des horaires…</p>';
-  await new Promise(r => setTimeout(r, 30));
-  const G = await graphOr();
-  if (!G) {
-    out.innerHTML = NOGR;
-    return;
-  }
-  const S = placeNodes(G, DAY.from);
-  const H = placeNodes(G, 'home:');
-  if (!S.length) {
-    out.innerHTML =
-      '<div class="warn">Départ introuvable' + (DAY.from === 'gps:' ? ' : activez la localisation.' : '.') + '</div>';
-    return;
-  }
-  const maxr = Math.max(ST.lvl, ...L.map(p => Math.min(3, RK[p.c])));
-  const dep = toMin(DAY.dep) || 540;
-  const T = L.map(p => {
-    const s = mainSeg(p);
-    const pi = PI.indexOf(p);
-    return {
-      p,
-      top: nearOn(G, pi, s[0], s[1]),
-      bot: nearOn(G, pi, s[s.length - 2], s[s.length - 1]),
-      ski: p.pL / ((SPD[p.c] * ST.pace) / 3.6)
-    };
-  });
-  const lunch = DAY.lunch ? findItem(DAY.lunch) : null;
-  const LN = lunch ? near(G, lunch.x, lunch.y) : null;
-  const LT = toMin(DAY.lt) || 750,
-    LD = DAY.ld;
-  const tree = src => dijkstra(G, src, [], 660, maxr, { full: true });
-  const tS = tree(S),
-    tB = T.map(t => tree([t.bot])),
-    tL = LN !== null ? tree([LN]) : null;
-  const from = o => (o === 'S' ? tS : o === 'L' ? tL : tB[o]);
-  const dTo = (o, nodes) => Math.min(...nodes.map(n => from(o)[n]));
+// Meilleur ordre des pistes (et place du déjeuner) : toutes les permutations jusqu'à 7 pistes, sinon
+// plus proche voisin amélioré par 2-opt. Rend la liste des index de T, avec 'L' pour le déjeuner.
+function dayOrder(C) {
+  const { H, T, LN, LT, LD, dep, dTo } = C;
   const close = toMin(ST.close);
   function sim(order) {
     let t = dep,
@@ -605,14 +624,21 @@ async function optimizeDay() {
         }
     }
   }
-  // réalisation avec horaires réels
+  return best.o;
+}
+// Réalisation de l'ordre choisi avec les horaires réels : étapes, tracé, chiffres
+function dayRun(C, order) {
+  const { G, S, H, T, LN, LT, LD, dep, maxr, lunch } = C;
   let t = dep,
     curN = S,
     segs = [],
     marks = [],
     VST = [{ kind: 'H', lab: 'Départ · ' + ($('#dFrom').selectedOptions[0]?.text || ''), h: fmt(dep), pts: null }],
     rows = [
-      `<li><span class="h">${fmt(t)}</span><span class="ic2 bg-head">⌂</span><span>Départ · ${esc($('#dFrom').selectedOptions[0]?.text || '')}</span></li>`
+      html`<li>
+        <span class="h">${fmt(t)}</span><span class="ic2 bg-head">⌂</span
+        ><span>Départ · ${$('#dFrom').selectedOptions[0]?.text || ''}</span>
+      </li>`
     ],
     ski = 0,
     desc = 0,
@@ -643,7 +669,7 @@ async function optimizeDay() {
     return l.length ? 'via ' + l.join(', ') : 'à skis';
   };
   let n = 0;
-  for (const it of best.o) {
+  for (const it of order) {
     if (it === 'L') {
       const Sm = leg([LN]);
       if (!Sm) {
@@ -652,7 +678,10 @@ async function optimizeDay() {
       }
       if (t < LT - 30) t = LT - 30;
       rows.push(
-        `<li><span class="h">${fmt(t)}</span><span class="bg-resto ic2">R</span><span>Déjeuner · ${esc(lunch.n)}<small>${via(Sm)} · jusqu'à ${fmt(t + LD)}</small></span></li>`
+        html`<li>
+          <span class="h">${fmt(t)}</span><span class="bg-resto ic2">R</span
+          ><span>Déjeuner · ${lunch.n}<small>${via(Sm)} · jusqu'à ${fmt(t + LD)}</small></span>
+        </li>`
       );
       marks.push({ x: lunch.x, y: lunch.y, t: 'R', c: '#e9dcff' });
       VST.push({
@@ -675,7 +704,14 @@ async function optimizeDay() {
       const o = snowOf(x.p, t);
       const s = mainSeg(x.p);
       rows.push(
-        `<li><span class="h">${fmt(t)}</span><span class="k-${x.p.c} ic2">${n}</span><span><a href="#" data-act="show" data-id="${esc(x.p.id)}" class="inh fw600">${esc(x.p.n)}</a> ${snowBadge(o)}<small>${via(Sm)} · descente ${Math.round(x.ski / 60)} min, ${x.p.dz} m D-</small></span></li>`
+        html`<li>
+          <span class="h">${fmt(t)}</span><span class="k-${x.p.c} ic2">${n}</span
+          ><span
+            ><a href="#" data-act="show" data-id="${x.p.id}" class="inh fw600">${x.p.n}</a> ${snowBadge(o)}<small
+              >${via(Sm)} · descente ${Math.round(x.ski / 60)} min, ${x.p.dz} m D-</small
+            ></span
+          >
+        </li>`
       );
       marks.push({ x: s[0], y: s[1], t: String(n) });
       segs.push(s);
@@ -696,18 +732,95 @@ async function optimizeDay() {
         : 'La maison ' + w + '.';
     } else
       rows.push(
-        `<li><span class="h">${fmt(t)}</span><span class="ic2 bg-head">⌂</span><span>Arrivée à la maison<small>${via(Sm)}</small></span></li>`
+        html`<li>
+          <span class="h">${fmt(t)}</span><span class="ic2 bg-head">⌂</span
+          ><span>Arrivée à la maison<small>${via(Sm)}</small></span>
+        </li>`
       );
   }
   if (!warn) VST.push({ kind: 'H', lab: 'Arrivée à la maison', h: fmt(t), pts: null });
+  return { segs, marks, VST, GST, rows, t, n, ski, desc, nl, warn };
+}
+// Résultat de « Ma journée » : chiffres, déroulé heure par heure
+function dayHTML({ t, n, ski, desc, rows, warn }) {
+  return html`<div class="res">
+      <div class="big">Fin vers ${fmt(t)}</div>
+      <div class="kv">
+        <div><b>${n}</b>pistes</div>
+        <div><b>${km(ski)}</b>de ski</div>
+        <div><b>${(desc / 1000).toFixed(1).replace('.', ',')} km</b>de dénivelé</div>
+      </div>
+    </div>
+    ${warn ? html`<div class="warn">${warn}</div>` : ''}
+    <ol class="tl">
+      ${rows}
+    </ol>
+    <p class="small">
+      Ordre calculé pour finir au plus tôt${DAY.snow ? ' en skiant chaque piste au meilleur moment pour la neige' : ''},
+      déjeuner vers ${DAY.lt}. Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min
+      d'attente par remontée.
+    </p>
+    <div class="row">
+      <button class="btn f1" id="dShow">Voir sur la carte</button
+      >${GEO ? raw('<button class="btn acc f1" id="dGuide">Guider</button>') : ''}
+    </div>`;
+}
+async function optimizeDay() {
+  daySave();
+  const out = $('#dOut');
+  const L = DAY.list.map(id => byId[id]).filter(Boolean);
+  if (!L.length) {
+    out.innerHTML = raw('<div class="warn">Ajoutez au moins une piste.</div>');
+    return;
+  }
+  out.innerHTML = raw('<p class="small">Calcul de l\'ordre et des horaires…</p>');
+  await new Promise(r => setTimeout(r, 30));
+  const G = await graphOr();
+  if (!G) {
+    out.innerHTML = NOGR;
+    return;
+  }
+  const S = placeNodes(G, DAY.from);
+  const H = placeNodes(G, 'home:');
+  if (!S.length) {
+    out.innerHTML = html`<div class="warn">
+      Départ introuvable${DAY.from === 'gps:' ? ' : activez la localisation.' : '.'}
+    </div>`;
+    return;
+  }
+  const maxr = Math.max(ST.lvl, ...L.map(p => Math.min(3, RK[p.c])));
+  const dep = toMin(DAY.dep) || 540;
+  const T = L.map(p => {
+    const s = mainSeg(p);
+    const pi = PI.indexOf(p);
+    return {
+      p,
+      top: nearOn(G, pi, s[0], s[1]),
+      bot: nearOn(G, pi, s[s.length - 2], s[s.length - 1]),
+      ski: p.pL / ((SPD[p.c] * ST.pace) / 3.6)
+    };
+  });
+  const lunch = DAY.lunch ? findItem(DAY.lunch) : null;
+  const LN = lunch ? near(G, lunch.x, lunch.y) : null;
+  const LT = toMin(DAY.lt) || 750,
+    LD = DAY.ld;
+  const tree = src => dijkstra(G, src, [], 660, maxr, { full: true });
+  const tS = tree(S),
+    tB = T.map(t => tree([t.bot])),
+    tL = LN !== null ? tree([LN]) : null;
+  const from = o => (o === 'S' ? tS : o === 'L' ? tL : tB[o]);
+  const dTo = (o, nodes) => Math.min(...nodes.map(n => from(o)[n]));
+  const C = { G, S, H, T, LN, LT, LD, dep, maxr, lunch, dTo };
+  const P = dayRun(C, dayOrder(C));
+  const { segs, marks, VST, GST, t, n, ski, desc, nl, warn } = P;
   DAYR = { segs, marks, steps: VST, t, n, ski, desc, nl };
   // aucune piste possible : seulement l'explication (pas de « Fin vers 09:00 · 0 piste »)
   if (!n && warn) {
     DAYR = null;
-    out.innerHTML = `<div class="warn">${esc(warn)}</div>`;
+    out.innerHTML = html`<div class="warn">${warn}</div>`;
     return;
   }
-  out.innerHTML = `<div class="res"><div class="big">Fin vers ${fmt(t)}</div><div class="kv"><div><b>${n}</b>pistes</div><div><b>${km(ski)}</b>de ski</div><div><b>${(desc / 1000).toFixed(1).replace('.', ',')} km</b>de dénivelé</div></div></div>${warn ? `<div class="warn">${esc(warn)}</div>` : ''}<ol class="tl">${rows.join('')}</ol><p class="small">Ordre calculé pour finir au plus tôt${DAY.snow ? ' en skiant chaque piste au meilleur moment pour la neige' : ''}, déjeuner vers ${DAY.lt}. Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée.</p><div class="row"><button class="btn f1" id="dShow">Voir sur la carte</button>${GEO ? '<button class="btn acc f1" id="dGuide">Guider</button>' : ''}</div>`;
+  out.innerHTML = dayHTML(P);
   if (GEO)
     $('#dGuide').onclick = () => {
       $('#dShow').click();

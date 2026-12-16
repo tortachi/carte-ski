@@ -77,9 +77,9 @@ function renderSim() {
     [d2, 1170, '2e jour · 19 h 30'],
     [STAY.to, 960, 'Dernier jour · 16 h']
   ];
-  $('#simQuick').innerHTML = Q.map(
-    ([d, m, t]) => `<button class="btn ghost" data-simd="${d}" data-simm="${m}">${t}</button>`
-  ).join('');
+  $('#simQuick').innerHTML = html`${Q.map(
+    ([d, m, t]) => html`<button class="btn ghost" data-simd="${d}" data-simm="${m}">${t}</button>`
+  )}`;
   if (!$('#simD').value) {
     $('#simD').value = SIM ? todayStr() : d2;
     $('#simH').value = SIM ? fmt(nowMin()) : '12:30';
@@ -207,7 +207,12 @@ function tdBackup() {
   if (!((tdSlot() === 'eve' && h > 20) || h > 72)) return '';
   return tdCard(
     'Sauvegarder ma journée',
-    `<p>${t ? `Dernière sauvegarde ${h < 48 ? 'hier' : `il y a ${Math.floor(h / 24)} jours`}.` : "Aucune sauvegarde pour l'instant."} Pistes faites, points et traces GPS ne sont que sur ce téléphone : exportez-les vers Fichiers, iCloud Drive ou l'iPad (AirDrop).</p><button class="btn acc w100" data-tact="bk">Exporter mes données</button>`
+    html`<p>
+        ${t ? html`Dernière sauvegarde ${h < 48 ? 'hier' : html`il y a ${Math.floor(h / 24)} jours`}.` : "Aucune sauvegarde pour l'instant."}
+        Pistes faites, points et traces GPS ne sont que sur ce téléphone : exportez-les vers Fichiers, iCloud Drive ou
+        l'iPad (AirDrop).
+      </p>
+      <button class="btn acc w100" data-tact="bk">Exporter mes données</button>`
   );
 }
 let bkPend = null;
@@ -236,8 +241,9 @@ async function bkPick(file) {
     return;
   }
   bkPend = data;
-  $('#bkInfo').innerHTML =
-    `<b>${esc(file.name)}</b><br>${o.date ? 'Créée le ' + esc(new Date(o.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })) + '<br>' : ''}Contient : ${esc(bkSummary(data))}`;
+  $('#bkInfo').innerHTML = html`<b>${file.name}</b
+    ><br />${o.date ? html`Créée le ${new Date(o.date).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}<br />` : ''}Contient
+    : ${bkSummary(data)}`;
   $('#dlgBk').classList.add('on');
 }
 function bkApply(mode) {
@@ -411,11 +417,10 @@ function errRender() {
   if (!box) return;
   const a = errAll();
   box.hidden = !a.length;
-  $('#errList').innerHTML = a
+  $('#errList').innerHTML = html`${a
     .slice()
     .reverse()
-    .map(e => `<li>${esc(e.m)}<small>${esc(errDate(e.t))}${e.w ? ' · ' + esc(e.w) : ''}</small></li>`)
-    .join('');
+    .map(e => html`<li>${e.m}<small>${errDate(e.t)}${e.w ? ' · ' + e.w : ''}</small></li>`)}`;
 }
 const errText = () =>
   errAll()

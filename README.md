@@ -7,18 +7,18 @@ GitHub Pages.
 
 ## Contenu du dépôt
 
-| Chemin | Rôle |
-|---|---|
-| `index.html` | Interface (structure des écrans) |
-| `css/app.css` | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) et de couleur (`k-r`, `pt-resto`…). Pas de `style="…"` : la CSP le refuse |
-| `js/00-saison.js` | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet |
-| `js/01-…15-*.js` | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier) |
-| `data.json` | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel) |
-| `graph.json` | Réseau utilisé pour le calcul de trajet |
-| `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D |
-| `sw.js` | Service worker (hors ligne). **Généré** par `tools/build-sw.mjs`, ne pas modifier à la main |
-| `tools/` | Générateur de `sw.js` |
-| `tests/` | Tests automatiques |
+| Chemin                        | Rôle                                                                                                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                  | Interface (structure des écrans)                                                                                                                                            |
+| `css/app.css`                 | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) et de couleur (`k-r`, `pt-resto`…). Pas de `style="…"` : la CSP le refuse |
+| `js/00-saison.js`             | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet                                                                       |
+| `js/01-…15-*.js`              | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier)                                                                                                    |
+| `data.json`                   | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel)                                                                                    |
+| `graph.json`                  | Réseau utilisé pour le calcul de trajet                                                                                                                                     |
+| `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D                                                                                                           |
+| `sw.js`                       | Service worker (hors ligne). **Généré** par `tools/build-sw.mjs`, ne pas modifier à la main                                                                                 |
+| `tools/`                      | Générateur de `sw.js`                                                                                                                                                       |
+| `tests/`                      | Tests automatiques                                                                                                                                                          |
 
 Les modules de `js/` sont de simples scripts chargés dans l'ordre par `index.html` ; ils partagent leurs
 variables. Le dernier (`15-outils-ski.js`) lance l'appli une fois tout chargé. Les principales variables
@@ -32,7 +32,11 @@ Heures : en minutes depuis minuit (540 = 9 h), toujours à l'heure de Paris (`no
 Pour un nouveau site externe, l'ajouter dans la balise `Content-Security-Policy`, sinon il sera bloqué.
 Les styles aussi ne viennent que des fichiers du site : pas de `style="…"` dans le HTML ni dans les gabarits
 (le test `code` le vérifie) ; une valeur calculée se pose depuis le script (`el.style.width = …`, voir `barW`).
-Tout texte venant de l'utilisateur, d'un lien ou d'une sauvegarde passe par `esc()` avant d'être affiché.
+Le HTML s'écrit avec le gabarit `` html`…` `` (dans `01-outils.js`) : tout ce qui est inséré par `${…}` est
+échappé, sauf un autre gabarit `html` ou un `raw('…')` (texte fixe écrit dans le code). On affecte le résultat
+directement (``el.innerHTML = html`…` ``) ; un tableau de gabarits s'insère tel quel, sans `.join('')`. Pendant
+les tests, toute chaîne brute affectée à `innerHTML` est signalée comme une erreur (`gardeHTML` dans
+`tests/aide.mjs`), et le texte affiché de chaque écran ne doit contenir ni balise ni `&lt;`.
 
 **Erreurs** : chaque erreur JavaScript est signalée à l'écran et gardée (20 dernières) ; on les lit dans
 Séjour › Journal des erreurs (visible seulement s'il y en a), avec un bouton pour les copier.

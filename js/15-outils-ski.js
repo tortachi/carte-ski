@@ -17,7 +17,7 @@ async function renderNear() {
     o.innerHTML = '';
     return;
   }
-  o.innerHTML = '<p class="small">Recherche…</p>';
+  o.innerHTML = raw('<p class="small">Recherche…</p>');
   const cat0 = nearCat;
   const G = await graphOr();
   if (!G) {
@@ -47,17 +47,25 @@ async function renderNear() {
     .filter(r => isFinite(r.t))
     .sort((a, b) => a.t - b.t)
     .slice(0, 5);
-  const head = `<p class="small">Depuis ${from.lab}${ME ? '' : " (le GPS n'a pas encore trouvé votre position)"}, à votre niveau, remontées ouvertes à ${fmt(now)}.</p>`;
+  const head = html`<p class="small">
+    Depuis ${from.lab}${ME ? '' : " (le GPS n'a pas encore trouvé votre position)"}, à votre niveau, remontées ouvertes
+    à ${fmt(now)}.
+  </p>`;
   if (!L.length) {
-    o.innerHTML = head + '<div class="warn">Rien d\'accessible à votre niveau depuis ici pour le moment.</div>';
+    o.innerHTML = html`${head}${raw('<div class="warn">Rien d\'accessible à votre niveau depuis ici pour le moment.</div>')}`;
     return;
   }
-  o.innerHTML =
-    head +
-    L.map(
-      ({ p, t, d }) =>
-        `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><small>${t < 90 ? 'Vous y êtes' : '≈ ' + dur(t)} · ${km(d)} à vol d'oiseau${p.vil ? ' · au village' : ''}</small></button><button class="btn ghost sm" data-tact="neargo" data-id="${esc(p.id)}">Y aller</button></div>`
-    ).join('');
+  o.innerHTML = html`${head}${L.map(
+    ({ p, t, d }) =>
+      html`<div class="item">
+        <button type="button" class="nm" data-act="show" data-id="${p.id}">
+          <b>${p.n}</b
+          ><small
+            >${t < 90 ? 'Vous y êtes' : '≈ ' + dur(t)} · ${km(d)} à vol d'oiseau${p.vil ? ' · au village' : ''}</small
+          ></button
+        ><button class="btn ghost sm" data-tact="neargo" data-id="${p.id}">Y aller</button>
+      </div>`
+  )}`;
 }
 function viewCenter() {
   try {
@@ -141,19 +149,29 @@ async function tdLastCalc() {
   const B = await bestLastRun();
   if (!$('#tdLast')) return;
   if (!B) {
-    o.innerHTML =
-      "<p>Plus de grande descente possible jusqu'à la maison à votre niveau : suivez l'heure limite de retour.</p>";
+    o.innerHTML = raw(
+      "<p>Plus de grande descente possible jusqu'à la maison à votre niveau : suivez l'heure limite de retour.</p>"
+    );
     return;
   }
   if (B.atHome) {
-    o.innerHTML = '<p>Vous êtes à la maison.</p>';
+    o.innerHTML = raw('<p>Vous êtes à la maison.</p>');
     return;
   }
   const l = LI[B.i],
     S = B.D.S,
     arr = Math.max(B.arrTop, nowMin()) + B.D.R.t / 60;
   const names = [...new Set(S.steps.filter(s => s.kind === 'p' && s.lab).map(s => s.lab))].slice(0, 5);
-  o.innerHTML = `<div class="res"><div class="big">Par ${esc(l.n)}</div><div class="small resn">${B.latest - nowMin() <= 2 ? 'Partez maintenant' : "Partez d'ici au plus tard à " + fmt(B.latest)} pour prendre ${esc(l.n)}, puis ${km(S.ski)} de descente (${Math.round(S.desc)} m D-) jusqu'à la maison. En partant maintenant, arrivée vers ${fmt(arr)}.</div></div><p class="my6 small">Par ${names.map(esc).join(' → ')}</p><button class="btn acc w100" data-tact="lastshow">Voir sur la carte</button>`;
+  o.innerHTML = html`<div class="res">
+      <div class="big">Par ${l.n}</div>
+      <div class="small resn">
+        ${B.latest - nowMin() <= 2 ? 'Partez maintenant' : "Partez d'ici au plus tard à " + fmt(B.latest)} pour prendre
+        ${l.n}, puis ${km(S.ski)} de descente (${Math.round(S.desc)} m D-) jusqu'à la maison. En partant maintenant,
+        arrivée vers ${fmt(arr)}.
+      </div>
+    </div>
+    <p class="my6 small">Par ${names.join(' → ')}</p>
+    <button class="btn acc w100" data-tact="lastshow">Voir sur la carte</button>`;
   lastRunCache = B;
 }
 let lastRunCache = null;
@@ -331,22 +349,34 @@ function renderPlan() {
   const P = makePlan(),
     t = todayStr();
   const cov = Object.values(P).filter(x => x.w).length;
-  o.innerHTML =
-    `<p class="small">Un secteur par jour, choisi selon la météo${cov ? ` (prévision pour ${cov} jour${cov > 1 ? 's' : ''} sur ${Object.keys(P).length}, tendance au-delà de 3 jours)` : ' : provisoire tant que la prévision ne couvre pas vos dates'}. Changez-le si vous préférez.</p>` +
-    Object.entries(P)
-      .map(([d, { S, w, manual }]) => {
-        const lbl = new Date(d + 'T12:00').toLocaleDateString('fr-FR', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long'
-        });
-        const short = new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
-        const past = d < t;
-        return `<div class="card plan${d === t ? ' today' : ''}${past ? ' past' : ''}"><div class="prow"><h4 class="pday">${esc(short)}${d === t ? "<small>aujourd'hui</small>" : ''}</h4>
-   <select data-plan="${d}" aria-label="Secteur du ${esc(lbl)}">${SECT.map(s => `<option value="${s.id}"${s.id === S.id ? ' selected' : ''}>${esc(s.n)}</option>`).join('')}<option value="">— automatique —</option></select></div>
-   <p class="small pwhy">${w ? `<b>${esc(wxShort(w))}</b><br>` : ''}${manual ? 'Votre choix. ' : w ? esc(secWhy(S, w)) + ' ' : ''}${esc(S.s)} : ${esc(S.d)}.</p>${past ? '' : `<button class="lnk plnk" data-tact="planday" data-id="${S.id}">Préparer cette journée ›</button>`}</div>`;
-      })
-      .join('');
+  o.innerHTML = html`<p class="small">
+      Un secteur par jour, choisi selon la
+      météo${cov ? html` (prévision pour ${cov} jour${cov > 1 ? 's' : ''} sur ${Object.keys(P).length}, tendance au-delà de 3 jours)` : ' : provisoire tant que la prévision ne couvre pas vos dates'}.
+      Changez-le si vous préférez.
+    </p>
+    ${Object.entries(P).map(([d, { S, w, manual }]) => {
+      const lbl = new Date(d + 'T12:00').toLocaleDateString('fr-FR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      });
+      const short = new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+      const past = d < t;
+      return html`<div class="card plan${d === t ? ' today' : ''}${past ? ' past' : ''}">
+        <div class="prow">
+          <h4 class="pday">${short}${d === t ? raw("<small>aujourd'hui</small>") : ''}</h4>
+          <select data-plan="${d}" aria-label="Secteur du ${lbl}">
+            ${SECT.map(s => html`<option value="${s.id}" ${s.id === S.id ? ' selected' : ''}>${s.n}</option>`)}
+            <option value="">— automatique —</option>
+          </select>
+        </div>
+        <p class="small pwhy">
+          ${w ? html`<b>${wxShort(w)}</b><br />` : ''}${manual ? 'Votre choix. ' : w ? secWhy(S, w) + ' ' : ''}${S.s} :
+          ${S.d}.
+        </p>
+        ${past ? '' : html`<button class="lnk plnk" data-tact="planday" data-id="${S.id}">Préparer cette journée ›</button>`}
+      </div>`;
+    })}`;
 }
 document.addEventListener('change', e => {
   const s = e.target.closest('[data-plan]');

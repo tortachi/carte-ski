@@ -14,6 +14,30 @@ const esc = s =>
     /[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
   );
+/* Gabarit HTML sûr par défaut : html`<b>${nom}</b>` échappe chaque valeur insérée (comme esc), sauf :
+ *  - un autre gabarit html`…` (déjà sûr), ou un tableau de gabarits (pas besoin de .join('')) ;
+ *  - raw('<b>…</b>') : HTML écrit dans le code de l'appli, jamais un texte venant d'ailleurs ;
+ *  - null, undefined et false, qui ne donnent rien : ${ok && html`…`}.
+ * Le résultat s'affecte directement : el.innerHTML = html`…`. Oublier esc() n'est plus possible ; l'erreur
+ * inverse (gabarit écrit en chaîne simple) se voit tout de suite : le HTML s'affiche en texte. */
+class SafeHTML {
+  constructor(s) {
+    this.s = s;
+  }
+  toString() {
+    return this.s;
+  }
+}
+const raw = s => new SafeHTML(String(s ?? ''));
+const htmlPart = v =>
+  v instanceof SafeHTML
+    ? v.s
+    : Array.isArray(v)
+      ? v.map(htmlPart).join('')
+      : v === null || v === undefined || v === false
+        ? ''
+        : esc(v);
+const html = (str, ...vals) => new SafeHTML(str.reduce((a, s, i) => a + htmlPart(vals[i - 1]) + s));
 const key = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const load = (k, d) => {
   try {

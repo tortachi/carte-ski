@@ -40,6 +40,31 @@ export function serve({ rewrite } = {}) {
   });
 }
 
+// Garde-fou du gabarit html`…` (js/01-outils.js) : chaque innerHTML, outerHTML ou insertAdjacentHTML de l'appli
+// doit recevoir un gabarit html`…` ou raw(…), jamais une chaîne assemblée à la main (où un esc() oublié laisserait
+// passer du HTML). Une chaîne vide reste permise (vider un élément). Signalé comme une erreur JavaScript.
+export function gardeHTML() {
+  const signale = v => {
+    if (typeof v === 'string' && v !== '')
+      console.error('HTML brut (utiliser html`…`) : ' + v.slice(0, 80) + ' | ' + new Error().stack.split('\n')[3]);
+  };
+  for (const p of ['innerHTML', 'outerHTML']) {
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, p);
+    Object.defineProperty(Element.prototype, p, {
+      ...d,
+      set(v) {
+        signale(v);
+        d.set.call(this, v);
+      }
+    });
+  }
+  const ins = Element.prototype.insertAdjacentHTML;
+  Element.prototype.insertAdjacentHTML = function (w, v) {
+    signale(v);
+    return ins.call(this, w, v);
+  };
+}
+
 // Ouvre l'appli à une date fixe, sans réseau extérieur (météo, tuiles IGN), et attend la fin du démarrage.
 // L'heure est donnée avec son fuseau (+01:00 = heure d'hiver à Paris) pour que les tests donnent le même
 // résultat sur n'importe quel ordinateur ; timezoneId simule le fuseau réglé sur le téléphone.
@@ -54,7 +79,9 @@ export async function openApp(
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => {
     if (/Content Security Policy/i.test(m.text())) errors.push('CSP : ' + m.text());
+    if (m.text().startsWith('HTML brut')) errors.push(m.text());
   });
+  await page.addInitScript(gardeHTML);
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await page.clock.setFixedTime(new Date(date));
   await page.goto(url);

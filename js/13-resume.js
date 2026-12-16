@@ -298,12 +298,18 @@ function whenTxt(t) {
 }
 function freshLine(t, okMin, src) {
   const old = (Date.now() - t) / 60000 > okMin;
-  return `<p class="small fresh${old ? ' old' : ''}">${old ? '⚠ ' : ''}${esc(src)} ${esc(whenTxt(t))} (${ageTxt(t)})${old ? (navigator.onLine ? ' : peut-être dépassée, touchez Actualiser' : ' : peut-être dépassée, pas de réseau pour la mettre à jour') : ''}</p>`;
+  return html`<p class="small fresh${old ? ' old' : ''}">
+    ${old ? '⚠ ' : ''}${src} ${whenTxt(t)}
+    (${ageTxt(t)})${old ? (navigator.onLine ? ' : peut-être dépassée, touchez Actualiser' : ' : peut-être dépassée, pas de réseau pour la mettre à jour') : ''}
+  </p>`;
 }
 // La météo couvre-t-elle encore aujourd'hui ? (prévision sur 3 jours)
 const wxCovers = () => !!WX && wxVal(1, 'temperature_2m', Math.min(Math.max(nowMin(), 0), 1439)) !== null;
 function wxTooOld() {
-  return `<div class="warn">La dernière météo date ${esc(whenTxt(WX.t))} et ne couvre plus aujourd'hui. ${navigator.onLine ? 'Touchez Actualiser.' : 'Elle se mettra à jour dès que vous aurez du réseau.'}</div>`;
+  return html`<div class="warn">
+    La dernière météo date ${whenTxt(WX.t)} et ne couvre plus aujourd'hui.
+    ${navigator.onLine ? 'Touchez Actualiser.' : 'Elle se mettra à jour dès que vous aurez du réseau.'}
+  </div>`;
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && HOSTED && navigator.onLine && (!WX || Date.now() - WX.t > 3600e3))

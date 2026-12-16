@@ -26,6 +26,13 @@ test('chaque onglet s’affiche sans erreur', async () => {
   for (const v of ['vToday', 'vMe', 'vMap']) {
     await page.evaluate(v => go(v), v);
     assert.ok(await page.evaluate(v => document.getElementById(v).classList.contains('on'), v), v);
+    // du HTML échappé deux fois se verrait en texte : « <b>… » ou « &lt; »
+    const txt = await page.evaluate(v => {
+      const el = document.getElementById(v);
+      el.querySelectorAll('details').forEach(d => (d.open = true));
+      return el.innerText;
+    }, v);
+    assert.doesNotMatch(txt, /<\/?[a-z]+[\s>]|&(lt|gt|amp|quot|#\d+);/, v);
   }
   assert.deepEqual(errors, []);
 });
@@ -936,7 +943,7 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
       };
     WX = { t: Date.now(), d: [h, h, h] };
     const now = $('#tdWx') ? (go('vToday'), renderToday(), $('#tdWx').textContent) : '',
-      heures = wxHoursHTML();
+      heures = String(wxHoursHTML());
     WX = null;
     return { now, heures };
   });
@@ -1057,7 +1064,7 @@ test('fiche piste : « Y aller » en premier, au plus 4 boutons visibles, le res
     const avant = vis();
     $('#sheetBody .plus summary').click();
     $('#sheetBody [data-act=fav]').click(); // la fiche se redessine : « Plus… » reste ouvert
-    const apres = { ouvert: !!$('#sheetBody .plus[open]'), fav: $('#sheetBody [data-act=fav]').textContent };
+    const apres = { ouvert: !!$('#sheetBody .plus[open]'), fav: $('#sheetBody [data-act=fav]').textContent.trim() };
     $('#sheetBody [data-act=fav]').click();
     closeSheet();
     return { avant, apres };
@@ -1083,7 +1090,7 @@ test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf
     $('#rDep').value = '14:00';
     $('#rDep').dispatchEvent(new Event('input'));
     await routeNow();
-    const main = { dep: $('#rDep').value, aff: $('#rOut .res').textContent };
+    const main = { dep: $('#rDep').value, aff: $('#rOut .res').textContent.replace(/\s+/g, ' ').trim() };
     $('#rNow').click();
     return { auto, main, now: fmt(nowMin()) };
   });
@@ -1096,7 +1103,7 @@ test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf
     go('vToday');
     $('#rTo').value = 'v:lac';
     await routeNow();
-    return $('#rOut .res').textContent;
+    return $('#rOut .res').textContent.replace(/\s+/g, ' ').trim();
   });
   await p.close();
   assert.match(soir, /^Départ à 09:00 \(demain matin\)/);

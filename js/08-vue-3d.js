@@ -664,10 +664,16 @@ function init3d(H, img) {
     select({ x, z });
     const alt = Math.round(((hAt(x, z) / EX) * 10) / 10) * 10,
       np = nearestPiste(x, z);
-    $('#sheetBody').innerHTML =
-      `<h3><span class="bg-acc badge">Relief</span>Ici · ${alt} m</h3>` +
-      `<div class="meta">${np.p && np.d < 600 ? `Piste la plus proche : <b>${esc(np.p.n || CN[np.p.c])}</b> à ${Math.round(np.d / 10) * 10} m` : 'Loin des pistes'}</div>` +
-      `<div class="row"><button class="btn acc" data-a3="pano" data-x="${x}" data-z="${z}">Quels sommets d'ici ?</button><button class="btn ghost" data-a3="zoom" data-x="${x}" data-z="${z}">Zoomer ici</button><button class="btn ghost" data-a3="to" data-x="${x}" data-z="${z}">Y aller</button><button class="btn ghost" data-a3="from" data-x="${x}" data-z="${z}">Partir d'ici</button>${np.p && np.d < 600 ? `<button class="btn ghost" data-a3="piste" data-id="${esc(np.p.id)}">Fiche de la piste</button>` : ''}</div>`;
+    $('#sheetBody').innerHTML = html`<h3><span class="bg-acc badge">Relief</span>Ici · ${alt} m</h3>
+      ${html`<div class="meta">
+        ${np.p && np.d < 600 ? html`Piste la plus proche : <b>${np.p.n || CN[np.p.c]}</b> à ${Math.round(np.d / 10) * 10} m` : 'Loin des pistes'}
+      </div>`}${html`<div class="row">
+        <button class="btn acc" data-a3="pano" data-x="${x}" data-z="${z}">Quels sommets d'ici ?</button
+        ><button class="btn ghost" data-a3="zoom" data-x="${x}" data-z="${z}">Zoomer ici</button
+        ><button class="btn ghost" data-a3="to" data-x="${x}" data-z="${z}">Y aller</button
+        ><button class="btn ghost" data-a3="from" data-x="${x}" data-z="${z}">Partir d'ici</button
+        >${np.p && np.d < 600 ? html`<button class="btn ghost" data-a3="piste" data-id="${np.p.id}">Fiche de la piste</button>` : ''}
+      </div>`}`;
     $('#sheet').classList.add('on');
   }
   // vol en douceur vers un point (Zoomer ici)
