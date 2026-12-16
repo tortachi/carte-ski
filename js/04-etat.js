@@ -17,7 +17,9 @@ let SUNM = null,
   DAY,
   GUIDE = null,
   DONEAT = {};
-const HOSTED = window.isSecureContext && !/claude|anthropic|claudeusercontent/i.test(location.hostname);
+// Site publié (https, ou localhost pour les tests) : service worker, GPS, météo et liens de partage disponibles.
+// Ouvert autrement (fichier local, http), l'appli reste consultable mais sans ces fonctions.
+const HOSTED = window.isSecureContext;
 const GEO = HOSTED && 'geolocation' in navigator;
 let done, fav, mine, filt, bgMode, ST;
 // Séjour (dates affichées dans « Aujourd'hui », « Mon séjour » et le planning) et mise en page grand écran
