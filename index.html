@@ -329,62 +329,61 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
-  <div class="secnav" aria-label="Sections"><a href="#sPlan">Planning</a><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Infos</a><a href="#sPack">Affaires</a><a href="#sReg">Réglages</a><a href="#sBk">Sauvegarde</a><a href="#sApropos">À propos</a></div>
+  <div class="secnav" aria-label="Sections"><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Pratique</a><a href="#sReg">Réglages</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
-  <div class="grp" id="sPlan"><h3>Planning de la semaine</h3><div id="planOut"></div></div>
+  <div class="grp" id="sPlan"><h3>Planning</h3><div id="planOut"></div></div>
   <div class="grp" id="sJours"><h3>Mes journées</h3>
    <div class="card" id="gpsCard" hidden style="padding:10px 12px"><div class="row" style="justify-content:space-between"><h4 class="sub" style="margin:0">Enregistrer ma journée au GPS</h4><button class="btn acc" id="trkB">Démarrer</button></div>
     <p id="trkNote">L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe.</p>
     <div class="stats" id="trkStats"></div><div class="row" id="trkAct"></div></div>
    <div id="carnet"></div>
-   <h4 class="sub">Défis <span class="small" id="bdgN"></span></h4><div class="badges" id="badges"></div>
+   <details class="more" id="bdgBox"><summary>Défis <span class="small" id="bdgN"></span></summary><div class="badges" id="badges" style="margin-top:6px"></div></details>
   </div>
   <div class="grp" id="sLieux"><h3>Mes lieux</h3>
-   <div class="seg" id="lieuxF" role="group" aria-label="Afficher"><button data-lf="all" aria-pressed="true">Tout</button><button data-lf="fav" aria-pressed="false">Favoris</button><button data-lf="pts" aria-pressed="false">Mes points</button></div>
-   <div id="favBox"><h4 class="sub">Favoris</h4><div id="favs"></div></div>
-   <div id="ptsBox"><h4 class="sub">Mes points</h4><div id="mypts"></div></div>
+   <h4 class="sub">Favoris</h4><div id="favs"></div>
+   <h4 class="sub">Mes points</h4><div id="mypts"></div>
   </div>
   <div class="grp" id="sInfos"><h3>Infos pratiques</h3><div class="card">
    <h4 class="sub">Navettes gratuites</h4>
    <p class="small" style="color:var(--ink)"><b>Train rouge</b> La Daille ↔ Val d'Isère ↔ Le Fornet : toutes les 5 min environ de 7 h à 17 h 40 (dernier départ du Fornet 17 h 55), puis toutes les 20 min le soir.<br><b>Train violet</b> Val d'Isère (Funival) ↔ Tignes 1800, environ 10 min :<br>· départs de Tignes 1800 : 8:15, 8:45, 11:00, 14:30, 16:35, 17:35, 18:30<br>· départs de Funival : 8:05, 8:35, 10:50, 14:20, 16:25, 17:25, 18:20<br><b>Tignes</b> : navettes gratuites entre Val Claret, Le Lac, Le Lavachet et Tignes 1800 (toutes les 15 min environ entre Le Lac et 1800).</p>
    <div class="row"><a class="btn ghost" href="https://www.valdisere.com/en/free-shuttle" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Horaires Val d'Isère</a><a class="btn ghost" href="https://zenbus.net/publicapp/web/tignes" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Navettes Tignes en direct</a></div>
    <p class="small">Horaires de la saison 2026-27, publiés par Val d'Isère ; vérifiez sur place ou dans l'appli Val d'Isère Ski.</p>
-   <h4 class="sub">Numéros</h4>
-   <p class="small" style="color:var(--ink)">Urgences et secours des pistes : écran <a href="#" data-tact="sos" style="color:inherit"><b>SOS</b></a> (bouton rouge sur la carte).</p>
-  </div></div>
-  <div class="grp" id="sPack"><h3>Liste d'affaires</h3><div class="card"><div id="pack"></div></div></div>
+  </div>
+   <details class="card" id="sPack"><summary><h3>Liste d'affaires <small class="small" id="packN"></small></h3></summary><div id="pack" style="margin-top:6px"></div></details>
+  </div>
   <div class="grp" id="sReg"><h3>Réglages</h3>
    <div class="card set">
     <label for="sHome">Maison</label><select id="sHome"></select>
+    <label for="sFrom">Premier jour</label><input type="date" id="sFrom">
+    <label for="sTo">Dernier jour</label><input type="date" id="sTo">
     <label>Rythme</label><div class="seg" id="sPace"><button data-p="0.65">Calme</button><button data-p="1">Moyen</button><button data-p="1.4">Rapide</button></div>
     <label for="sWait">Attente remontées</label><select id="sWait"><option value="1">1 min</option><option value="3">3 min</option><option value="6">6 min</option><option value="10">10 min</option></select>
-    <label for="sFrom">Séjour : premier jour</label><input type="date" id="sFrom">
-    <label for="sTo">Dernier jour</label><input type="date" id="sTo">
     <label for="sLink">Dernières liaisons</label><input type="time" id="sLink">
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
-    <label for="sEco">Économie de batterie</label><label class="chk" style="margin:0"><input type="checkbox" id="sEco"> thème sombre, GPS moins fréquent, sans 3D</label>
-    <label for="sGlove">Mode gants et soleil</label><label class="chk" style="margin:0"><input type="checkbox" id="sGlove"> gros boutons, textes plus grands et plus contrastés : avec des gants, en plein soleil</label>
+    <label for="sEco">Économie de batterie</label><label class="chk" style="margin:0"><input type="checkbox" id="sEco"> thème sombre, GPS espacé, sans 3D</label>
+    <label for="sGlove">Mode gants et soleil</label><label class="chk" style="margin:0"><input type="checkbox" id="sGlove"> gros boutons, textes contrastés</label>
    </div>
-   <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
+   <details class="more"><summary>Comment l'appli estime les durées</summary>
+    <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
+   </details>
   </div>
-  <div class="grp" id="sBk"><h3>Sauvegarde</h3>
-   <p class="small">Vos pistes faites, favoris, points, traces GPS, rendez-vous et réglages ne sont gardés que sur ce téléphone. Exportez-les dans un fichier pour les mettre à l'abri (Fichiers, iCloud Drive, e-mail) ou les passer sur un autre téléphone.</p>
-   <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button></div>
+  <div class="grp" id="sBk"><h3>Mes données</h3>
+   <p class="small">Tout reste sur ce téléphone. Exportez-le dans un fichier (Fichiers, iCloud Drive, e-mail) pour le mettre à l'abri ou le passer sur un autre téléphone.</p>
+   <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button><button class="btn ghost" id="reset">Tout effacer</button></div>
    <input type="file" id="bkFile" accept=".json,application/json" hidden>
    <p class="small" id="bkMem" hidden></p>
   </div>
-  <div class="grp" id="sSim"><h3>Mode essai</h3>
+  <details class="card" id="sSim" style="margin-top:18px"><summary><h3>Mode essai</h3></summary>
    <p class="small">Pour essayer l'appli avant le séjour : elle se croit au jour et à l'heure choisis, puis l'heure avance normalement. Quand vous arrêtez l'essai, tout redevient comme avant (pistes cochées, planning, réglages…). Pendant l'essai, le GPS ne s'enregistre pas et la météo reste celle du vrai jour.</p>
    <div class="row" id="simQuick"></div>
-   <div class="card set"><label for="simD">Jour</label><input type="date" id="simD"><label for="simH">Heure</label><input type="time" id="simH" step="900"></div>
+   <div class="set" style="margin-top:10px"><label for="simD">Jour</label><input type="date" id="simD"><label for="simH">Heure</label><input type="time" id="simH" step="900"></div>
    <div class="row"><button class="btn acc" id="simGo">Lancer l'essai</button><button class="btn ghost" id="simStop" hidden>Arrêter l'essai</button></div>
-  </div>
-  <div class="grp" id="sApropos"><h3>À propos</h3>
-   <div class="card">
-    <p class="small" style="color:var(--ink);margin-top:0"><b>Appli personnelle et non officielle</b>, sans lien avec les stations de Tignes et de Val d'Isère, leurs remontées mécaniques ou l'IGN. Les noms des stations ne servent qu'à dire de quel domaine il s'agit.</p>
+  </details>
+  <details class="card" id="sApropos"><summary><h3>À propos et mentions</h3></summary>
+    <p class="small" style="color:var(--ink)"><b>Appli personnelle et non officielle</b>, sans lien avec les stations de Tignes et de Val d'Isère, leurs remontées mécaniques ou l'IGN. Les noms des stations ne servent qu'à dire de quel domaine il s'agit.</p>
     <h4 class="sub">Sécurité</h4>
-    <p class="small">L'appli ne sait pas quelles pistes et remontées sont ouvertes aujourd'hui, ni le risque d'avalanche, et ses durées sont des estimations. Elle ne remplace ni le balisage, ni les panneaux d'information des stations, ni les consignes des pisteurs-secouristes. Le hors-piste se pratique hors de toute sécurisation. En cas d'accident : écran <a href="#" data-tact="sos">SOS</a>.</p>
+    <p class="small">L'appli ne sait pas quelles pistes et remontées sont ouvertes aujourd'hui, ni le risque d'avalanche, et ses durées sont des estimations. Elle ne remplace ni le balisage, ni les panneaux d'information des stations, ni les consignes des pisteurs-secouristes. Le hors-piste se pratique hors de toute sécurisation. En cas d'accident : écran <a href="#" data-tact="sos">SOS</a> (bouton rouge sur la carte).</p>
     <h4 class="sub">Confidentialité</h4>
     <p class="small">Pas de compte, pas de cookie, pas de mesure d'audience. Vos pistes, points, traces GPS et réglages restent sur ce téléphone (sauf si vous les exportez). Votre position GPS n'est envoyée à personne : la météo est demandée pour des points fixes du domaine. Pour la météo et la carte détaillée, le téléphone contacte Open-Meteo et l'IGN, qui voient alors son adresse IP, comme pour tout site web. Un rendez-vous envoyé par lien contient la position du point choisi : ne l'envoyez qu'aux personnes concernées.</p>
     <h4 class="sub">Sources et licences</h4>
@@ -393,14 +392,12 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <p class="small">Données des pistes issues d'OpenStreetMap, sous licence <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>. Polices Barlow (licence SIL Open Font License), vue 3D avec three.js (licence MIT). Détail dans le fichier LICENSE du <a href="https://github.com/tortachi/carte-ski" target="_blank" rel="noopener">code source</a>.</p>
     <h4 class="sub">Éditeur et hébergeur</h4>
     <p class="small">Site personnel, non professionnel, édité par un particulier. Contact et signalement d'un problème : <a href="https://github.com/tortachi/carte-ski/issues" target="_blank" rel="noopener">page GitHub du projet</a>. Hébergé par GitHub Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
-   </div>
-  </div>
+  </details>
   <div class="grp" id="sErr" hidden><h3>Journal des erreurs</h3>
    <p class="small">Les derniers problèmes rencontrés par l'appli sur ce téléphone (les plus récents en haut). Ils ne partent nulle part tout seuls : touchez « Envoyer » pour les transmettre à la personne qui s'occupe de l'appli (par Mail, Messages, WhatsApp…). Ils ne contiennent ni position ni données personnelles, seulement le message d'erreur, la version et le modèle de navigateur.</p>
    <ol class="errl" id="errList"></ol>
    <div class="row"><button class="btn acc" id="errSend" type="button">Envoyer</button><button class="btn ghost" id="errCopy" type="button">Copier</button><button class="btn ghost" id="errClr" type="button">Effacer le journal</button></div>
   </div>
-  <button class="btn ghost" id="reset" style="margin-top:14px">Tout effacer</button>
   <button class="vers" id="verB" type="button" aria-label="Version de l'appli, toucher pour chercher une mise à jour">Version <span id="verN">…</span></button>
 </div></section>
 <div class="lay" id="lay" role="dialog" aria-label="Calques">
@@ -454,7 +451,7 @@ details.more{margin-top:6px;border-top:1px solid var(--line)}details.more>summar
 .tdwx span{font-weight:600;font-size:15px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:13px}
 button.stat{font:inherit;color:#fff;cursor:pointer}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px Barlow;padding:0 8px}.seg button[aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head)}
-.card.plan select{width:100%;min-height:44px}.pday::first-letter{text-transform:uppercase}.card.plan.today{border:2px solid var(--acc)}
+.card.plan{padding:10px 12px;margin:0 0 8px}.card.plan .prow{display:flex;align-items:center;gap:10px}.card.plan select{flex:1;min-width:0;min-height:44px}.pday{flex:0 0 74px;margin:0;font:700 16px Barlow}.pday small{display:block;font-size:12px;font-weight:600;color:var(--acc)}.pday::first-letter{text-transform:uppercase}.card.plan.today{border:2px solid var(--acc)}.card.plan.past{opacity:.6}.pwhy{margin:6px 0 0}.pwhy b{color:var(--ink);font-weight:600}.plnk{display:inline-block;margin:2px 0 0}
 /* Mode gants et soleil : tout plus grand et plus contrasté (textes gris foncés, traits plus marqués) */
 body.gloves{--mute:light-dark(#26343d,#d3dde3);--line:light-dark(#9fb0bb,#4d6470);font-size:17px}
 body.gloves .small,body.gloves small{font-size:15px}body.gloves .lead{font-size:17px}body.gloves h3{font-size:22px}

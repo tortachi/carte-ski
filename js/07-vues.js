@@ -96,20 +96,7 @@ $('#q').addEventListener('input', () => {
 $('#sort').addEventListener('change', renderList);
 
 /* ================= Mon séjour ================= */
-let lieuxF = 'all';
-$('#lieuxF').onclick = e => {
-  const b = e.target.closest('button[data-lf]');
-  if (!b) return;
-  lieuxF = b.dataset.lf;
-  applyLieux();
-};
-function applyLieux() {
-  document.querySelectorAll('#lieuxF button').forEach(b => b.setAttribute('aria-pressed', b.dataset.lf === lieuxF));
-  $('#favBox').hidden = lieuxF === 'pts';
-  $('#ptsBox').hidden = lieuxF === 'fav';
-}
 function renderMe() {
-  applyLieux();
   // les chiffres du séjour (#stats) sont calculés avec le carnet, jour par jour : renderCarnet (js/11-sejour.js)
   if ($('#vMe').classList.contains('on')) renderCarnet();
   $('#bars').innerHTML = ['n', 'r', 'b', 'f']
