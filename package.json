@@ -10,8 +10,8 @@
     "format:check": "prettier --check \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\""
   },
   "devDependencies": {
-    "playwright": "1.63.0",
-    "prettier": "3.8.1"
+    "playwright": "1.66.0",
+    "prettier": "3.10.2"
   },
   "engines": {
     "node": ">=22"
