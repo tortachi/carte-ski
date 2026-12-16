@@ -1479,7 +1479,9 @@ const BK_SKIP = new Set([
   'tvi3.rec',
   'tvi3.sim',
   'tvi3.simBk',
-  'tvi3.gpsOk'
+  'tvi3.gpsOk',
+  'tvi3.q3',
+  'tvi3.q3run'
 ]);
 function bkKeys() {
   const ks = [];

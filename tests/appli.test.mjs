@@ -751,3 +751,20 @@ test('survol 3D : suit l’itinéraire de la journée, s’arrête au doigt, ren
   assert.deepEqual(r, { bouton: true, vol: true, vitesses: '×2 ×4 ×1', arret: true, sansItineraire: true });
   assert.deepEqual(errs, []);
 });
+
+test('3D : si l’appli s’est arrêtée net 3D ouverte, la 3D suivante est plus légère', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  await p.evaluate(async () => {
+    go('vMap');
+    await open3d(); // ouverte : drapeau posé ; on « plante » en rechargeant sans fermer
+  });
+  assert.equal(await p.evaluate(() => localStorage.getItem('tvi3.q3run')), '1');
+  // un arrêt brutal (mémoire saturée) ne prévient pas : le drapeau reste. Un rechargement normal l'efface,
+  // donc on le remet juste avant le démarrage suivant pour simuler le plantage.
+  await p.addInitScript(() => localStorage.setItem('tvi3.q3run', '1'));
+  await p.reload();
+  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  const r = await p.evaluate(() => [load('tvi3.q3', ''), localStorage.getItem('tvi3.q3run')]);
+  assert.deepEqual(r, ['low', null]);
+  await p.close();
+});
