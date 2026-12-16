@@ -408,6 +408,23 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
   path.reverse();
   return { t: dist[hit], path, dep, dist };
 }
+// Pourquoi aucun trajet n'existe : l'heure, l'option « sans navette » ou le niveau (le premier qui débloque).
+// Renvoie la fin d'une phrase : « <lieu> n'est pas accessible sans navette… »
+const LVP = ['', 'bleues', 'rouges', 'noires'],
+  LVS = ['', 'bleue', 'rouge', 'noire'];
+function whyNot(G, src, dst, t, maxr) {
+  if (t > OPEN && dijkstra(G, src, dst, OPEN, maxr)) return "n'est plus accessible à cette heure : remontées fermées";
+  if (ST.nobus) {
+    ST.nobus = false;
+    const ok = dijkstra(G, src, dst, Math.min(t, OPEN), maxr);
+    ST.nobus = true;
+    if (ok) return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
+  }
+  for (let l = maxr + 1; l <= 3; l++)
+    if (dijkstra(G, src, dst, OPEN, l))
+      return `n'est pas accessible en restant sur les pistes ${LVP[maxr]} : il faut passer par une ${LVS[l]} (niveau réglable dans « Aller à… »)`;
+  return "n'est pas accessible depuis ce point";
+}
 const STOPS = [
   ['Daille', 'La Daille'],
   ['Funival', 'La Daille'],
@@ -837,7 +854,7 @@ async function routeNow() {
   const R = dijkstra(G, src, dst, dep, lvl);
   if (!R) {
     const r2 = dijkstra(G, src, dst, OPEN, lvl);
-    out.innerHTML = `<div class="warn">${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : ST.nobus ? 'Pas de trajet à skis et à pied à ce niveau : décochez « Sans navette ni train », ou essayez un niveau supérieur.' : 'Pas de trajet trouvé à ce niveau. Essayez un niveau supérieur ou un autre point.'}</div>`;
+    out.innerHTML = `<div class="warn">${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + whyNot(G, src, dst, dep, lvl) + '.'}</div>`;
     clearRoute();
     homeDeadline();
     return;
