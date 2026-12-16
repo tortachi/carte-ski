@@ -51,9 +51,9 @@ oublié de la régénérer.
 - Une fois le test complet fait sur les deux iPhone (mode avion compris), la version testée reçoit l'étiquette
   Git **`version-sejour`** :
 
-  ```sh
-  git tag -f version-sejour main && git push -f origin version-sejour
-  ```
+  c'est l'automatisation `.github/workflows/version-sejour.yml` qui la pose : il suffit d'écrire le numéro de
+  commit dans `.github/version-sejour.txt` et de fusionner sur `main` (ou, dans l'onglet **Actions**,
+  « Étiquette version-sejour » › **Run workflow** pour étiqueter la dernière version de `main`).
 
 - Pendant le séjour, une correction passe par une branche, `npm test`, puis `main`.
 - **Retour arrière** si une correction casse quelque chose : on republie exactement la version étiquetée

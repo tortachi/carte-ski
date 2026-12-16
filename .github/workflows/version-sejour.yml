@@ -1,0 +1,37 @@
+# Pose (ou déplace) l'étiquette Git « version-sejour » : la version de référence pour un retour arrière
+# pendant le séjour (voir README, section « Version du séjour »).
+#
+# Deux façons de la déclencher :
+# - modifier .github/version-sejour.txt (numéro de commit, ou « main ») puis fusionner sur main ;
+# - onglet Actions › « Étiquette version-sejour » › Run workflow : étiquette sur la dernière version de main.
+name: Étiquette version-sejour
+on:
+  push:
+    branches: [main]
+    paths: ['.github/version-sejour.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: version-sejour
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Poser l'étiquette
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            REF=main
+          else
+            REF=$(grep -vE '^\s*(#|$)' .github/version-sejour.txt | head -1 | tr -d '[:space:]')
+          fi
+          SHA=$(git rev-parse --verify "${REF:-main}^{commit}")
+          # sécurité : seule une version déjà publiée sur main peut devenir la version du séjour
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA n'est pas sur main"; exit 1; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -f -a version-sejour "$SHA" -m "Version du séjour (référence pour un retour arrière)"
+          git push -f origin refs/tags/version-sejour
+          echo "Étiquette version-sejour → $(git log --oneline -1 "$SHA")" >> "$GITHUB_STEP_SUMMARY"

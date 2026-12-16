@@ -1,0 +1,3 @@
+# Version de référence du séjour : numéro de commit (ou « main »).
+# Modifier cette ligne et fusionner sur main déplace l'étiquette Git « version-sejour ».
+ff89b11a47afabb9683ae62151a35eaa2e0d3754
