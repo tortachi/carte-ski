@@ -164,8 +164,10 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 
 // Fait défiler jusqu'à el seulement le panneau qui le contient : scrollIntoView décalait aussi <main>
 // (pourtant sans barre de défilement), ce qui laissait dépasser la fiche du bas et décalait la carte.
+// Une section repliée (<details>) visée par un lien est d'abord dépliée.
 function showIn(el, smooth) {
   if (!el) return;
+  for (let d = el; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
   let p = el.parentElement;
   while (p && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
   if (!p) return;

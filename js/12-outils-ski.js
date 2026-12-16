@@ -331,7 +331,7 @@ function renderPlan() {
     t = todayStr();
   const cov = Object.values(P).filter(x => x.w).length;
   o.innerHTML =
-    `<p class="small">${cov ? `Prévision disponible pour ${cov} jour${cov > 1 ? 's' : ''} sur ${Object.keys(P).length} (au-delà de 3 jours, c'est une tendance). ` : 'Pas encore de prévision pour vos dates : le planning est provisoire et se recalcule chaque jour avec la météo. '}Choisissez un secteur pour imposer votre choix.</p>` +
+    `<p class="small">Un secteur par jour, choisi selon la météo${cov ? ` (prévision pour ${cov} jour${cov > 1 ? 's' : ''} sur ${Object.keys(P).length}, tendance au-delà de 3 jours)` : ' : provisoire tant que la prévision ne couvre pas vos dates'}. Changez-le si vous préférez.</p>` +
     Object.entries(P)
       .map(([d, { S, w, manual }]) => {
         const lbl = new Date(d + 'T12:00').toLocaleDateString('fr-FR', {
@@ -339,10 +339,11 @@ function renderPlan() {
           day: 'numeric',
           month: 'long'
         });
-        return `<div class="card plan${d === t ? ' today' : ''}"><h3 class="pday" style="font-size:19px">${esc(lbl)}${d === t ? " · aujourd'hui" : ''}</h3>${w ? `<p class="small" style="margin:2px 0 6px">${esc(wxShort(w))}</p>` : ''}
-   <select data-plan="${d}" aria-label="Secteur du ${esc(lbl)}">${SECT.map(s => `<option value="${s.id}"${s.id === S.id ? ' selected' : ''}>${esc(s.n)}</option>`).join('')}<option value="">— automatique —</option></select>
-   <p class="small" style="margin:6px 0">${manual ? 'Votre choix. ' : w ? esc(secWhy(S, w)) + ' ' : ''}${esc(S.s)} : ${esc(S.d)}.</p>
-   <button class="btn ghost" data-tact="planday" data-id="${S.id}">Préparer cette journée</button></div>`;
+        const short = new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+        const past = d < t;
+        return `<div class="card plan${d === t ? ' today' : ''}${past ? ' past' : ''}"><div class="prow"><h4 class="pday">${esc(short)}${d === t ? "<small>aujourd'hui</small>" : ''}</h4>
+   <select data-plan="${d}" aria-label="Secteur du ${esc(lbl)}">${SECT.map(s => `<option value="${s.id}"${s.id === S.id ? ' selected' : ''}>${esc(s.n)}</option>`).join('')}<option value="">— automatique —</option></select></div>
+   <p class="small pwhy">${w ? `<b>${esc(wxShort(w))}</b><br>` : ''}${manual ? 'Votre choix. ' : w ? esc(secWhy(S, w)) + ' ' : ''}${esc(S.s)} : ${esc(S.d)}.</p>${past ? '' : `<button class="lnk plnk" data-tact="planday" data-id="${S.id}">Préparer cette journée ›</button>`}</div>`;
       })
       .join('');
 }

@@ -168,6 +168,11 @@ const PACK = [
 ];
 function renderPack() {
   const P = obj(load('tvi3.pack', {}));
+  const packN = () => {
+    const n = PACK.filter((t, i) => P[i]).length;
+    $('#packN').textContent = `(${n}/${PACK.length})`;
+  };
+  packN();
   $('#pack').innerHTML =
     PACK.map(
       (t, i) =>
@@ -179,6 +184,8 @@ function renderPack() {
     const P2 = obj(load('tvi3.pack', {}));
     P2[i] = e.target.checked;
     save('tvi3.pack', P2);
+    Object.assign(P, P2);
+    packN();
   };
   $('#packR').onclick = () => {
     save('tvi3.pack', {});
