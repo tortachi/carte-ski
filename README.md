@@ -63,6 +63,11 @@ avec les fichiers d'une autre. Le détail est en tête de `tools/sw-body.js` et 
 
 ### Version du séjour (gel avant le départ)
 
+- **Horaires des remontées, la semaine avant le départ (vers le 13 mars 2027)** : relever sur les sites
+  officiels de Tignes et de Val d'Isère l'ouverture, la fermeture des liaisons et des autres remontées, et
+  les remontées qui ferment plus tôt (glacier : Grande Motte, Perce-Neige, Pissaillas…). Les écrire en dur
+  dans `js/00-saison.js` (`ouverture`, `liaisons`, `fermeture`, `remontees`) : à une semaine du séjour, ils
+  ne bougeront plus. Le faire **avant** le test complet ci-dessous, pour que la version testée les contienne.
 - **Gel le 13 mars 2027** : après cette date, plus de nouveauté sur `main`, seulement des corrections de bugs.
 - Une fois le test complet fait sur les deux iPhone (mode avion compris), la version testée reçoit l'étiquette
   Git **`version-sejour`** :
