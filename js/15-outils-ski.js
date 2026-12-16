@@ -89,7 +89,8 @@ function nearGo(id) {
 // Montée par une remontée encore ouverte, puis la plus longue descente À SKIS jusqu'à la maison (sans remontée ni navette).
 function skiHome(G, top) {
   G.sh = G.sh || {};
-  const kk = top + '|' + ST.lvl + '|' + ST.home;
+  // le rythme change la durée de la descente : il fait partie de la clé (sinon durée de l'ancien rythme)
+  const kk = top + '|' + ST.lvl + '|' + ST.home + '|' + ST.pace;
   if (kk in G.sh) return G.sh[kk];
   const R = dijkstra(G, [top], placeNodes(G, 'home:'), 1110, ST.lvl);
   let ok =
@@ -435,18 +436,23 @@ function swRegister() {
     .catch(() => {});
 }
 // attend la fin du téléchargement d'une nouvelle version : le service worker en attente, ou null si elle a échoué
-const swInstalled = reg =>
-  new Promise(res => {
-    if (reg.waiting) return res(reg.waiting);
-    const watch = w =>
-      w &&
-      w.addEventListener('statechange', () => {
-        if (w.state === 'installed') res(reg.waiting || w);
-        else if (w.state === 'redundant') res(null);
-      });
-    watch(reg.installing);
-    reg.addEventListener('updatefound', () => watch(reg.installing));
-  });
+const swInstalled = reg => {
+  if (reg.waiting) return Promise.resolve(reg.waiting);
+  let res;
+  const done = new Promise(r => (res = r));
+  const watch = w =>
+    w &&
+    w.addEventListener('statechange', () => {
+      if (w.state === 'installed') res(reg.waiting || w);
+      else if (w.state === 'redundant') res(null);
+    });
+  watch(reg.installing);
+  // écouteur retiré dès la réponse : avant, chaque appui sur « Version » en ajoutait un de plus
+  const onFound = () => watch(reg.installing);
+  reg.addEventListener('updatefound', onFound);
+  done.then(() => reg.removeEventListener('updatefound', onFound));
+  return done;
+};
 
 /* Bouton discret « Version … » en bas de Séjour */
 const verOf = t => {

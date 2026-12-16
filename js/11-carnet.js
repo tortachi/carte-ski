@@ -53,7 +53,7 @@ async function renderCarnet() {
         )
         .join(
           ''
-        )}${D.u.length > 14 ? `<span class="small">+${D.u.length - 14}</span>` : ''}</div>${(D.trk && D.trk.dist > 0) || trkHas(d) ? `<div class="row mt8"><button class="btn ghost sm" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost sm" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}</div>`;
+        )}${D.u.length > 14 ? `<span class="small">+${D.u.length - 14}</span>` : ''}</div>${(D.trk && D.trk.dist > 0) || trkHas(d) ? `<div class="row mt8"><button class="btn ghost sm" data-act="trkview" data-id="${esc(d)}">Voir la trace</button><button class="btn ghost sm" data-act="trkgpx" data-id="${esc(d)}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${esc(d)}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}</div>`;
     })
     .reverse();
   // un seul bloc de chiffres pour tout le séjour, en haut de l'écran Séjour
@@ -221,8 +221,7 @@ $('#sEco').onchange = e => {
   toast(ST.eco ? 'Mode économie activé' : 'Mode économie désactivé');
 };
 function initExtras2() {
-  DONEAT = obj(load('tvi3.doneAt', {}));
-  for (const k2 in DONEAT) if (!isDay(DONEAT[k2])) delete DONEAT[k2];
+  DONEAT = loadDoneAt();
   renderPack();
   applyEco();
 }

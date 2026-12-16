@@ -346,7 +346,7 @@ function syncFromStorage() {
   done = new Set(ids(load('tvi3.done', [])));
   fav = new Set(ids(load('tvi3.fav', [])));
   mine = cleanPois(load('tvi3.pois', []));
-  DONEAT = obj(load('tvi3.doneAt', {}));
+  DONEAT = loadDoneAt();
   DAY.list = arr(obj(load('tvi3.day', {})).list)
     .filter(id => byId[id])
     .slice(0, 14);

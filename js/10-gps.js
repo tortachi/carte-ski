@@ -577,11 +577,17 @@ async function guideTick() {
     if (g.opt.dst && !g.busy) {
       g.busy = true;
       $('#gTxt').textContent = 'Hors trajet · recalcul…';
-      const G = await graphOr();
-      const calc = () => dijkstra(G, nearK(G, ME.x, ME.y), g.opt.dst, nowMin(), g.opt.maxr || ST.lvl),
+      let G = null,
+        R = null;
+      try {
+        G = await graphOr();
+        const calc = () => dijkstra(G, nearK(G, ME.x, ME.y), g.opt.dst, nowMin(), g.opt.maxr || ST.lvl);
         // guidage d'un trajet à skis : le nouveau trajet reste à skis
         R = G && ME ? (g.opt.ski ? withNoBus(calc) : calc()) : null;
-      g.busy = false;
+      } finally {
+        // même si le calcul plante, le recalcul reste possible à la position suivante
+        g.busy = false;
+      }
       if (R && GUIDE === g) {
         const S = summarize(G, R);
         lastRoute = { G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski };
@@ -606,7 +612,11 @@ async function guideTick() {
     $('#gTxt').textContent = 'Vous êtes arrivé';
     $('#gSub').textContent = '';
     $('#gNext').textContent = '';
-    setTimeout(stopGuide, 6000);
+    // une seule fois, et seulement pour ce guidage : un guidage relancé entre-temps n'est pas arrêté
+    if (!g.endT)
+      g.endT = setTimeout(() => {
+        if (GUIDE === g) stopGuide();
+      }, 6000);
     return;
   }
   const remSec =

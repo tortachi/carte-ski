@@ -153,6 +153,12 @@ const cleanPois = v =>
   arr(v)
     .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
     .map(m => ({ ...m, n: cut(m.n || 'Point', 40), t: PT[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
+// pistes faites, jour par jour : { id: 'AAAA-MM-JJ' } ; une date abîmée (sauvegarde modifiée) est ignorée
+const loadDoneAt = () => {
+  const m = obj(load('tvi3.doneAt', {}));
+  for (const k2 in m) if (!isDay(m[k2])) delete m[k2];
+  return m;
+};
 const persist = () => {
   save('tvi3.done', [...done]);
   save('tvi3.fav', [...fav]);

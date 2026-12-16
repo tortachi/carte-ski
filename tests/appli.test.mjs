@@ -1101,3 +1101,18 @@ test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf
   await p.close();
   assert.match(soir, /^Départ à 09:00 \(demain matin\)/);
 });
+
+test('dernière descente : changer de rythme change sa durée (résultat gardé en mémoire par rythme)', async () => {
+  const r = await page.evaluate(async () => {
+    const G = await graph(),
+      pace = ST.pace,
+      top = G.lift[LI.findIndex(l => l.n === 'Olympique')][1];
+    ST.pace = 1;
+    const a = skiHome(G, top).R.t;
+    ST.pace = 0.65;
+    const b = skiHome(G, top).R.t;
+    ST.pace = pace;
+    return { a, b };
+  });
+  assert.ok(r.b > r.a * 1.3, `rythme calme : ${r.b} s, rythme moyen : ${r.a} s`);
+});

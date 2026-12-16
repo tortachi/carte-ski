@@ -232,7 +232,7 @@ function wmts() {
       for (let y = y0; y <= y1; y++) {
         const kk = L + z + '/' + x + '/' + y;
         want.add(kk);
-        if (wK.has(kk)) continue;
+        if (wK.has(kk) || Date.now() - (wFail.get(kk) || 0) < 30000) continue;
         wK.add(kk);
         const [a, b] = PRJf(t2lo(x, z), t2la(y, z)),
           [c, d] = PRJf(t2lo(x + 1, z), t2la(y + 1, z));
@@ -249,14 +249,25 @@ function wmts() {
     })
   );
 }
+// Tuile en échec (pas de réseau) : retirée, puis redemandée au prochain déplacement de la carte après 30 s,
+// ou dès le retour du réseau. Avant, elle restait masquée tant qu'on ne quittait pas cette zone.
+const wFail = new Map();
 document.addEventListener(
   'error',
   e => {
     const t = e.target;
-    if (t && t.dataset && t.dataset.k && t.parentNode && /^g(Wp|Wc)$/.test(t.parentNode.id)) t.style.display = 'none';
+    if (t && t.dataset && t.dataset.k && t.parentNode && /^g(Wp|Wc)$/.test(t.parentNode.id)) {
+      wFail.set(t.dataset.k, Date.now());
+      wK.delete(t.dataset.k);
+      t.remove();
+    }
   },
   true
 );
+window.addEventListener('online', () => {
+  wFail.clear();
+  if (X0 !== undefined) wmts();
+});
 /* détail hors ligne : plan + courbes au niveau 17 le long des pistes et remontées */
 function offTiles() {
   const S = new Set();
