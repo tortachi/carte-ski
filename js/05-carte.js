@@ -715,7 +715,7 @@ function profSvg(p) {
   const pts = z.map((v, i) => sx(i).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ');
   return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Profil de la piste"><polygon points="${pad},${H - 12} ${pts} ${W - pad},${H - 12}" fill="${p.c === 'n' ? 'currentColor' : CC[p.c]}" opacity=".18"/><polyline points="${pts}" fill="none" stroke="${p.c === 'n' ? 'currentColor' : CC[p.c]}" stroke-width="2.5" vector-effect="non-scaling-stroke"/><text x="${pad}" y="${H - 1}" font-size="10" fill="currentColor" opacity=".6">Profil sur le relief IGN${p.s.length > 1 ? ' · plus long tronçon, ' + km(p.pL) : ''}</text></svg>`;
 }
-const liftClose = l => (LINK.has(key(l.n)) ? ST.link : ST.close);
+const liftClose = l => fmt(liftCloseMin(l, toMin(ST.close), toMin(ST.link)));
 function openSheet(id) {
   const it = findItem(id);
   if (!it) return;
@@ -745,7 +745,7 @@ function openSheet(id) {
     h = `<h3><span class="badge bg-head">${esc(it.t)}</span>${esc(it.n)}</h3>
   <div class="kv4"><div><b>+${it.top - it.bot} m</b>montée</div><div><b>${km(it.L)}</b>longueur</div><div><b>${Math.max(1, Math.round(tr))} min</b>trajet</div><div><b>${liftClose(it)}</b>fermeture*</div></div>
   <div class="meta">De ${it.bot} m à ${it.top} m${it.o ? ' · ' + esc(it.o) + ' places' : ''}</div>
-  <p class="note">${it.ap ? 'Funiculaire souterrain : tracé approximatif. ' : ''}${esc(LNOTES[key(it.n)] || '')} <span class="small">*Heure indicative, réglable dans Séjour › Réglages.</span></p>
+  <p class="note">${it.ap ? 'Funiculaire souterrain : tracé approximatif. ' : ''}${esc(LNOTES[key(it.n)] || '')} <span class="small">*Heure indicative${key(it.n) in LIFT_CLOSE ? ' : cette remontée ferme avant les autres' : ', réglable dans Séjour › Réglages'}.</span></p>
   ${[
     it.hard ? 'Téléski difficile (bons skieurs)' : '',
     it.last ? 'Dernière remontée de retour vers ' + SIDE[it.last] + ' : ne la ratez pas' : '',

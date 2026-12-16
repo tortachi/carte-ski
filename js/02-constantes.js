@@ -8,6 +8,15 @@
 const OPEN = toMin(SAISON.ouverture),
   DEP_MAX = toMin(SAISON.departMax),
   BUS_END = toMin(SAISON.navettes);
+// Fermetures propres à certaines remontées (SAISON.remontees), indexées par nom normalisé
+const LIFT_CLOSE = Object.fromEntries(Object.entries(SAISON.remontees || {}).map(([n, h]) => [key(n), toMin(h)]));
+// Heure de fermeture d'une remontée, en minutes : la liaison ou la fermeture générale (close, link en minutes),
+// ou plus tôt si la remontée a sa propre heure dans SAISON.remontees
+const liftCloseMin = (l, close, link) => {
+  const k = key(l.n),
+    g = LINK.has(k) ? link : close;
+  return k in LIFT_CLOSE ? Math.min(g, LIFT_CLOSE[k]) : g;
+};
 const KX = 7808.063,
   KY = 11114;
 const PRJ = (lo, la) => [+((lo - 6.85) * KX).toFixed(1), +((45.53 - la) * KY).toFixed(1)];

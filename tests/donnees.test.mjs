@@ -88,6 +88,24 @@ test('saison : horaires valides', () => {
   assert.ok(C.toMin(S.liaisons) <= C.toMin(S.fermeture), 'les liaisons ferment après les autres remontées');
 });
 
+test('saison : fermetures par remontée valides', () => {
+  const S = C.SAISON;
+  assert.ok(S.remontees && typeof S.remontees === 'object', 'remontees: {} manquant dans js/00-saison.js');
+  for (const [n, h] of Object.entries(S.remontees)) {
+    assert.ok(liftKeys.has(C.key(n)), `remontée inconnue dans SAISON.remontees : ${n}`);
+    assert.match(h, /^([01]\d|2[0-3]):[0-5]\d$/, `heure invalide pour ${n}`);
+  }
+  // la plus tôt des deux heures l'emporte
+  const fermeTot = Object.keys(C.LIFT_CLOSE)[0];
+  if (fermeTot) {
+    const l = { n: fermeTot };
+    assert.equal(C.liftCloseMin(l, 23 * 60, 23 * 60), C.LIFT_CLOSE[fermeTot]);
+    assert.equal(C.liftCloseMin(l, 60, 60), 60);
+  }
+  assert.equal(C.liftCloseMin({ n: 'Borsat' }, 1005, 975), 975, 'une liaison garde l’heure des liaisons');
+  assert.equal(C.liftCloseMin({ n: 'Olympique' }, 1005, 975), 1005);
+});
+
 test('dépôt public : pas de logement personnel dans les réglages de saison', () => {
   assert.equal(C.SAISON.maison, null, 'mettre maison: null dans js/00-saison.js et régler la maison dans l’appli');
 });

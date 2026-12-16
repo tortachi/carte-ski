@@ -374,7 +374,7 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
       } else if (t === 1 || t === 3) {
         const l = LI[r];
         if (l.hide) continue;
-        const cl = LINK.has(key(l.n)) ? lk : cls;
+        const cl = liftCloseMin(l, cls, lk);
         let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
         if (clock < OPEN) w += (OPEN - clock) * 60;
         if (clock + w / 60 > cl) continue;

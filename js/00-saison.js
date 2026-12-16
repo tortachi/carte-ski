@@ -20,6 +20,11 @@ const SAISON = {
   fermeture: '16:45',
   // Dernière navette gratuite prise en compte par le calcul de trajet
   navettes: '19:00',
+  // Remontées qui ferment plus tôt que les autres (glacier, sommets…) : nom exact de la remontée → heure.
+  // L'appli retient la plus tôt des deux : cette heure ou la fermeture générale réglée dans Séjour › Réglages.
+  // Ne mettez que des heures vérifiées (plan officiel, site des stations, affichage en bas de la remontée).
+  // Exemple : remontees: { 'Grande Motte': '15:45', 'Perce-Neige': '16:15' },
+  remontees: {},
   // Train violet : heures de départ (horaires publiés par Val d'Isère)
   trainViolet: {
     versVal: ['08:15', '08:45', '11:00', '14:30', '16:35', '17:35', '18:30'], // Tignes 1800 → Val d'Isère
