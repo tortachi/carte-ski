@@ -312,7 +312,7 @@ function tdHead() {
         : day <= len
           ? `Jour ${day} sur ${len} du séjour.`
           : 'Séjour terminé : le carnet reste dans « Séjour ».';
-  return `<p class="tdate">${esc(lbl)}</p><h2>Aujourd'hui</h2><p class="lead">${sub}</p>`;
+  return `<h2 class="tdh">${esc(lbl)}</h2><p class="lead">${sub}</p>`;
 }
 // Carte Météo unique : maintenant aux 3 altitudes, heure par heure (dépliable), demain ; le soir, demain d'abord
 function tdWx(fold) {
@@ -464,10 +464,13 @@ const itUl = t =>
     )
     .join('')}</ul>`;
 // Idée du jour (planning de la semaine, ou idée de journée de l'appli) : affichée dans « Ma journée » tant que rien n'est prévu
+// idée déjà proposée en tête de « Ma journée » : on ne la répète pas dans « Autres idées de journée »
+let TD_IT = null;
 function tdIdea() {
+  TD_IT = null;
   const d = todayStr(),
     P = stayDays().includes(d) && makePlan()[d],
-    pick = '<button class="btn ghost" data-tact="day">Choisir mes pistes</button>';
+    week = '<button class="lnk plnk" data-tact="plansee">Planning de la semaine ›</button>';
   if (P) {
     const t = P.S.it && IT.find(x => x.id === P.S.it),
       ok = t && ST.lvl >= 2 && (t.lvl === 'r' || ST.lvl >= 3),
@@ -478,12 +481,14 @@ function tdIdea() {
           .replace(/^(le|la|les|l') ?/, '')
           .trim(),
       same = ok && nm(t.n) === nm(P.S.n);
-    return `<p class="small" style="margin:0">${P.manual ? 'Rien de prévu. Secteur choisi dans le planning :' : "Rien de prévu. Proposition de l'appli :"}</p><p style="color:var(--ink);font-weight:600;margin:4px 0">${esc(P.S.n)}</p><p class="small" style="margin-top:0">${P.manual ? '' : esc(secWhy(P.S, P.w))}</p>${ok ? `${same ? '' : `<p class="small" style="margin:6px 0 0">Idée : ${esc(t.n)}</p>`}${itUl(t)}` : ''}<div class="row"><button class="btn acc" data-tact="planday" data-id="${P.S.id}">${ok ? 'Calculer cette journée' : 'Préparer la journée'}</button>${pick}<button class="btn ghost" data-tact="plansee">Toute la semaine</button></div>`;
+    if (ok) TD_IT = t.id;
+    return `<p class="small" style="margin:0">${P.manual ? 'Secteur choisi dans le planning :' : "Proposition de l'appli :"}</p><p style="color:var(--ink);font-weight:600;margin:4px 0">${esc(P.S.n)}</p><p class="small" style="margin-top:0">${P.manual ? '' : esc(secWhy(P.S, P.w))}</p>${ok ? `${same ? '' : `<p class="small" style="margin:6px 0 0">Idée : ${esc(t.n)}</p>`}${itUl(t)}` : ''}<div class="row"><button class="btn acc" data-tact="planday" data-id="${P.S.id}">${ok ? 'Calculer cette journée' : 'Préparer la journée'}</button></div>${week}`;
   }
   if (ST.lvl < 2)
-    return `<p class="small" style="margin-top:0">Rien de prévu : l'appli peut choisir des pistes de votre niveau selon le soleil et la neige.</p><div class="row"><button class="btn acc" data-tact="sugg">Me proposer une journée</button>${pick}</div>`;
+    return `<p class="small" style="margin-top:0">L'appli peut choisir des pistes de votre niveau selon le soleil et la neige.</p><div class="row"><button class="btn acc" data-tact="sugg">Me proposer une journée</button></div>`;
   const { t, windy } = tdIdeaPick();
-  return `<p class="small" style="margin:0">Rien de prévu. Proposition de l'appli :</p><p style="color:var(--ink);font-weight:600;margin:4px 0">${esc(t.n)}</p><p class="small" style="margin-top:0">${esc(t.d)}${windy ? " Choisie à l'abri du vent." : ''}</p>${itUl(t)}<div class="row"><button class="btn acc" data-act="it" data-id="${t.id}">Calculer cette journée</button>${pick}</div>`;
+  TD_IT = t.id;
+  return `<p class="small" style="margin:0">Proposition de l'appli :</p><p style="color:var(--ink);font-weight:600;margin:4px 0">${esc(t.n)}</p><p class="small" style="margin-top:0">${esc(t.d)}${windy ? " Choisie à l'abri du vent." : ''}</p>${itUl(t)}<div class="row"><button class="btn acc" data-act="it" data-id="${t.id}">Calculer cette journée</button></div>`;
 }
 function tdResume() {
   const t = todayStr(),
@@ -501,6 +506,7 @@ function tdMine() {
   if (!box) return;
   const L = DAY.list.map(id => byId[id]).filter(Boolean),
     fm = findMy();
+  if (L.length) TD_IT = null;
   box.innerHTML = L.length ? '' : tdIdea() + (fm ? `<div class="row">${fm}</div>` : '');
   $('#tdDaySum').textContent = L.length
     ? `· ${L.length} piste${L.length > 1 ? 's' : ''}${L.every(p => done.has(p.id)) ? ' ✓' : ''}`
@@ -1104,7 +1110,7 @@ function tdInstall() {
     /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   return tdCard(
     'Installer la carte',
-    `<p>${ios ? "Dans Safari, touchez <b>Partager</b> puis <b>Sur l'écran d'accueil</b>." : "Dans le menu du navigateur, choisissez <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>."} La carte marche alors sans réseau sur les pistes. Ouvrez-la toujours depuis l'icône : le navigateur et l'icône gardent des données séparées.</p><button class="btn ghost" data-tact="instok">C'est fait</button>`
+    `<p>${ios ? "Dans Safari, touchez <b>Partager</b> puis <b>Sur l'écran d'accueil</b>." : "Dans le menu du navigateur, choisissez <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>."}  Elle marchera sans réseau ; ouvrez-la ensuite toujours depuis l'icône.</p><button class="btn ghost" data-tact="instok">C'est fait</button>`
   );
 }
 

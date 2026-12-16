@@ -11,10 +11,12 @@ const itP = t =>
     )
     .filter(Boolean);
 function renderIt() {
-  $('#itList').innerHTML = IT.map(t => {
-    const L = itP(t);
-    return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn acc" data-act="it" data-id="${t.id}" style="width:100%">Calculer cette journée</button></div>`;
-  }).join('');
+  $('#itList').innerHTML = IT.filter(t => t.id !== TD_IT)
+    .map(t => {
+      const L = itP(t);
+      return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn ghost" data-act="it" data-id="${t.id}" style="width:100%">Calculer cette journée</button></div>`;
+    })
+    .join('');
 }
 function showIt(id) {
   const t = IT.find(x => x.id === id);
