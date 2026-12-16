@@ -190,6 +190,7 @@ function applyEco() {
   ECO_SET = on;
   $('#b3d').hidden = on;
   $('#sEco').checked = on;
+  trkNote();
   if (on && bgMode !== 'aucun') {
     $('#gHi2') && ($('#gHi2').innerHTML = '');
     hLoaded.clear();
@@ -285,7 +286,12 @@ const tdCard = (t, b, id, fold) =>
 const dDiff = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
 function tdHead() {
   const t = todayStr();
-  const lbl = new Date().toLocaleDateString('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
+  const lbl = new Date(nowT()).toLocaleDateString('fr-FR', {
+    timeZone: TZ,
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long'
+  });
   const before = dDiff(t, STAY.from),
     day = dDiff(STAY.from, t) + 1,
     len = dDiff(STAY.from, STAY.to) + 1;
@@ -488,6 +494,7 @@ function renderToday() {
   const openIds = [...document.querySelectorAll('#tdOut details[open][id]')].map(d => d.id);
   $('#tdOut').innerHTML =
     tdHead() +
+    tdReady() +
     tdRdv() +
     tdInstall() +
     tdBackup() +
@@ -502,6 +509,7 @@ function renderToday() {
   tdDeadCalc();
   rdvCalc();
   tdLastCalc();
+  tdReadyCalc();
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-tact]');
@@ -538,6 +546,21 @@ document.addEventListener('click', e => {
   }
   if (a === 'bk') {
     bkExport(b);
+    return;
+  }
+  if (a === 'readyoff') {
+    go('vMap');
+    $('#lay').classList.add('on');
+    renderOff().then(() => $('#layOff').scrollIntoView({ block: 'nearest' }));
+    return;
+  }
+  if (a === 'readygps') {
+    readyGps(b);
+    return;
+  }
+  if (a === 'readyset') {
+    go('vMe');
+    setTimeout(() => $('#sReg').scrollIntoView({ block: 'start' }), 60);
     return;
   }
   if (a === 'instok') {
@@ -596,6 +619,7 @@ document.addEventListener('keydown', e => {
   if ($('#sheet').classList.contains('on')) closeSheet();
 });
 function initToday() {
+  if (initSim()) return;
   applyGlove();
   $('#nearTabs').onclick = e => {
     const b = e.target.closest('button[data-c]');
@@ -865,8 +889,141 @@ function wxTomorrowHTML() {
   return `<div class="wx" style="margin-top:4px"><div><small>Ciel</small><b style="font-size:20px">${sky}</b><small>${c13 === null ? '' : WMO(c13)}</small></div><div><small>Bellevarde</small><b>${Math.round(v('temperature_2m', 9))}° / ${Math.round(v('temperature_2m', 13))}°</b><small>9 h / 13 h</small></div><div><small>Neige 24 h</small><b>${Math.round(sn)} cm</b><small>rafales ${Math.round(gm)} km/h</small></div></div>${tips.map(t => `<p class="small" style="color:var(--ink);margin:6px 0 0">${esc(t)}</p>`).join('')}`;
 }
 
+/* ================= Prêt à partir ? (la semaine avant le séjour) =================
+ * Ce qui doit être fait à la maison, en wifi : sur les pistes le réseau manque souvent. */
+const READY_DAYS = 7;
+const isInstalled = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const readyOn = () => {
+  const b = dDiff(todayStr(), STAY.from);
+  return HOSTED && b >= 1 && b <= READY_DAYS;
+};
+const readyRow = (id, ok, t, sub, btn) =>
+  `<li class="rdy ${ok === null ? 'wait' : ok ? 'ok' : 'ko'}" id="${id}"><span class="rdyi" aria-hidden="true">${ok === null ? '…' : ok ? '✓' : '!'}</span><div><b>${t}</b><span class="vh">${ok === null ? ' : vérification' : ok ? ' : fait' : ' : à faire'}</span><small>${sub}</small>${!ok && btn ? btn : ''}</div></li>`;
+function tdReady() {
+  if (!readyOn()) return '';
+  const ios =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const inst = isInstalled() || load('tvi3.instOk', false),
+    has = done.size || fav.size || mine.length || trkDays().length || DAY.list.length || load('tvi3.plan', null),
+    t = +load('tvi3.bkT', 0),
+    bkOk = !has || (t && Date.now() - t < READY_DAYS * 864e5),
+    wxOk = !!WX && Date.now() - WX.t < 12 * 3600e3,
+    home = (VILLAGES.find(v => v[0] === ST.home) || [, ST.home])[1];
+  const rows = [
+    readyRow(
+      'rdyInst',
+      inst,
+      "Appli sur l'écran d'accueil",
+      inst
+        ? "Ouvrez-la toujours depuis l'icône."
+        : ios
+          ? "Dans Safari : <b>Partager</b> puis <b>Sur l'écran d'accueil</b>. Ensuite, ouvrez-la depuis l'icône (elle a ses propres données)."
+          : "Menu du navigateur : <b>Installer l'application</b>.",
+      '<button class="btn ghost" data-tact="instok">C\'est fait</button>'
+    ),
+    readyRow(
+      'rdyOff',
+      null,
+      'Carte détaillée hors ligne',
+      'Vérification…',
+      '<button class="btn acc" data-tact="readyoff">Télécharger la carte</button>'
+    ),
+    readyRow(
+      'rdyGps',
+      null,
+      'Position GPS autorisée',
+      'Vérification…',
+      '<button class="btn ghost" data-tact="readygps">Tester le GPS</button>'
+    ),
+    readyRow(
+      'rdyWx',
+      wxOk,
+      'Météo récente',
+      wxOk
+        ? freshLine(WX.t, 720, 'Prévision').replace(/<[^>]+>/g, '')
+        : 'À actualiser cette semaine, une fois en wifi.',
+      '<button class="btn ghost" data-tact="wx">Actualiser la météo</button>'
+    ),
+    readyRow(
+      'rdyBk',
+      bkOk,
+      'Sauvegarde',
+      !has
+        ? "Rien à sauvegarder pour l'instant."
+        : bkOk
+          ? 'Faite cette semaine.'
+          : t
+            ? `Dernière il y a ${Math.floor((Date.now() - t) / 864e5)} jours.`
+            : "Aucune pour l'instant : vos favoris et votre planning ne sont que sur ce téléphone.",
+      '<button class="btn ghost" data-tact="bk">Exporter mes données</button>'
+    ),
+    `<li class="rdy info"><span class="rdyi" aria-hidden="true">i</span><div><b>À vérifier</b><small>Séjour ${esc($('#stayLbl').textContent.replace(/^Du/, 'du').replace(/\.$/, ''))} · maison : ${esc(home)} · pistes jusqu'aux ${['', 'bleues', 'rouges', 'noires'][ST.lvl]}</small><button class="btn ghost" data-tact="readyset">Modifier</button></div></li>`
+  ];
+  return `<div class="card" id="tdReady"><h3>Prêt à partir ?</h3><p class="small" style="margin-top:0">À faire cette semaine, à la maison et en wifi : sur les pistes, le réseau manque souvent. <span id="rdyN"></span></p><ul class="rdyl">${rows.join('')}</ul></div>`;
+}
+// la carte hors ligne et le GPS se vérifient en différé (lecture du cache, question au navigateur)
+async function tdReadyCalc() {
+  if (!$('#tdReady')) return;
+  const set = (id, ok, sub, btn) => {
+    const li = document.getElementById(id);
+    if (!li) return;
+    const tit = li.querySelector('b').textContent;
+    li.outerHTML = readyRow(id, ok, tit, sub, btn);
+  };
+  try {
+    if (!('caches' in window)) throw 0;
+    const o = await offState();
+    set(
+      'rdyOff',
+      o.ok,
+      o.ok
+        ? 'Prête : le plan marche sans réseau.'
+        : o.have
+          ? `Commencée (${o.pc} %) : à terminer en wifi.`
+          : `${o.mo} Mo, à faire en wifi.`,
+      `<button class="btn acc" data-tact="readyoff">${o.have ? 'Reprendre' : 'Télécharger'} la carte</button>`
+    );
+  } catch (e) {
+    set('rdyOff', false, 'Impossible à vérifier sur ce navigateur.', '');
+  }
+  let st = '';
+  try {
+    st = (await navigator.permissions.query({ name: 'geolocation' })).state;
+  } catch (e) {}
+  if (load('tvi3.gpsOk', 0) && st !== 'denied') st = 'granted';
+  set(
+    'rdyGps',
+    st === 'granted',
+    st === 'granted'
+      ? 'Autorisée.'
+      : st === 'denied'
+        ? "Refusée : Réglages › Confidentialité › Service de localisation › Safari : « Lorsque l'app est active »."
+        : 'Touchez « Tester le GPS » et acceptez : sur les pistes, il faut répondre vite.',
+    '<button class="btn ghost" data-tact="readygps">Tester le GPS</button>'
+  );
+  const L = [...document.querySelectorAll('#tdReady .rdy:not(.info)')],
+    n = L.filter(li => li.classList.contains('ok')).length;
+  $('#rdyN').textContent = n === L.length ? 'Tout est prêt.' : `${n} sur ${L.length} prêts.`;
+}
+function readyGps(b) {
+  b.disabled = true;
+  b.textContent = 'Recherche…';
+  navigator.geolocation.getCurrentPosition(
+    () => {
+      save('tvi3.gpsOk', Date.now());
+      tdReadyCalc();
+    },
+    e => {
+      if (e.code !== 1) save('tvi3.gpsOk', Date.now()); // autorisée, mais pas de position (intérieur) : c'est bon
+      tdReadyCalc();
+    },
+    { timeout: 20000, maximumAge: 600000 }
+  );
+}
+
 /* ================= Installation ================= */
 function tdInstall() {
+  if (readyOn()) return ''; // déjà dans « Prêt à partir ? »
   if (!HOSTED || navigator.standalone || matchMedia('(display-mode: standalone)').matches || load('tvi3.instOk', false))
     return '';
   const ios =
@@ -1193,8 +1350,126 @@ document.addEventListener('visibilitychange', () => {
     fetchWx();
 });
 
+/* ================= Mode essai : faire comme si on était pendant le séjour =================
+ * L'horloge décalée est dans js/01-outils.js (SIM, nowT). Au lancement, on garde une copie des données
+ * (sauf traces GPS, météo et journal des erreurs) ; à l'arrêt, on la remet : rien de l'essai ne reste. */
+const SIM_KEY = 'tvi3.sim',
+  SIM_BK = 'tvi3.simBk',
+  SIM_OUT = k2 => k2.startsWith('tvi3.trk.') || ['tvi3.wx', 'tvi3.err', 'tvi3.rec', SIM_KEY, SIM_BK].includes(k2);
+function simKeys() {
+  const ks = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k2 = localStorage.key(i);
+      if (k2 && k2.startsWith('tvi3.') && !SIM_OUT(k2)) ks.push(k2);
+    }
+  } catch (e) {}
+  return ks;
+}
+// d = « AAAA-MM-JJ », m = minutes depuis minuit, heure de la station
+function simStart(d, m) {
+  if (!isDay(d) || !Number.isFinite(m)) return;
+  if (REC) {
+    toast("Arrêtez d'abord l'enregistrement GPS");
+    return;
+  }
+  // la copie n'est faite qu'au premier lancement : changer de jour pendant l'essai garde l'état d'avant l'essai
+  if (!SIM) {
+    const bk = {};
+    simKeys().forEach(k2 => (bk[k2] = localStorage.getItem(k2)));
+    if (!save(SIM_BK, bk)) {
+      toast("Mémoire pleine : impossible de lancer l'essai");
+      return;
+    }
+  }
+  if (!save(SIM_KEY, { off: parisTime(d, m * 60) - Date.now() })) return;
+  save('tvi3.todaySeen', '');
+  location.reload();
+}
+function simStop(quiet) {
+  const bk = obj(load(SIM_BK, null));
+  if (localStorage.getItem(SIM_BK) !== null) {
+    simKeys().forEach(k2 => {
+      if (!(k2 in bk)) localStorage.removeItem(k2);
+    });
+    for (const [k2, v] of Object.entries(bk)) if (typeof v === 'string') localStorage.setItem(k2, v);
+  }
+  localStorage.removeItem(SIM_BK);
+  localStorage.removeItem(SIM_KEY);
+  save('tvi3.todaySeen', '');
+  if (!quiet) toast('Essai terminé : tout est comme avant');
+  setTimeout(() => location.reload(), quiet ? 0 : 600);
+}
+const simLbl = () =>
+  new Date(nowT()).toLocaleDateString('fr-FR', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' }) +
+  ' ' +
+  fmt(nowMin());
+function renderSim() {
+  const b = $('#simB');
+  b.hidden = !SIM;
+  if (SIM) {
+    b.textContent = 'Essai · ' + simLbl();
+    b.setAttribute('aria-label', `Mode essai : l'appli se croit le ${simLbl()}. Toucher pour l'arrêter.`);
+  }
+  $('#simStop').hidden = !SIM;
+  $('#simGo').textContent = SIM ? "Changer l'heure de l'essai" : "Lancer l'essai";
+  const d2 = addDays(STAY.from, 1);
+  const Q = [
+    [addDays(STAY.from, -3), 600, 'Trois jours avant'],
+    [d2, 510, '2e jour · 8 h 30'],
+    [d2, 750, '2e jour · 12 h 30'],
+    [d2, 960, '2e jour · 16 h'],
+    [d2, 1170, '2e jour · 19 h 30'],
+    [STAY.to, 960, 'Dernier jour · 16 h']
+  ];
+  $('#simQuick').innerHTML = Q.map(
+    ([d, m, t]) => `<button class="btn ghost" data-simd="${d}" data-simm="${m}">${t}</button>`
+  ).join('');
+  if (!$('#simD').value) {
+    $('#simD').value = SIM ? todayStr() : d2;
+    $('#simH').value = SIM ? fmt(nowMin()) : '12:30';
+  }
+}
+function initSim() {
+  // garde-fou : le vrai séjour a commencé, l'essai s'arrête tout seul
+  if (SIM && dayOf(Date.now()) >= STAY.from) {
+    simStop(true);
+    return true;
+  }
+  renderSim();
+  if (SIM) setInterval(() => ($('#simB').hidden ? 0 : ($('#simB').textContent = 'Essai · ' + simLbl())), 30000);
+  $('#simQuick').onclick = e => {
+    const b = e.target.closest('[data-simd]');
+    if (b) simStart(b.dataset.simd, +b.dataset.simm);
+  };
+  $('#simGo').onclick = () => {
+    const m = toMin($('#simH').value);
+    if (!isDay($('#simD').value) || m === null) {
+      toast('Choisissez un jour et une heure');
+      return;
+    }
+    simStart($('#simD').value, m);
+  };
+  $('#simStop').onclick = () => simStop();
+  $('#simB').onclick = () => {
+    go('vMe');
+    setTimeout(() => $('#sSim').scrollIntoView({ block: 'start' }), 60);
+  };
+  return false;
+}
+
 /* ================= Sauvegarde : exporter / importer ses données ================= */
-const BK_SKIP = new Set(['tvi3.wx', 'tvi3.todaySeen', 'tvi3.bkT', 'tvi3.err', 'tvi3.rec']);
+// gardés hors des sauvegardes : propres à ce téléphone ou recalculés (mode essai, GPS déjà autorisé…)
+const BK_SKIP = new Set([
+  'tvi3.wx',
+  'tvi3.todaySeen',
+  'tvi3.bkT',
+  'tvi3.err',
+  'tvi3.rec',
+  'tvi3.sim',
+  'tvi3.simBk',
+  'tvi3.gpsOk'
+]);
 function bkKeys() {
   const ks = [];
   try {

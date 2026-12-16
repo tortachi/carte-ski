@@ -629,3 +629,59 @@ test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistre
   });
   assert.deepEqual(r, { tuiles: 4, trk: true });
 });
+
+test('Prêt à partir : affiché la semaine avant le séjour seulement', async () => {
+  const vu = async date => {
+    const { page: p, errors: errs } = await openApp(browser, server.url, { date });
+    const r = await p.evaluate(() => {
+      go('vToday');
+      return { liste: !!$('#tdReady'), install: /Installer la carte/.test($('#tdOut').textContent) };
+    });
+    assert.deepEqual(errs, []);
+    await p.close();
+    return r;
+  };
+  assert.deepEqual(await vu('2027-03-15T19:00:00+01:00'), { liste: true, install: false }); // J-5 : la ligne remplace la carte « Installer »
+  assert.equal((await vu('2027-03-05T19:00:00+01:00')).liste, false); // J-15
+  assert.equal((await vu('2027-03-22T10:30:00+01:00')).liste, false); // pendant le séjour
+});
+
+test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme avant', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url, { date: '2026-12-16T21:00:00+01:00' });
+  const avant = await p.evaluate(() => {
+    done.add(PI[0].id);
+    persist();
+    return localStorage.getItem('tvi3.done');
+  });
+  await p.evaluate(() => simStart('2027-03-21', 960));
+  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  const pendant = await p.evaluate(() => {
+    done.add(PI[1].id);
+    persist();
+    $('#trkB').click(); // pas d'enregistrement GPS pendant l'essai
+    return { jour: todayStr(), heure: fmt(nowMin()), bandeau: !$('#simB').hidden, rec: REC };
+  });
+  assert.deepEqual(pendant, { jour: '2027-03-21', heure: '16:00', bandeau: true, rec: false });
+  await p.evaluate(() => simStop(true));
+  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  const apres = await p.evaluate(() => ({
+    jour: todayStr(),
+    done: localStorage.getItem('tvi3.done'),
+    copie: localStorage.getItem('tvi3.simBk'),
+    bandeau: !$('#simB').hidden
+  }));
+  assert.deepEqual(apres, { jour: '2026-12-16', done: avant, copie: null, bandeau: false });
+  assert.deepEqual(errs, []);
+  await p.close();
+});
+
+test('alerte de retour : reste affichée jusqu’à « J’ai vu »', async () => {
+  const r = await page.evaluate(async () => {
+    retAlert(14, 'Retour : partir avant 16:24');
+    await new Promise(f => setTimeout(f, 4000));
+    const vue = !$('#retAlert').hidden;
+    $('#retAOk').click();
+    return { vue, apres: !$('#retAlert').hidden, role: $('#retAlert').getAttribute('role') };
+  });
+  assert.deepEqual(r, { vue: true, apres: false, role: 'alert' });
+});
