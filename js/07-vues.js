@@ -1,8 +1,20 @@
 /*
  * Onglet Trajet (« Idées de journées »), recherche de pistes et lieux, statistiques « Mon séjour ».
  */
+import { $, barW, html, isDay, isHM, key, km, pick, raw, save, showIn, svg, toast } from './01-outils.js';
+import { CN, GR, PT } from './02-constantes.js';
+import { IT, VILLAGES } from './03-plan-officiel.js';
+import { DAY, LI, PI, PO, ST, STAY, WIDE, done, fav, mine, setPANEL, setStay } from './04-etat.js';
+import { declutter, findItem } from './05-carte.js';
+import { fillPlaces, homeDeadline, setROUTE, setROUTEV } from './06-trajet.js';
+import { T3 } from './08-vue-3d.js';
+import { optimizeDay, renderDay } from './09-meteo-soleil.js';
+import { setREC, trkForget } from './10-gps.js';
+import { renderCarnet } from './11-carnet.js';
+import { TD_IT } from './12-aujourdhui.js';
+import { renderPlan } from './15-outils-ski.js';
 /* ================= Idées de journées ================= */
-const itP = t =>
+export const itP = t =>
   t.p
     // une piste notée noire peut être devenue naturide (noire non damée) avec le plan officiel
     .map(
@@ -10,18 +22,30 @@ const itP = t =>
         PI.filter(p => p.n && key(p.n) === key(n) && (p.c === c || (c === 'n' && p.nat))).sort((a, b) => b.pL - a.pL)[0]
     )
     .filter(Boolean);
-function renderIt() {
-  $('#itList').innerHTML = IT.filter(t => t.id !== TD_IT)
-    .map(t => {
-      const L = itP(t);
-      return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a class="inh" href="#" data-act="show" data-id="${esc(p.id)}"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn ghost w100" data-act="it" data-id="${t.id}">Calculer cette journée</button></div>`;
-    })
-    .join('');
+export function renderIt() {
+  $('#itList').innerHTML = html`${IT.filter(t => t.id !== TD_IT).map(t => {
+    const L = itP(t);
+    return html`<div class="card">
+      <h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${t.n}</h3>
+      <p>${t.d}</p>
+      <ul class="itp">
+        ${L.map(
+          p =>
+            html`<li>
+              <span class="k-${p.c} dot"></span
+              ><a class="inh" href="#" data-act="show" data-id="${p.id}"><b>${p.n}</b></a>
+              <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}
+            </li>`
+        )}
+      </ul>
+      <button class="btn ghost w100" data-act="it" data-id="${t.id}">Calculer cette journée</button>
+    </div>`;
+  })}`;
 }
-function showIt(id) {
+export function showIt(id) {
   const t = IT.find(x => x.id === id);
   if (!t) return;
-  if (WIDE.matches) PANEL = 'vToday';
+  if (WIDE.matches) setPANEL('vToday');
   DAY.list = itP(t).map(p => p.id);
   save('tvi3.day', DAY);
   itMode('J');
@@ -32,7 +56,7 @@ function showIt(id) {
   $('#itIdeas').open = false;
   toast('Journée chargée dans « Ma journée »');
 }
-function itMode(m) {
+export function itMode(m) {
   const d = $(m === 'J' ? '#tdDay' : '#tdGo');
   d.open = true;
   if (m === 'J' && PI.length) {
@@ -53,42 +77,78 @@ $('#bannerX').onclick = () => {
   $('#banner').classList.remove('on');
   $('#rSteps').classList.remove('on');
   $('#gRoute').innerHTML = '';
-  ROUTE = null;
-  ROUTEV = null;
+  setROUTE(null);
+  setROUTEV(null);
   declutter();
   if (T3) T3.paint();
 };
 
 /* ================= Chercher ================= */
-function renderList() {
+export function renderList() {
   const q = key($('#q').value || '');
   const m = s => key(s || '').includes(q);
   const so = $('#sort').value;
   const prow = p =>
-    `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
+    html`<div class="item">
+      <button type="button" class="nm" data-act="show" data-id="${p.id}">
+        <b><span class="k-${p.c} dot"></span>${p.n}</b
+        ><small
+          >${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small
+        ></button
+      ><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${p.id}">
+        ${fav.has(p.id) ? '★' : '☆'}</button
+      ><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${p.id}">
+        ✓
+      </button>
+    </div>`;
   const orow = (x, sub) =>
-    `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${esc(sub)}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(x.id)}" data-act="fav" data-id="${esc(x.id)}">${fav.has(x.id) ? '★' : '☆'}</button></div>`;
+    html`<div class="item">
+      <button type="button" class="nm" data-act="show" data-id="${x.id}"><b>${x.n}</b><small>${sub}</small></button
+      ><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(x.id)}" data-act="fav" data-id="${x.id}">
+        ${fav.has(x.id) ? '★' : '☆'}
+      </button>
+    </div>`;
   const srt = so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => b[so] - a[so];
-  let h = '';
+  const h = [];
   if (so === 'n') {
     for (const c of ['n', 'r', 'f', 'b', 'v']) {
       const ps = PI.filter(p => p.n && p.c === c && m(p.n)).sort(srt);
       if (ps.length)
-        h += `<div class="grp"><h3><span class="dot" style="background:${CC[c]}"></span>${CN[c]}${c === 'f' ? '' : 's'} (${ps.length})</h3>${ps.map(prow).join('')}</div>`;
+        h.push(
+          html`<div class="grp">
+            <h3><span class="k-${c} dot"></span>${CN[c]}${c === 'f' ? '' : 's'} (${ps.length})</h3>
+            ${ps.map(prow)}
+          </div>`
+        );
     }
   } else {
     const ps = PI.filter(p => p.n && m(p.n))
       .sort(srt)
       .slice(0, 80);
-    h += `<div class="grp"><h3>Pistes par ${$('#sort').selectedOptions[0].text.toLowerCase()}</h3>${ps.map(prow).join('')}</div>`;
+    h.push(
+      html`<div class="grp">
+        <h3>Pistes par ${$('#sort').selectedOptions[0].text.toLowerCase()}</h3>
+        ${ps.map(prow)}
+      </div>`
+    );
   }
   const ls = LI.filter(l => l.t !== 'Tapis' && !l.hide && m(l.n)).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
   if (ls.length && (q || so === 'n'))
-    h += `<div class="grp"><h3>Remontées (${ls.length})</h3>${ls.map(l => orow(l, l.t + ' · +' + (l.top - l.bot) + ' m · ' + km(l.L))).join('')}</div>`;
+    h.push(
+      html`<div class="grp">
+        <h3>Remontées (${ls.length})</h3>
+        ${ls.map(l => orow(l, l.t + ' · +' + (l.top - l.bot) + ' m · ' + km(l.L)))}
+      </div>`
+    );
   const rs = PO.filter(o => o.t === 'resto' && o.n && m(o.n)).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
   if (rs.length && q)
-    h += `<div class="grp"><h3>Restaurants (${rs.length})</h3>${rs.map(o => orow(o, o.vil ? 'Restaurant du village' : "Restaurant d'altitude")).join('')}</div>`;
-  $('#list').innerHTML = h || '<p class="lead">Aucun résultat.</p>';
+    h.push(
+      html`<div class="grp">
+        <h3>Restaurants (${rs.length})</h3>
+        ${rs.map(o => orow(o, o.vil ? 'Restaurant du village' : "Restaurant d'altitude"))}
+      </div>`
+    );
+  $('#list').innerHTML = h.length ? html`${h}` : raw('<p class="lead">Aucun résultat.</p>');
 }
 $('#q').addEventListener('input', () => {
   const e = !$('#q').value.trim();
@@ -98,35 +158,44 @@ $('#q').addEventListener('input', () => {
 $('#sort').addEventListener('change', renderList);
 
 /* ================= Mon séjour ================= */
-function renderMe() {
+export function renderMe() {
   // les chiffres du séjour (#stats) sont calculés avec le carnet, jour par jour : renderCarnet (js/11-carnet.js)
   if ($('#vMe').classList.contains('on')) renderCarnet();
-  $('#bars').innerHTML = ['n', 'r', 'b', 'f']
-    .map(c => {
-      const all = PI.filter(p => p.c === c && p.n),
-        t = all.length,
-        d = all.filter(p => done.has(p.id)).length;
-      return `<div class="bar"><span class="lab">${c === 'f' ? 'Naturide' : CN[c] + 's'}</span><span class="t"><i style="width:${t ? (d / t) * 100 : 0}%;background:${CC[c]}"></i></span><span class="num">${d}/${t}</span></div>`;
-    })
-    .join('');
+  $('#bars').innerHTML = html`${['n', 'r', 'b', 'f'].map(c => {
+    const all = PI.filter(p => p.c === c && p.n),
+      t = all.length,
+      d = all.filter(p => done.has(p.id)).length;
+    return html`<div class="bar">
+      <span class="lab">${c === 'f' ? 'Naturide' : CN[c] + 's'}</span
+      ><span class="t"><i class="k-${c}" data-w="${t ? (d / t) * 100 : 0}"></i></span><span class="num">${d}/${t}</span>
+    </div>`;
+  })}`;
+  barW($('#bars'));
   const fv = [...fav].map(findItem).filter(Boolean);
   $('#favs').innerHTML = fv.length
-    ? fv
-        .map(
-          x =>
-            `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n || 'Sans nom')}</b><small>${x.k === 'p' ? CN[x.c] : x.k === 'l' ? esc(x.t) : (PT[x.t] || PT.vue)[2]}</small></button><button class="tg f" aria-pressed="true" aria-label="Retirer" data-act="fav" data-id="${esc(x.id)}">★</button></div>`
-        )
-        .join('')
-    : '<p class="lead">Touchez ☆ sur une piste, une remontée ou un resto.</p>';
+    ? fv.map(
+        x =>
+          html`<div class="item">
+            <button type="button" class="nm" data-act="show" data-id="${x.id}">
+              <b>${x.n || 'Sans nom'}</b
+              ><small>${x.k === 'p' ? CN[x.c] : x.k === 'l' ? x.t : (PT[x.t] || PT.vue)[2]}</small></button
+            ><button class="tg f" aria-pressed="true" aria-label="Retirer" data-act="fav" data-id="${x.id}">★</button>
+          </div>`
+      )
+    : raw('<p class="lead">Touchez ☆ sur une piste, une remontée ou un resto.</p>');
   $('#mypts').innerHTML = mine.length
-    ? mine
-        .map(
-          x =>
-            `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${(PT[x.t] || PT.vue)[2]} · ${esc(x.ts || '')}</small></button><button class="tg" aria-label="Supprimer" data-act="del" data-id="${esc(x.id)}">✕</button></div>`
-        )
-        .join('')
-    : '<p class="lead">Sur la carte, touchez « + Mon point » puis l\'endroit voulu : coin pique-nique, belle vue, lieu de rendez-vous…</p>';
-  $('#sHome').innerHTML = VILLAGES.map(v => `<option value="${v[0]}">${esc(v[1])}</option>`).join('');
+    ? mine.map(
+        x =>
+          html`<div class="item">
+            <button type="button" class="nm" data-act="show" data-id="${x.id}">
+              <b>${x.n}</b><small>${(PT[x.t] || PT.vue)[2]} · ${x.ts || ''}</small></button
+            ><button class="tg" aria-label="Supprimer" data-act="del" data-id="${x.id}">✕</button>
+          </div>`
+      )
+    : raw(
+        '<p class="lead">Sur la carte, touchez « + Mon point » puis l\'endroit voulu : coin pique-nique, belle vue, lieu de rendez-vous…</p>'
+      );
+  $('#sHome').innerHTML = html`${VILLAGES.map(v => html`<option value="${v[0]}">${v[1]}</option>`)}`;
   $('#sHome').value = ST.home;
   document.querySelectorAll('#sPace button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === ST.pace));
   $('#sWait').value = String(ST.wait);
@@ -213,7 +282,7 @@ function resetKeys() {
 $('#fReset').addEventListener('submit', e => {
   e.preventDefault();
   // la trace GPS gardée en mémoire ne doit pas être réécrite juste avant le rechargement
-  REC = false;
+  setREC(false);
   trkForget();
   resetKeys().forEach(k2 => {
     try {

@@ -1,12 +1,19 @@
 /*
  * Écran « Séjour » : carnet et défis, liste d'affaires, mode éco, et navigation entre les onglets.
  */
+import { $, barW, dur, html, key, km, load, obj, raw, save, showIn, toast } from './01-outils.js';
+import { DONEAT, PANEL, PANELS, PI, ST, WIDE, X0, byId, done, loadDoneAt, setDONEAT, setPANEL } from './04-etat.js';
+import { apply, closeSheet, hLoaded, midOf, setPickMode } from './05-carte.js';
+import { gpsStart, renderSos, renderTrk, setWatchId, trkDays, trkLoad, trkNote, trkStats, watchId } from './10-gps.js';
+import { renderToday } from './12-aujourdhui.js';
+import { bkMemShow } from './14-donnees.js';
+import { applyGlove, nearCat, renderNear, renderPlan } from './15-outils-ski.js';
 /* ================= Carnet & défis ================= */
 const sideOf = p => {
   const [x] = midOf(p.s);
   return x > 770 ? 'val' : 'tig';
 };
-async function dayStats() {
+export async function dayStats() {
   const days = {};
   Object.entries(DONEAT).forEach(([id, d]) => {
     const p = byId[id];
@@ -30,7 +37,7 @@ async function dayStats() {
   });
   return days;
 }
-async function renderCarnet() {
+export async function renderCarnet() {
   const days = await dayStats();
   const ks = Object.keys(days).sort();
   const tot = { n: 0, dz: 0, km: 0, vmax: 0 };
@@ -45,32 +52,54 @@ async function renderCarnet() {
       tot.km += D.trk ? D.trk.dist : D.p.reduce((a, p) => a + p.L, 0);
       if (D.trk) tot.vmax = Math.max(tot.vmax, D.trk.vmax);
       if (!best || dd > best.dd) best = { d, dd };
-      return `<div class="card" style="padding:10px 12px"><b>${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b><div class="small">${D.u.length} piste${D.u.length > 1 ? 's' : ''} · ${(dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé${D.trk ? ` · ${km(D.trk.dist)} parcourus · max ${Math.round(D.trk.vmax)} km/h${D.trk.dur ? ' · ' + dur(D.trk.dur) : ''}` : ''}</div><div class="chips mt6">${D.u
-        .slice(0, 14)
-        .map(
-          p =>
-            `<button type="button" class="chip" style="height:28px;font-size:13px" data-act="show" data-id="${esc(p.id)}"><i style="background:${CC[p.c]}"></i>${esc(p.n || 'sans nom')}</button>`
-        )
-        .join(
-          ''
-        )}${D.u.length > 14 ? `<span class="small">+${D.u.length - 14}</span>` : ''}</div>${(D.trk && D.trk.dist > 0) || trkHas(d) ? `<div class="row mt8"><button class="btn ghost sm" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost sm" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}</div>`;
+      return html`<div class="pad10 card">
+        <b>${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+        <div class="small">
+          ${D.u.length} piste${D.u.length > 1 ? 's' : ''} · ${(dd / 1000).toFixed(1).replace('.', ',')} km de
+          dénivelé${D.trk ? html` · ${km(D.trk.dist)} parcourus · max ${Math.round(D.trk.vmax)} km/h${D.trk.dur ? ' · ' + dur(D.trk.dur) : ''}` : ''}
+        </div>
+        <div class="chips mt6">
+          ${D.u
+            .slice(0, 14)
+            .map(
+              p =>
+                html`<button type="button" class="chipsm chip" data-act="show" data-id="${p.id}">
+                  <i class="k-${p.c}"></i>${p.n || 'sans nom'}
+                </button>`
+            )}${D.u.length > 14 ? html`<span class="small">+${D.u.length - 14}</span>` : ''}
+        </div>
+        ${(D.trk && D.trk.dist > 0) || trkHas(d) ? html`<div class="row mt8"><button class="btn ghost sm" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost sm" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}
+      </div>`;
     })
     .reverse();
   // un seul bloc de chiffres pour tout le séjour, en haut de l'écran Séjour
   const dp = PI.filter(p => done.has(p.id) && p.n),
     dz = ks.length ? tot.dz : dp.reduce((s, p) => s + p.dz, 0); // pistes cochées sans date : on compte leur dénivelé
-  $('#stats').innerHTML =
-    `<div class="stat"><b>${ks.length}</b><span>jour${ks.length > 1 ? 's' : ''} de ski</span></div><div class="stat"><b>${dp.length}</b><span>piste${dp.length > 1 ? 's' : ''} faite${dp.length > 1 ? 's' : ''}</span></div><div class="stat bg-n"><b>${(dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div><div class="stat bg-r"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div>`;
+  $('#stats').innerHTML = html`<div class="stat">
+      <b>${ks.length}</b><span>jour${ks.length > 1 ? 's' : ''} de ski</span>
+    </div>
+    <div class="stat">
+      <b>${dp.length}</b><span>piste${dp.length > 1 ? 's' : ''} faite${dp.length > 1 ? 's' : ''}</span>
+    </div>
+    <div class="stat bg-n"><b>${(dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div>
+    <div class="stat bg-r"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div>`;
   $('#carnet').innerHTML = ks.length
-    ? `${best ? `<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.join('')}<button class="btn acc" id="shareOpen" style="width:100%;margin-top:4px">Partager mon séjour</button>`
-    : '<p class="small">Cochez vos pistes ou enregistrez vos journées au GPS : le carnet se remplit tout seul.</p>';
+    ? html`${best ? html`<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows}<button
+          class="w100 mt4 btn acc"
+          id="shareOpen"
+        >
+          Partager mon séjour
+        </button>`
+    : raw(
+        '<p class="small">Cochez vos pistes ou enregistrez vos journées au GPS : le carnet se remplit tout seul.</p>'
+      );
   // mêmes chiffres que les cases du haut de l'écran : avant, le bilan comptait aussi les tronçons sans nom
   // (done.size) et oubliait le dénivelé des pistes cochées sans date
   BILAN = () =>
     `Mon ski à Tignes – Val d'Isère : ${ks.length} jour${ks.length > 1 ? 's' : ''}, ${dp.length} piste${dp.length > 1 ? 's' : ''}, ${(dz / 1000).toFixed(1).replace('.', ',')} km de dénivelé${tot.vmax ? ', record ' + Math.round(tot.vmax) + ' km/h' : ''}. Badges : ${BADGES_OK.join(', ') || 'aucun'}.`;
   renderBadges(days);
 }
-let BADGES_OK = [],
+export let BADGES_OK = [],
   BILAN = null;
 const trkHas = d => {
   try {
@@ -141,11 +170,19 @@ function renderBadges(days) {
     ['Dernière benne', 'Encore sur les pistes à 16 h 30 (GPS)', late]
   ];
   BADGES_OK = [];
-  $('#badges').innerHTML = B.map(([n, d, v, max]) => {
+  $('#badges').innerHTML = html`${B.map(([n, d, v, max]) => {
     const ok = max ? v >= max : !!v;
     if (ok) BADGES_OK.push(n);
-    return `<div class="bdg ${ok ? 'ok' : ''}"><b>${ok ? '★ ' : ''}${esc(n)}</b><small>${esc(d)}</small>${max ? `<div class="t"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></div><small>${v} / ${max}</small>` : ''}</div>`;
-  }).join('');
+    return html`<div class="bdg ${ok ? 'ok' : ''}">
+      <b>${ok ? '★ ' : ''}${n}</b><small>${d}</small>${
+        max
+          ? html`<div class="t"><i data-w="${Math.min(100, (v / max) * 100)}"></i></div>
+              <small>${v} / ${max}</small>`
+          : ''
+      }
+    </div>`;
+  })}`;
+  barW($('#badges'));
   $('#bdgN').textContent = `(${BADGES_OK.length}/${B.length})`;
 }
 
@@ -171,11 +208,10 @@ function renderPack() {
     $('#packN').textContent = `(${n}/${PACK.length})`;
   };
   packN();
-  $('#pack').innerHTML =
-    PACK.map(
-      (t, i) =>
-        `<label class="chk" style="margin:4px 0;font-weight:500"><input type="checkbox" data-pk="${i}" ${P[i] ? 'checked' : ''}> ${esc(t)}</label>`
-    ).join('') + '<button class="btn ghost mt6" id="packR">Tout décocher</button>';
+  $('#pack').innerHTML = html`${PACK.map(
+    (t, i) =>
+      html`<label class="my4 fw500 chk"><input type="checkbox" data-pk="${i}" ${P[i] ? 'checked' : ''} /> ${t}</label>`
+  )}${raw('<button class="btn ghost mt6" id="packR">Tout décocher</button>')}`;
   $('#pack').onchange = e => {
     const i = e.target.dataset.pk;
     if (i === undefined) return;
@@ -204,7 +240,7 @@ function applyEco() {
   }
   if (watchId !== null) {
     navigator.geolocation.clearWatch(watchId);
-    watchId = null;
+    setWatchId(null);
     gpsStart();
   }
 }
@@ -220,17 +256,16 @@ $('#sEco').onchange = e => {
   applyEco();
   toast(ST.eco ? 'Mode économie activé' : 'Mode économie désactivé');
 };
-function initExtras2() {
-  DONEAT = obj(load('tvi3.doneAt', {}));
-  for (const k2 in DONEAT) if (!isDay(DONEAT[k2])) delete DONEAT[k2];
+export function initExtras2() {
+  setDONEAT(loadDoneAt());
   renderPack();
   applyEco();
 }
 
 /* ================= Onglets ================= */
-function go(v) {
+export function go(v) {
   const wide = WIDE.matches;
-  if (PANELS.includes(v)) PANEL = v;
+  if (PANELS.includes(v)) setPANEL(v);
   const pv = wide && v === 'vMap' ? PANEL : v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === pv || (wide && s.id === 'vMap')));
   document.querySelectorAll('#tabs button').forEach(b => {
@@ -240,7 +275,7 @@ function go(v) {
   if (!wide || v === 'vMap') closeSheet();
   $('#lay').classList.remove('on');
   if (v !== 'vMap' && !wide) {
-    pickMode = null;
+    setPickMode(null);
     $('#pickhint').classList.remove('on');
   }
   if ((v === 'vMap' || wide) && X0 !== undefined) apply();

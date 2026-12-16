@@ -2,8 +2,58 @@
  * Carte 2D en SVG : dessin des pistes, remontées et points, fonds IGN par tuiles,
  * zoom et déplacement au doigt, étiquettes sans chevauchement, calques, fiche détail d'un élément.
  */
+import { $, HOSTED, barW, fmt, html, key, km, nowMin, raw, save, svg, toast, vp } from './01-outils.js';
+import {
+  BB,
+  CC,
+  CN,
+  GR,
+  KX,
+  KY,
+  LINK,
+  LNOTES,
+  NOTES,
+  PRIX_TXT,
+  PRJ,
+  PT,
+  RESTO_PRIX,
+  VIL,
+  avisURL
+} from './02-constantes.js';
+import { SERV_T, SIDE } from './03-plan-officiel.js';
+import {
+  CX,
+  CY,
+  DAY,
+  DONEAT,
+  LI,
+  ME,
+  PI,
+  PO,
+  ST,
+  VH,
+  VW,
+  X0,
+  Y0,
+  bgMode,
+  byId,
+  done,
+  fav,
+  filt,
+  mine,
+  persist,
+  setBgMode,
+  setMine
+} from './04-etat.js';
+import { LVN, drawArrows, fillPlaces, graphOr, pickAt, retLvl, routeNow, setPlaceFromItem } from './06-trajet.js';
+import { itMode, renderIt, renderList, renderMe, showIt } from './07-vues.js';
+import { T3 } from './08-vue-3d.js';
+import { dayToggle, snowLine, todayStr } from './09-meteo-soleil.js';
+import { gpsStop, gpx, openMe, renderTrk, showTrack, trkForget } from './10-gps.js';
+import { go, renderCarnet } from './11-carnet.js';
+import { focusSheet } from './12-aujourdhui.js';
 /* ================= Dessin 2D ================= */
-const pathOf = segs =>
+export const pathOf = segs =>
   segs
     .map(s => {
       let d = 'M' + s[0] + ' ' + s[1];
@@ -16,7 +66,7 @@ const segLen = s => {
   for (let i = 2; i < s.length; i += 2) L += Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]);
   return L;
 };
-const midOf = segs => {
+export const midOf = segs => {
   const s = segs.reduce((a, b) => (segLen(b) > segLen(a) ? b : a));
   let h = segLen(s) / 2;
   for (let i = 2; i < s.length; i += 2) {
@@ -29,23 +79,25 @@ const midOf = segs => {
   }
   return [s[0], s[1]];
 };
-const mainSeg = p => p.s.reduce((a, b) => (segLen(b) > segLen(a) ? b : a));
-const centerOf = it => (it.k === 'p' ? midOf(it.s) : it.k === 'l' ? midOf([it.s]) : [it.x, it.y]);
-const ORDER = { b: 1, v: 2, r: 3, n: 4, f: 5 };
+export const mainSeg = p => p.s.reduce((a, b) => (segLen(b) > segLen(a) ? b : a));
+export const centerOf = it => (it.k === 'p' ? midOf(it.s) : it.k === 'l' ? midOf([it.s]) : [it.x, it.y]);
+export const ORDER = { b: 1, v: 2, r: 3, n: 4, f: 5 };
 let LABS = [];
-function draw() {
+export function draw() {
   const ps = [...PI].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDER[a.c] - ORDER[b.c]);
-  const pist = ps
-    .map(p => {
-      const d = pathOf(p.s);
-      return `<g class="piste p${p.c}" data-id="${esc(p.id)}"><path class="case" d="${d}"/><path class="pz" d="${d}"/><path class="hit" d="${d}"/></g>`;
-    })
-    .join('');
+  const pist = ps.map(p => {
+    const d = pathOf(p.s);
+    return html`<g class="piste p${p.c}" data-id="${p.id}"
+      ><path class="case" d="${d}" /><path class="pz" d="${d}" /><path class="hit" d="${d}"
+    /></g>`;
+  });
   const lifts = LI.map(l => {
     if (l.hide) return '';
     const d = pathOf([l.s]);
-    return `<g class="lift" data-id="${esc(l.id)}"><path class="lf${l.ap ? ' ap' : ''}" d="${d}"/><path class="hit" d="${d}"/></g>`;
-  }).join('');
+    return html`<g class="lift" data-id="${l.id}"
+      ><path class="lf${l.ap ? ' ap' : ''}" d="${d}" /><path class="hit" d="${d}"
+    /></g>`;
+  });
   LABS = [];
   PI.filter(p => p.n).forEach(p => {
     const [x, y] = midOf(p.s);
@@ -71,9 +123,25 @@ function draw() {
   VIL.forEach(([t, x, y]) => LABS.push({ x, y, t, cls: 'lbl v', pr: 100, mz: 0, dy: '0.35em', big: 1 }));
   const lab = LABS.map(
     (l, i) =>
-      `<text class="${l.cls} off" data-li="${i}"${l.id ? ` data-for="${esc(l.id)}"` : ''} x="${l.x}" y="${l.y}" dy="${l.dy}" text-anchor="middle">${esc(l.t)}</text>`
-  ).join('');
-  vp.innerHTML = `<rect x="${X0 - 3000}" y="${Y0 - 3000}" width="${VW + 6000}" height="${VH + 6000}" fill="var(--snow)"/><g id="gBg"></g><g id="gSun"></g><g id="gP">${pist}</g><g id="gDone"></g><g id="gL">${lifts}</g><g id="gRoute"></g><g id="gLab">${lab}</g><g id="gPoi"></g><g id="gTrk"></g><g id="gMe"></g>`;
+      html`<text
+        class="${l.cls} off"
+        data-li="${i}"
+        ${l.id && html` data-for="${l.id}"`}
+        x="${l.x}"
+        y="${l.y}"
+        dy="${l.dy}"
+        text-anchor="middle"
+        >${l.t}</text
+      >`
+  );
+  vp.innerHTML = html`<rect
+      x="${X0 - 3000}"
+      y="${Y0 - 3000}"
+      width="${VW + 6000}"
+      height="${VH + 6000}"
+      fill="var(--snow)"
+    /><g id="gBg"></g><g id="gSun"></g><g id="gP">${pist}</g><g id="gDone"></g><g id="gL">${lifts}</g><g id="gRoute"></g
+    ><g id="gLab">${lab}</g><g id="gPoi"></g><g id="gTrk"></g><g id="gMe"></g>`;
   LABS.forEach((l, i) => (l.el = vp.querySelector(`[data-li="${i}"]`)));
   drawPoi();
   drawDone();
@@ -82,54 +150,61 @@ function poiG(o, cls) {
   const [c, t] =
     o.t === 'serv' ? ['#0e4a5c', o.sv.includes('wc') ? 'WC' : o.sv.includes('sec') ? '+' : 'i'] : PT[o.t] || PT.vue;
   const pk = o.t === 'pic';
-  return `<g class="poi ${cls}" data-id="${esc(o.id)}" transform="translate(${o.x} ${o.y})"><g class="ic">${pk ? `<path d="M0-7L7 5H-7Z" fill="${c}" stroke="var(--snow)" stroke-width="1.5"/><circle r="12" fill="transparent"/>` : `<circle r="${t.length > 1 ? 10 : 8.5}" fill="${c}"/><text text-anchor="middle" y="3.5">${t}</text>`}</g></g>`;
+  return html`<g class="poi ${cls}" data-id="${o.id}" transform="translate(${o.x} ${o.y})"
+    ><g class="ic"
+      >${pk ? html`<path d="M0-7L7 5H-7Z" fill="${c}" stroke="var(--snow)" stroke-width="1.5" /><circle r="12" fill="transparent" />` : html`<circle r="${t.length > 1 ? 10 : 8.5}" fill="${c}" /><text text-anchor="middle" y="3.5">${t}</text>`}</g
+    ></g
+  >`;
 }
-function drawPoi() {
-  $('#gPoi').innerHTML =
-    PO.filter(o => o.t !== 'pic' || (o.n && o.x > X0 && o.x < X0 + VW && o.y > Y0 && o.y < Y0 + VH))
-      .map(o => {
-        let c = 'poi-' + o.t;
-        if (o.t === 'serv') c += ' z3';
-        else if (o.t === 'resto' && o.vil) c = 'poi-rvil z3';
-        else if (o.t === 'banc' || o.t === 'abri' || o.t === 'pic') c += ' z3';
-        else if (o.t === 'pique') c += ' z3';
-        return poiG(o, c);
-      })
-      .join('') + mine.map(o => poiG(o, 'poi-mine')).join('');
+export function drawPoi() {
+  $('#gPoi').innerHTML = html`${PO.filter(
+    o => o.t !== 'pic' || (o.n && o.x > X0 && o.x < X0 + VW && o.y > Y0 && o.y < Y0 + VH)
+  ).map(o => {
+    let c = 'poi-' + o.t;
+    if (o.t === 'serv') c += ' z3';
+    else if (o.t === 'resto' && o.vil) c = 'poi-rvil z3';
+    else if (o.t === 'banc' || o.t === 'abri' || o.t === 'pic') c += ' z3';
+    else if (o.t === 'pique') c += ' z3';
+    return poiG(o, c);
+  })}${mine.map(o => poiG(o, 'poi-mine'))}`;
   scaleIcons();
 }
-function drawDone() {
-  $('#gDone').innerHTML = PI.filter(p => done.has(p.id))
-    .map(p => `<path class="dn" d="${pathOf(p.s)}"/>`)
-    .join('');
+export function drawDone() {
+  $('#gDone').innerHTML =
+    html`${PI.filter(p => done.has(p.id)).map(p => html`<path class="dn" d="${pathOf(p.s)}" />`)}`;
 }
 
 /* fond IGN */
-const BB = [6.84, 7.11, 45.385, 45.535],
-  NT = 4,
+export const NT = 4,
   HX = 7,
   HY = 6,
   HL0 = 6.86,
   HLA = 45.515,
   HD = 0.03,
   HDL = 0.021;
-const hLoaded = new Set();
+export const hLoaded = new Set();
 let hiDone = false;
 const bgImg = (f, lo0, lo1, la0, la1) => {
   const [x0, y0] = PRJ(lo0, la1),
     [x1, y1] = PRJ(lo1, la0);
-  return `<image href="fond/${f}.webp" x="${x0}" y="${y0}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}" preserveAspectRatio="none"/>`;
+  return html`<image
+    href="fond/${f}.webp"
+    x="${x0}"
+    y="${y0}"
+    width="${(x1 - x0).toFixed(1)}"
+    height="${(y1 - y0).toFixed(1)}"
+    preserveAspectRatio="none"
+  />`;
 };
-function drawBg() {
+export function drawBg() {
   const g = $('#gBg');
   hiDone = false;
   hLoaded.clear();
   g.setAttribute('class', 'bg-' + bgMode);
   svg.classList.toggle('photo', bgMode === 'ortho');
   if (typeof sizeText === 'function' && X0 !== undefined) sizeText();
-  g.innerHTML =
-    bgImg(bgMode + '_lo', BB[0], BB[1], BB[2], BB[3]) +
-    '<g id="gHi"></g><g id="gHi2"></g><g id="gWp"></g><g id="gWc"></g>';
+  g.innerHTML = html`${bgImg(bgMode + '_lo', BB[0], BB[1], BB[2], BB[3])}<g id="gHi"></g><g id="gHi2"></g
+    ><g id="gWp"></g><g id="gWc"></g>`;
   wK.clear();
   hiBg();
   document.querySelectorAll('#bgSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.bg === bgMode));
@@ -147,21 +222,17 @@ function hiBg() {
     hiDone = true;
     const dlo = (BB[1] - BB[0]) / NT,
       dla = (BB[3] - BB[2]) / NT;
-    let s = '';
+    const s = [];
     for (let i = 0; i < NT; i++)
       for (let j = 0; j < NT; j++)
-        s += bgImg(
-          `${bgMode}_${i}_${j}`,
-          BB[0] + i * dlo,
-          BB[0] + (i + 1) * dlo,
-          BB[3] - (j + 1) * dla,
-          BB[3] - j * dla
+        s.push(
+          bgImg(`${bgMode}_${i}_${j}`, BB[0] + i * dlo, BB[0] + (i + 1) * dlo, BB[3] - (j + 1) * dla, BB[3] - j * dla)
         );
-    $('#gHi').innerHTML = s;
+    $('#gHi').innerHTML = html`${s}`;
   }
   if (k < 3.2 || eco) return;
   const [vx0, vy0, vx1, vy1] = viewRect();
-  let s = '';
+  const s = [];
   for (let i = 0; i < HX; i++)
     for (let j = 0; j < HY; j++) {
       const id = i + '_' + j;
@@ -172,9 +243,9 @@ function hiBg() {
         [x1, y1] = PRJ(lo0 + HD, la1 - HDL);
       if (x1 < vx0 || x0 > vx1 || y1 < vy0 || y0 > vy1) continue;
       hLoaded.add(id);
-      s += bgImg(`${bgMode}_h${i}_${j}`, lo0, lo0 + HD, la1 - HDL, la1);
+      s.push(bgImg(`${bgMode}_h${i}_${j}`, lo0, lo0 + HD, la1 - HDL, la1));
     }
-  if (s) $('#gHi2').insertAdjacentHTML('beforeend', s);
+  if (s.length) $('#gHi2').insertAdjacentHTML('beforeend', html`${s}`);
 }
 
 /* tuiles IGN détaillées (WMTS, version installée, mises en cache par le service worker) */
@@ -184,17 +255,17 @@ const WL = {
   ortho: ['ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'],
   cont: ['ELEVATION.CONTOUR.LINE', 'image/png']
 };
-const wURL = (L, z, x, y) =>
+export const wURL = (L, z, x, y) =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${WL[L][0]}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILECOL=${x}&TILEROW=${y}&FORMAT=${WL[L][1]}`;
-const t2lo = (x, z) => (x / 2 ** z) * 360 - 180,
+export const t2lo = (x, z) => (x / 2 ** z) * 360 - 180,
   t2la = (y, z) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
-const lo2t = (lo, z) => Math.floor(((lo + 180) / 360) * 2 ** z),
+export const lo2t = (lo, z) => Math.floor(((lo + 180) / 360) * 2 ** z),
   la2t = (la, z) => {
     const r = (la * Math.PI) / 180;
     return Math.floor(((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * 2 ** z);
   };
-const PRJf = (lo, la) => [(lo - 6.85) * KX, (45.53 - la) * KY];
-function wmts() {
+export const PRJf = (lo, la) => [(lo - 6.85) * KX, (45.53 - la) * KY];
+export function wmts() {
   const gp = $('#gWp'),
     gc = $('#gWc');
   if (!gp) return;
@@ -227,18 +298,28 @@ function wmts() {
       y0 = la2t(laN, z),
       y1 = la2t(laS, z);
     if ((x1 - x0 + 1) * (y1 - y0 + 1) > 140) continue;
-    let h = '';
+    const h = [];
     for (let x = x0; x <= x1; x++)
       for (let y = y0; y <= y1; y++) {
         const kk = L + z + '/' + x + '/' + y;
         want.add(kk);
-        if (wK.has(kk)) continue;
+        if (wK.has(kk) || Date.now() - (wFail.get(kk) || 0) < 30000) continue;
         wK.add(kk);
         const [a, b] = PRJf(t2lo(x, z), t2la(y, z)),
           [c, d] = PRJf(t2lo(x + 1, z), t2la(y + 1, z));
-        h += `<image data-k="${kk}" href="${wURL(L, z, x, y)}" x="${a.toFixed(2)}" y="${b.toFixed(2)}" width="${(c - a + 0.05).toFixed(2)}" height="${(d - b + 0.05).toFixed(2)}" preserveAspectRatio="none"/>`;
+        h.push(
+          html`<image
+            data-k="${kk}"
+            href="${wURL(L, z, x, y)}"
+            x="${a.toFixed(2)}"
+            y="${b.toFixed(2)}"
+            width="${(c - a + 0.05).toFixed(2)}"
+            height="${(d - b + 0.05).toFixed(2)}"
+            preserveAspectRatio="none"
+          />`
+        );
       }
-    if (h) g.insertAdjacentHTML('beforeend', h);
+    if (h.length) g.insertAdjacentHTML('beforeend', html`${h}`);
   }
   [gp, gc].forEach(g =>
     g.querySelectorAll('image').forEach(im => {
@@ -249,16 +330,27 @@ function wmts() {
     })
   );
 }
+// Tuile en échec (pas de réseau) : retirée, puis redemandée au prochain déplacement de la carte après 30 s,
+// ou dès le retour du réseau. Avant, elle restait masquée tant qu'on ne quittait pas cette zone.
+const wFail = new Map();
 document.addEventListener(
   'error',
   e => {
     const t = e.target;
-    if (t && t.dataset && t.dataset.k && t.parentNode && /^g(Wp|Wc)$/.test(t.parentNode.id)) t.style.display = 'none';
+    if (t && t.dataset && t.dataset.k && t.parentNode && /^g(Wp|Wc)$/.test(t.parentNode.id)) {
+      wFail.set(t.dataset.k, Date.now());
+      wK.delete(t.dataset.k);
+      t.remove();
+    }
   },
   true
 );
+window.addEventListener('online', () => {
+  wFail.clear();
+  if (X0 !== undefined) wmts();
+});
 /* détail hors ligne : plan + courbes au niveau 17 le long des pistes et remontées */
-function offTiles() {
+export function offTiles() {
   const S = new Set();
   const add = (x, y) => {
     const lo = x / KX + 6.85,
@@ -277,13 +369,13 @@ function offTiles() {
   return [...S];
 }
 // où en est la carte détaillée hors ligne (aussi lu par « Prêt à partir ? » dans Aujourd'hui)
-async function offState() {
+export async function offState() {
   const tot = offTiles().length * 2,
     c = await caches.open('tvi-tiles-pack'),
     have = (await c.keys()).length;
   return { have, tot, mo: Math.round(tot * 0.03), ok: have >= tot * 0.95, pc: Math.round((have / tot) * 100) };
 }
-async function renderOff() {
+export async function renderOff() {
   const b = $('#layOff');
   if (!HOSTED || !('caches' in window)) {
     b.hidden = true;
@@ -291,8 +383,17 @@ async function renderOff() {
   }
   b.hidden = false;
   const { have, mo, ok, pc } = await offState();
-  b.innerHTML = `<h4>Carte détaillée hors ligne ${ok ? '<span class="small">✓ prête</span>' : ''}</h4><p class="small">Plan détaillé le long des pistes, sans réseau. À faire en wifi.</p><div class="row nowrap"><button class="btn ${ok ? 'ghost' : 'acc'} f1" id="offDl">${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button>${have && !offBusy ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="offbar"${have && !ok ? '' : ' hidden'} id="offBar"><i style="width:${pc}%"></i></div><div class="small" id="offP"></div>`;
-  $('#offDl').onclick = offDl;
+  b.innerHTML = html`<h4>Carte détaillée hors ligne ${ok && html`<span class="small">✓ prête</span>`}</h4>
+    <p class="small">Plan détaillé le long des pistes, sans réseau. À faire en wifi.</p>
+    <div class="row nowrap">
+      <button class="btn ${ok ? 'ghost' : 'acc'} f1" id="offDl">
+        ${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button
+      >${have > 0 && !offBusy && html`<button class="btn ghost" id="offRm">Effacer</button>`}
+    </div>
+    <div class="offbar" ${have && !ok ? '' : raw(' hidden')} id="offBar"><i data-w="${pc}"></i></div>
+    <div class="small" id="offP"></div>`;
+  barW(b);
+  $('#offDl').onclick = () => offDl();
   if ($('#offRm'))
     $('#offRm').onclick = async () => {
       if (offBusy) return;
@@ -300,9 +401,9 @@ async function renderOff() {
       renderOff();
     };
 }
-let offBusy = false;
-let OFF_TIMEOUT = 15000; // une tuile qui ne répond pas en 15 s est comptée en échec (réseau qui « pend »)
-async function offDl() {
+export let offBusy = false;
+export let OFF_TIMEOUT = 15000; // une tuile qui ne répond pas en 15 s est comptée en échec (réseau qui « pend »)
+export async function offDl(tiles = offTiles()) {
   if (offBusy) return;
   offBusy = true;
   let ok = 0,
@@ -320,7 +421,7 @@ async function offDl() {
     const c = await caches.open('tvi-tiles-pack');
     const have = new Set((await c.keys()).map(r => r.url));
     const U = [];
-    offTiles().forEach(t => {
+    tiles.forEach(t => {
       const [x, y] = t.split('/');
       ['plan', 'cont'].forEach(L => {
         const u = wURL(L, 17, x, y);
@@ -379,24 +480,27 @@ $('#layBtn').addEventListener('click', () =>
 );
 
 /* ================= Zoom, déplacement, étiquettes ================= */
-let k = 1,
+export let k = 1,
   tx = 0,
   ty = 0,
   raf = 0,
   dtm = 0;
-const unit = () => Math.max(VW / (svg.clientWidth || 1), VH / (svg.clientHeight || 1));
-function scaleIcons() {
+export const unit = () => Math.max(VW / (svg.clientWidth || 1), VH / (svg.clientHeight || 1));
+export function scaleIcons() {
   const s = `scale(${(unit() / k).toFixed(4)})`;
   vp.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', s));
 }
-const style = document.createElement('style');
-document.head.appendChild(style);
+// Taille des étiquettes selon le zoom : variables CSS posées sur la carte (CSSOM, permis par la CSP ; une
+// feuille <style> écrite par le script serait refusée sans 'unsafe-inline'). Règles dans css/app.css (.lbl).
 function sizeText() {
   const u = unit() / k;
   const f = svg.classList.contains('photo') ? 1.6 : 1;
-  style.textContent = `.lbl{font-size:${(12 * u).toFixed(3)}px!important;stroke-width:${(3.5 * u * f).toFixed(3)}px}.lbl.v{font-size:${(17 * u).toFixed(3)}px!important;stroke-width:${(4 * u * f).toFixed(3)}px}`;
+  svg.style.setProperty('--lf', (12 * u).toFixed(3) + 'px');
+  svg.style.setProperty('--ls', (3.5 * u * f).toFixed(3) + 'px');
+  svg.style.setProperty('--lfv', (17 * u).toFixed(3) + 'px');
+  svg.style.setProperty('--lsv', (4 * u * f).toFixed(3) + 'px');
 }
-function declutter() {
+export function declutter() {
   const m = vp.getScreenCTM();
   if (!m) return;
   const r = svg.getBoundingClientRect();
@@ -425,7 +529,7 @@ function declutter() {
     if (l.el.classList.contains('off') === show) l.el.classList.toggle('off', !show);
   }
 }
-const apply = () => {
+export const apply = () => {
   vp.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
   if (!raf)
     raf = requestAnimationFrame(() => {
@@ -448,7 +552,7 @@ const toSvg = (cx, cy) => {
   pt.y = cy;
   return pt.matrixTransform(svg.getScreenCTM().inverse());
 };
-let userMoved = 0;
+export let userMoved = 0;
 const zoomAt = (px, py, f) => {
   const nk = Math.min(HOSTED ? 40 : 14, Math.max(0.8, k * f));
   tx = px - ((px - tx) * nk) / k;
@@ -462,18 +566,18 @@ const fit = () => {
   ty = 0;
   apply();
 };
-const focusOn = (x, y, z = 4.5) => {
+export const focusOn = (x, y, z = 4.5) => {
   k = z;
   tx = CX - x * k;
   ty = CY - y * k;
   apply();
 };
-function fitBox(a, b, c, d) {
+export function fitBox(a, b, c, d) {
   const z = Math.min(9, 0.8 * Math.min(VW / Math.max(c - a, 30), VH / Math.max(d - b, 30)));
   focusOn((a + c) / 2, (b + d) / 2, z);
 }
 const ptrs = new Map();
-let start = null,
+export let start = null,
   downT = null,
   moved = 0,
   pinch = null;
@@ -538,7 +642,7 @@ svg.addEventListener(
   },
   { passive: false }
 );
-const zc = () => {
+export const zc = () => {
   const r = svg.getBoundingClientRect();
   return toSvg(r.left + r.width / 2, r.top + r.height / 2);
 };
@@ -555,14 +659,14 @@ new ResizeObserver(() => {
   if (X0 !== undefined) apply();
 }).observe(svg);
 
-let addMode = false,
+export let addMode = false,
   pending = null,
   pickMode = null;
 function worldOf(e) {
   const p = toSvg(e.clientX, e.clientY);
   return { x: +((p.x - tx) / k).toFixed(1), y: +((p.y - ty) / k).toFixed(1) };
 }
-function tap(e) {
+export function tap(e) {
   if (pickMode) {
     const w = worldOf(e);
     pickAt(pickMode, w.x, w.y);
@@ -632,14 +736,9 @@ const FO = [
   ['serv', 'WC, secours, infos', '#0e4a5c'],
   ['mine', 'Mes points', '#c2185b']
 ];
-function renderLayers() {
+export function renderLayers() {
   const ch = a =>
-    a
-      .map(
-        ([f, n, c]) =>
-          `<button class="chip" data-f="${f}" aria-pressed="${!!filt[f]}"><i style="background:${c}"></i>${n}</button>`
-      )
-      .join('');
+    html`${a.map(([f, n]) => html`<button class="chip" data-f="${f}" aria-pressed="${!!filt[f]}"><i class="k-${f}"></i>${n}</button>`)}`;
   $('#chP').innerHTML = ch(FP);
   $('#chO').innerHTML = ch(FO);
   [...FP, ...FO].forEach(([f]) => svg.classList.toggle('hide-' + f, !filt[f]));
@@ -673,7 +772,7 @@ $('#lay').addEventListener('click', e => {
   }
   const g = e.target.closest('[data-bg]');
   if (g) {
-    bgMode = g.dataset.bg;
+    setBgMode(g.dataset.bg);
     save('tvi3.bg', bgMode);
     drawBg();
   }
@@ -681,26 +780,33 @@ $('#lay').addEventListener('click', e => {
 
 /* ================= Fiche détail ================= */
 let selEl = null;
-const findItem = id =>
+export const findItem = id =>
   byId[id] ||
   (() => {
     const m = mine.find(m => m.id === id);
     return m && { ...m, k: 'o', own: 1 };
   })();
 function favBtn(id) {
-  return `<button class="btn ghost" data-act="fav" data-id="${esc(id)}">${fav.has(id) ? '★ Favori' : '☆ Favori'}</button>`;
+  return html`<button class="btn ghost" data-act="fav" data-id="${id}">
+    ${fav.has(id) ? '★ Favori' : '☆ Favori'}
+  </button>`;
 }
-// actions d'une fiche : « Y aller » en premier, puis l'essentiel ; au-delà de 4 boutons, le reste sous « Plus… »
 // Même disposition pour toutes les fiches : « Y aller », puis les 2 actions propres à l'élément,
 // le reste (favori d'une piste, partir d'ici, envoyer) sous « Plus… »
 function sheetActs(id, main) {
-  const vis = [`<button class="btn acc" data-act="goto" data-id="${esc(id)}">Y aller</button>`, ...main.slice(0, 2)],
+  const vis = [html`<button class="btn acc" data-act="goto" data-id="${id}">Y aller</button>`, ...main.slice(0, 2)],
     more = [
       ...main.slice(2),
-      `<button class="btn ghost" data-act="from" data-id="${esc(id)}">Partir d'ici</button>`,
-      `<button class="btn ghost" data-tact="rdv" data-id="${esc(id)}">Envoyer à l'autre</button>`
+      html`<button class="btn ghost" data-act="from" data-id="${id}">Partir d'ici</button>`,
+      html`<button class="btn ghost" data-tact="rdv" data-id="${id}">Envoyer à l'autre</button>`
     ];
-  return `<div class="row">${vis.join('')}<details class="plus"><summary class="btn ghost">Plus…</summary><div class="row">${more.join('')}</div></details></div>`;
+  return html`<div class="row">
+    ${vis}
+    <details class="plus">
+      <summary class="btn ghost">Plus…</summary>
+      <div class="row">${more}</div>
+    </details>
+  </div>`;
 }
 function profSvg(p) {
   const z = p.pr;
@@ -713,73 +819,123 @@ function profSvg(p) {
   const sx = i => pad + (i * (W - 2 * pad)) / (z.length - 1),
     sy = v => pad + ((mx - v) / (mx - mn || 1)) * (H - 2 * pad - 12);
   const pts = z.map((v, i) => sx(i).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ');
-  return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Profil de la piste"><polygon points="${pad},${H - 12} ${pts} ${W - pad},${H - 12}" fill="${p.c === 'n' ? 'currentColor' : CC[p.c]}" opacity=".18"/><polyline points="${pts}" fill="none" stroke="${p.c === 'n' ? 'currentColor' : CC[p.c]}" stroke-width="2.5" vector-effect="non-scaling-stroke"/><text x="${pad}" y="${H - 1}" font-size="10" fill="currentColor" opacity=".6">Profil sur le relief IGN${p.s.length > 1 ? ' · plus long tronçon, ' + km(p.pL) : ''}</text></svg>`;
+  return html`<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Profil de la piste">
+    <polygon
+      points="${pad},${H - 12} ${pts} ${W - pad},${H - 12}"
+      fill="${p.c === 'n' ? 'currentColor' : CC[p.c]}"
+      opacity=".18"
+    />
+    <polyline
+      points="${pts}"
+      fill="none"
+      stroke="${p.c === 'n' ? 'currentColor' : CC[p.c]}"
+      stroke-width="2.5"
+      vector-effect="non-scaling-stroke"
+    />
+    <text x="${pad}" y="${H - 1}" font-size="10" fill="currentColor" opacity=".6">
+      Profil sur le relief IGN${p.s.length > 1 && ' · plus long tronçon, ' + km(p.pL)}
+    </text>
+  </svg>`;
 }
 const liftClose = l => (LINK.has(key(l.n)) ? ST.link : ST.close);
-function openSheet(id) {
+/* Fiche détail : une fonction par sorte d'élément (piste, remontée, point), chacune renvoie son HTML */
+function sheetPiste(it, id) {
+  const nt = NOTES[key(it.n)],
+    note = nt
+      ? html`<p class="note">${nt}</p>`
+      : it.c === 'f' &&
+        html`<p class="note">Itinéraire balisé non damé ou hors-piste : vérifier les conditions et l'équipement.</p>`;
+  const acts = [
+    html`<button class="btn ghost" data-act="done" data-id="${id}" aria-pressed="${done.has(id)}">
+      ${done.has(id) ? '✓ Faite' : 'Marquer faite'}
+    </button>`,
+    it.n &&
+      html`<button class="btn ghost" data-act="dayadd" data-id="${id}">
+        ${DAY.list.includes(id) ? '✓ Dans ma journée' : '+ Ma journée'}
+      </button>`,
+    favBtn(id)
+  ].filter(Boolean);
+  return html`<h3><span class="badge k-${it.c}">${CN[it.c]}</span>${it.n || 'Piste sans nom'}</h3>
+    <div class="kv4">
+      <div><b>${km(it.L)}</b>longueur</div>
+      <div><b>${it.dz} m</b>dénivelé</div>
+      <div><b>${it.avg} %</b>pente moy.</div>
+      <div><b>${it.max} %</b>pente max</div>
+    </div>
+    <div class="meta">
+      De ${it.top} m à ${it.bot}
+      m${it.g && GR[it.g] && ' · ' + GR[it.g]}${!it.n && " · nom absent d'OSM"}${it.s.length > 1 && ' · ' + it.s.length + ' tronçons'}
+    </div>
+    ${profSvg(it)}${note}${snowLine(it)}${sheetActs(id, acts)}`;
+}
+function sheetLift(it, id) {
+  const tr = it.L / it.v / 60;
+  const warns = [
+    it.hard && 'Téléski difficile (bons skieurs)',
+    it.last && 'Dernière remontée de retour vers ' + SIDE[it.last] + ' : ne la ratez pas',
+    it.beg && 'Conseillée aux débutants pour rentrer à ' + SIDE[it.beg]
+  ].filter(Boolean);
+  const serv =
+    it.sv &&
+    html`<p class="note">
+      ${it.sv.t && html`<b>Au sommet</b> : ${it.sv.t.map(c => SERV_T[c]).join(', ')}<br />`}${it.sv.b && html`<b>Au départ</b> : ${it.sv.b.map(c => SERV_T[c]).join(', ')}`}
+    </p>`;
+  // retour vers la maison depuis le sommet : calculé après l'affichage de la fiche
+  graphOr().then(G => {
+    const el = $('#liftRet');
+    if (!G || !el || !G.lift[it.i]) return;
+    const L = retLvl(G, G.lift[it.i][1]);
+    if (L > ST.lvl)
+      el.innerHTML = html`<div class="warn">
+        ${L > 3 ? 'Au sommet, aucune piste ne ramène à la maison : redescente en remontée.' : 'Au sommet, le retour vers la maison demande le niveau ' + LVN[L] + " (d'après les tracés OSM)."}
+      </div>`;
+  });
+  return html`<h3><span class="badge bg-head">${it.t}</span>${it.n}</h3>
+    <div class="kv4">
+      <div><b>+${it.top - it.bot} m</b>montée</div>
+      <div><b>${km(it.L)}</b>longueur</div>
+      <div><b>${Math.max(1, Math.round(tr))} min</b>trajet</div>
+      <div><b>${liftClose(it)}</b>fermeture*</div>
+    </div>
+    <div class="meta">De ${it.bot} m à ${it.top} m${it.o && ' · ' + it.o + ' places'}</div>
+    <p class="note">
+      ${it.ap && 'Funiculaire souterrain : tracé approximatif. '}${LNOTES[key(it.n)] || ''}
+      <span class="small">*Heure indicative, réglable dans Séjour › Réglages.</span>
+    </p>
+    ${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
+    <div id="liftRet"></div>
+    ${sheetActs(id, [favBtn(id)])}`;
+}
+function sheetPoi(it, id) {
+  const pt = PT[it.t] ? it.t : 'vue',
+    tn = PT[pt][2];
+  const info = [
+    it.e && it.e + ' m',
+    it.op && 'Horaires : ' + it.op,
+    it.cu && 'Cuisine : ' + it.cu.replace(/;/g, ', '),
+    it.t === 'resto' && it.n && RESTO_PRIX[key(it.n)] && 'Prix indicatif : ' + PRIX_TXT[RESTO_PRIX[key(it.n)]],
+    it.ph && 'Tél. ' + it.ph,
+    it.t === 'banc' && it.ba === 'yes' && 'avec dossier',
+    it.ts && 'Ajouté le ' + it.ts
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return html`<h3><span class="badge pt-${pt}">${tn}</span>${it.n || tn}</h3>
+    ${info && html`<div class="meta">${info}</div>`}${it.nt && html`<p class="note">${it.nt}</p>`}${it.we && /^https?:\/\//i.test(it.we) && html`<p class="note"><a href="${it.we}" target="_blank" rel="noopener">Site web</a></p>`}${it.t === 'resto' && it.n && html`<p class="note"><a href="${avisURL(it)}" target="_blank" rel="noopener">Voir les avis (Google Maps)</a></p>`}${
+      it.sv &&
+      html`<p class="note">${it.sv.map(c => SERV_T[c]).join(' · ')}</p>
+        <p class="small">D'après le plan officiel 2026-27.</p>`
+    }${it.t === 'pique' && !it.own && html`<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>`}
+    ${sheetActs(id, [it.own ? html`<button class="btn ghost" data-act="del" data-id="${id}">Supprimer</button>` : favBtn(id)])}`;
+}
+export function openSheet(id) {
   const it = findItem(id);
   if (!it) return;
   $('#lay').classList.remove('on');
   if (selEl) selEl.classList.remove('sel');
   selEl = vp.querySelector(`[data-id="${CSS.escape(id)}"]`);
   if (selEl && it.k !== 'o') selEl.classList.add('sel');
-  let h = '';
-  if (it.k === 'p') {
-    const nt = NOTES[key(it.n)];
-    h = `<h3><span class="badge" style="background:${CC[it.c]}">${CN[it.c]}</span>${esc(it.n || 'Piste sans nom')}</h3>
-  <div class="kv4"><div><b>${km(it.L)}</b>longueur</div><div><b>${it.dz} m</b>dénivelé</div><div><b>${it.avg} %</b>pente moy.</div><div><b>${it.max} %</b>pente max</div></div>
-  <div class="meta">De ${it.top} m à ${it.bot} m${it.g && GR[it.g] ? ' · ' + GR[it.g] : ''}${it.n ? '' : " · nom absent d'OSM"}${it.s.length > 1 ? ' · ' + it.s.length + ' tronçons' : ''}</div>
-  ${profSvg(it)}${nt ? `<p class="note">${esc(nt)}</p>` : it.c === 'f' ? '<p class="note">Itinéraire balisé non damé ou hors-piste : vérifier les conditions et l\'équipement.</p>' : ''}
-  ${snowLine(it)}${sheetActs(
-    id,
-    [
-      `<button class="btn ghost" data-act="done" data-id="${esc(id)}" aria-pressed="${done.has(id)}">${done.has(id) ? '✓ Faite' : 'Marquer faite'}</button>`,
-      it.n
-        ? `<button class="btn ghost" data-act="dayadd" data-id="${esc(id)}">${DAY.list.includes(id) ? '✓ Dans ma journée' : '+ Ma journée'}</button>`
-        : '',
-      favBtn(id)
-    ].filter(Boolean)
-  )}`;
-  } else if (it.k === 'l') {
-    const tr = it.L / it.v / 60;
-    h = `<h3><span class="badge bg-head">${esc(it.t)}</span>${esc(it.n)}</h3>
-  <div class="kv4"><div><b>+${it.top - it.bot} m</b>montée</div><div><b>${km(it.L)}</b>longueur</div><div><b>${Math.max(1, Math.round(tr))} min</b>trajet</div><div><b>${liftClose(it)}</b>fermeture*</div></div>
-  <div class="meta">De ${it.bot} m à ${it.top} m${it.o ? ' · ' + esc(it.o) + ' places' : ''}</div>
-  <p class="note">${it.ap ? 'Funiculaire souterrain : tracé approximatif. ' : ''}${esc(LNOTES[key(it.n)] || '')} <span class="small">*Heure indicative, réglable dans Séjour › Réglages.</span></p>
-  ${[
-    it.hard ? 'Téléski difficile (bons skieurs)' : '',
-    it.last ? 'Dernière remontée de retour vers ' + SIDE[it.last] + ' : ne la ratez pas' : '',
-    it.beg ? 'Conseillée aux débutants pour rentrer à ' + SIDE[it.beg] : ''
-  ]
-    .filter(Boolean)
-    .map(t => `<div class="warn" style="background:var(--snow);color:var(--ink)">${esc(t)}</div>`)
-    .join(
-      ''
-    )}${it.sv ? `<p class="note">${it.sv.t ? '<b>Au sommet</b> : ' + it.sv.t.map(c => esc(SERV_T[c])).join(', ') + '<br>' : ''}${it.sv.b ? '<b>Au départ</b> : ' + it.sv.b.map(c => esc(SERV_T[c])).join(', ') : ''}</p>` : ''}
-  <div id="liftRet"></div>${sheetActs(id, [favBtn(id)])}`;
-    graphOr().then(G => {
-      const el = $('#liftRet');
-      if (!G || !el || !G.lift[it.i]) return;
-      const L = retLvl(G, G.lift[it.i][1]);
-      if (L > ST.lvl)
-        el.innerHTML = `<div class="warn">${L > 3 ? 'Au sommet, aucune piste ne ramène à la maison : redescente en remontée.' : 'Au sommet, le retour vers la maison demande le niveau ' + LVN[L] + " (d'après les tracés OSM)."}</div>`;
-    });
-  } else {
-    const [c, , tn] = PT[it.t] || PT.vue;
-    const info = [
-      it.e ? it.e + ' m' : '',
-      it.op ? 'Horaires : ' + it.op : '',
-      it.cu ? 'Cuisine : ' + it.cu.replace(/;/g, ', ') : '',
-      it.ph ? 'Tél. ' + it.ph : '',
-      it.t === 'banc' && it.ba === 'yes' ? 'avec dossier' : '',
-      it.ts ? 'Ajouté le ' + it.ts : ''
-    ]
-      .filter(Boolean)
-      .map(esc)
-      .join(' · ');
-    h = `<h3><span class="badge" style="background:${c}">${tn}</span>${esc(it.n || tn)}</h3>${info ? `<div class="meta">${info}</div>` : ''}${it.nt ? `<p class="note">${esc(it.nt)}</p>` : ''}${it.we && /^https?:\/\//i.test(it.we) ? `<p class="note"><a href="${esc(it.we)}" target="_blank" rel="noopener">Site web</a></p>` : ''}${it.sv ? `<p class="note">${it.sv.map(c => esc(SERV_T[c])).join(' · ')}</p><p class="small">D'après le plan officiel 2026-27.</p>` : ''}${it.t === 'pique' && !it.own ? '<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>' : ''}
-  ${sheetActs(id, [it.own ? `<button class="btn ghost" data-act="del" data-id="${esc(id)}">Supprimer</button>` : favBtn(id)])}`;
-  }
+  const h = it.k === 'p' ? sheetPiste(it, id) : it.k === 'l' ? sheetLift(it, id) : sheetPoi(it, id);
   // « Plus… » reste ouvert quand la fiche se redessine (favori, journée…)
   const more = $('#sheet').classList.contains('on') && $('#sheet').dataset.id === id && $('#sheetBody .plus[open]');
   $('#sheetBody').innerHTML = h;
@@ -787,7 +943,7 @@ function openSheet(id) {
   if (more && $('#sheetBody .plus')) $('#sheetBody .plus').open = true;
   $('#sheet').classList.add('on');
 }
-function closeSheet() {
+export function closeSheet() {
   if (typeof T3 !== 'undefined' && T3 && T3.sel) T3.select(null);
   $('#sheet').classList.remove('on');
   $('#sheet').style.transform = '';
@@ -838,7 +994,7 @@ document.addEventListener('click', e => {
   } else if (a === 'fav') {
     fav.has(id) ? fav.delete(id) : fav.add(id);
   } else if (a === 'del') {
-    mine = mine.filter(m => m.id !== id);
+    setMine(mine.filter(m => m.id !== id));
     closeSheet();
     drawPoi();
     fillPlaces();
@@ -927,3 +1083,8 @@ document.addEventListener('click', e => {
   if ($('#vMe').classList.contains('on')) renderCarnet();
   if (a !== 'del' && $('#sheet').classList.contains('on')) openSheet(id);
 });
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setPickMode = v => (pickMode = v);
+export const setTy = v => (ty = v);
+export const setOFF_TIMEOUT = v => (OFF_TIMEOUT = v); // pour les tests

@@ -2,28 +2,101 @@
  * Position GPS, enregistrement des journées, partage d'un point, guidage pas à pas,
  * alerte « il est temps de rentrer » et écran SOS.
  */
+import {
+  $,
+  GEO,
+  HOSTED,
+  IOS,
+  SIM,
+  arr,
+  cut,
+  dur,
+  fmt,
+  html,
+  isDay,
+  isHM,
+  km,
+  load,
+  nowMin,
+  obj,
+  parisTime,
+  pick,
+  raw,
+  save,
+  secOf,
+  toast
+} from './01-outils.js';
+import { CC, CN, PRJ } from './02-constantes.js';
+import {
+  DAY,
+  DONEAT,
+  GUIDE,
+  LI,
+  ME,
+  PI,
+  PO,
+  ST,
+  VH,
+  VW,
+  X0,
+  Y0,
+  byId,
+  done,
+  mine,
+  persist,
+  setDAY,
+  setGUIDE,
+  setME
+} from './04-etat.js';
+import { drawDone, drawPoi, fitBox, focusOn, k, openSheet, pathOf, scaleIcons, userMoved } from './05-carte.js';
+import {
+  dijkstra,
+  drawRoute,
+  extraOpt,
+  fillPlaces,
+  graphOr,
+  lastRoute,
+  latestDep,
+  nearK,
+  placeNodes,
+  routeCoords,
+  routeNow,
+  setDep,
+  setLastRoute,
+  summarize
+} from './06-trajet.js';
+import { itMode, renderList, renderMe } from './07-vues.js';
+import { T3 } from './08-vue-3d.js';
+import { HM, WX, fetchWx, heights, renderWx, sunOff, todayStr, unPRJ, zAt } from './09-meteo-soleil.js';
+import { go, renderCarnet } from './11-carnet.js';
+import { RDV_IN, rdvRead } from './12-aujourdhui.js';
+import { swRegister } from './15-outils-ski.js';
 /* ================= GPS ================= */
 // où autoriser la position sur iPhone (même chemin pour Safari et la carte installée sur l'écran d'accueil)
-const GEO_HELP =
+export const GEO_HELP =
   "Réglages › Confidentialité et sécurité › Service de localisation › Sites web Safari : « Lorsque l'app est active »";
-let watchId = null,
+export let watchId = null,
   REC = false,
   wakeL = null,
   lastPt = null,
   firstFix = true,
   GPS_DENIED = false,
   gpsErrT = 0;
-function drawMe() {
+export function drawMe() {
   const g = $('#gMe');
   if (!ME) {
     g.innerHTML = '';
     return;
   }
-  g.innerHTML = `<circle class="me0" cx="${ME.x}" cy="${ME.y}" r="${Math.max(1, ME.acc / 10)}"/><g transform="translate(${ME.x} ${ME.y})" style="cursor:pointer"><g class="ic"><circle class="me1" r="8"/></g></g>`;
+  g.innerHTML = html`<circle class="me0" cx="${ME.x}" cy="${ME.y}" r="${Math.max(1, ME.acc / 10)}" /><g
+      transform="translate(${ME.x} ${ME.y})"
+      class="ptr"
+      ><g class="ic"><circle class="me1" r="8" /></g
+    ></g>`;
   scaleIcons();
   if (T3 && T3.me) T3.me(ME.x, ME.y);
 }
-function gpsStart() {
+export function gpsStart() {
   if (watchId !== null) return;
   $('#bGps').style.color = '#1a73e8';
   firstFix = true;
@@ -51,13 +124,13 @@ function gpsStart() {
     { enableHighAccuracy: !ST.eco, maximumAge: ST.eco ? 30000 : 3000, timeout: 30000 }
   );
 }
-function gpsStop() {
+export function gpsStop() {
   if (REC) return;
   stopGuide();
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
   $('#bGps').style.color = '';
-  ME = null;
+  setME(null);
   drawMe();
 }
 function onPos(pos) {
@@ -65,7 +138,7 @@ function onPos(pos) {
   const c = pos.coords;
   if (!isFinite(c.latitude) || !isFinite(c.longitude)) return;
   const [x, y] = PRJ(c.longitude, c.latitude);
-  ME = { x, y, acc: c.accuracy, t: pos.timestamp };
+  setME({ x, y, acc: c.accuracy, t: pos.timestamp });
   drawMe();
   if (firstFix) {
     firstFix = false;
@@ -76,10 +149,17 @@ function onPos(pos) {
   if (GUIDE) guideTick();
   retTick();
 }
-function openMe() {
+export function openMe() {
   if (!ME) return;
-  $('#sheetBody').innerHTML =
-    `<h3><span class="badge" style="background:#1a73e8">GPS</span>Ma position</h3><div class="meta">Précision ± ${Math.round(ME.acc)} m${HM ? ' · altitude ≈ ' + Math.round(zAt(ME.x, ME.y)) + ' m' : ''}</div><div class="row"><button class="btn ghost" data-tact="rdv" data-id="me">Envoyer ma position à l'autre</button><button class="btn ghost" data-act="mesave">Enregistrer ce point</button>${REC ? '' : '<button class="btn ghost" data-act="gpsoff">Arrêter le GPS</button>'}</div>`;
+  $('#sheetBody').innerHTML = html`<h3><span class="bg-gps badge">GPS</span>Ma position</h3>
+    <div class="meta">
+      Précision ± ${Math.round(ME.acc)} m${HM ? ' · altitude ≈ ' + Math.round(zAt(ME.x, ME.y)) + ' m' : ''}
+    </div>
+    <div class="row">
+      <button class="btn ghost" data-tact="rdv" data-id="me">Envoyer ma position à l'autre</button
+      ><button class="btn ghost" data-act="mesave">Enregistrer ce point</button
+      >${REC ? '' : raw('<button class="btn ghost" data-act="gpsoff">Arrêter le GPS</button>')}
+    </div>`;
   $('#sheet').classList.add('on');
 }
 $('#bGps').onclick = () => {
@@ -98,7 +178,7 @@ const TRK_EVERY = 15000; // au pire 15 s de points perdus si iOS ferme l'appli b
 // « enregistrement en cours aujourd'hui » : gardé pour reprendre si Safari recharge l'appli (arrière-plan,
 // manque de mémoire, mise à jour). Contient le jour, pour ne jamais reprendre l'enregistrement de la veille.
 const REC_KEY = 'tvi3.rec';
-function trkFlush() {
+export function trkFlush() {
   if (!trkMem || !trkDirty) return true;
   if (!save(trkKey(trkMem.d), trkMem.a)) {
     if (!trkFlush.warned) {
@@ -112,7 +192,7 @@ function trkFlush() {
   return true;
 }
 // oublie la trace en mémoire (après suppression, import ou « Tout effacer ») : relue depuis le stockage
-function trkForget(d) {
+export function trkForget(d) {
   if (trkMem && (!d || trkMem.d === d)) {
     trkMem = null;
     trkDirty = false;
@@ -122,13 +202,13 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) trkFlush();
 });
 window.addEventListener('pagehide', trkFlush);
-const trkLoad = d =>
+export const trkLoad = d =>
   trkMem && trkMem.d === d
     ? trkMem.a.slice()
     : arr(load(trkKey(d), [])).filter(
         p => Array.isArray(p) && p.length >= 3 && p.every(v => typeof v === 'number' && isFinite(v))
       );
-function recPoint(pos) {
+export function recPoint(pos) {
   const c = pos.coords;
   if (c.accuracy > 40) return;
   const [x, y] = PRJ(c.longitude, c.latitude);
@@ -151,7 +231,7 @@ function recPoint(pos) {
   if (Date.now() - trkT >= TRK_EVERY) trkFlush();
   if (trkMem.a.length % 5 === 0) renderTrkLive();
 }
-async function recStart(resumed) {
+export async function recStart(resumed) {
   gpsStart();
   REC = true;
   lastPt = null;
@@ -178,14 +258,14 @@ function recResume() {
 /* Écran toujours allumé pendant l'enregistrement. iOS relâche ce verrou dès que l'appli passe en arrière-plan :
  * on le reprend au retour. Un seul verrou à la fois : en redemander un sans rendre le précédent le laissait
  * actif après « Arrêter » (l'écran ne se mettait plus en veille, batterie vidée). */
-async function wakeOn() {
+export async function wakeOn() {
   if (!('wakeLock' in navigator) || (wakeL && !wakeL.released)) return;
   try {
     wakeL = await navigator.wakeLock.request('screen');
     if (!REC) wakeOff(); // arrêté pendant la demande
   } catch (e) {}
 }
-function wakeOff() {
+export function wakeOff() {
   try {
     wakeL && wakeL.release();
   } catch (e) {}
@@ -195,7 +275,7 @@ function wakeOff() {
 document.addEventListener('visibilitychange', () => {
   if (REC && document.visibilityState === 'visible') wakeOn();
 });
-async function recStop() {
+export async function recStop() {
   REC = false;
   save(REC_KEY, '');
   if (trkFlush()) trkForget(); // si la mémoire est pleine, la trace reste au moins affichée
@@ -213,7 +293,7 @@ $('#trkB').onclick = () => {
   else if (SIM) toast("Mode essai : arrêtez-le (en haut de l'écran) pour enregistrer une vraie journée");
   else recStart();
 };
-async function trkStats(pts) {
+export async function trkStats(pts) {
   await heights();
   let dist = 0,
     desc = 0,
@@ -295,12 +375,17 @@ async function detectPistes(day) {
   return nms.size;
 }
 // sous « Enregistrer ma journée » : dit si l'économie de batterie est active, sinon où l'activer
-function trkNote() {
+export function trkNote() {
   $('#trkNote').innerHTML =
-    "L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe. " +
-    (ST.eco
-      ? '<b>Économie de batterie activée</b> : un point toutes les 30 s environ, assez pour la trace et le dénivelé.'
-      : 'Batterie qui baisse vite ? Activez <a href="#sReg" data-tact="readyset">l\'économie de batterie</a> : un point toutes les 30 s environ au lieu de quelques secondes.');
+    html`${"L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe. "}${
+      ST.eco
+        ? raw(
+            '<b>Économie de batterie activée</b> : un point toutes les 30 s environ, assez pour la trace et le dénivelé.'
+          )
+        : raw(
+            'Batterie qui baisse vite ? Activez <a href="#sReg" data-tact="readyset">l\'économie de batterie</a> : un point toutes les 30 s environ au lieu de quelques secondes.'
+          )
+    }`;
 }
 async function renderTrkLive() {
   // chiffres de l'enregistrement en cours seulement ; ceux du séjour sont en haut de l'écran Séjour
@@ -308,11 +393,12 @@ async function renderTrkLive() {
   if (!REC) return;
   const a = trkLoad(todayStr());
   const s = await trkStats(a);
-  $('#trkStats').innerHTML =
-    `<div class="stat"><b>${km(s.dist)}</b><span>parcourus</span></div><div class="stat bg-n"><b>${Math.round(s.desc)} m</b><span>de descente</span></div><div class="stat bg-r"><b>${Math.round(s.vmax)}</b><span>km/h max</span></div>`;
+  $('#trkStats').innerHTML = html`<div class="stat"><b>${km(s.dist)}</b><span>parcourus</span></div>
+    <div class="stat bg-n"><b>${Math.round(s.desc)} m</b><span>de descente</span></div>
+    <div class="stat bg-r"><b>${Math.round(s.vmax)}</b><span>km/h max</span></div>`;
   if (REC) showTrack(todayStr(), true);
 }
-function trkDays() {
+export function trkDays() {
   const out = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -322,16 +408,16 @@ function trkDays() {
   } catch (e) {}
   return out.sort().reverse();
 }
-async function renderTrk() {
+export async function renderTrk() {
   if (!GEO) return;
   renderTrkLive();
 }
-function showTrack(d, quiet) {
+export function showTrack(d, quiet) {
   const a = trkLoad(d);
   if (!a.length) return;
   const seg = [];
   a.forEach(p => seg.push(p[1], p[2]));
-  $('#gTrk').innerHTML = `<path class="trk" d="${pathOf([seg])}"/>`;
+  $('#gTrk').innerHTML = html`<path class="trk" d="${pathOf([seg])}" />`;
   if (!quiet) {
     go('vMap');
     let x0 = 1e9,
@@ -347,7 +433,7 @@ function showTrack(d, quiet) {
     fitBox(x0, y0, x1, y1);
   }
 }
-async function gpx(d) {
+export async function gpx(d) {
   await heights();
   const a = trkLoad(d);
   const pts = a
@@ -379,7 +465,7 @@ async function gpx(d) {
 }
 
 /* ================= Partage d'un point ================= */
-async function shareXY(n, x, y) {
+export async function shareXY(n, x, y) {
   const [lo, la] = unPRJ(x, y);
   const ll = la.toFixed(5) + ',' + lo.toFixed(5);
   const apple = `https://maps.apple.com/?ll=${ll}&q=${encodeURIComponent(n)}`;
@@ -432,10 +518,12 @@ function readShared() {
 }
 
 /* ================= Démarrage des extras ================= */
-function initExtras() {
-  DAY = Object.assign(
-    { list: [], lunch: '', lt: '12:30', ld: 60, from: 'home:', dep: '09:00', snow: true },
-    obj(load('tvi3.day', {}))
+export function initExtras() {
+  setDAY(
+    Object.assign(
+      { list: [], lunch: '', lt: '12:30', ld: 60, from: 'home:', dep: '09:00', snow: true },
+      obj(load('tvi3.day', {}))
+    )
   );
   DAY.list = arr(DAY.list)
     .filter(id => byId[id])
@@ -464,7 +552,7 @@ function initExtras() {
 }
 
 /* ================= Guidage GPS ================= */
-function startGuide(steps, opt) {
+export function startGuide(steps, opt) {
   if (!GEO) return;
   gpsStart();
   const P = [],
@@ -485,7 +573,7 @@ function startGuide(steps, opt) {
       sIdx.push(i);
     }
   });
-  GUIDE = { steps, P, cum, sIdx, i: 0, off: 0, opt: opt || {}, total: steps.reduce((a, s) => a + s.sec, 0) };
+  setGUIDE({ steps, P, cum, sIdx, i: 0, off: 0, opt: opt || {}, total: steps.reduce((a, s) => a + s.sec, 0) });
   $('#guide').classList.add('on');
   $('#banner').classList.remove('on');
   sunOff();
@@ -497,7 +585,7 @@ function startGuide(steps, opt) {
   }
 }
 function stopGuide() {
-  GUIDE = null;
+  setGUIDE(null);
   $('#guide').classList.remove('on', 'off');
 }
 $('#gX').onclick = stopGuide;
@@ -577,14 +665,27 @@ async function guideTick() {
     if (g.opt.dst && !g.busy) {
       g.busy = true;
       $('#gTxt').textContent = 'Hors trajet · recalcul…';
-      const G = await graphOr();
-      const calc = () => dijkstra(G, nearK(G, ME.x, ME.y), g.opt.dst, nowMin(), g.opt.maxr || ST.lvl),
+      let G = null,
+        R = null;
+      try {
+        G = await graphOr();
         // guidage d'un trajet à skis : le nouveau trajet reste à skis
-        R = G && ME ? (g.opt.ski ? withNoBus(calc) : calc()) : null;
-      g.busy = false;
+        if (G && ME)
+          R = dijkstra(
+            G,
+            nearK(G, ME.x, ME.y),
+            g.opt.dst,
+            nowMin(),
+            g.opt.maxr || ST.lvl,
+            g.opt.ski ? { noBus: true } : {}
+          );
+      } finally {
+        // même si le calcul plante, le recalcul reste possible à la position suivante
+        g.busy = false;
+      }
       if (R && GUIDE === g) {
         const S = summarize(G, R);
-        lastRoute = { G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski };
+        setLastRoute({ G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski });
         drawRoute(routeCoords(lastRoute));
         startGuide(S.steps, { ...g.opt, eta: nowMin() + R.t / 60 });
         toast('Nouveau trajet calculé');
@@ -606,7 +707,11 @@ async function guideTick() {
     $('#gTxt').textContent = 'Vous êtes arrivé';
     $('#gSub').textContent = '';
     $('#gNext').textContent = '';
-    setTimeout(stopGuide, 6000);
+    // une seule fois, et seulement pour ce guidage : un guidage relancé entre-temps n'est pas arrêté
+    if (!g.endT)
+      g.endT = setTimeout(() => {
+        if (GUIDE === g) stopGuide();
+      }, 6000);
     return;
   }
   const remSec =
@@ -683,7 +788,7 @@ async function retTick(force) {
 /* Alerte qui reste à l'écran jusqu'à « J'ai vu » (un message de 3 s passe inaperçu sur les pistes),
  * avec un bip et une vibration quand le téléphone le permet. Limite d'une page web : l'appli doit être
  * ouverte, GPS allumé. iPhone : pas de vibration, et le bip se tait si le téléphone est en silencieux. */
-function retAlert(left, txt) {
+export function retAlert(left, txt) {
   $('#retAT').textContent = `Plus que ${left} min pour repartir vers la maison`;
   $('#retAS').textContent = txt;
   $('#retAlert').hidden = false;
@@ -740,7 +845,7 @@ $('#retPill').onclick = () => {
 setInterval(() => retTick(), 60000);
 
 /* ================= SOS ================= */
-function nearestPiste(x, y) {
+export function nearestPiste(x, y) {
   let b = null,
     bd = 1e9;
   PI.forEach(p =>
@@ -778,15 +883,20 @@ const dms = (v, p, n) => {
     s = ((a - d) * 60 - m) * 60;
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″ ${v >= 0 ? p : n}`;
 };
-async function renderSos() {
+export async function renderSos() {
   const o = $('#sosPos');
   if (!GEO) {
-    o.innerHTML =
-      "<p>La position GPS n'est pas disponible ici (ouvrez la carte depuis son adresse en https ou depuis l'icône installée). Donnez aux secours le nom de la piste et le numéro de la balise la plus proche.</p>";
+    o.innerHTML = raw(
+      "<p>La position GPS n'est pas disponible ici (ouvrez la carte depuis son adresse en https ou depuis l'icône installée). Donnez aux secours le nom de la piste et le numéro de la balise la plus proche.</p>"
+    );
     return;
   }
   if (!ME && GPS_DENIED) {
-    o.innerHTML = `<p>La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la plus proche, ou autorisez la position (${esc(GEO_HELP)}) puis touchez Réessayer.</p><button class="btn ghost" id="sosRetry">Réessayer</button>`;
+    o.innerHTML = html`<p>
+        La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la
+        plus proche, ou autorisez la position (${GEO_HELP}) puis touchez Réessayer.
+      </p>
+      <button class="btn ghost" id="sosRetry">Réessayer</button>`;
     $('#sosRetry').onclick = () => {
       GPS_DENIED = false;
       renderSos();
@@ -795,8 +905,9 @@ async function renderSos() {
   }
   if (!ME) {
     gpsStart();
-    o.innerHTML =
-      "<p>Recherche de votre position… Si rien ne s'affiche, vérifiez que la localisation est autorisée pour Safari.</p>";
+    o.innerHTML = raw(
+      "<p>Recherche de votre position… Si rien ne s'affiche, vérifiez que la localisation est autorisée pour Safari.</p>"
+    );
     setTimeout(() => {
       if ($('#vSos').classList.contains('on')) renderSos();
     }, 4000);
@@ -819,10 +930,28 @@ async function renderSos() {
       ? `${np.p.n || 'piste ' + CN[np.p.c].toLowerCase() + ' sans nom'} (${CN[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
   const msg = `URGENCE ski. Position${old ? ` relevée il y a ${age} min` : ''} : ${la.toFixed(5)}, ${lo.toFixed(5)} (±${Math.round(ME.acc)} m), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
-  o.innerHTML = `<p style="font-size:18px;margin:4px 0"><b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br><span class="small">${dms(la, 'N', 'S')} · ${dms(lo, 'E', 'O')} · précision ± ${Math.round(ME.acc)} m</span></p>
- <p>Altitude ≈ <b>${z} m</b><br>Piste : <b>${esc(pz)}</b>${nl.l ? `<br>Remontée la plus proche : <b>${esc(nl.l.n)}</b> à ${Math.round(nl.d)} m` : ''}${ps ? `<br>Poste de secours le plus proche : <b>${esc(ps.o.n)}</b> à ${km(ps.d)}` : ''}</p>
- ${old ? `<div class="warn">Position relevée il y a ${age} min : le GPS ne capte plus. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}<div class="row"><a class="btn acc" href="sms:${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg)}" style="display:inline-flex;align-items:center;text-decoration:none">Envoyer par SMS</a><button class="btn ghost" id="sosShare">Partager</button><button class="btn ghost" id="sosRef">Actualiser</button></div>
- <p class="small">Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.</p>`;
+  o.innerHTML = html`<p class="fs18 my4">
+      <b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br /><span class="small"
+        >${dms(la, 'N', 'S')} · ${dms(lo, 'E', 'O')} · précision ± ${Math.round(ME.acc)} m</span
+      >
+    </p>
+    <p>
+      Altitude ≈ <b>${z} m</b><br />Piste :
+      <b>${pz}</b
+      >${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${Math.round(nl.d)} m` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${km(ps.d)}` : ''}
+    </p>
+    ${old ? html`<div class="warn">Position relevée il y a ${age} min : le GPS ne capte plus. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
+    <div class="row">
+      <a
+        class="ibtn nodeco btn acc"
+        href="sms:${IOS || /Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg)}"
+        >Envoyer par SMS</a
+      ><button class="btn ghost" id="sosShare">Partager</button
+      ><button class="btn ghost" id="sosRef">Actualiser</button>
+    </div>
+    <p class="small">
+      Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.
+    </p>`;
   $('#sosShare').onclick = async () => {
     try {
       if (navigator.share) {
@@ -839,3 +968,7 @@ async function renderSos() {
   };
   $('#sosRef').onclick = renderSos;
 }
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setREC = v => (REC = v);
+export const setWatchId = v => (watchId = v);

@@ -26,6 +26,13 @@ test('chaque onglet s’affiche sans erreur', async () => {
   for (const v of ['vToday', 'vMe', 'vMap']) {
     await page.evaluate(v => go(v), v);
     assert.ok(await page.evaluate(v => document.getElementById(v).classList.contains('on'), v), v);
+    // du HTML échappé deux fois se verrait en texte : « <b>… » ou « &lt; »
+    const txt = await page.evaluate(v => {
+      const el = document.getElementById(v);
+      el.querySelectorAll('details').forEach(d => (d.open = true));
+      return el.innerText;
+    }, v);
+    assert.doesNotMatch(txt, /<\/?[a-z]+[\s>]|&(lt|gt|amp|quot|#\d+);/, v);
   }
   assert.deepEqual(errors, []);
 });
@@ -115,8 +122,8 @@ test('heure limite de retour : on peut encore partir à l’heure trouvée, plus
     const last = D.ski + 5; // latestDep garde 5 min de marge
     return {
       D,
-      okAt: !!dijkstra(G, src, dst, last, 3, false, true),
-      okAfter: !!dijkstra(G, src, dst, last + 3, 3, false, true)
+      okAt: !!dijkstra(G, src, dst, last, 3, { noTrain: true }),
+      okAfter: !!dijkstra(G, src, dst, last + 3, 3, { noTrain: true })
     };
   });
   assert.ok(r.D && r.D.ski !== null, JSON.stringify(r.D));
@@ -516,9 +523,8 @@ test('carte hors ligne : un réseau qui ne répond plus ne bloque pas le bouton'
   await p.route(/data\.geopf\.fr/, () => {}); // aucune réponse, jamais
   const r = await p.evaluate(async () => {
     OFF_TIMEOUT = 300;
-    offTiles = () => ['66000/47000', '66001/47000', '66002/47000'];
     const t = performance.now();
-    await offDl();
+    await offDl(['66000/47000', '66001/47000', '66002/47000']);
     return { busy: offBusy, ms: performance.now() - t, toast: $('#toast').textContent };
   });
   await p.close();
@@ -532,9 +538,13 @@ test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère t
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const r = await p.evaluate(async () => {
     go('vMap');
+    // une création de la vue 3D = un contexte WebGL demandé
     let made = 0;
-    const real = init3d;
-    init3d = (...a) => (made++, real(...a));
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (t, ...a) {
+      if (/webgl/.test(t)) made++;
+      return real.call(this, t, ...a);
+    };
     await Promise.all([open3d(), open3d()]);
     const ok1 = !!T3,
       scripts = document.querySelectorAll('script[src*="three"]').length,
@@ -560,10 +570,10 @@ test('journal des erreurs : pas de boucle si l’affichage du journal plante', a
   const { page: p } = await openApp(browser, server.url);
   const r = await p.evaluate(() => {
     let calls = 0;
-    errRender = () => {
+    onErrLog(() => {
       calls++;
       throw new Error('affichage cassé');
-    };
+    });
     logErr('première');
     return { calls, busy: errBusy, n: JSON.parse(localStorage.getItem('tvi3.err')).length };
   });
@@ -936,7 +946,7 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
       };
     WX = { t: Date.now(), d: [h, h, h] };
     const now = $('#tdWx') ? (go('vToday'), renderToday(), $('#tdWx').textContent) : '',
-      heures = wxHoursHTML();
+      heures = String(wxHoursHTML());
     WX = null;
     return { now, heures };
   });
@@ -1057,7 +1067,7 @@ test('fiche piste : « Y aller » en premier, au plus 4 boutons visibles, le res
     const avant = vis();
     $('#sheetBody .plus summary').click();
     $('#sheetBody [data-act=fav]').click(); // la fiche se redessine : « Plus… » reste ouvert
-    const apres = { ouvert: !!$('#sheetBody .plus[open]'), fav: $('#sheetBody [data-act=fav]').textContent };
+    const apres = { ouvert: !!$('#sheetBody .plus[open]'), fav: $('#sheetBody [data-act=fav]').textContent.trim() };
     $('#sheetBody [data-act=fav]').click();
     closeSheet();
     return { avant, apres };
@@ -1083,7 +1093,7 @@ test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf
     $('#rDep').value = '14:00';
     $('#rDep').dispatchEvent(new Event('input'));
     await routeNow();
-    const main = { dep: $('#rDep').value, aff: $('#rOut .res').textContent };
+    const main = { dep: $('#rDep').value, aff: $('#rOut .res').textContent.replace(/\s+/g, ' ').trim() };
     $('#rNow').click();
     return { auto, main, now: fmt(nowMin()) };
   });
@@ -1096,8 +1106,89 @@ test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf
     go('vToday');
     $('#rTo').value = 'v:lac';
     await routeNow();
-    return $('#rOut .res').textContent;
+    return $('#rOut .res').textContent.replace(/\s+/g, ' ').trim();
   });
   await p.close();
   assert.match(soir, /^Départ à 09:00 \(demain matin\)/);
+});
+
+test('dernière descente : changer de rythme change sa durée (résultat gardé en mémoire par rythme)', async () => {
+  const r = await page.evaluate(async () => {
+    const G = await graph(),
+      pace = ST.pace,
+      top = G.lift[LI.findIndex(l => l.n === 'Olympique')][1];
+    ST.pace = 1;
+    const a = skiHome(G, top).R.t;
+    ST.pace = 0.65;
+    const b = skiHome(G, top).R.t;
+    ST.pace = pace;
+    return { a, b };
+  });
+  assert.ok(r.b > r.a * 1.3, `rythme calme : ${r.b} s, rythme moyen : ${r.a} s`);
+});
+
+test('affichée dans le cadre d’un autre site, l’appli se masque et propose de s’ouvrir seule', async () => {
+  const p = await browser.newPage();
+  await p.setContent(`<iframe src="${server.url}" width="400" height="600"></iframe>`);
+  const f = await (await p.waitForSelector('iframe')).contentFrame();
+  await f.waitForSelector('#framed a');
+  const r = await f.evaluate(() => ({
+    cache: getComputedStyle(document.querySelector('header')).display,
+    lien: document.querySelector('#framed a').target
+  }));
+  await p.close();
+  assert.deepEqual(r, { cache: 'none', lien: '_top' });
+});
+
+test('alerte de retour : heures limites gardées en mémoire par lieu et réglages', async () => {
+  const r = await page.evaluate(async () => {
+    const G = await graph(),
+      src = nearK(G, 1003, 906),
+      dst = placeNodes(G, 'v:lac');
+    depMemo.m.clear();
+    const t0 = performance.now(),
+      a = latestDep(G, src, dst, 3),
+      t1 = performance.now(),
+      b = latestDep(G, src, dst, 3),
+      t2 = performance.now();
+    const n1 = depMemo.m.size;
+    const pace = ST.pace;
+    ST.pace = pace === 1 ? 1.2 : 1;
+    latestDep(G, src, dst, 3);
+    ST.pace = pace;
+    const n2 = depMemo.m.size;
+    return { same: JSON.stringify(a) === JSON.stringify(b), n1, n2, plusVite: t2 - t1 < (t1 - t0) / 3 };
+  });
+  assert.deepEqual(r, { same: true, n1: 1, n2: 2, plusVite: true });
+});
+
+test('restaurants : lien vers les avis, et prix indicatif seulement s’il est renseigné', async () => {
+  const r = await page.evaluate(() => {
+    const alt = PO.filter(o => o.t === 'resto' && !o.vil && o.n);
+    const inconnus = Object.keys(RESTO_PRIX).filter(k => !alt.some(o => key(o.n) === k));
+    const sansPrix = alt.filter(o => !(key(o.n) in RESTO_PRIX)).map(o => o.n);
+    const valeurs = Object.values(RESTO_PRIX).every(v => v === null || [1, 2, 3, 4].includes(v));
+    const o = alt.find(x => x.n === 'Le Signal'),
+      k = key(o.n),
+      avant = RESTO_PRIX[k];
+    RESTO_PRIX[k] = null;
+    openSheet(o.id);
+    const lien = $('#sheetBody a[href*="google.com/maps"]').href,
+      prix0 = /Prix/.test($('#sheetBody').textContent);
+    RESTO_PRIX[k] = 2;
+    openSheet(o.id);
+    const prix = $('#sheetBody .meta').textContent;
+    RESTO_PRIX[k] = avant;
+    closeSheet();
+    return { inconnus, sansPrix, valeurs, lien, prix0, prix };
+  });
+  assert.deepEqual(r.inconnus, [], 'nom de RESTO_PRIX introuvable dans les restaurants');
+  assert.deepEqual(r.sansPrix, [], 'restaurant d’altitude absent de RESTO_PRIX');
+  assert.ok(r.valeurs);
+  assert.match(
+    r.lien,
+    /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Le%20Signal%20Val%20d%27Is%C3%A8re%20restaurant$/
+  );
+  assert.equal(r.prix0, false);
+  assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
 });

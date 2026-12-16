@@ -8,8 +8,20 @@
  * dijkstra() cherche le trajet le plus rapide à partir d'une heure de départ, en tenant compte du niveau,
  * du rythme, de l'attente et des heures de fermeture (voir SAISON).
  */
+import { SAISON } from './00-saison.js';
+import { $, GEO, IOS, dur, fmt, html, key, km, load, nowMin, raw, save, svg, toMin } from './01-outils.js';
+import { BUS_END, CC, CN, DEP_MAX, LINK, OPEN, depDefault, rkP } from './02-constantes.js';
+import { PLAN_JOIN, VILLAGES } from './03-plan-officiel.js';
+import { LI, ME, PI, PO, ST, byId, mine } from './04-etat.js';
+import { findItem, fitBox, k, mainSeg, pathOf, scaleIcons, setPickMode, unit } from './05-carte.js';
+import { itMode } from './07-vues.js';
+import { T3 } from './08-vue-3d.js';
+import { sunOff } from './09-meteo-soleil.js';
+import { gpsStart, startGuide } from './10-gps.js';
+import { go } from './11-carnet.js';
+import { deadHTML, homeSum, renderToday } from './12-aujourdhui.js';
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
-let GR8 = null,
+export let GR8 = null,
   grP = null;
 // Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
 // sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.
@@ -112,7 +124,7 @@ function stitch(g) {
   g.joins = joins;
   return g;
 }
-function graph() {
+export function graph() {
   if (GR8) return Promise.resolve(GR8);
   if (!grP)
     grP = fetch('graph.json')
@@ -153,9 +165,9 @@ function graph() {
       });
   return grP;
 }
-const graphOr = () => graph().catch(() => null);
+export const graphOr = () => graph().catch(() => null);
 // Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
-function retSet(G, lvl) {
+export function retSet(G, lvl) {
   G.ret = G.ret || {};
   const kk = lvl + '|' + ST.home + '|' + !!ST.nobus;
   if (G.ret[kk]) return G.ret[kk];
@@ -189,18 +201,14 @@ function retSet(G, lvl) {
   return (G.ret[kk] = ok);
 }
 // Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
-const retLvl = (G, n) => {
+export const retLvl = (G, n) => {
   for (const l of [1, 2, 3]) if (retSet(G, l)[n]) return l;
   return 4;
 };
-const LVN = ['', 'bleu', 'rouge', 'noir'];
-const IOS =
-  /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const findMy = (cls = 'btn ghost') =>
-  IOS
-    ? `<a class="${cls}" href="findmy://" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Où est l'autre ? (Localiser)</a>`
-    : '';
-function pisteBot(G, pi) {
+export const LVN = ['', 'bleu', 'rouge', 'noir'];
+export const findMy = (cls = 'btn ghost') =>
+  IOS ? html`<a class="ibtn jcenter nodeco ${cls}" href="findmy://">Où est l'autre ? (Localiser)</a>` : '';
+export function pisteBot(G, pi) {
   G.bot = G.bot || {};
   if (G.bot[pi] === undefined) {
     const s = mainSeg(PI[pi]);
@@ -208,8 +216,9 @@ function pisteBot(G, pi) {
   }
   return G.bot[pi];
 }
-const NOGR =
-  '<div class="warn">Le calcul de trajet n\'a pas pu se charger. Reconnectez-vous une fois au réseau puis réessayez.</div>';
+export const NOGR = raw(
+  '<div class="warn">Le calcul de trajet n\'a pas pu se charger. Reconnectez-vous une fois au réseau puis réessayez.</div>'
+);
 // Grille de recherche des nœuds du réseau (cases de 300 m) : on ne regarde que les cases autour du point
 // au lieu des 6 000 nœuds, ce qui compte pendant le guidage GPS (appelé à chaque nouvelle position).
 const GRID_C = 30;
@@ -234,7 +243,7 @@ function gridOf(G) {
 }
 const gridCell = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / GRID_C)));
 // Nœud le plus proche (à égalité, le plus petit numéro, comme un parcours complet)
-const near = (G, x, y) => {
+export const near = (G, x, y) => {
   const g = gridOf(G),
     cx = gridCell(g, x, g.x0, g.nx),
     cy = gridCell(g, y, g.y0, g.ny);
@@ -267,7 +276,7 @@ const near = (G, x, y) => {
   return Math.max(b, 0);
 };
 // Plusieurs nœuds proches (≈300 m) : la position GPS ou un point libre peut tomber sur une piste d'un autre niveau ou un bout isolé du réseau
-const nearK = (G, x, y) => {
+export const nearK = (G, x, y) => {
   const g = gridOf(G),
     b = near(G, x, y),
     lim = Math.max(((G.X[2 * b] - x) ** 2 + (G.X[2 * b + 1] - y) ** 2) * 4, 900),
@@ -282,10 +291,10 @@ const nearK = (G, x, y) => {
   c.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   return c.slice(0, 10).map(v => v[1]);
 };
-const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };
+export const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };
 // Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
 const TRAIN = [SAISON.trainViolet.versVal.map(toMin), SAISON.trainViolet.versTignes.map(toMin)];
-function nearOn(G, pi, x, y) {
+export function nearOn(G, pi, x, y) {
   if (!G.pn) {
     G.pn = new Map();
     for (let j = 0; j < G.ty.length; j++)
@@ -308,7 +317,10 @@ function nearOn(G, pi, x, y) {
   }
   return b;
 }
-function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
+// opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
+// réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
+// le réglage ST.nobus n'est plus modifié le temps d'un calcul.
+export function dijkstra(G, src, dst, dep, maxr, opt = {}) {
   const N = G.N,
     dist = new Float64Array(N).fill(Infinity),
     pe = new Int32Array(N).fill(-1),
@@ -347,8 +359,8 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
     dist[s] = 0;
     push(0, s);
   });
-  // « Sans navette » : ni navette ni train, sauf pour le plan B du retour (latestDep demande alors noTrain === false)
-  const noBus = !!ST.nobus && noTrain !== false,
+  const noBus = opt.noBus ?? !!ST.nobus,
+    noTrain = noBus || !!opt.noTrain,
     pace = ST.pace,
     wait = ST.wait * 60,
     cls = toMin(ST.close),
@@ -383,7 +395,7 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
         if (noBus || clock > BUS_END) continue;
         c = r * 60 + 300;
       } else if (t === 6) {
-        if (noTrain || noBus) continue;
+        if (noTrain) continue;
         const nx = TRAIN[r].find(x => x >= clock + 1);
         if (nx === undefined) continue;
         c = (nx - clock) * 60 + 600;
@@ -397,7 +409,7 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
       }
     }
   }
-  if (full) return dist;
+  if (opt.full) return dist;
   if (hit < 0) return null;
   const path = [];
   let u = hit;
@@ -412,14 +424,10 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
 // Renvoie la fin d'une phrase : « <lieu> n'est pas accessible sans navette… »
 const LVP = ['', 'bleues', 'rouges', 'noires'],
   LVS = ['', 'bleue', 'rouge', 'noire'];
-function whyNot(G, src, dst, t, maxr) {
+export function whyNot(G, src, dst, t, maxr) {
   if (t > OPEN && dijkstra(G, src, dst, OPEN, maxr)) return "n'est plus accessible à cette heure : remontées fermées";
-  if (ST.nobus) {
-    ST.nobus = false;
-    const ok = dijkstra(G, src, dst, Math.min(t, OPEN), maxr);
-    ST.nobus = true;
-    if (ok) return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
-  }
+  if (ST.nobus && dijkstra(G, src, dst, Math.min(t, OPEN), maxr, { noBus: false }))
+    return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
   for (let l = maxr + 1; l <= 3; l++)
     if (dijkstra(G, src, dst, OPEN, l))
       return `n'est pas accessible en restant sur les pistes ${LVP[maxr]} : il faut passer par une ${LVS[l]} (niveau réglable dans « Aller à… »)`;
@@ -496,7 +504,7 @@ const BUSGEO = [
 ];
 // Liaisons directes du réseau qui passent par un autre arrêt : [départ, arrivée, arrêt intermédiaire]
 const BUSVIA = [['Daille', 'Fornet', 'Olympique']];
-function busNet(G) {
+export function busNet(G) {
   if (G.bg) return G.bg;
   const nd = n => {
       const i = liftByName(n);
@@ -540,7 +548,7 @@ function stopName(G, n) {
   }
   return '';
 }
-function summarize(G, R) {
+export function summarize(G, R) {
   const st = [];
   let ski = 0,
     desc = 0,
@@ -673,7 +681,7 @@ function summarize(G, R) {
 function liftByName(n) {
   return LI.findIndex(l => l.n === n);
 }
-function placeNodes(G, v) {
+export function placeNodes(G, v) {
   if (!v) return [];
   const [t, a] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
   if (t === 'home') return placeNodes(G, 'v:' + ST.home);
@@ -707,10 +715,10 @@ function placeNodes(G, v) {
   }
   return [];
 }
-let extraOpt = { from: null, to: null };
-function fillPlaces() {
+export let extraOpt = { from: null, to: null };
+export function fillPlaces() {
   const og = (l, a) =>
-    `<optgroup label="${esc(l)}">${a.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')}</optgroup>`;
+    html`<optgroup label="${l}">${a.map(([v, n]) => html`<option value="${v}">${n}</option>`)}</optgroup>`;
   const home = VILLAGES.find(v => v[0] === ST.home) || VILLAGES[0];
   const vil = VILLAGES.filter(v => v[0] !== 'valdaille').map(v => ['v:' + v[0], v[1]]);
   const rest = PO.filter(o => o.t === 'resto' && !o.vil && o.n)
@@ -725,31 +733,23 @@ function fillPlaces() {
     const sel = $(w === 'from' ? '#rFrom' : w === 'to' ? '#rTo' : '#dFrom');
     const cur = sel.value;
     const ex = w === 'day' ? null : extraOpt[w];
-    sel.innerHTML =
-      (w === 'to'
-        ? '<option value="">Choisir l’arrivée…</option>'
+    sel.innerHTML = html`${
+      w === 'to'
+        ? raw('<option value="">Choisir l’arrivée…</option>')
         : w === 'from'
-          ? '<option value="">Choisir le départ…</option>'
-          : '') +
-      (w === 'day' ? '' : og('Sur la carte', [['pick:', 'Choisir sur la carte…']])) +
-      (ex ? og('Point choisi', [ex]) : '') +
-      gpsO +
-      og('Maison', [['home:', w === 'day' ? 'Maison · ' + home[1] : 'Maison']]) +
-      og('Villages', vil) +
-      og("Restaurants d'altitude", rest) +
-      og(
-        'Haut des remontées',
-        tops.map(([l, i]) => ['lt:' + i, l.n + ' (haut, ' + l.top + ' m)'])
-      ) +
-      og(
-        'Bas des remontées',
-        tops.map(([l, i]) => ['lb:' + i, l.n + ' (bas, ' + l.bot + ' m)'])
-      ) +
-      (my.length ? og('Mes points', my) : '');
+          ? raw('<option value="">Choisir le départ…</option>')
+          : ''
+    }${w === 'day' ? '' : og('Sur la carte', [['pick:', 'Choisir sur la carte…']])}${ex ? og('Point choisi', [ex]) : ''}${gpsO}${og('Maison', [['home:', w === 'day' ? 'Maison · ' + home[1] : 'Maison']])}${og('Villages', vil)}${og("Restaurants d'altitude", rest)}${og(
+      'Haut des remontées',
+      tops.map(([l, i]) => ['lt:' + i, l.n + ' (haut, ' + l.top + ' m)'])
+    )}${og(
+      'Bas des remontées',
+      tops.map(([l, i]) => ['lb:' + i, l.n + ' (bas, ' + l.bot + ' m)'])
+    )}${my.length ? og('Mes points', my) : ''}`;
     if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
   }
 }
-function setPlaceFromItem(w, id) {
+export function setPlaceFromItem(w, id) {
   const it = findItem(id);
   if (!it) return;
   let v, n;
@@ -767,8 +767,8 @@ function setPlaceFromItem(w, id) {
   fillPlaces();
   $(w === 'from' ? '#rFrom' : '#rTo').value = v;
 }
-function pickAt(w, x, y) {
-  pickMode = null;
+export function pickAt(w, x, y) {
+  setPickMode(null);
   $('#pickhint').classList.remove('on');
   extraOpt[w] = ['xy:' + x + ',' + y, 'Point touché sur la carte'];
   fillPlaces();
@@ -779,7 +779,7 @@ function pickAt(w, x, y) {
 }
 // « Choisir sur la carte… » : une option des listes De / À (plus clair qu'une icône à côté)
 function startPick(w) {
-  pickMode = w;
+  setPickMode(w);
   go('vMap');
   $('#pickhint').textContent =
     w === 'from' ? 'Touchez la carte pour choisir le départ' : "Touchez la carte pour choisir l'arrivée";
@@ -794,7 +794,7 @@ for (const w of ['from', 'to']) {
     startPick(w);
   });
 }
-function initRoute() {
+export function initRoute() {
   fillPlaces();
   $('#rFrom').value = 'home:';
   // dernière destination demandée (sinon rien d'imposé : « Choisir l'arrivée… »)
@@ -836,7 +836,7 @@ function initRoute() {
 /* Heure de départ du calcul de trajet. Posée au lancement, elle vieillissait avec l'appli restée ouverte
  * en arrière-plan : à 14 h, le trajet partait encore de 9 h (arrivée et fermetures fausses). Elle suit
  * donc l'heure, sauf si on l'a choisie soi-même (gardée 2 h, le temps de préparer un trajet). */
-function setDep(m, manual) {
+export function setDep(m, manual) {
   const el = $('#rDep');
   if (m !== null) el.value = fmt(m);
   el.dataset.at = Date.now();
@@ -853,90 +853,132 @@ document.addEventListener('visibilitychange', () => {
 function setLvl(l) {
   document.querySelectorAll('#rLvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
 }
-let lastRoute = null;
-// calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
-function withNoBus(f) {
-  const nb = ST.nobus;
-  ST.nobus = true;
-  try {
-    return f();
-  } finally {
-    ST.nobus = nb;
-  }
-}
+export let lastRoute = null;
 // opt.ski : trajet à skis demandé depuis le résultat (bouton « Voir le trajet à skis »)
-async function routeNow(opt) {
+// Départ et arrivée choisis, en nœuds du réseau ; null (et l'explication affichée) s'ils ne conviennent pas
+function routeEnds(G, out) {
+  const fv = $('#rFrom').value,
+    tv = $('#rTo').value;
+  if (!ME && (fv === 'gps:' || tv === 'gps:')) {
+    out.innerHTML = raw(
+      '<div class="warn">Position GPS pas encore trouvée : touchez le bouton de localisation sur la carte, puis réessayez.</div>'
+    );
+    if (GEO) gpsStart();
+    return null;
+  }
+  const src = placeNodes(G, fv),
+    dst = placeNodes(G, tv);
+  if (!src.length || !dst.length) {
+    out.innerHTML = html`<div class="warn">
+      ${tv ? 'Choisissez un départ et une arrivée.' : 'Choisissez où vous allez dans « À ».'}
+    </div>`;
+    return null;
+  }
+  if (/^(v|o|lt|lb|m|home):/.test(tv)) save('tvi3.rto', tv); // proposée au prochain lancement
+  if (src.some(s => dst.includes(s))) {
+    out.innerHTML = raw('<div class="warn">Vous y êtes déjà.</div>');
+    return null;
+  }
+  return { src, dst };
+}
+// Le trajet à skis, proposé à côté du plus rapide quand celui-ci prend la navette ou le train
+function routeAlt(G, R, S, src, dst, dep, lvl, ski) {
+  // Le plus rapide est parfois tout en navette ou en train, même en pleine journée de ski : on montre aussi
+  // le trajet à skis, que la plupart des skieurs préfèrent, avec son temps, pour choisir en connaissance de cause.
+  if (ski)
+    return html`<div class="alt">
+      <span>Trajet à skis, sans navette ni train.</span><button class="btn ghost" id="rFast">Le plus rapide</button>
+    </div>`;
+  else if (!ST.nobus && !S.ski && R.path.some(j => G.ty[j] === 4 || G.ty[j] === 6)) {
+    const R2 = dijkstra(G, src, dst, dep, lvl, { noBus: true });
+    if (R2)
+      return html`<div class="alt">
+        <span>À skis : <b>${dur(R2.t)}</b> · arrivée ${fmt(dep + R2.t / 60)}</span
+        ><button class="btn ghost" id="rSki">Voir le trajet à skis</button>
+      </div>`;
+  }
+  return '';
+}
+// Avertissement si le retour vers la maison depuis l'arrivée dépasse le niveau choisi
+function routeWarn(G, dst, lvl) {
+  const rl = $('#rTo').value === 'home:' ? 1 : Math.min(...dst.map(n => retLvl(G, n)));
+  return rl > lvl
+    ? html`<div class="warn">
+        ${rl > 3 ? "Depuis l'arrivée, aucune piste ne ramène à la maison : prévoyez de redescendre en remontée." : "Attention : depuis l'arrivée, le retour vers la maison demande le niveau " + LVN[rl] + '.'}
+      </div>`
+    : '';
+}
+// Résultat du calcul : durée, chiffres, étapes
+function routeHTML(G, R, S, src, dst, dep, lvl, ski) {
+  const ico = s =>
+    s.kind === 'l'
+      ? html`<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`
+      : s.kind === 'bus'
+        ? raw('<span class="bg-bus ic2">Bus</span>')
+        : html`<span class="k-${s.c} ic2">${CN[s.c][0]}</span>`;
+  // départ affiché quand ce n'est pas « maintenant » (le soir, le calcul part à 9:00 : sans cela on lisait
+  // « arrivée 09:48 » sans comprendre)
+  const later =
+    Math.abs(dep - nowMin()) > 15
+      ? html`<div class="small resn0">
+          Départ à ${fmt(dep)}${dep < nowMin() - 15 && nowMin() > DEP_MAX ? ' (demain matin)' : ''}
+        </div>`
+      : '';
+  return html`<div class="res">
+      ${later}
+      <div class="big">${dur(R.t)} · arrivée ${fmt(dep + R.t / 60)}</div>
+      ${
+        S.ski || S.lifts
+          ? html`<div class="kv">
+              <div><b>${km(S.ski)}</b>de pistes</div>
+              <div><b>${Math.round(S.desc)} m</b>descendus</div>
+              <div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div>
+            </div>`
+          : raw('<div class="small resn">Sans piste ni remontée : trajet en navette et à pied.</div>')
+      }
+    </div>
+    ${routeAlt(G, R, S, src, dst, dep, lvl, ski)}${routeWarn(G, dst, lvl)}
+    <ol class="steps">
+      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<a class="inh" href="#" data-act="show" data-id="${s.id}">${s.lab}</a>` : s.lab}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`)}
+    </ol>
+    <p class="small">
+      Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée.
+      Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.
+    </p>
+    <div class="row">
+      <button class="btn f1" id="rShow">Voir sur la carte</button
+      >${GEO ? raw('<button class="btn acc f1" id="rGuide">Guider</button>') : ''}
+    </div>`;
+}
+export async function routeNow(opt) {
   const ski = !!(opt && opt.ski === true);
   const out = $('#rOut');
-  out.innerHTML = '<p class="small">Calcul…</p>';
+  out.innerHTML = raw('<p class="small">Calcul…</p>');
   const G = await graphOr();
   if (!G) {
     out.innerHTML = NOGR;
     return;
   }
   depRefresh();
-  const fv = $('#rFrom').value,
-    tv = $('#rTo').value;
-  if (!ME && (fv === 'gps:' || tv === 'gps:')) {
-    out.innerHTML =
-      '<div class="warn">Position GPS pas encore trouvée : touchez le bouton de localisation sur la carte, puis réessayez.</div>';
-    if (GEO) gpsStart();
-    return;
-  }
-  const src = placeNodes(G, fv),
-    dst = placeNodes(G, tv);
-  if (!src.length || !dst.length) {
-    out.innerHTML = `<div class="warn">${tv ? 'Choisissez un départ et une arrivée.' : 'Choisissez où vous allez dans « À ».'}</div>`;
-    return;
-  }
-  if (/^(v|o|lt|lb|m|home):/.test(tv)) save('tvi3.rto', tv); // proposée au prochain lancement
-  if (src.some(s => dst.includes(s))) {
-    out.innerHTML = '<div class="warn">Vous y êtes déjà.</div>';
-    return;
-  }
+  const E = routeEnds(G, out);
+  if (!E) return;
+  const { src, dst } = E;
   const dep = toMin($('#rDep').value) ?? depDefault(),
     lvl = ST.lvl;
-  const R = ski ? withNoBus(() => dijkstra(G, src, dst, dep, lvl)) : dijkstra(G, src, dst, dep, lvl);
+  // calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
+  const R = dijkstra(G, src, dst, dep, lvl, ski ? { noBus: true } : {});
   if (!R) {
     const r2 = dijkstra(G, src, dst, OPEN, lvl);
-    out.innerHTML = `<div class="warn">${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + whyNot(G, src, dst, dep, lvl) + '.'}</div>`;
+    out.innerHTML = html`<div class="warn">
+      ${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + whyNot(G, src, dst, dep, lvl) + '.'}
+    </div>`;
     clearRoute();
     homeDeadline();
     return;
   }
   const S = summarize(G, R);
   lastRoute = { G, R, S, dst, maxr: lvl, ski };
-  // Le plus rapide est parfois tout en navette ou en train, même en pleine journée de ski : on montre aussi
-  // le trajet à skis, que la plupart des skieurs préfèrent, avec son temps, pour choisir en connaissance de cause.
-  let alt = '';
-  if (ski)
-    alt = `<div class="alt"><span>Trajet à skis, sans navette ni train.</span><button class="btn ghost" id="rFast">Le plus rapide</button></div>`;
-  else if (!ST.nobus && !S.ski && R.path.some(j => G.ty[j] === 4 || G.ty[j] === 6)) {
-    const R2 = withNoBus(() => dijkstra(G, src, dst, dep, lvl));
-    if (R2)
-      alt = `<div class="alt"><span>À skis : <b>${dur(R2.t)}</b> · arrivée ${fmt(dep + R2.t / 60)}</span><button class="btn ghost" id="rSki">Voir le trajet à skis</button></div>`;
-  }
-  const rl = $('#rTo').value === 'home:' ? 1 : Math.min(...dst.map(n => retLvl(G, n)));
-  const rwarn =
-    rl > lvl
-      ? `<div class="warn">${rl > 3 ? "Depuis l'arrivée, aucune piste ne ramène à la maison : prévoyez de redescendre en remontée." : "Attention : depuis l'arrivée, le retour vers la maison demande le niveau " + LVN[rl] + '.'}</div>`
-      : '';
-  const ico = s =>
-    s.kind === 'l'
-      ? `<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`
-      : s.kind === 'bus'
-        ? '<span class="ic2" style="background:#6d8b74">Bus</span>'
-        : `<span class="ic2" style="background:${CC[s.c]}">${CN[s.c][0]}</span>`;
-  // départ affiché quand ce n'est pas « maintenant » (le soir, le calcul part à 9:00 : sans cela on lisait
-  // « arrivée 09:48 » sans comprendre)
-  const later =
-    Math.abs(dep - nowMin()) > 15
-      ? `<div class="small resn0">Départ à ${fmt(dep)}${dep < nowMin() - 15 && nowMin() > DEP_MAX ? ' (demain matin)' : ''}</div>`
-      : '';
-  out.innerHTML = `<div class="res">${later}<div class="big">${dur(R.t)} · arrivée ${fmt(dep + R.t / 60)}</div>${S.ski || S.lifts ? `<div class="kv"><div><b>${km(S.ski)}</b>de pistes</div><div><b>${Math.round(S.desc)} m</b>descendus</div><div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div></div>` : '<div class="small resn">Sans piste ni remontée : trajet en navette et à pied.</div>'}</div>
-${alt}${rwarn} <ol class="steps">${S.steps.map(s => `<li>${ico(s)}<span>${s.id ? `<a class="inh" href="#" data-act="show" data-id="${esc(s.id)}">${esc(s.lab)}</a>` : esc(s.lab)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`).join('')}</ol>
- <p class="small">Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.</p>
- <div class="row"><button class="btn f1" id="rShow">Voir sur la carte</button>${GEO ? '<button class="btn acc f1" id="rGuide">Guider</button>' : ''}</div>`;
+  out.innerHTML = routeHTML(G, R, S, src, dst, dep, lvl, ski);
   $('#rShow').onclick = () => showRoute();
   if ($('#rSki')) $('#rSki').onclick = () => routeNow({ ski: true });
   if ($('#rFast')) $('#rFast').onclick = () => routeNow();
@@ -947,7 +989,7 @@ ${alt}${rwarn} <ol class="steps">${S.steps.map(s => `<li>${ico(s)}<span>${s.id ?
     };
   homeDeadline();
 }
-function routeCoords(L) {
+export function routeCoords(L) {
   const { G, R } = L;
   const segs = [];
   let cur = [];
@@ -970,28 +1012,37 @@ function routeCoords(L) {
   if (cur.length) segs.push(cur);
   return segs;
 }
-let ROUTE = null;
-function drawRoute(segs, marks) {
+export let ROUTE = null;
+export function drawRoute(segs, marks) {
   ROUTE = { segs, marks: marks || [] };
   const d = pathOf(segs.filter(s => !s.bus)),
     db = pathOf(segs.filter(s => s.bus));
-  $('#gRoute').innerHTML =
-    `<path class="rt0" d="${d}"/><path class="rt1" d="${d}"/>${db ? `<path class="rtb0" d="${db}"/><path class="rtb" d="${db}"/>` : ''}<g id="gArr"></g><g id="gStep"></g>` +
-    (marks || [])
-      .map(
-        m =>
-          `<g transform="translate(${m.x} ${m.y})"><g class="ic"><circle r="10" fill="${m.c || '#fff'}" stroke="#ff8a00" stroke-width="3"/><text class="num" text-anchor="middle" y="4" style="fill:${m.tc || '#111'}">${esc(m.t)}</text></g></g>`
-      )
-      .join('');
+  $('#gRoute').innerHTML = html`<path class="rt0" d="${d}" /><path
+      class="rt1"
+      d="${d}"
+    />${db ? html`<path class="rtb0" d="${db}" /><path class="rtb" d="${db}" />` : ''}<g id="gArr"></g
+    ><g id="gStep"></g>${(marks || []).map(
+      m =>
+        html`<g transform="translate(${m.x} ${m.y})"
+          ><g class="ic"
+            ><circle r="10" fill="${m.c || '#fff'}" stroke="#ff8a00" stroke-width="3" /><text
+              class="num${m.tc === '#fff' ? ' w' : ''}"
+              text-anchor="middle"
+              y="4"
+              >${m.t}</text
+            ></g
+          ></g
+        >`
+    )}`;
   scaleIcons();
   drawArrows();
 }
-function drawArrows() {
+export function drawArrows() {
   const g = $('#gArr');
   if (!g || !ROUTE || !svg.clientWidth) return;
   const sp = Math.max(1, (70 * unit()) / k);
-  let h = '',
-    na = 0;
+  const h = [];
+  let na = 0;
   for (const s of ROUTE.segs) {
     let acc = sp * 0.5;
     for (let i = 2; i < s.length; i += 2) {
@@ -1006,33 +1057,40 @@ function drawArrows() {
         const x = x0 + ((x1 - x0) * t) / L,
           y = y0 + ((y1 - y0) * t) / L;
         if (++na > 1500) break;
-        h += `<g class="arr" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI).toFixed(0)})"><g class="ic"><path d="M-3.5-4.5L1.5 0L-3.5 4.5"/></g></g>`;
+        h.push(
+          html`<g
+            class="arr"
+            transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI).toFixed(0)})"
+            ><g class="ic"><path d="M-3.5-4.5L1.5 0L-3.5 4.5" /></g
+          ></g>`
+        );
         t += sp;
       }
       acc = t - L;
     }
   }
-  g.innerHTML = h;
+  g.innerHTML = html`${h}`;
   scaleIcons();
 }
-let ROUTEV = null;
+export let ROUTEV = null;
 const stepKm = s => {
   const p = s.pts || [];
   let L = 0;
   for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
   return L * 10;
 };
+// [couleur, texte, classe de couleur] de la pastille d'une étape
 const stepIco = s =>
   s.kind === 'l'
-    ? ['var(--head)', s.up ? '↑' : '↓']
+    ? ['var(--head)', s.up ? '↑' : '↓', 'bg-head']
     : s.kind === 'bus'
-      ? ['#6d8b74', 'Bus']
+      ? ['#6d8b74', 'Bus', 'bg-bus']
       : s.kind === 'R'
-        ? ['#8a3ffc', 'R']
+        ? ['#8a3ffc', 'R', 'bg-resto']
         : s.kind === 'H'
-          ? ['var(--head)', '⌂']
-          : [CC[s.c] || '#888', ''];
-function routeView(o) {
+          ? ['var(--head)', '⌂', 'bg-head']
+          : [CC[s.c] || '#888', '', CC[s.c] ? 'k-' + s.c : 'k-x'];
+export function routeView(o) {
   ROUTEV = o;
   const marks = [...(o.marks || [])];
   if (o.num) {
@@ -1050,17 +1108,19 @@ function routeView(o) {
   $('#banner').classList.add('on');
   $('#bannerSt').hidden = !o.steps.length;
   $('#bannerFly').hidden = !!ST.eco || !o.steps.some(s => s.pts && s.pts.length >= 4);
-  $('#rSteps').innerHTML =
-    '<ol>' +
-    o.steps
-      .map((s, i) => {
-        const [c, t] = stepIco(s);
-        const kmv = s.kind === 'p' || s.kind === 'l' ? stepKm(s) : 0;
-        const sec = s.sec || 0;
-        return `<li data-st="${i}" tabindex="0" role="button"><span class="n" style="background:${c}">${o.num ? i + 1 : t || ''}</span><span>${esc(s.lab)}${s.kind === 'p' && s.c ? `<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? `<small>${km(kmv)}</small>` : s.sub ? `<small>${esc(s.sub)}</small>` : ''}</span><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span></li>`;
-      })
-      .join('') +
-    '</ol>';
+  $('#rSteps').innerHTML = html`<ol>
+    ${o.steps.map((s, i) => {
+      const [, t, cls] = stepIco(s);
+      const kmv = s.kind === 'p' || s.kind === 'l' ? stepKm(s) : 0;
+      const sec = s.sec || 0;
+      return html`<li data-st="${i}" tabindex="0" role="button">
+        <span class="n ${cls}">${o.num ? i + 1 : t || ''}</span
+        ><span
+          >${s.lab}${s.kind === 'p' && s.c ? html`<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? html`<small>${km(kmv)}</small>` : s.sub ? html`<small>${s.sub}</small>` : ''}</span
+        ><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span>
+      </li>`;
+    })}
+  </ol>`;
   $('#rSteps').classList.remove('on');
   $('#bannerSt').textContent = 'Étapes';
   go('vMap');
@@ -1088,7 +1148,7 @@ $('#rSteps').addEventListener('click', e => {
   if (!li || !ROUTEV) return;
   const s = ROUTEV.steps[+li.dataset.st];
   if (!s.pts || s.pts.length < 2) return;
-  $('#gStep').innerHTML = `<path class="rtS" d="${pathOf([s.pts])}"/>`;
+  $('#gStep').innerHTML = html`<path class="rtS" d="${pathOf([s.pts])}" />`;
   let a = 1e9,
     b = 1e9,
     c = -1e9,
@@ -1104,7 +1164,7 @@ $('#rSteps').addEventListener('click', e => {
   $('#rSteps').classList.remove('on');
   $('#bannerSt').textContent = 'Étapes';
 });
-function showRoute() {
+export function showRoute() {
   if (!lastRoute) return;
   const { R, S } = lastRoute;
   const liftL = S.steps.filter(s => s.kind === 'l').reduce((a, s) => a + stepKm(s), 0);
@@ -1123,7 +1183,7 @@ function clearRoute() {
   $('#rSteps').classList.remove('on');
   if (T3) T3.paint();
 }
-async function homeDeadline() {
+export async function homeDeadline() {
   const out = $('#tdDeadR'),
     sel = $('#tdFrom');
   if (!out || !sel || ME) return;
@@ -1136,34 +1196,46 @@ async function homeDeadline() {
     return;
   }
   if (src.some(s => dst.includes(s))) {
-    out.innerHTML = '<p class="small">Le départ choisi est déjà à la maison.</p>';
+    out.innerHTML = raw('<p class="small">Le départ choisi est déjà à la maison.</p>');
     return;
   }
   const D = latestDep(G, src, dst, ST.lvl);
   homeSum(D);
   if (!D) {
-    out.innerHTML = '<div class="warn">Pas de trajet vers la maison à ce niveau depuis ce point.</div>';
+    out.innerHTML = raw('<div class="warn">Pas de trajet vers la maison à ce niveau depuis ce point.</div>');
     return;
   }
   out.innerHTML = deadHTML(D, false); // affichage commun avec le calcul depuis la position GPS
 }
-function latestDep(G, src, dst, lvl) {
+// Les heures limites ne dépendent que du lieu, du niveau et des réglages : gardées en mémoire, l'alerte de
+// retour (une fois par minute pendant le suivi GPS) ne refait pas ses ~20 calculs tant qu'on ne bouge pas.
+export const depMemo = { G: null, m: new Map() };
+export function latestDep(G, src, dst, lvl) {
   const H0 = toMin(ST.close) + 150;
-  const f = nt => {
+  const kk = [src, dst, lvl, ST.close, ST.link, ST.nobus, ST.pace, ST.wait].join('|');
+  if (depMemo.G !== G) depMemo.m.clear();
+  depMemo.G = G;
+  let ab = depMemo.m.get(kk);
+  // a : sans le train violet (selon le réglage pour les navettes) ; b : plan B, navettes et train permis
+  const f = opt => {
     let lo = OPEN,
       hi = H0;
-    if (!dijkstra(G, src, dst, lo, lvl, false, nt)) return null;
-    if (dijkstra(G, src, dst, hi, lvl, false, nt)) return hi;
+    if (!dijkstra(G, src, dst, lo, lvl, opt)) return null;
+    if (dijkstra(G, src, dst, hi, lvl, opt)) return hi;
     while (hi - lo > 2) {
       const m = (lo + hi) >> 1;
-      dijkstra(G, src, dst, m, lvl, false, nt) ? (lo = m) : (hi = m);
+      dijkstra(G, src, dst, m, lvl, opt) ? (lo = m) : (hi = m);
     }
     return lo;
   };
-  const a = f(true),
-    b = f(false);
+  if (!ab) {
+    ab = [f({ noTrain: true }), f({ noBus: false })];
+    if (depMemo.m.size > 50) depMemo.m.clear();
+    depMemo.m.set(kk, ab);
+  }
+  const [a, b] = ab;
   if (a === null && b === null) return null;
-  const R = dijkstra(G, src, dst, a !== null ? Math.min(a, nowMin()) : OPEN, lvl, false, true);
+  const R = dijkstra(G, src, dst, a !== null ? Math.min(a, nowMin()) : OPEN, lvl, { noTrain: true });
   const free = a === H0;
   return {
     ski: a !== null && !free ? a - 5 : null,
@@ -1172,3 +1244,8 @@ function latestDep(G, src, dst, lvl) {
     bus: b !== null && b !== H0 && !free ? b - 5 : null
   };
 }
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setROUTE = v => (ROUTE = v);
+export const setROUTEV = v => (ROUTEV = v);
+export const setLastRoute = v => (lastRoute = v);

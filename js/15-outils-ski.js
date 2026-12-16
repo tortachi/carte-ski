@@ -2,6 +2,47 @@
  * Le plus proche, dernière descente idéale, planning des 7 jours, mode gants,
  * mise à jour forcée, puis démarrage de l'appli (chargement de data.json et init()).
  */
+import {
+  $,
+  HOSTED,
+  addDays,
+  dur,
+  fmt,
+  html,
+  km,
+  load,
+  nowMin,
+  obj,
+  raw,
+  save,
+  svg,
+  toMin,
+  toast,
+  vp
+} from './01-outils.js';
+import { IT } from './03-plan-officiel.js';
+import { GUIDE, LI, ME, PO, ST, STAY, VH, VW, X0, Y0, bootFail, init } from './04-etat.js';
+import { findItem } from './05-carte.js';
+import {
+  NOGR,
+  dijkstra,
+  graphOr,
+  lastRoute,
+  nearK,
+  placeNodes,
+  routeCoords,
+  routeNow,
+  routeView,
+  setDep,
+  setPlaceFromItem,
+  showRoute,
+  summarize
+} from './06-trajet.js';
+import { itMode, showIt } from './07-vues.js';
+import { WX, todayStr, wxVal } from './09-meteo-soleil.js';
+import { trkFlush } from './10-gps.js';
+import { go } from './11-carnet.js';
+import { renderToday } from './12-aujourdhui.js';
 /* ================= Le plus proche ================= */
 const NEAR_CATS = [
   ['wc', 'Toilettes', o => o.t === 'serv' && o.sv.includes('wc')],
@@ -9,15 +50,15 @@ const NEAR_CATS = [
   ['hs', 'Salle hors-sac', o => o.t === 'serv' && o.sv.includes('hs')],
   ['sec', 'Poste de secours', o => o.t === 'serv' && o.sv.includes('sec')]
 ];
-let nearCat = null;
-async function renderNear() {
+export let nearCat = null;
+export async function renderNear() {
   const o = $('#nearOut');
   document.querySelectorAll('#nearTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === nearCat));
   if (!nearCat) {
     o.innerHTML = '';
     return;
   }
-  o.innerHTML = '<p class="small">Recherche…</p>';
+  o.innerHTML = raw('<p class="small">Recherche…</p>');
   const cat0 = nearCat;
   const G = await graphOr();
   if (!G) {
@@ -32,7 +73,7 @@ async function renderNear() {
       })();
   const src = nearK(G, from.x, from.y),
     now = nowMin(),
-    tree = dijkstra(G, src, [], now, ST.lvl, true);
+    tree = dijkstra(G, src, [], now, ST.lvl, { full: true });
   if (nearCat !== cat0) return;
   const test = NEAR_CATS.find(c => c[0] === nearCat)[2];
   const L = PO.filter(test)
@@ -47,17 +88,25 @@ async function renderNear() {
     .filter(r => isFinite(r.t))
     .sort((a, b) => a.t - b.t)
     .slice(0, 5);
-  const head = `<p class="small">Depuis ${from.lab}${ME ? '' : " (le GPS n'a pas encore trouvé votre position)"}, à votre niveau, remontées ouvertes à ${fmt(now)}.</p>`;
+  const head = html`<p class="small">
+    Depuis ${from.lab}${ME ? '' : " (le GPS n'a pas encore trouvé votre position)"}, à votre niveau, remontées ouvertes
+    à ${fmt(now)}.
+  </p>`;
   if (!L.length) {
-    o.innerHTML = head + '<div class="warn">Rien d\'accessible à votre niveau depuis ici pour le moment.</div>';
+    o.innerHTML = html`${head}${raw('<div class="warn">Rien d\'accessible à votre niveau depuis ici pour le moment.</div>')}`;
     return;
   }
-  o.innerHTML =
-    head +
-    L.map(
-      ({ p, t, d }) =>
-        `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><small>${t < 90 ? 'Vous y êtes' : '≈ ' + dur(t)} · ${km(d)} à vol d'oiseau${p.vil ? ' · au village' : ''}</small></button><button class="btn ghost sm" data-tact="neargo" data-id="${esc(p.id)}">Y aller</button></div>`
-    ).join('');
+  o.innerHTML = html`${head}${L.map(
+    ({ p, t, d }) =>
+      html`<div class="item">
+        <button type="button" class="nm" data-act="show" data-id="${p.id}">
+          <b>${p.n}</b
+          ><small
+            >${t < 90 ? 'Vous y êtes' : '≈ ' + dur(t)} · ${km(d)} à vol d'oiseau${p.vil ? ' · au village' : ''}</small
+          ></button
+        ><button class="btn ghost sm" data-tact="neargo" data-id="${p.id}">Y aller</button>
+      </div>`
+  )}`;
 }
 function viewCenter() {
   try {
@@ -72,7 +121,7 @@ function viewCenter() {
     return [X0 + VW / 2, Y0 + VH / 2];
   }
 }
-function nearGo(id) {
+export function nearGo(id) {
   const it = findItem(id);
   if (!it) return;
   if (ME) $('#rFrom').value = 'gps:';
@@ -87,9 +136,10 @@ function nearGo(id) {
 
 /* ================= Dernière descente idéale ================= */
 // Montée par une remontée encore ouverte, puis la plus longue descente À SKIS jusqu'à la maison (sans remontée ni navette).
-function skiHome(G, top) {
+export function skiHome(G, top) {
   G.sh = G.sh || {};
-  const kk = top + '|' + ST.lvl + '|' + ST.home;
+  // le rythme change la durée de la descente : il fait partie de la clé (sinon durée de l'ancien rythme)
+  const kk = top + '|' + ST.lvl + '|' + ST.home + '|' + ST.pace;
   if (kk in G.sh) return G.sh[kk];
   const R = dijkstra(G, [top], placeNodes(G, 'home:'), 1110, ST.lvl);
   let ok =
@@ -107,7 +157,7 @@ async function bestLastRun() {
     src = nearK(G, ME.x, ME.y),
     home = placeNodes(G, 'home:');
   if (src.some(s => home.includes(s))) return { atHome: true };
-  const tree = dijkstra(G, src, [], now, ST.lvl, true);
+  const tree = dijkstra(G, src, [], now, ST.lvl, { full: true });
   let best = null;
   LI.forEach((l, i) => {
     if (l.hide || l.t === 'Tapis' || l.t === 'Fil neige' || !G.lift[i]) return;
@@ -134,29 +184,39 @@ async function bestLastRun() {
   best.G = G;
   return best;
 }
-async function tdLastCalc() {
+export async function tdLastCalc() {
   const o = $('#tdLast');
   if (!o || !ME) return;
   const B = await bestLastRun();
   if (!$('#tdLast')) return;
   if (!B) {
-    o.innerHTML =
-      "<p>Plus de grande descente possible jusqu'à la maison à votre niveau : suivez l'heure limite de retour.</p>";
+    o.innerHTML = raw(
+      "<p>Plus de grande descente possible jusqu'à la maison à votre niveau : suivez l'heure limite de retour.</p>"
+    );
     return;
   }
   if (B.atHome) {
-    o.innerHTML = '<p>Vous êtes à la maison.</p>';
+    o.innerHTML = raw('<p>Vous êtes à la maison.</p>');
     return;
   }
   const l = LI[B.i],
     S = B.D.S,
     arr = Math.max(B.arrTop, nowMin()) + B.D.R.t / 60;
   const names = [...new Set(S.steps.filter(s => s.kind === 'p' && s.lab).map(s => s.lab))].slice(0, 5);
-  o.innerHTML = `<div class="res"><div class="big">Par ${esc(l.n)}</div><div class="small resn">${B.latest - nowMin() <= 2 ? 'Partez maintenant' : "Partez d'ici au plus tard à " + fmt(B.latest)} pour prendre ${esc(l.n)}, puis ${km(S.ski)} de descente (${Math.round(S.desc)} m D-) jusqu'à la maison. En partant maintenant, arrivée vers ${fmt(arr)}.</div></div><p class="small" style="margin:6px 0">Par ${names.map(esc).join(' → ')}</p><button class="btn acc w100" data-tact="lastshow">Voir sur la carte</button>`;
+  o.innerHTML = html`<div class="res">
+      <div class="big">Par ${l.n}</div>
+      <div class="small resn">
+        ${B.latest - nowMin() <= 2 ? 'Partez maintenant' : "Partez d'ici au plus tard à " + fmt(B.latest)} pour prendre
+        ${l.n}, puis ${km(S.ski)} de descente (${Math.round(S.desc)} m D-) jusqu'à la maison. En partant maintenant,
+        arrivée vers ${fmt(arr)}.
+      </div>
+    </div>
+    <p class="my6 small">Par ${names.join(' → ')}</p>
+    <button class="btn acc w100" data-tact="lastshow">Voir sur la carte</button>`;
   lastRunCache = B;
 }
 let lastRunCache = null;
-function lastShow() {
+export function lastShow() {
   const B = lastRunCache;
   if (!B) return;
   const l = LI[B.i];
@@ -229,7 +289,7 @@ const SECT = [
     d: 'longues descentes dans les arbres vers Les Brévières'
   }
 ];
-function stayDays() {
+export function stayDays() {
   const out = [];
   for (let d = STAY.from; d <= STAY.to && out.length < 366; d = addDays(d, 1)) out.push(d);
   return out;
@@ -264,7 +324,7 @@ function secScore(S, w) {
   if (w.night >= 10) s += 1 + S.hi;
   return s;
 }
-function secWhy(S, w) {
+export function secWhy(S, w) {
   if (!w) return 'Prévision pas encore disponible : proposition provisoire pour varier les secteurs.';
   const r = [];
   if (w.gust >= 60)
@@ -279,7 +339,7 @@ function secWhy(S, w) {
   if (w.night >= 10) r.push(`${Math.round(w.night)} cm de fraîche la nuit`);
   return r.length ? r.join(' · ') : 'temps sans contrainte : on varie les secteurs';
 }
-function makePlan() {
+export function makePlan() {
   const days = stayDays(),
     manual = obj(load('tvi3.plan', {})),
     plan = {},
@@ -324,28 +384,40 @@ function wxShort(w) {
             : 'couvert';
   return `${sky} · ${Math.round(w.t)}° à 2 800 m · rafales ${Math.round(w.gust)} km/h${w.night >= 3 ? ' · ' + Math.round(w.night) + ' cm la nuit' : ''}`;
 }
-function renderPlan() {
+export function renderPlan() {
   const o = $('#planOut');
   if (!o) return;
   const P = makePlan(),
     t = todayStr();
   const cov = Object.values(P).filter(x => x.w).length;
-  o.innerHTML =
-    `<p class="small">Un secteur par jour, choisi selon la météo${cov ? ` (prévision pour ${cov} jour${cov > 1 ? 's' : ''} sur ${Object.keys(P).length}, tendance au-delà de 3 jours)` : ' : provisoire tant que la prévision ne couvre pas vos dates'}. Changez-le si vous préférez.</p>` +
-    Object.entries(P)
-      .map(([d, { S, w, manual }]) => {
-        const lbl = new Date(d + 'T12:00').toLocaleDateString('fr-FR', {
-          weekday: 'long',
-          day: 'numeric',
-          month: 'long'
-        });
-        const short = new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
-        const past = d < t;
-        return `<div class="card plan${d === t ? ' today' : ''}${past ? ' past' : ''}"><div class="prow"><h4 class="pday">${esc(short)}${d === t ? "<small>aujourd'hui</small>" : ''}</h4>
-   <select data-plan="${d}" aria-label="Secteur du ${esc(lbl)}">${SECT.map(s => `<option value="${s.id}"${s.id === S.id ? ' selected' : ''}>${esc(s.n)}</option>`).join('')}<option value="">— automatique —</option></select></div>
-   <p class="small pwhy">${w ? `<b>${esc(wxShort(w))}</b><br>` : ''}${manual ? 'Votre choix. ' : w ? esc(secWhy(S, w)) + ' ' : ''}${esc(S.s)} : ${esc(S.d)}.</p>${past ? '' : `<button class="lnk plnk" data-tact="planday" data-id="${S.id}">Préparer cette journée ›</button>`}</div>`;
-      })
-      .join('');
+  o.innerHTML = html`<p class="small">
+      Un secteur par jour, choisi selon la
+      météo${cov ? html` (prévision pour ${cov} jour${cov > 1 ? 's' : ''} sur ${Object.keys(P).length}, tendance au-delà de 3 jours)` : ' : provisoire tant que la prévision ne couvre pas vos dates'}.
+      Changez-le si vous préférez.
+    </p>
+    ${Object.entries(P).map(([d, { S, w, manual }]) => {
+      const lbl = new Date(d + 'T12:00').toLocaleDateString('fr-FR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long'
+      });
+      const short = new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+      const past = d < t;
+      return html`<div class="card plan${d === t ? ' today' : ''}${past ? ' past' : ''}">
+        <div class="prow">
+          <h4 class="pday">${short}${d === t ? raw("<small>aujourd'hui</small>") : ''}</h4>
+          <select data-plan="${d}" aria-label="Secteur du ${lbl}">
+            ${SECT.map(s => html`<option value="${s.id}" ${s.id === S.id ? ' selected' : ''}>${s.n}</option>`)}
+            <option value="">— automatique —</option>
+          </select>
+        </div>
+        <p class="small pwhy">
+          ${w ? html`<b>${wxShort(w)}</b><br />` : ''}${manual ? 'Votre choix. ' : w ? secWhy(S, w) + ' ' : ''}${S.s} :
+          ${S.d}.
+        </p>
+        ${past ? '' : html`<button class="lnk plnk" data-tact="planday" data-id="${S.id}">Préparer cette journée ›</button>`}
+      </div>`;
+    })}`;
 }
 document.addEventListener('change', e => {
   const s = e.target.closest('[data-plan]');
@@ -357,7 +429,7 @@ document.addEventListener('change', e => {
   renderPlan();
   if ($('#vToday').classList.contains('on')) renderToday();
 });
-function planDay(id) {
+export function planDay(id) {
   const S = SECT.find(s => s.id === id);
   if (!S) return;
   const t = S.it && IT.find(x => x.id === S.it);
@@ -371,7 +443,7 @@ function planDay(id) {
 }
 
 /* ================= Mode gants ================= */
-function applyGlove() {
+export function applyGlove() {
   document.body.classList.toggle('gloves', !!ST.glove);
   $('#sGlove').checked = !!ST.glove;
 }
@@ -418,7 +490,7 @@ if (SW) {
   document.addEventListener('visibilitychange', () => swApply());
 }
 // appelé une fois l'appli affichée : le premier téléchargement (14 Mo) ne ralentit pas le démarrage
-function swRegister() {
+export function swRegister() {
   if (!SW) return;
   SW.register('sw.js')
     .then(r => {
@@ -435,18 +507,23 @@ function swRegister() {
     .catch(() => {});
 }
 // attend la fin du téléchargement d'une nouvelle version : le service worker en attente, ou null si elle a échoué
-const swInstalled = reg =>
-  new Promise(res => {
-    if (reg.waiting) return res(reg.waiting);
-    const watch = w =>
-      w &&
-      w.addEventListener('statechange', () => {
-        if (w.state === 'installed') res(reg.waiting || w);
-        else if (w.state === 'redundant') res(null);
-      });
-    watch(reg.installing);
-    reg.addEventListener('updatefound', () => watch(reg.installing));
-  });
+export const swInstalled = reg => {
+  if (reg.waiting) return Promise.resolve(reg.waiting);
+  let res;
+  const done = new Promise(r => (res = r));
+  const watch = w =>
+    w &&
+    w.addEventListener('statechange', () => {
+      if (w.state === 'installed') res(reg.waiting || w);
+      else if (w.state === 'redundant') res(null);
+    });
+  watch(reg.installing);
+  // écouteur retiré dès la réponse : avant, chaque appui sur « Version » en ajoutait un de plus
+  const onFound = () => watch(reg.installing);
+  reg.addEventListener('updatefound', onFound);
+  done.then(() => reg.removeEventListener('updatefound', onFound));
+  return done;
+};
 
 /* Bouton discret « Version … » en bas de Séjour */
 const verOf = t => {
@@ -455,7 +532,7 @@ const verOf = t => {
 };
 // version en service : demandée au service worker (pendant une mise à jour, deux caches ski-… coexistent) ;
 // à défaut (version plus ancienne qui ne répond pas), lue dans le nom du cache
-async function verCur() {
+export async function verCur() {
   try {
     const c = SW && SW.controller;
     if (c) {
@@ -478,7 +555,7 @@ async function verShow() {
   $('#verN').textContent = v ? v.slice(0, 7) : HOSTED ? 'non installée' : 'locale';
 }
 let verBusy = false;
-async function verUpdate() {
+export async function verUpdate() {
   if (verBusy) return;
   const b = $('#verB'),
     lab = t => {
@@ -549,3 +626,6 @@ fetch('data.json')
     }
   })
   .catch(() => bootFail(false));
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setNearCat = v => (nearCat = v);
