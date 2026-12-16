@@ -1161,3 +1161,34 @@ test('alerte de retour : heures limites gardées en mémoire par lieu et réglag
   });
   assert.deepEqual(r, { same: true, n1: 1, n2: 2, plusVite: true });
 });
+
+test('restaurants : lien vers les avis, et prix indicatif seulement s’il est renseigné', async () => {
+  const r = await page.evaluate(() => {
+    const alt = PO.filter(o => o.t === 'resto' && !o.vil && o.n);
+    const inconnus = Object.keys(RESTO_PRIX).filter(k => !alt.some(o => key(o.n) === k));
+    const sansPrix = alt.filter(o => !(key(o.n) in RESTO_PRIX)).map(o => o.n);
+    const valeurs = Object.values(RESTO_PRIX).every(v => v === null || [1, 2, 3, 4].includes(v));
+    const o = alt.find(x => x.n === 'Le Signal'),
+      k = key(o.n),
+      avant = RESTO_PRIX[k];
+    RESTO_PRIX[k] = null;
+    openSheet(o.id);
+    const lien = $('#sheetBody a[href*="google.com/maps"]').href,
+      prix0 = /Prix/.test($('#sheetBody').textContent);
+    RESTO_PRIX[k] = 2;
+    openSheet(o.id);
+    const prix = $('#sheetBody .meta').textContent;
+    RESTO_PRIX[k] = avant;
+    closeSheet();
+    return { inconnus, sansPrix, valeurs, lien, prix0, prix };
+  });
+  assert.deepEqual(r.inconnus, [], 'nom de RESTO_PRIX introuvable dans les restaurants');
+  assert.deepEqual(r.sansPrix, [], 'restaurant d’altitude absent de RESTO_PRIX');
+  assert.ok(r.valeurs);
+  assert.match(
+    r.lien,
+    /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Le%20Signal%20Val%20d%27Is%C3%A8re%20restaurant$/
+  );
+  assert.equal(r.prix0, false);
+  assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
+});

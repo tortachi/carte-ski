@@ -3,7 +3,23 @@
  * zoom et déplacement au doigt, étiquettes sans chevauchement, calques, fiche détail d'un élément.
  */
 import { $, HOSTED, barW, fmt, html, key, km, nowMin, raw, save, svg, toast, vp } from './01-outils.js';
-import { BB, CC, CN, GR, KX, KY, LINK, LNOTES, NOTES, PRJ, PT, VIL } from './02-constantes.js';
+import {
+  BB,
+  CC,
+  CN,
+  GR,
+  KX,
+  KY,
+  LINK,
+  LNOTES,
+  NOTES,
+  PRIX_TXT,
+  PRJ,
+  PT,
+  RESTO_PRIX,
+  VIL,
+  avisURL
+} from './02-constantes.js';
 import { SERV_T, SIDE } from './03-plan-officiel.js';
 import {
   CX,
@@ -897,6 +913,7 @@ function sheetPoi(it, id) {
     it.e && it.e + ' m',
     it.op && 'Horaires : ' + it.op,
     it.cu && 'Cuisine : ' + it.cu.replace(/;/g, ', '),
+    it.t === 'resto' && it.n && RESTO_PRIX[key(it.n)] && 'Prix indicatif : ' + PRIX_TXT[RESTO_PRIX[key(it.n)]],
     it.ph && 'Tél. ' + it.ph,
     it.t === 'banc' && it.ba === 'yes' && 'avec dossier',
     it.ts && 'Ajouté le ' + it.ts
@@ -904,7 +921,7 @@ function sheetPoi(it, id) {
     .filter(Boolean)
     .join(' · ');
   return html`<h3><span class="badge pt-${pt}">${tn}</span>${it.n || tn}</h3>
-    ${info && html`<div class="meta">${info}</div>`}${it.nt && html`<p class="note">${it.nt}</p>`}${it.we && /^https?:\/\//i.test(it.we) && html`<p class="note"><a href="${it.we}" target="_blank" rel="noopener">Site web</a></p>`}${
+    ${info && html`<div class="meta">${info}</div>`}${it.nt && html`<p class="note">${it.nt}</p>`}${it.we && /^https?:\/\//i.test(it.we) && html`<p class="note"><a href="${it.we}" target="_blank" rel="noopener">Site web</a></p>`}${it.t === 'resto' && it.n && html`<p class="note"><a href="${avisURL(it)}" target="_blank" rel="noopener">Voir les avis (Google Maps)</a></p>`}${
       it.sv &&
       html`<p class="note">${it.sv.map(c => SERV_T[c]).join(' · ')}</p>
         <p class="small">D'après le plan officiel 2026-27.</p>`

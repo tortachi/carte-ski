@@ -77,6 +77,26 @@ export const LNOTES = {
   "vallon de l'iseran": "Nouvelle télécabine mise en service pour l'hiver 2024-25."
 };
 export const LINK = new Set(['toviere', 'fresse', 'tufs', 'tommeuses', 'borsat']);
+/* Prix des restaurants d'altitude, pour un plat : 1 = moins de 20 €, 2 = 20 à 30 €, 3 = 30 à 45 €,
+ * 4 = plus de 45 €. Clé : nom du restaurant en minuscules, sans accents (voir key). À remplir seulement
+ * avec une information vérifiée (carte du restaurant, ticket) : null = non renseigné, rien n'est affiché.
+ * L'appli l'affiche comme indicatif. */
+export const RESTO_PRIX = {
+  edelweiss: null,
+  'le signal': null,
+  "l'alpage": null,
+  "gigi val d'isere": null,
+  'le panoramic': null,
+  'folie douce / la fruitiere': null,
+  'le refuge de solaise': null,
+  'les marmottes': null,
+  'le palet': null
+};
+export const PRIX_TXT = ['', '€ · moins de 20 € le plat', '€€ · 20 à 30 €', '€€€ · 30 à 45 €', '€€€€ · plus de 45 €'];
+// Avis (Google Maps) : recherche par nom et station ; les villages de Tignes sont à l'ouest de x = 740
+export const avisURL = o =>
+  'https://www.google.com/maps/search/?api=1&query=' +
+  encodeURIComponent(`${o.n} ${o.x < 740 ? 'Tignes' : "Val d'Isère"} restaurant`);
 export const EXTRA = [
   [
     'x2',
