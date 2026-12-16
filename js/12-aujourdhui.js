@@ -2,15 +2,103 @@
  * Écran « Aujourd'hui » (et mise en page grand écran) : en-tête, météo, où skier, retour à la maison,
  * idée du jour, rendez-vous à deux, demain, « Prêt à partir ? », installation, badge hors ligne.
  */
+import {
+  $,
+  GEO,
+  HOSTED,
+  IOS,
+  SIM,
+  TZ,
+  addDays,
+  cut,
+  dur,
+  fmt,
+  html,
+  isDay,
+  isHM,
+  load,
+  nowMin,
+  nowT,
+  raw,
+  save,
+  showIn,
+  svg,
+  toMin,
+  toast
+} from './01-outils.js';
+import { CN, PRJ, depDefault } from './02-constantes.js';
+import { IT, VILLAGES } from './03-plan-officiel.js';
+import { DAY, DONEAT, ME, PANEL, ST, STAY, WIDE, byId, done, fav, mine } from './04-etat.js';
+import {
+  apply,
+  centerOf,
+  closeSheet,
+  findItem,
+  focusOn,
+  offState,
+  openSheet,
+  renderOff,
+  setTy,
+  ty,
+  unit
+} from './05-carte.js';
+import {
+  dijkstra,
+  extraOpt,
+  fillPlaces,
+  findMy,
+  graphOr,
+  homeDeadline,
+  latestDep,
+  placeNodes,
+  routeNow,
+  setDep,
+  setPlaceFromItem
+} from './06-trajet.js';
+import { itMode, itP, renderIt } from './07-vues.js';
+import {
+  WMO,
+  WX,
+  WXP,
+  condHTML,
+  ctMin,
+  fetchWx,
+  optimizeDay,
+  renderDay,
+  setCT_M,
+  sunOn,
+  todayStr,
+  unPRJ,
+  wxAlerts,
+  wxHoursHTML,
+  wxVal
+} from './09-meteo-soleil.js';
+import { GEO_HELP, gpsStart, shareXY, trkDays, watchId } from './10-gps.js';
+import { go } from './11-carnet.js';
+import { freshLine, wxCovers, wxTooOld } from './13-resume.js';
+import { backGuard, bkExport, initSim, tdBackup } from './14-donnees.js';
+import {
+  applyGlove,
+  lastShow,
+  makePlan,
+  nearCat,
+  nearGo,
+  planDay,
+  renderNear,
+  secWhy,
+  setNearCat,
+  stayDays,
+  tdLastCalc
+} from './15-outils-ski.js';
 /* ================= Aujourd'hui + grand écran ================= */
-function focusSheet(x, y) {
+export function focusSheet(x, y) {
   focusOn(x, y);
   if (!WIDE.matches) {
-    ty -= svg.clientHeight * 0.24 * unit();
+    setTy(ty - svg.clientHeight * 0.24 * unit());
     apply();
   }
 }
-const tdCard = (t, b, id, fold) =>
+export const tdCard = (t, b, id, fold) =>
   fold
     ? html`<details class="card tdsec" ${id ? html` id="${id}"` : ''}>
         <summary><h3>${t}</h3></summary>
@@ -44,7 +132,7 @@ function tdHead() {
     <p class="lead">${sub}</p>`;
 }
 // Carte Météo unique : maintenant aux 3 altitudes, heure par heure (dépliable), demain ; le soir, demain d'abord
-function tdWx(fold) {
+export function tdWx(fold) {
   if (!HOSTED) return '';
   const btn = raw('<button class="mh36 btn ghost" id="wxR" data-tact="wx">Actualiser</button>');
   // mode essai : la météo du jour choisi n'existe pas encore, « Actualiser » n'y changerait rien
@@ -116,11 +204,11 @@ function tdWx(fold) {
   );
 }
 // Carte « Où skier » unique (contenu : condHTML, js/09-meteo-soleil.js)
-function tdBest(fold) {
+export function tdBest(fold) {
   return tdCard('Où skier', condHTML(), 'tdBest', fold);
 }
 // « Partir avant 16:05 » : même affichage depuis la position GPS ou depuis un point choisi
-function deadHTML(D, gps) {
+export function deadHTML(D, gps) {
   if (D.free)
     return html`<div class="res">
       <div class="big">Retour à skis, sans remontée</div>
@@ -183,7 +271,7 @@ function tdDead(fold) {
     fold
   );
 }
-let tdFromV = '';
+export let tdFromV = '';
 document.addEventListener('change', e => {
   if (e.target && e.target.id === 'tdFrom') {
     tdFromV = e.target.value;
@@ -222,7 +310,7 @@ async function tdDeadCalc() {
   o.innerHTML = deadHTML(D, true);
 }
 // L'essentiel du retour dans le titre de la carte « Rentrer à la maison », lisible même repliée
-function homeSum(D) {
+export function homeSum(D) {
   const el = $('#tdHomeSum');
   if (!el) return;
   el.textContent = !D
@@ -254,7 +342,7 @@ const itUl = t =>
   </ul>`;
 // Idée du jour (planning de la semaine, ou idée de journée de l'appli) : affichée dans « Ma journée » tant que rien n'est prévu
 // idée déjà proposée en tête de « Ma journée » : on ne la répète pas dans « Autres idées de journée »
-let TD_IT = null;
+export let TD_IT = null;
 function tdIdea() {
   TD_IT = null;
   const d = todayStr(),
@@ -333,7 +421,7 @@ function tdWxLine() {
   </button>`;
 }
 // Ordre des cartes selon le moment de la journée (toutes repliées, l'utilisateur ouvre ce qu'il veut)
-function tdSlot(m = nowMin()) {
+export function tdSlot(m = nowMin()) {
   const cl = toMin(ST.close) || 1020;
   return m < 660 ? 'am' : m < 840 ? 'day' : m <= cl + 10 ? 'pm' : 'eve';
 }
@@ -345,7 +433,7 @@ const TD_ORDER = {
   eve: [['wx'], ['best', 'home']]
 };
 let tdFirst = true;
-function renderToday() {
+export function renderToday() {
   const F = { wx: tdWx, best: tdBest, home: tdDead };
   const slot = tdSlot(),
     [op, fo] = TD_ORDER[slot];
@@ -439,7 +527,7 @@ document.addEventListener('click', e => {
   }
   if (a === 'wx') fetchWx(true);
   else if (a === 'ctnow') {
-    CT_M = null;
+    setCT_M(null);
     renderToday();
   } else if (a === 'sos') go('vSos');
   else if (a === 'sun') {
@@ -509,13 +597,13 @@ document.addEventListener('keydown', e => {
   }
   if ($('#sheet').classList.contains('on')) closeSheet();
 });
-function initToday() {
+export function initToday() {
   if (initSim()) return;
   applyGlove();
   $('#nearTabs').onclick = e => {
     const b = e.target.closest('button[data-c]');
     if (!b) return;
-    nearCat = nearCat === b.dataset.c ? null : b.dataset.c;
+    setNearCat(nearCat === b.dataset.c ? null : b.dataset.c);
     renderNear();
   };
   graphOr().then(G => {
@@ -549,7 +637,7 @@ const rdvOK = r =>
 let RDV = load('tvi3.rdv', null),
   rdvPend = null;
 if (!rdvOK(RDV)) RDV = null;
-const tomorrowStr = () => addDays(todayStr(), 1);
+export const tomorrowStr = () => addDays(todayStr(), 1);
 const rdvLive = () => RDV && (RDV.d > todayStr() || (RDV.d === todayStr() && toMin(RDV.t) + 60 > nowMin()));
 const dayLbl = d =>
   d === todayStr()
@@ -626,7 +714,7 @@ $('#fRdv').addEventListener('submit', e => {
   if ($('#vToday').classList.contains('on')) renderToday();
 });
 $('#rdvCancel').onclick = () => $('#dlgRdv').classList.remove('on');
-function rdvRead() {
+export function rdvRead() {
   try {
     const q = new URLSearchParams(location.search);
     const pt = q.get('pt'),
@@ -655,7 +743,7 @@ function rdvRead() {
     save('tvi3.rdv', RDV);
   } catch (e) {}
 }
-let RDV_IN = false,
+export let RDV_IN = false,
   rdvIn = null; // rendez-vous reçu par lien, en attente de confirmation
 function rdvAsk() {
   if (!rdvIn) return;
@@ -823,7 +911,7 @@ const readyRow = (id, ok, t, sub, btn) =>
       ><small>${sub}</small>${!ok && btn ? btn : ''}
     </div>
   </li>`;
-function tdReady() {
+export function tdReady() {
   if (!readyOn()) return '';
   const inst = isInstalled() || load('tvi3.instOk', false),
     has = done.size || fav.size || mine.length || trkDays().length || DAY.list.length || load('tvi3.plan', null),
@@ -989,3 +1077,6 @@ function netBadge() {
 }
 window.addEventListener('online', netBadge);
 window.addEventListener('offline', netBadge);
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setTdFromV = v => (tdFromV = v); // pour les tests

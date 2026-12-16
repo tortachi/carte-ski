@@ -2,6 +2,47 @@
  * Le plus proche, dernière descente idéale, planning des 7 jours, mode gants,
  * mise à jour forcée, puis démarrage de l'appli (chargement de data.json et init()).
  */
+import {
+  $,
+  HOSTED,
+  addDays,
+  dur,
+  fmt,
+  html,
+  km,
+  load,
+  nowMin,
+  obj,
+  raw,
+  save,
+  svg,
+  toMin,
+  toast,
+  vp
+} from './01-outils.js';
+import { IT } from './03-plan-officiel.js';
+import { GUIDE, LI, ME, PO, ST, STAY, VH, VW, X0, Y0, bootFail, init } from './04-etat.js';
+import { findItem } from './05-carte.js';
+import {
+  NOGR,
+  dijkstra,
+  graphOr,
+  lastRoute,
+  nearK,
+  placeNodes,
+  routeCoords,
+  routeNow,
+  routeView,
+  setDep,
+  setPlaceFromItem,
+  showRoute,
+  summarize
+} from './06-trajet.js';
+import { itMode, showIt } from './07-vues.js';
+import { WX, todayStr, wxVal } from './09-meteo-soleil.js';
+import { trkFlush } from './10-gps.js';
+import { go } from './11-carnet.js';
+import { renderToday } from './12-aujourdhui.js';
 /* ================= Le plus proche ================= */
 const NEAR_CATS = [
   ['wc', 'Toilettes', o => o.t === 'serv' && o.sv.includes('wc')],
@@ -9,8 +50,8 @@ const NEAR_CATS = [
   ['hs', 'Salle hors-sac', o => o.t === 'serv' && o.sv.includes('hs')],
   ['sec', 'Poste de secours', o => o.t === 'serv' && o.sv.includes('sec')]
 ];
-let nearCat = null;
-async function renderNear() {
+export let nearCat = null;
+export async function renderNear() {
   const o = $('#nearOut');
   document.querySelectorAll('#nearTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === nearCat));
   if (!nearCat) {
@@ -80,7 +121,7 @@ function viewCenter() {
     return [X0 + VW / 2, Y0 + VH / 2];
   }
 }
-function nearGo(id) {
+export function nearGo(id) {
   const it = findItem(id);
   if (!it) return;
   if (ME) $('#rFrom').value = 'gps:';
@@ -95,7 +136,7 @@ function nearGo(id) {
 
 /* ================= Dernière descente idéale ================= */
 // Montée par une remontée encore ouverte, puis la plus longue descente À SKIS jusqu'à la maison (sans remontée ni navette).
-function skiHome(G, top) {
+export function skiHome(G, top) {
   G.sh = G.sh || {};
   // le rythme change la durée de la descente : il fait partie de la clé (sinon durée de l'ancien rythme)
   const kk = top + '|' + ST.lvl + '|' + ST.home + '|' + ST.pace;
@@ -143,7 +184,7 @@ async function bestLastRun() {
   best.G = G;
   return best;
 }
-async function tdLastCalc() {
+export async function tdLastCalc() {
   const o = $('#tdLast');
   if (!o || !ME) return;
   const B = await bestLastRun();
@@ -175,7 +216,7 @@ async function tdLastCalc() {
   lastRunCache = B;
 }
 let lastRunCache = null;
-function lastShow() {
+export function lastShow() {
   const B = lastRunCache;
   if (!B) return;
   const l = LI[B.i];
@@ -248,7 +289,7 @@ const SECT = [
     d: 'longues descentes dans les arbres vers Les Brévières'
   }
 ];
-function stayDays() {
+export function stayDays() {
   const out = [];
   for (let d = STAY.from; d <= STAY.to && out.length < 366; d = addDays(d, 1)) out.push(d);
   return out;
@@ -283,7 +324,7 @@ function secScore(S, w) {
   if (w.night >= 10) s += 1 + S.hi;
   return s;
 }
-function secWhy(S, w) {
+export function secWhy(S, w) {
   if (!w) return 'Prévision pas encore disponible : proposition provisoire pour varier les secteurs.';
   const r = [];
   if (w.gust >= 60)
@@ -298,7 +339,7 @@ function secWhy(S, w) {
   if (w.night >= 10) r.push(`${Math.round(w.night)} cm de fraîche la nuit`);
   return r.length ? r.join(' · ') : 'temps sans contrainte : on varie les secteurs';
 }
-function makePlan() {
+export function makePlan() {
   const days = stayDays(),
     manual = obj(load('tvi3.plan', {})),
     plan = {},
@@ -343,7 +384,7 @@ function wxShort(w) {
             : 'couvert';
   return `${sky} · ${Math.round(w.t)}° à 2 800 m · rafales ${Math.round(w.gust)} km/h${w.night >= 3 ? ' · ' + Math.round(w.night) + ' cm la nuit' : ''}`;
 }
-function renderPlan() {
+export function renderPlan() {
   const o = $('#planOut');
   if (!o) return;
   const P = makePlan(),
@@ -388,7 +429,7 @@ document.addEventListener('change', e => {
   renderPlan();
   if ($('#vToday').classList.contains('on')) renderToday();
 });
-function planDay(id) {
+export function planDay(id) {
   const S = SECT.find(s => s.id === id);
   if (!S) return;
   const t = S.it && IT.find(x => x.id === S.it);
@@ -402,7 +443,7 @@ function planDay(id) {
 }
 
 /* ================= Mode gants ================= */
-function applyGlove() {
+export function applyGlove() {
   document.body.classList.toggle('gloves', !!ST.glove);
   $('#sGlove').checked = !!ST.glove;
 }
@@ -449,7 +490,7 @@ if (SW) {
   document.addEventListener('visibilitychange', () => swApply());
 }
 // appelé une fois l'appli affichée : le premier téléchargement (14 Mo) ne ralentit pas le démarrage
-function swRegister() {
+export function swRegister() {
   if (!SW) return;
   SW.register('sw.js')
     .then(r => {
@@ -466,7 +507,7 @@ function swRegister() {
     .catch(() => {});
 }
 // attend la fin du téléchargement d'une nouvelle version : le service worker en attente, ou null si elle a échoué
-const swInstalled = reg => {
+export const swInstalled = reg => {
   if (reg.waiting) return Promise.resolve(reg.waiting);
   let res;
   const done = new Promise(r => (res = r));
@@ -491,7 +532,7 @@ const verOf = t => {
 };
 // version en service : demandée au service worker (pendant une mise à jour, deux caches ski-… coexistent) ;
 // à défaut (version plus ancienne qui ne répond pas), lue dans le nom du cache
-async function verCur() {
+export async function verCur() {
   try {
     const c = SW && SW.controller;
     if (c) {
@@ -514,7 +555,7 @@ async function verShow() {
   $('#verN').textContent = v ? v.slice(0, 7) : HOSTED ? 'non installée' : 'locale';
 }
 let verBusy = false;
-async function verUpdate() {
+export async function verUpdate() {
   if (verBusy) return;
   const b = $('#verB'),
     lab = t => {
@@ -585,3 +626,6 @@ fetch('data.json')
     }
   })
   .catch(() => bootFail(false));
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setNearCat = v => (nearCat = v);

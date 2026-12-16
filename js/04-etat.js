@@ -5,26 +5,32 @@
  *  ST = réglages, ME = dernière position GPS, X0/Y0/VW/VH = cadre de la carte.
  * init() est appelé par le module 12 une fois data.json chargé.
  */
+import { SAISON } from './00-saison.js';
+import { $, arr, cut, html, isDay, isHM, load, obj, pick, save, svg } from './01-outils.js';
+import { EXTRA, PRJ, PT } from './02-constantes.js';
+import { VILLAGES, planFix } from './03-plan-officiel.js';
+import { draw, drawBg, focusOn, renderLayers } from './05-carte.js';
+import { initRoute } from './06-trajet.js';
+import { renderIt, renderList, renderMe } from './07-vues.js';
+import { initExtras } from './10-gps.js';
+import { initExtras2 } from './11-carnet.js';
+import { initToday } from './12-aujourdhui.js';
 /* ================= État ================= */
-let PI = [],
+export let PI = [],
   LI = [],
   PO = [],
   OLD = {},
   byId = {};
-let SUNM = null,
+export let SUNM = null,
   sunImg3 = null,
   ME = null,
   DAY,
   GUIDE = null,
   DONEAT = {};
-// Site publié (https, ou localhost pour les tests) : service worker, GPS, météo et liens de partage disponibles.
-// Ouvert autrement (fichier local, http), l'appli reste consultable mais sans ces fonctions.
-const HOSTED = window.isSecureContext;
-const GEO = HOSTED && 'geolocation' in navigator;
-let done, fav, mine, filt, bgMode, ST;
+export let done, fav, mine, filt, bgMode, ST;
 // Séjour (dates affichées dans « Aujourd'hui », « Mon séjour » et le planning) et mise en page grand écran
-const STAY = { from: SAISON.sejour.du, to: SAISON.sejour.au };
-function setStay() {
+export const STAY = { from: SAISON.sejour.du, to: SAISON.sejour.au };
+export function setStay() {
   STAY.from = ST.from || SAISON.sejour.du;
   STAY.to = ST.to || SAISON.sejour.au;
   const day = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric' }),
@@ -33,14 +39,12 @@ function setStay() {
   const el = $('#stayLbl');
   if (el) el.textContent = `Du ${sameMonth ? day(STAY.from) : dayMonth(STAY.from)} au ${dayMonth(STAY.to)}.`;
 }
-const WIDE = matchMedia('(min-width:900px) and (min-height:560px)'),
+export const WIDE = matchMedia('(min-width:900px) and (min-height:560px)'),
   PANELS = ['vToday', 'vMe'];
-let PANEL = 'vToday';
-const svg = $('#map'),
-  vp = $('#vp');
-let X0, Y0, VW, VH, CX, CY;
+export let PANEL = 'vToday';
+export let X0, Y0, VW, VH, CX, CY;
 
-function bootFail(code) {
+export function bootFail(code) {
   const l = $('#loading');
   if (!l) return;
   l.innerHTML = html`<div class="tc pad20">
@@ -51,7 +55,7 @@ function bootFail(code) {
   $('#bootRetry').onclick = () => location.reload();
 }
 
-function init(D) {
+export function init(D) {
   PI = D.pistes;
   LI = D.lifts;
   PO = D.pois;
@@ -152,18 +156,31 @@ function init(D) {
   focusOn(720, 790, svg.clientWidth < 700 ? 2.3 : 1.3);
   initToday();
 }
-const cleanPois = v =>
+export const cleanPois = v =>
   arr(v)
     .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
     .map(m => ({ ...m, n: cut(m.n || 'Point', 40), t: PT[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
 // pistes faites, jour par jour : { id: 'AAAA-MM-JJ' } ; une date abîmée (sauvegarde modifiée) est ignorée
-const loadDoneAt = () => {
+export const loadDoneAt = () => {
   const m = obj(load('tvi3.doneAt', {}));
   for (const k2 in m) if (!isDay(m[k2])) delete m[k2];
   return m;
 };
-const persist = () => {
+export const persist = () => {
   save('tvi3.done', [...done]);
   save('tvi3.fav', [...fav]);
   save('tvi3.pois', mine);
 };
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setDAY = v => (DAY = v);
+export const setDONEAT = v => (DONEAT = v);
+export const setGUIDE = v => (GUIDE = v);
+export const setME = v => (ME = v);
+export const setPANEL = v => (PANEL = v);
+export const setSUNM = v => (SUNM = v);
+export const setBgMode = v => (bgMode = v);
+export const setDone = v => (done = v);
+export const setFav = v => (fav = v);
+export const setMine = v => (mine = v);
+export const setSunImg3 = v => (sunImg3 = v);

@@ -8,8 +8,15 @@
  * autre fuseau horaire.
  */
 /* ================= Outils ================= */
-const $ = s => document.querySelector(s);
-const esc = s =>
+export const $ = s => document.querySelector(s);
+// Site publié (https, ou localhost pour les tests) : service worker, GPS, météo et liens de partage disponibles.
+// Ouvert autrement (fichier local, http), l'appli reste consultable mais sans ces fonctions.
+export const HOSTED = typeof window !== 'undefined' && window.isSecureContext;
+export const GEO = HOSTED && 'geolocation' in navigator;
+// la carte (svg) et son groupe déplaçable (vp)
+export const svg = typeof document !== 'undefined' ? $('#map') : null,
+  vp = typeof document !== 'undefined' ? $('#vp') : null;
+export const esc = s =>
   String(s ?? '').replace(
     /[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]
@@ -28,7 +35,7 @@ class SafeHTML {
     return this.s;
   }
 }
-const raw = s => new SafeHTML(String(s ?? ''));
+export const raw = s => new SafeHTML(String(s ?? ''));
 const htmlPart = v =>
   v instanceof SafeHTML
     ? v.s
@@ -37,9 +44,9 @@ const htmlPart = v =>
       : v === null || v === undefined || v === false
         ? ''
         : esc(v);
-const html = (str, ...vals) => new SafeHTML(str.reduce((a, s, i) => a + htmlPart(vals[i - 1]) + s));
-const key = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-const load = (k, d) => {
+export const html = (str, ...vals) => new SafeHTML(str.reduce((a, s, i) => a + htmlPart(vals[i - 1]) + s));
+export const key = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+export const load = (k, d) => {
   try {
     const v = JSON.parse(localStorage.getItem(k));
     return v ?? d;
@@ -47,7 +54,7 @@ const load = (k, d) => {
     return d;
   }
 };
-const save = (k, v) => {
+export const save = (k, v) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
     return true;
@@ -55,36 +62,36 @@ const save = (k, v) => {
     return false;
   }
 };
-const isHM = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+export const isHM = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 // une vraie date du calendrier : « 2027-02-30 » est refusée (le navigateur la changerait en 2 mars)
-const isDay = d => {
+export const isDay = d => {
   if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
   const t = new Date(d + 'T12:00:00Z');
   return !isNaN(t) && t.toISOString().slice(0, 10) === d;
 };
 // iPhone ou iPad (un iPad récent se présente comme un Mac, mais il a un écran tactile)
-const IOS =
+export const IOS =
   typeof navigator !== 'undefined' &&
   (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 // Largeurs calculées (barres de progression) : data-w="42" donne 42 %. Posées par le CSSOM, que la politique de
 // sécurité permet, au lieu d'un attribut style écrit dans le HTML, qu'elle refuse (pas de 'unsafe-inline').
-const barW = root =>
+export const barW = root =>
   root.querySelectorAll('[data-w]').forEach(e => (e.style.width = Math.max(0, Math.min(100, +e.dataset.w || 0)) + '%'));
 // coupe un texte à n caractères sans casser un emoji (String.slice coupe au milieu des paires)
-const cut = (s, n) => [...String(s ?? '')].slice(0, n).join('');
-const arr = v => (Array.isArray(v) ? v : []);
-const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-const pick = (v, ok, d) => (ok.includes(v) ? v : d);
-const toMin = t => {
+export const cut = (s, n) => [...String(s ?? '')].slice(0, n).join('');
+export const arr = v => (Array.isArray(v) ? v : []);
+export const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+export const pick = (v, ok, d) => (ok.includes(v) ? v : d);
+export const toMin = t => {
   const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
   return m ? +m[1] * 60 + +m[2] : null;
 };
-const fmt = m => {
+export const fmt = m => {
   m = Math.round(m);
   return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 };
 /* ---- Heure de la station (Europe/Paris), quel que soit le fuseau réglé sur le téléphone ---- */
-const TZ = 'Europe/Paris';
+export const TZ = 'Europe/Paris';
 const PARIS = new Intl.DateTimeFormat('en-GB', {
   timeZone: TZ,
   year: 'numeric',
@@ -99,12 +106,12 @@ const PARIS = new Intl.DateTimeFormat('en-GB', {
  * SIM = décalage en millisecondes ajouté à l'horloge du téléphone ; l'heure avance ensuite normalement.
  * Seules la date et l'heure « de la station » sont décalées : les délais (météo vieille d'une heure,
  * dernière sauvegarde…) restent comptés en vrai temps. */
-let SIM = 0;
+export let SIM = 0;
 try {
   const s = JSON.parse(localStorage.getItem('tvi3.sim'));
   if (s && Number.isFinite(s.off)) SIM = s.off;
 } catch (e) {}
-const nowT = () => Date.now() + SIM;
+export const nowT = () => Date.now() + SIM;
 // { year, month, day, hour, minute, second } à Paris pour l'instant t (millisecondes)
 const parisParts = (t = nowT()) => {
   const o = {};
@@ -112,18 +119,18 @@ const parisParts = (t = nowT()) => {
   return o;
 };
 // jour « AAAA-MM-JJ » à Paris
-const dayOf = (t = nowT()) => {
+export const dayOf = (t = nowT()) => {
   const o = parisParts(t);
   return o.year + '-' + String(o.month).padStart(2, '0') + '-' + String(o.day).padStart(2, '0');
 };
 // secondes depuis minuit à Paris
-const secOf = (t = nowT()) => {
+export const secOf = (t = nowT()) => {
   const o = parisParts(t);
   return o.hour * 3600 + o.minute * 60 + o.second;
 };
-const nowMin = () => Math.floor(secOf() / 60);
+export const nowMin = () => Math.floor(secOf() / 60);
 // jour « AAAA-MM-JJ » décalé de n jours (calcul sur le calendrier, sans souci de changement d'heure)
-const addDays = (d, n) => {
+export const addDays = (d, n) => {
   const t = new Date(d + 'T12:00:00Z');
   t.setUTCDate(t.getUTCDate() + n);
   return t.toISOString().slice(0, 10);
@@ -136,28 +143,46 @@ const parisOff = t => {
 // instant (millisecondes) correspondant au jour d à sec secondes après minuit, heure de Paris.
 // Le décalage est relu à l'instant trouvé : pris une seule fois, il était faux d'une heure les nuits de
 // changement d'heure (le 28 mars 2027 à 1 h, on trouvait 0 h).
-const parisTime = (d, sec) => {
+export const parisTime = (d, sec) => {
   const g = Date.parse(d + 'T00:00:00Z') + sec * 1000;
   return g - parisOff(g - parisOff(g));
 };
-const depDefault = () => {
-  const m = nowMin();
-  return m < OPEN || m > DEP_MAX ? 540 : m;
-};
-const km = L => (L >= 1000 ? (L / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(L / 10) * 10 + ' m');
-const dur = s => {
+export const km = L => (L >= 1000 ? (L / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(L / 10) * 10 + ' m');
+export const dur = s => {
   const m = Math.round(s / 60);
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 };
+
+/* ================= Message bref en bas de l'écran ================= */
+let toastT = 0;
+export function toast(t) {
+  let el = $('#toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    // lu par VoiceOver sans déplacer le focus
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.style.cssText =
+      'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#10212c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;z-index:30;max-width:90%;text-align:center;box-shadow:0 4px 16px #0005';
+    document.body.appendChild(el);
+  }
+  el.textContent = t;
+  el.style.display = 'block';
+  clearTimeout(toastT);
+  toastT = setTimeout(() => (el.style.display = 'none'), 2600);
+}
 
 /* ================= Journal des erreurs =================
  * Sans cela, une erreur dans un bouton passe inaperçue : « rien ne se passe » et on ne saura jamais pourquoi.
  * Chaque erreur est signalée à l'écran et gardée (20 dernières) dans le stockage local ; on la relit dans
  * Séjour › Journal des erreurs. Installé ici, dans un des premiers fichiers chargés, pour tout couvrir. */
-const ERR_KEY = 'tvi3.err';
-let errToastT = 0,
-  errBusy = false;
-function logErr(msg, where) {
+export const ERR_KEY = 'tvi3.err';
+export let errToastT = 0,
+  errBusy = false,
+  errShown = () => {}; // remplacé par l'affichage du journal (js/14-donnees.js), via onErrLog
+export const onErrLog = f => (errShown = f);
+export function logErr(msg, where) {
   // verrou : si l'affichage du journal plantait à son tour, on ne relance pas logErr en boucle
   if (errBusy) return;
   errBusy = true;
@@ -166,11 +191,11 @@ function logErr(msg, where) {
     a.push({ t: Date.now(), m: cut(msg || 'Erreur inconnue', 300), w: cut(where || '', 160) });
     save(ERR_KEY, a.slice(-20));
     // un seul message à l'écran toutes les 10 s, même si une erreur se répète en boucle
-    if (typeof toast === 'function' && Date.now() - errToastT > 10000) {
+    if (Date.now() - errToastT > 10000) {
       errToastT = Date.now();
       toast('Un problème est survenu (détail dans Séjour › Journal des erreurs)');
     }
-    if (typeof errRender === 'function') errRender();
+    errShown();
   } catch (e) {
   } finally {
     errBusy = false;
@@ -197,7 +222,7 @@ if (typeof window !== 'undefined' && window.addEventListener) {
 // Fait défiler jusqu'à el seulement le panneau qui le contient : scrollIntoView décalait aussi <main>
 // (pourtant sans barre de défilement), ce qui laissait dépasser la fiche du bas et décalait la carte.
 // Une section repliée (<details>) visée par un lien est d'abord dépliée.
-function showIn(el, smooth) {
+export function showIn(el, smooth) {
   if (!el) return;
   for (let d = el; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
   let p = el.parentElement;

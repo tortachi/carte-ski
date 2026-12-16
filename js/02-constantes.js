@@ -3,15 +3,24 @@
  * villages, couleurs et niveaux des pistes, types de points, notes, points ajoutés à la main,
  * itinéraires « Idées de journées ». Les horaires de la saison sont dans js/00-saison.js.
  */
+import { SAISON } from './00-saison.js';
+import { nowMin, toMin } from './01-outils.js';
 /* ================= Constantes ================= */
 // Horaires de la saison (js/00-saison.js), convertis en minutes depuis minuit
-const OPEN = toMin(SAISON.ouverture),
+export const OPEN = toMin(SAISON.ouverture),
   DEP_MAX = toMin(SAISON.departMax),
   BUS_END = toMin(SAISON.navettes);
-const KX = 7808.063,
+// heure de départ proposée : maintenant, ou 9:00 hors des heures de ski
+export const depDefault = () => {
+  const m = nowMin();
+  return m < OPEN || m > DEP_MAX ? 540 : m;
+};
+// emprise de la carte (longitudes ouest et est, latitudes sud et nord)
+export const BB = [6.84, 7.11, 45.385, 45.535];
+export const KX = 7808.063,
   KY = 11114;
-const PRJ = (lo, la) => [+((lo - 6.85) * KX).toFixed(1), +((45.53 - la) * KY).toFixed(1)];
-const VIL = [
+export const PRJ = (lo, la) => [+((lo - 6.85) * KX).toFixed(1), +((45.53 - la) * KY).toFixed(1)];
+export const VIL = [
   ["Val d'Isère", 1003, 906],
   ['La Daille', 890, 765],
   ['Le Fornet', 1257, 880],
@@ -23,12 +32,12 @@ const VIL = [
   ["Col de l'Iseran", 1407, 1240],
   ['Grande Motte', 190, 1305]
 ];
-const CN = { v: 'Verte', b: 'Bleue', r: 'Rouge', n: 'Noire', f: 'Naturide' };
-const CC = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: '#555' };
-const RK = { v: 0, b: 1, r: 2, n: 3, f: 4 };
+export const CN = { v: 'Verte', b: 'Bleue', r: 'Rouge', n: 'Noire', f: 'Naturide' };
+export const CC = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: '#555' };
+export const RK = { v: 0, b: 1, r: 2, n: 3, f: 4 };
 // niveau exigé pour emprunter une piste : les naturides du plan officiel (noires non damées) comptent comme des noires
-const rkP = p => (p.nat ? 3 : RK[p.c]);
-const PT = {
+export const rkP = p => (p.nat ? 3 : RK[p.c]);
+export const PT = {
   resto: ['#8a3ffc', 'R', 'Restaurant'],
   pique: ['#2e7d32', 'P', 'Pique-nique'],
   banc: ['#6d8b74', 'B', 'Banc'],
@@ -40,8 +49,8 @@ const PT = {
   rdv: ['#0e4a5c', 'RV', 'Rendez-vous'],
   serv: ['#0e4a5c', 'i', 'Services']
 };
-const GR = { backcountry: 'non damée', mogul: 'bosses', classic: 'damée' };
-const NOTES = {
+export const GR = { backcountry: 'non damée', mogul: 'bosses', classic: 'damée' };
+export const NOTES = {
   'face de bellevarde': 'Piste de la descente olympique hommes de 1992. Pente maxi annoncée 71 %.',
   'coupe du monde': 'Tracé de la piste Coupe du monde « OK » (Oreiller-Killy), qui arrive à La Daille.',
   ok: 'Piste Coupe du monde « OK » (Oreiller-Killy), arrivée à La Daille.',
@@ -56,7 +65,7 @@ const NOTES = {
   'johan clarey': 'Noire de Tovière vers Tignes Le Lac, anciennement « Trolles ».',
   'vallons de la sache': 'Itinéraire hors-piste : DVA, pelle, sonde et idéalement un guide.'
 };
-const LNOTES = {
+export const LNOTES = {
   borsat: 'Liaison vers Tignes. Restaurant Les Marmottes au départ.',
   toviere: "Liaison Tignes Le Lac ↔ sommet de Tovière, vers Val d'Isère. Point photo au sommet (avec votre forfait).",
   'grande motte': "Téléphérique jusqu'à 3 456 m, point culminant du domaine.",
@@ -67,8 +76,8 @@ const LNOTES = {
   merles: "Snowpark en haut du télésiège ; Phototrap juste avant l'arrivée.",
   "vallon de l'iseran": "Nouvelle télécabine mise en service pour l'hiver 2024-25."
 };
-const LINK = new Set(['toviere', 'fresse', 'tufs', 'tommeuses', 'borsat']);
-const EXTRA = [
+export const LINK = new Set(['toviere', 'fresse', 'tufs', 'tommeuses', 'borsat']);
+export const EXTRA = [
   [
     'x2',
     'Folie Douce / La Fruitière',

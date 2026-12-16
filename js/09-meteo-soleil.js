@@ -2,34 +2,40 @@
  * Météo par altitude (Open-Meteo, gardée hors ligne), pistes au soleil heure par heure
  * (calques sun/oHHMM.png), état probable de la neige de printemps, et journée optimisée.
  */
+import { $, GEO, HOSTED, dayOf, fmt, html, km, load, nowMin, raw, save, svg, toMin, toast, vp } from './01-outils.js';
+import { BB, CN, KX, KY, PRJ, RK } from './02-constantes.js';
+import { DAY, PI, PO, ST, byId, setSUNM, setSunImg3, sunImg3 } from './04-etat.js';
+import { findItem, mainSeg } from './05-carte.js';
+import {
+  GR8,
+  NOGR,
+  SPD,
+  dijkstra,
+  fillPlaces,
+  graphOr,
+  near,
+  nearOn,
+  pisteBot,
+  placeNodes,
+  retSet,
+  routeCoords,
+  routeView,
+  summarize,
+  whyNot
+} from './06-trajet.js';
+import { GH, GW, T3, XE, XW, ZN, ZS, loadHeights } from './08-vue-3d.js';
+import { startGuide } from './10-gps.js';
+import { renderToday } from './12-aujourdhui.js';
 /* ================= Utilitaires communs ================= */
-const unPRJ = (x, y) => [x / KX + 6.85, 45.53 - y / KY];
-const todayStr = () => dayOf(); // jour à Paris (voir js/01-outils.js)
-let toastT = 0;
-function toast(t) {
-  let el = $('#toast');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'toast';
-    // lu par VoiceOver sans déplacer le focus
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
-    el.style.cssText =
-      'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#10212c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;z-index:30;max-width:90%;text-align:center;box-shadow:0 4px 16px #0005';
-    document.body.appendChild(el);
-  }
-  el.textContent = t;
-  el.style.display = 'block';
-  clearTimeout(toastT);
-  toastT = setTimeout(() => (el.style.display = 'none'), 2600);
-}
-const ASP = a => (a < 0 ? '—' : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(a / 45) % 8]);
-let HM = null;
-async function heights() {
+export const unPRJ = (x, y) => [x / KX + 6.85, 45.53 - y / KY];
+export const todayStr = () => dayOf(); // jour à Paris (voir js/01-outils.js)
+export const ASP = a => (a < 0 ? '—' : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(a / 45) % 8]);
+export let HM = null;
+export async function heights() {
   if (!HM) HM = await loadHeights();
   return HM;
 }
-const zAt = (x, y) => {
+export const zAt = (x, y) => {
   if (!HM) return 0;
   const c = Math.max(0, Math.min(GW - 1.001, ((x - XW) / (XE - XW)) * (GW - 1))),
     r = Math.max(0, Math.min(GH - 1.001, ((y - ZN) / (ZS - ZN)) * (GH - 1)));
@@ -47,7 +53,7 @@ const zAt = (x, y) => {
 };
 
 /* ================= Météo (Open-Meteo, version installée) ================= */
-const WXP = [
+export const WXP = [
   ['Village · 1850 m', 45.4486, 6.979, 1850],
   ['Bellevarde · 2830 m', 45.4452, 6.9511, 2827],
   ['Grande Motte · 3450 m', 45.4136, 6.8746, 3456]
@@ -72,10 +78,10 @@ const wxOK = w =>
         'weather_code'
       ].every(k2 => Array.isArray(h[k2]))
   );
-let WX = load('tvi3.wx', null),
+export let WX = load('tvi3.wx', null),
   wxBusy = false;
 if (!wxOK(WX)) WX = null;
-const WMO = c =>
+export const WMO = c =>
   c === null || c === undefined
     ? ''
     : c === 0
@@ -99,7 +105,7 @@ const WMO = c =>
                       : c <= 86
                         ? 'Averses de neige'
                         : 'Orage';
-async function fetchWx(manual) {
+export async function fetchWx(manual) {
   if (!HOSTED || wxBusy) return;
   wxBusy = true;
   wxBtn('…');
@@ -151,7 +157,7 @@ const wxIdx = (h, day, hour) => {
   const i = h._ix.get(day + 'T' + String(hour).padStart(2, '0') + ':00');
   return i === undefined ? -1 : i;
 };
-function wxVal(i, v, m, day) {
+export function wxVal(i, v, m, day) {
   if (!WX) return null;
   const h = WX.d[i];
   if (!h) return null;
@@ -160,11 +166,11 @@ function wxVal(i, v, m, day) {
   return typeof r === 'number' && isFinite(r) ? r : null;
 }
 // La météo s'affiche dans une seule carte de l'écran « Aujourd'hui » (tdWx, js/12-aujourdhui.js) : on la redessine.
-function renderWx() {
+export function renderWx() {
   if ($('#vToday').classList.contains('on') && PI.length) renderToday();
 }
 // Bande heure par heure à Bellevarde, isotherme et neige du jour : partie dépliable de la carte Météo
-function wxHoursHTML() {
+export function wxHoursHTML() {
   const fl = [...Array(24).keys()].map(hh => wxVal(1, 'freezing_level_height', hh * 60)).filter(v => v !== null);
   let sn = 0;
   for (let hh = 0; hh < 24; hh++) {
@@ -190,7 +196,7 @@ function wxHoursHTML() {
     ${fl.length ? html`<p class="small">Isotherme 0 °C : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm · rafales en km/h</p>` : ''}`;
 }
 
-function wxAlerts() {
+export function wxAlerts() {
   if (!WX) return [];
   let sn = 0;
   for (let hh = 0; hh < 24; hh++) {
@@ -230,7 +236,7 @@ const flAt = m => {
   const v = wxVal(1, 'freezing_level_height', m);
   return v === null ? null : v;
 };
-function snowOf(p, m) {
+export function snowOf(p, m) {
   if (!isFinite(m)) m = 1440;
   m = Math.min(m, 1440);
   const a = (p.alt - 2000) / 1000,
@@ -268,10 +274,10 @@ const SNL = {
   decaille: 'Ça décaille',
   moquette: 'Moquette idéale'
 };
-const snowCol = o => (o.s >= 3 ? '#2ecc71' : o.s >= 2 ? '#f1c40f' : '#e74c3c');
+export const snowCol = o => (o.s >= 3 ? '#2ecc71' : o.s >= 2 ? '#f1c40f' : '#e74c3c');
 const snowCls = o => (o.s >= 3 ? 'sw-ok' : o.s >= 2 ? 'sw-mid' : 'sw-bad');
 const snowBadge = o => html`<span class="snow ${snowCls(o)}">${SNL[o.k]}</span>`;
-function snowLine(p) {
+export function snowLine(p) {
   if (!p.sun) return '';
   const m = Math.min(Math.max(nowMin(), 540), 1020);
   const o = snowOf(p, m);
@@ -293,9 +299,9 @@ function bestAt(m, n, excl) {
     .slice(0, n);
 }
 /* ---- Carte « Où skier » : une heure au choix (maintenant par défaut), les meilleures pistes, le plan soleil ---- */
-let CT_M = null; // heure choisie en minutes ; null = maintenant (suit l'heure qui passe)
+export let CT_M = null; // heure choisie en minutes ; null = maintenant (suit l'heure qui passe)
 const ctNow = () => Math.min(Math.max(nowMin(), 540), 1020);
-const ctMin = () => (CT_M === null ? ctNow() : CT_M);
+export const ctMin = () => (CT_M === null ? ctNow() : CT_M);
 const condRow = ({ p, o, s }, sunTxt) =>
   html`<div class="item">
     <button type="button" class="nm" data-act="cshow" data-id="${p.id}">
@@ -308,7 +314,7 @@ const condRow = ({ p, o, s }, sunTxt) =>
       ${DAY.list.includes(p.id) ? '✓' : '+'}
     </button>
   </div>`;
-function condHTML() {
+export function condHTML() {
   const m = ctMin(),
     L = bestAt(m, 12),
     top = L.slice(0, 5),
@@ -366,9 +372,9 @@ document.addEventListener('change', e => {
   CT_M = m === ctNow() ? null : m;
   renderToday();
 });
-function sunOn(m) {
+export function sunOn(m) {
   m = Math.round((Math.min(Math.max(m, 480), 1080) - 480) / 30) * 30 + 480;
-  SUNM = m;
+  setSUNM(m);
   const i = (m - 480) / 30;
   $('#sunR').value = i;
   $('#sunT').textContent = fmt(m);
@@ -400,14 +406,14 @@ function sunOn(m) {
   });
   const sl = SUNINFO[i];
   $('#sunTxt').textContent = sl ? `soleil à ${Math.round(sl[2])}° au-dessus de l'horizon` : '';
-  sunImg3 = new Image();
+  setSunImg3(new Image());
   sunImg3.onload = () => {
     if (T3) T3.paint();
   };
   sunImg3.src = f;
 }
-function sunOff() {
-  SUNM = null;
+export function sunOff() {
+  setSUNM(null);
   $('#gSun').innerHTML = '';
   svg.classList.remove('sunmode');
   $('#sunbar').classList.remove('on');
@@ -444,7 +450,7 @@ $('#sunR').addEventListener('input', e => sunOn(480 + 30 * +e.target.value));
 $('#sunX').onclick = sunOff;
 
 /* ================= Journée optimisée ================= */
-function dayToggle(id) {
+export function dayToggle(id) {
   const i = DAY.list.indexOf(id);
   if (i >= 0) DAY.list.splice(i, 1);
   else {
@@ -459,7 +465,7 @@ function dayToggle(id) {
   if ($('#vToday').classList.contains('on')) renderToday();
   toast(i >= 0 ? 'Retirée de ma journée' : 'Ajoutée à ma journée');
 }
-function renderDayList() {
+export function renderDayList() {
   const L = DAY.list.map(id => byId[id]).filter(Boolean);
   $('#dCount').textContent = L.length ? `(${L.length})` : '';
   $('#dList').innerHTML = L.length
@@ -476,7 +482,7 @@ function renderDayList() {
         '<p class="small">Ajoutez des pistes ci-dessous, depuis la fiche d\'une piste (« + Ma journée ») ou avec « Suggérer ».</p>'
       );
 }
-function renderDay() {
+export function renderDay() {
   fillPlaces();
   $('#dFrom').value = DAY.from;
   if (!$('#dFrom').value) $('#dFrom').value = 'home:';
@@ -765,7 +771,7 @@ function dayHTML({ t, n, ski, desc, rows, warn }) {
       >${GEO ? raw('<button class="btn acc f1" id="dGuide">Guider</button>') : ''}
     </div>`;
 }
-async function optimizeDay() {
+export async function optimizeDay() {
   daySave();
   const out = $('#dOut');
   const L = DAY.list.map(id => byId[id]).filter(Boolean);
@@ -836,3 +842,7 @@ async function optimizeDay() {
     });
 }
 let DAYR = null;
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setCT_M = v => (CT_M = v);
+export const setWX = v => (WX = v); // pour les tests

@@ -8,8 +8,20 @@
  * dijkstra() cherche le trajet le plus rapide à partir d'une heure de départ, en tenant compte du niveau,
  * du rythme, de l'attente et des heures de fermeture (voir SAISON).
  */
+import { SAISON } from './00-saison.js';
+import { $, GEO, IOS, dur, fmt, html, key, km, load, nowMin, raw, save, svg, toMin } from './01-outils.js';
+import { BUS_END, CC, CN, DEP_MAX, LINK, OPEN, depDefault, rkP } from './02-constantes.js';
+import { PLAN_JOIN, VILLAGES } from './03-plan-officiel.js';
+import { LI, ME, PI, PO, ST, byId, mine } from './04-etat.js';
+import { findItem, fitBox, k, mainSeg, pathOf, scaleIcons, setPickMode, unit } from './05-carte.js';
+import { itMode } from './07-vues.js';
+import { T3 } from './08-vue-3d.js';
+import { sunOff } from './09-meteo-soleil.js';
+import { gpsStart, startGuide } from './10-gps.js';
+import { go } from './11-carnet.js';
+import { deadHTML, homeSum, renderToday } from './12-aujourdhui.js';
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
-let GR8 = null,
+export let GR8 = null,
   grP = null;
 // Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
 // sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.
@@ -112,7 +124,7 @@ function stitch(g) {
   g.joins = joins;
   return g;
 }
-function graph() {
+export function graph() {
   if (GR8) return Promise.resolve(GR8);
   if (!grP)
     grP = fetch('graph.json')
@@ -153,9 +165,9 @@ function graph() {
       });
   return grP;
 }
-const graphOr = () => graph().catch(() => null);
+export const graphOr = () => graph().catch(() => null);
 // Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
-function retSet(G, lvl) {
+export function retSet(G, lvl) {
   G.ret = G.ret || {};
   const kk = lvl + '|' + ST.home + '|' + !!ST.nobus;
   if (G.ret[kk]) return G.ret[kk];
@@ -189,14 +201,14 @@ function retSet(G, lvl) {
   return (G.ret[kk] = ok);
 }
 // Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
-const retLvl = (G, n) => {
+export const retLvl = (G, n) => {
   for (const l of [1, 2, 3]) if (retSet(G, l)[n]) return l;
   return 4;
 };
-const LVN = ['', 'bleu', 'rouge', 'noir'];
-const findMy = (cls = 'btn ghost') =>
+export const LVN = ['', 'bleu', 'rouge', 'noir'];
+export const findMy = (cls = 'btn ghost') =>
   IOS ? html`<a class="ibtn jcenter nodeco ${cls}" href="findmy://">Où est l'autre ? (Localiser)</a>` : '';
-function pisteBot(G, pi) {
+export function pisteBot(G, pi) {
   G.bot = G.bot || {};
   if (G.bot[pi] === undefined) {
     const s = mainSeg(PI[pi]);
@@ -204,7 +216,7 @@ function pisteBot(G, pi) {
   }
   return G.bot[pi];
 }
-const NOGR = raw(
+export const NOGR = raw(
   '<div class="warn">Le calcul de trajet n\'a pas pu se charger. Reconnectez-vous une fois au réseau puis réessayez.</div>'
 );
 // Grille de recherche des nœuds du réseau (cases de 300 m) : on ne regarde que les cases autour du point
@@ -231,7 +243,7 @@ function gridOf(G) {
 }
 const gridCell = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / GRID_C)));
 // Nœud le plus proche (à égalité, le plus petit numéro, comme un parcours complet)
-const near = (G, x, y) => {
+export const near = (G, x, y) => {
   const g = gridOf(G),
     cx = gridCell(g, x, g.x0, g.nx),
     cy = gridCell(g, y, g.y0, g.ny);
@@ -264,7 +276,7 @@ const near = (G, x, y) => {
   return Math.max(b, 0);
 };
 // Plusieurs nœuds proches (≈300 m) : la position GPS ou un point libre peut tomber sur une piste d'un autre niveau ou un bout isolé du réseau
-const nearK = (G, x, y) => {
+export const nearK = (G, x, y) => {
   const g = gridOf(G),
     b = near(G, x, y),
     lim = Math.max(((G.X[2 * b] - x) ** 2 + (G.X[2 * b + 1] - y) ** 2) * 4, 900),
@@ -279,10 +291,10 @@ const nearK = (G, x, y) => {
   c.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   return c.slice(0, 10).map(v => v[1]);
 };
-const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };
+export const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };
 // Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
 const TRAIN = [SAISON.trainViolet.versVal.map(toMin), SAISON.trainViolet.versTignes.map(toMin)];
-function nearOn(G, pi, x, y) {
+export function nearOn(G, pi, x, y) {
   if (!G.pn) {
     G.pn = new Map();
     for (let j = 0; j < G.ty.length; j++)
@@ -308,7 +320,7 @@ function nearOn(G, pi, x, y) {
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
 // le réglage ST.nobus n'est plus modifié le temps d'un calcul.
-function dijkstra(G, src, dst, dep, maxr, opt = {}) {
+export function dijkstra(G, src, dst, dep, maxr, opt = {}) {
   const N = G.N,
     dist = new Float64Array(N).fill(Infinity),
     pe = new Int32Array(N).fill(-1),
@@ -412,7 +424,7 @@ function dijkstra(G, src, dst, dep, maxr, opt = {}) {
 // Renvoie la fin d'une phrase : « <lieu> n'est pas accessible sans navette… »
 const LVP = ['', 'bleues', 'rouges', 'noires'],
   LVS = ['', 'bleue', 'rouge', 'noire'];
-function whyNot(G, src, dst, t, maxr) {
+export function whyNot(G, src, dst, t, maxr) {
   if (t > OPEN && dijkstra(G, src, dst, OPEN, maxr)) return "n'est plus accessible à cette heure : remontées fermées";
   if (ST.nobus && dijkstra(G, src, dst, Math.min(t, OPEN), maxr, { noBus: false }))
     return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
@@ -492,7 +504,7 @@ const BUSGEO = [
 ];
 // Liaisons directes du réseau qui passent par un autre arrêt : [départ, arrivée, arrêt intermédiaire]
 const BUSVIA = [['Daille', 'Fornet', 'Olympique']];
-function busNet(G) {
+export function busNet(G) {
   if (G.bg) return G.bg;
   const nd = n => {
       const i = liftByName(n);
@@ -536,7 +548,7 @@ function stopName(G, n) {
   }
   return '';
 }
-function summarize(G, R) {
+export function summarize(G, R) {
   const st = [];
   let ski = 0,
     desc = 0,
@@ -669,7 +681,7 @@ function summarize(G, R) {
 function liftByName(n) {
   return LI.findIndex(l => l.n === n);
 }
-function placeNodes(G, v) {
+export function placeNodes(G, v) {
   if (!v) return [];
   const [t, a] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
   if (t === 'home') return placeNodes(G, 'v:' + ST.home);
@@ -703,8 +715,8 @@ function placeNodes(G, v) {
   }
   return [];
 }
-let extraOpt = { from: null, to: null };
-function fillPlaces() {
+export let extraOpt = { from: null, to: null };
+export function fillPlaces() {
   const og = (l, a) =>
     html`<optgroup label="${l}">${a.map(([v, n]) => html`<option value="${v}">${n}</option>`)}</optgroup>`;
   const home = VILLAGES.find(v => v[0] === ST.home) || VILLAGES[0];
@@ -737,7 +749,7 @@ function fillPlaces() {
     if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
   }
 }
-function setPlaceFromItem(w, id) {
+export function setPlaceFromItem(w, id) {
   const it = findItem(id);
   if (!it) return;
   let v, n;
@@ -755,8 +767,8 @@ function setPlaceFromItem(w, id) {
   fillPlaces();
   $(w === 'from' ? '#rFrom' : '#rTo').value = v;
 }
-function pickAt(w, x, y) {
-  pickMode = null;
+export function pickAt(w, x, y) {
+  setPickMode(null);
   $('#pickhint').classList.remove('on');
   extraOpt[w] = ['xy:' + x + ',' + y, 'Point touché sur la carte'];
   fillPlaces();
@@ -767,7 +779,7 @@ function pickAt(w, x, y) {
 }
 // « Choisir sur la carte… » : une option des listes De / À (plus clair qu'une icône à côté)
 function startPick(w) {
-  pickMode = w;
+  setPickMode(w);
   go('vMap');
   $('#pickhint').textContent =
     w === 'from' ? 'Touchez la carte pour choisir le départ' : "Touchez la carte pour choisir l'arrivée";
@@ -782,7 +794,7 @@ for (const w of ['from', 'to']) {
     startPick(w);
   });
 }
-function initRoute() {
+export function initRoute() {
   fillPlaces();
   $('#rFrom').value = 'home:';
   // dernière destination demandée (sinon rien d'imposé : « Choisir l'arrivée… »)
@@ -824,7 +836,7 @@ function initRoute() {
 /* Heure de départ du calcul de trajet. Posée au lancement, elle vieillissait avec l'appli restée ouverte
  * en arrière-plan : à 14 h, le trajet partait encore de 9 h (arrivée et fermetures fausses). Elle suit
  * donc l'heure, sauf si on l'a choisie soi-même (gardée 2 h, le temps de préparer un trajet). */
-function setDep(m, manual) {
+export function setDep(m, manual) {
   const el = $('#rDep');
   if (m !== null) el.value = fmt(m);
   el.dataset.at = Date.now();
@@ -841,7 +853,7 @@ document.addEventListener('visibilitychange', () => {
 function setLvl(l) {
   document.querySelectorAll('#rLvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
 }
-let lastRoute = null;
+export let lastRoute = null;
 // opt.ski : trajet à skis demandé depuis le résultat (bouton « Voir le trajet à skis »)
 // Départ et arrivée choisis, en nœuds du réseau ; null (et l'explication affichée) s'ils ne conviennent pas
 function routeEnds(G, out) {
@@ -938,7 +950,7 @@ function routeHTML(G, R, S, src, dst, dep, lvl, ski) {
       >${GEO ? raw('<button class="btn acc f1" id="rGuide">Guider</button>') : ''}
     </div>`;
 }
-async function routeNow(opt) {
+export async function routeNow(opt) {
   const ski = !!(opt && opt.ski === true);
   const out = $('#rOut');
   out.innerHTML = raw('<p class="small">Calcul…</p>');
@@ -977,7 +989,7 @@ async function routeNow(opt) {
     };
   homeDeadline();
 }
-function routeCoords(L) {
+export function routeCoords(L) {
   const { G, R } = L;
   const segs = [];
   let cur = [];
@@ -1000,8 +1012,8 @@ function routeCoords(L) {
   if (cur.length) segs.push(cur);
   return segs;
 }
-let ROUTE = null;
-function drawRoute(segs, marks) {
+export let ROUTE = null;
+export function drawRoute(segs, marks) {
   ROUTE = { segs, marks: marks || [] };
   const d = pathOf(segs.filter(s => !s.bus)),
     db = pathOf(segs.filter(s => s.bus));
@@ -1025,7 +1037,7 @@ function drawRoute(segs, marks) {
   scaleIcons();
   drawArrows();
 }
-function drawArrows() {
+export function drawArrows() {
   const g = $('#gArr');
   if (!g || !ROUTE || !svg.clientWidth) return;
   const sp = Math.max(1, (70 * unit()) / k);
@@ -1060,7 +1072,7 @@ function drawArrows() {
   g.innerHTML = html`${h}`;
   scaleIcons();
 }
-let ROUTEV = null;
+export let ROUTEV = null;
 const stepKm = s => {
   const p = s.pts || [];
   let L = 0;
@@ -1078,7 +1090,7 @@ const stepIco = s =>
         : s.kind === 'H'
           ? ['var(--head)', '⌂', 'bg-head']
           : [CC[s.c] || '#888', '', CC[s.c] ? 'k-' + s.c : 'k-x'];
-function routeView(o) {
+export function routeView(o) {
   ROUTEV = o;
   const marks = [...(o.marks || [])];
   if (o.num) {
@@ -1152,7 +1164,7 @@ $('#rSteps').addEventListener('click', e => {
   $('#rSteps').classList.remove('on');
   $('#bannerSt').textContent = 'Étapes';
 });
-function showRoute() {
+export function showRoute() {
   if (!lastRoute) return;
   const { R, S } = lastRoute;
   const liftL = S.steps.filter(s => s.kind === 'l').reduce((a, s) => a + stepKm(s), 0);
@@ -1171,7 +1183,7 @@ function clearRoute() {
   $('#rSteps').classList.remove('on');
   if (T3) T3.paint();
 }
-async function homeDeadline() {
+export async function homeDeadline() {
   const out = $('#tdDeadR'),
     sel = $('#tdFrom');
   if (!out || !sel || ME) return;
@@ -1195,7 +1207,7 @@ async function homeDeadline() {
   }
   out.innerHTML = deadHTML(D, false); // affichage commun avec le calcul depuis la position GPS
 }
-function latestDep(G, src, dst, lvl) {
+export function latestDep(G, src, dst, lvl) {
   const H0 = toMin(ST.close) + 150;
   // a : sans le train violet (selon le réglage pour les navettes) ; b : plan B, navettes et train permis
   const f = opt => {
@@ -1221,3 +1233,8 @@ function latestDep(G, src, dst, lvl) {
     bus: b !== null && b !== H0 && !free ? b - 5 : null
   };
 }
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setROUTE = v => (ROUTE = v);
+export const setROUTEV = v => (ROUTEV = v);
+export const setLastRoute = v => (lastRoute = v);

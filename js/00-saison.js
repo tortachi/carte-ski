@@ -3,7 +3,7 @@
  * Heures au format « HH:MM ». Les heures de fermeture et les dates du séjour sont des valeurs
  * par défaut : chacun peut les changer dans Séjour › Réglages, ce choix est gardé sur son téléphone.
  */
-const SAISON = {
+export const SAISON = {
   nom: '2026-27',
   // Maison proposée (une seule fois par téléphone, modifiable ensuite dans Séjour › Réglages).
   // Le dépôt est public : n'y mettez pas votre propre logement, réglez-le dans l'appli sur votre téléphone.

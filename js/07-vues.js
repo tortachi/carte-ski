@@ -1,8 +1,20 @@
 /*
  * Onglet Trajet (« Idées de journées »), recherche de pistes et lieux, statistiques « Mon séjour ».
  */
+import { $, barW, html, isDay, isHM, key, km, pick, raw, save, showIn, svg, toast } from './01-outils.js';
+import { CN, GR, PT } from './02-constantes.js';
+import { IT, VILLAGES } from './03-plan-officiel.js';
+import { DAY, LI, PI, PO, ST, STAY, WIDE, done, fav, mine, setPANEL, setStay } from './04-etat.js';
+import { declutter, findItem } from './05-carte.js';
+import { fillPlaces, homeDeadline, setROUTE, setROUTEV } from './06-trajet.js';
+import { T3 } from './08-vue-3d.js';
+import { optimizeDay, renderDay } from './09-meteo-soleil.js';
+import { setREC, trkForget } from './10-gps.js';
+import { renderCarnet } from './11-carnet.js';
+import { TD_IT } from './12-aujourdhui.js';
+import { renderPlan } from './15-outils-ski.js';
 /* ================= Idées de journées ================= */
-const itP = t =>
+export const itP = t =>
   t.p
     // une piste notée noire peut être devenue naturide (noire non damée) avec le plan officiel
     .map(
@@ -10,7 +22,7 @@ const itP = t =>
         PI.filter(p => p.n && key(p.n) === key(n) && (p.c === c || (c === 'n' && p.nat))).sort((a, b) => b.pL - a.pL)[0]
     )
     .filter(Boolean);
-function renderIt() {
+export function renderIt() {
   $('#itList').innerHTML = html`${IT.filter(t => t.id !== TD_IT).map(t => {
     const L = itP(t);
     return html`<div class="card">
@@ -30,10 +42,10 @@ function renderIt() {
     </div>`;
   })}`;
 }
-function showIt(id) {
+export function showIt(id) {
   const t = IT.find(x => x.id === id);
   if (!t) return;
-  if (WIDE.matches) PANEL = 'vToday';
+  if (WIDE.matches) setPANEL('vToday');
   DAY.list = itP(t).map(p => p.id);
   save('tvi3.day', DAY);
   itMode('J');
@@ -44,7 +56,7 @@ function showIt(id) {
   $('#itIdeas').open = false;
   toast('Journée chargée dans « Ma journée »');
 }
-function itMode(m) {
+export function itMode(m) {
   const d = $(m === 'J' ? '#tdDay' : '#tdGo');
   d.open = true;
   if (m === 'J' && PI.length) {
@@ -65,14 +77,14 @@ $('#bannerX').onclick = () => {
   $('#banner').classList.remove('on');
   $('#rSteps').classList.remove('on');
   $('#gRoute').innerHTML = '';
-  ROUTE = null;
-  ROUTEV = null;
+  setROUTE(null);
+  setROUTEV(null);
   declutter();
   if (T3) T3.paint();
 };
 
 /* ================= Chercher ================= */
-function renderList() {
+export function renderList() {
   const q = key($('#q').value || '');
   const m = s => key(s || '').includes(q);
   const so = $('#sort').value;
@@ -146,7 +158,7 @@ $('#q').addEventListener('input', () => {
 $('#sort').addEventListener('change', renderList);
 
 /* ================= Mon séjour ================= */
-function renderMe() {
+export function renderMe() {
   // les chiffres du séjour (#stats) sont calculés avec le carnet, jour par jour : renderCarnet (js/11-carnet.js)
   if ($('#vMe').classList.contains('on')) renderCarnet();
   $('#bars').innerHTML = html`${['n', 'r', 'b', 'f'].map(c => {
@@ -270,7 +282,7 @@ function resetKeys() {
 $('#fReset').addEventListener('submit', e => {
   e.preventDefault();
   // la trace GPS gardée en mémoire ne doit pas être réécrite juste avant le rechargement
-  REC = false;
+  setREC(false);
   trkForget();
   resetKeys().forEach(k2 => {
     try {

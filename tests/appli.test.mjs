@@ -523,9 +523,8 @@ test('carte hors ligne : un réseau qui ne répond plus ne bloque pas le bouton'
   await p.route(/data\.geopf\.fr/, () => {}); // aucune réponse, jamais
   const r = await p.evaluate(async () => {
     OFF_TIMEOUT = 300;
-    offTiles = () => ['66000/47000', '66001/47000', '66002/47000'];
     const t = performance.now();
-    await offDl();
+    await offDl(['66000/47000', '66001/47000', '66002/47000']);
     return { busy: offBusy, ms: performance.now() - t, toast: $('#toast').textContent };
   });
   await p.close();
@@ -539,9 +538,13 @@ test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère t
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const r = await p.evaluate(async () => {
     go('vMap');
+    // une création de la vue 3D = un contexte WebGL demandé
     let made = 0;
-    const real = init3d;
-    init3d = (...a) => (made++, real(...a));
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (t, ...a) {
+      if (/webgl/.test(t)) made++;
+      return real.call(this, t, ...a);
+    };
     await Promise.all([open3d(), open3d()]);
     const ok1 = !!T3,
       scripts = document.querySelectorAll('script[src*="three"]').length,
@@ -567,10 +570,10 @@ test('journal des erreurs : pas de boucle si l’affichage du journal plante', a
   const { page: p } = await openApp(browser, server.url);
   const r = await p.evaluate(() => {
     let calls = 0;
-    errRender = () => {
+    onErrLog(() => {
       calls++;
       throw new Error('affichage cassé');
-    };
+    });
     logErr('première');
     return { calls, busy: errBusy, n: JSON.parse(localStorage.getItem('tvi3.err')).length };
   });

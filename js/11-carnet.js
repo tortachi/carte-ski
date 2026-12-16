@@ -1,12 +1,19 @@
 /*
  * Écran « Séjour » : carnet et défis, liste d'affaires, mode éco, et navigation entre les onglets.
  */
+import { $, barW, dur, html, key, km, load, obj, raw, save, showIn, toast } from './01-outils.js';
+import { DONEAT, PANEL, PANELS, PI, ST, WIDE, X0, byId, done, loadDoneAt, setDONEAT, setPANEL } from './04-etat.js';
+import { apply, closeSheet, hLoaded, midOf, setPickMode } from './05-carte.js';
+import { gpsStart, renderSos, renderTrk, setWatchId, trkDays, trkLoad, trkNote, trkStats, watchId } from './10-gps.js';
+import { renderToday } from './12-aujourdhui.js';
+import { bkMemShow } from './14-donnees.js';
+import { applyGlove, nearCat, renderNear, renderPlan } from './15-outils-ski.js';
 /* ================= Carnet & défis ================= */
 const sideOf = p => {
   const [x] = midOf(p.s);
   return x > 770 ? 'val' : 'tig';
 };
-async function dayStats() {
+export async function dayStats() {
   const days = {};
   Object.entries(DONEAT).forEach(([id, d]) => {
     const p = byId[id];
@@ -30,7 +37,7 @@ async function dayStats() {
   });
   return days;
 }
-async function renderCarnet() {
+export async function renderCarnet() {
   const days = await dayStats();
   const ks = Object.keys(days).sort();
   const tot = { n: 0, dz: 0, km: 0, vmax: 0 };
@@ -92,7 +99,7 @@ async function renderCarnet() {
     `Mon ski à Tignes – Val d'Isère : ${ks.length} jour${ks.length > 1 ? 's' : ''}, ${dp.length} piste${dp.length > 1 ? 's' : ''}, ${(dz / 1000).toFixed(1).replace('.', ',')} km de dénivelé${tot.vmax ? ', record ' + Math.round(tot.vmax) + ' km/h' : ''}. Badges : ${BADGES_OK.join(', ') || 'aucun'}.`;
   renderBadges(days);
 }
-let BADGES_OK = [],
+export let BADGES_OK = [],
   BILAN = null;
 const trkHas = d => {
   try {
@@ -233,7 +240,7 @@ function applyEco() {
   }
   if (watchId !== null) {
     navigator.geolocation.clearWatch(watchId);
-    watchId = null;
+    setWatchId(null);
     gpsStart();
   }
 }
@@ -249,16 +256,16 @@ $('#sEco').onchange = e => {
   applyEco();
   toast(ST.eco ? 'Mode économie activé' : 'Mode économie désactivé');
 };
-function initExtras2() {
-  DONEAT = loadDoneAt();
+export function initExtras2() {
+  setDONEAT(loadDoneAt());
   renderPack();
   applyEco();
 }
 
 /* ================= Onglets ================= */
-function go(v) {
+export function go(v) {
   const wide = WIDE.matches;
-  if (PANELS.includes(v)) PANEL = v;
+  if (PANELS.includes(v)) setPANEL(v);
   const pv = wide && v === 'vMap' ? PANEL : v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === pv || (wide && s.id === 'vMap')));
   document.querySelectorAll('#tabs button').forEach(b => {
@@ -268,7 +275,7 @@ function go(v) {
   if (!wide || v === 'vMap') closeSheet();
   $('#lay').classList.remove('on');
   if (v !== 'vMap' && !wide) {
-    pickMode = null;
+    setPickMode(null);
     $('#pickhint').classList.remove('on');
   }
   if ((v === 'vMap' || wide) && X0 !== undefined) apply();

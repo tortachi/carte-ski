@@ -2,6 +2,51 @@
  * Données et fonctionnement de fond : mode essai, sauvegarde (export / import), onglets multiples,
  * bouton « retour », journal des erreurs, place prise par les données, fenêtres (clavier, lecteur d'écran).
  */
+import {
+  $,
+  ERR_KEY,
+  SIM,
+  TZ,
+  addDays,
+  arr,
+  cut,
+  dayOf,
+  fmt,
+  html,
+  isDay,
+  load,
+  nowMin,
+  nowT,
+  obj,
+  onErrLog,
+  parisTime,
+  save,
+  showIn,
+  toMin,
+  toast
+} from './01-outils.js';
+import {
+  DAY,
+  STAY,
+  WIDE,
+  byId,
+  cleanPois,
+  done,
+  loadDoneAt,
+  mine,
+  setDONEAT,
+  setDone,
+  setFav,
+  setMine
+} from './04-etat.js';
+import { closeSheet, drawDone, drawPoi, pickMode, setPickMode } from './05-carte.js';
+import { fillPlaces } from './06-trajet.js';
+import { renderIt, renderList, renderMe } from './07-vues.js';
+import { T3 } from './08-vue-3d.js';
+import { renderDayList, todayStr } from './09-meteo-soleil.js';
+import { REC, setREC, trkDays, trkFlush, trkForget } from './10-gps.js';
+import { go } from './11-carnet.js';
+import { renderToday, tdCard, tdSlot } from './12-aujourdhui.js';
 /* ================= Mode essai : faire comme si on était pendant le séjour =================
  * L'horloge décalée est dans js/01-outils.js (SIM, nowT). Au lancement, on garde une copie des données
  * (sauf traces GPS, météo et journal des erreurs) ; à l'arrêt, on la remet : rien de l'essai ne reste. */
@@ -19,7 +64,7 @@ function simKeys() {
   return ks;
 }
 // d = « AAAA-MM-JJ », m = minutes depuis minuit, heure de la station
-function simStart(d, m) {
+export function simStart(d, m) {
   if (!isDay(d) || !Number.isFinite(m)) return;
   if (REC) {
     toast("Arrêtez d'abord l'enregistrement GPS");
@@ -38,7 +83,7 @@ function simStart(d, m) {
   save('tvi3.todaySeen', '');
   location.reload();
 }
-function simStop(quiet) {
+export function simStop(quiet) {
   const bk = obj(load(SIM_BK, null));
   if (localStorage.getItem(SIM_BK) !== null) {
     simKeys().forEach(k2 => {
@@ -85,7 +130,7 @@ function renderSim() {
     $('#simH').value = SIM ? fmt(nowMin()) : '12:30';
   }
 }
-function initSim() {
+export function initSim() {
   // garde-fou : le vrai séjour a commencé, l'essai s'arrête tout seul
   if (SIM && dayOf(Date.now()) >= STAY.from) {
     simStop(true);
@@ -127,7 +172,7 @@ const BK_SKIP = new Set([
   'tvi3.q3',
   'tvi3.q3run'
 ]);
-function bkKeys() {
+export function bkKeys() {
   const ks = [];
   try {
     for (let i = 0; i < localStorage.length; i++) {
@@ -160,7 +205,7 @@ function bkSummary(data) {
       .join(' · ') || 'aucune donnée'
   );
 }
-async function bkExport(btn) {
+export async function bkExport(btn) {
   trkFlush(); // la trace GPS du jour, même les derniers points pas encore écrits
   const data = {};
   bkKeys().forEach(k2 => {
@@ -198,7 +243,7 @@ function bkDone() {
   save('tvi3.bkT', Date.now());
   if ($('#vToday').classList.contains('on')) renderToday();
 }
-function tdBackup() {
+export function tdBackup() {
   const has = done.size || mine.length || trkDays().length;
   if (!has) return '';
   const t = +load('tvi3.bkT', 0),
@@ -215,8 +260,8 @@ function tdBackup() {
       <button class="btn acc w100" data-tact="bk">Exporter mes données</button>`
   );
 }
-let bkPend = null;
-async function bkPick(file) {
+export let bkPend = null;
+export async function bkPick(file) {
   if (!file) return;
   if (file.size > 8e6) {
     toast('Fichier trop gros pour une sauvegarde');
@@ -246,7 +291,7 @@ async function bkPick(file) {
     : ${bkSummary(data)}`;
   $('#dlgBk').classList.add('on');
 }
-function bkApply(mode) {
+export function bkApply(mode) {
   const data = bkPend;
   if (!data) return;
   const J = (s, d) => {
@@ -325,7 +370,7 @@ function bkApply(mode) {
     return;
   }
   // la trace gardée en mémoire ne doit pas écraser la trace importée au rechargement
-  REC = false;
+  setREC(false);
   trkForget();
   toast(mode === 'replace' ? 'Données remplacées, rechargement…' : 'Données fusionnées, rechargement…');
   setTimeout(() => location.reload(), 900);
@@ -349,10 +394,10 @@ $('#bkCancel').onclick = () => {
 let STALE = false;
 function syncFromStorage() {
   const ids = v => arr(v).filter(i => typeof i === 'string');
-  done = new Set(ids(load('tvi3.done', [])));
-  fav = new Set(ids(load('tvi3.fav', [])));
-  mine = cleanPois(load('tvi3.pois', []));
-  DONEAT = loadDoneAt();
+  setDone(new Set(ids(load('tvi3.done', []))));
+  setFav(new Set(ids(load('tvi3.fav', []))));
+  setMine(cleanPois(load('tvi3.pois', [])));
+  setDONEAT(loadDoneAt());
   DAY.list = arr(obj(load('tvi3.day', {})).list)
     .filter(id => byId[id])
     .slice(0, 14);
@@ -388,14 +433,14 @@ function backClose() {
   if (typeof T3 !== 'undefined' && T3 && T3.pano_on) return (T3.panoOff(), true);
   if ($('#v3d').classList.contains('on')) return ($('#x3d').click(), true);
   if (pickMode) {
-    pickMode = null;
+    setPickMode(null);
     $('#pickhint').classList.remove('on');
     return true;
   }
   if (!WIDE.matches && document.querySelector('.view.on:not(#vMap)')) return (go('vMap'), true);
   return false;
 }
-function backGuard() {
+export function backGuard() {
   try {
     history.pushState({ carte: 1 }, '');
   } catch (e) {
@@ -458,6 +503,7 @@ $('#errClr').onclick = () => {
   errRender();
   toast('Journal effacé');
 };
+onErrLog(errRender);
 errRender();
 
 /* ================= Place prise par les données =================
@@ -477,7 +523,7 @@ function memUsed() {
   }
   return n;
 }
-function bkMemShow() {
+export function bkMemShow() {
   const o = $('#bkMem'),
     n = memUsed();
   if (!o || n === null) return;
@@ -542,3 +588,6 @@ document.addEventListener('keydown', e => {
     e.target.click();
   }
 });
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setBkPend = v => (bkPend = v); // pour les tests

@@ -1,6 +1,12 @@
 /*
  * Résumé du séjour en image à partager, et données datées (âge de la météo et des calculs).
  */
+import { HOSTED, TZ, dayOf, html, km, logErr, nowMin, secOf, toast } from './01-outils.js';
+import { VIL } from './02-constantes.js';
+import { LI, PI, VH, VW, X0, Y0 } from './04-etat.js';
+import { WX, fetchWx, todayStr, wxVal } from './09-meteo-soleil.js';
+import { trkLoad } from './10-gps.js';
+import { BADGES_OK, dayStats, renderCarnet } from './11-carnet.js';
 /* ================= Résumé du séjour (image à partager) ================= */
 const HEX = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111111', f: '#555555' };
 const DAYCOL = ['#ff8a00', '#8a3ffc', '#00a3a3', '#e6197a', '#2e7d32', '#1f6fd1', '#c0392b', '#795548'];
@@ -226,7 +232,7 @@ function rr(c, x, y, w, h, r) {
   c.arcTo(x, y, x + w, y, r);
   c.closePath();
 }
-async function shareResume(btn) {
+export async function shareResume(btn) {
   const t0 = btn && btn.textContent;
   if (btn) {
     btn.disabled = true;
@@ -296,7 +302,7 @@ function whenTxt(t) {
     ? 'de ' + hm
     : 'du ' + new Date(t).toLocaleDateString('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric' }) + ' à ' + hm;
 }
-function freshLine(t, okMin, src) {
+export function freshLine(t, okMin, src) {
   const old = (Date.now() - t) / 60000 > okMin;
   return html`<p class="small fresh${old ? ' old' : ''}">
     ${old ? '⚠ ' : ''}${src} ${whenTxt(t)}
@@ -304,8 +310,8 @@ function freshLine(t, okMin, src) {
   </p>`;
 }
 // La météo couvre-t-elle encore aujourd'hui ? (prévision sur 3 jours)
-const wxCovers = () => !!WX && wxVal(1, 'temperature_2m', Math.min(Math.max(nowMin(), 0), 1439)) !== null;
-function wxTooOld() {
+export const wxCovers = () => !!WX && wxVal(1, 'temperature_2m', Math.min(Math.max(nowMin(), 0), 1439)) !== null;
+export function wxTooOld() {
   return html`<div class="warn">
     La dernière météo date ${whenTxt(WX.t)} et ne couvre plus aujourd'hui.
     ${navigator.onLine ? 'Touchez Actualiser.' : 'Elle se mettra à jour dès que vous aurez du réseau.'}

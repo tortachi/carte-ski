@@ -80,6 +80,8 @@ export async function openApp(
   page.on('console', m => {
     if (/Content Security Policy/i.test(m.text())) errors.push('CSP : ' + m.text());
     if (m.text().startsWith('HTML brut')) errors.push(m.text());
+    // js/main.js : un test qui modifie un nom sans fonction setX, ou masqué par un nom du navigateur
+    if (m.text().startsWith('test : ')) errors.push(m.text());
   });
   await page.addInitScript(gardeHTML);
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
@@ -93,7 +95,12 @@ export async function openApp(
 // Charge les modules sans affichage (saison, outils, constantes, plan officiel) dans un bac à sable Node.
 export function loadConstants() {
   const files = ['00-saison', '01-outils', '02-constantes', '03-plan-officiel'];
-  const code = files.map(f => readFileSync(join(ROOT, 'js', f + '.js'), 'utf8')).join('\n');
+  // modules mis bout à bout, sans leurs import/export (ils ne dépendent que les uns des autres)
+  const code = files
+    .map(f => readFileSync(join(ROOT, 'js', f + '.js'), 'utf8'))
+    .join('\n')
+    .replace(/^import .*$/gm, '')
+    .replace(/^export (?=const|let|function|class)/gm, '');
   const names = [
     'SAISON',
     'PLAN_COL',

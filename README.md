@@ -13,6 +13,7 @@ GitHub Pages.
 | `css/app.css`                 | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) et de couleur (`k-r`, `pt-resto`…). Pas de `style="…"` : la CSP le refuse |
 | `js/00-saison.js`             | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet                                                                       |
 | `js/01-…15-*.js`              | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier)                                                                                                    |
+| `js/main.js`                  | Point d'entrée : importe les modules dans l'ordre                                                                                                                           |
 | `data.json`                   | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel)                                                                                    |
 | `graph.json`                  | Réseau utilisé pour le calcul de trajet                                                                                                                                     |
 | `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D                                                                                                           |
@@ -20,12 +21,19 @@ GitHub Pages.
 | `tools/`                      | Générateur de `sw.js`                                                                                                                                                       |
 | `tests/`                      | Tests automatiques                                                                                                                                                          |
 
-Les modules de `js/` sont de simples scripts chargés dans l'ordre par `index.html` ; ils partagent leurs
-variables. Le dernier (`15-outils-ski.js`) lance l'appli une fois tout chargé. Les principales variables
-globales : `PI` (pistes), `LI` (remontées), `PO` (points), `ST` (réglages), `ME` (position GPS),
+Les fichiers de `js/` sont des modules ES, chargés par `js/main.js` (seul script de `index.html`). Chacun
+importe explicitement ce qu'il utilise des autres. Au chargement, un module ne lit que la couche de base
+(`00` saison, `01` outils, `02` constantes), qui n'importe aucun fichier suivant : les autres dépendances,
+même circulaires, ne servent qu'une fois l'appli lancée (par `15-outils-ski.js`, après lecture de
+`data.json`). Une variable modifiée depuis un autre fichier passe par sa fonction `setX` (un import ne se
+réaffecte pas). Les principales variables partagées : `PI` (pistes), `LI` (remontées), `PO` (points), `ST` (réglages), `ME` (position GPS),
 `G` (réseau de trajet, décrit en tête de `js/06-trajet.js`). Coordonnées de carte : 1 unité = 10 m.
 Heures : en minutes depuis minuit (540 = 9 h), toujours à l'heure de Paris (`nowMin`, `todayStr`,
 `parisTime` dans `js/01-outils.js`), même si le téléphone est réglé sur un autre fuseau.
+
+Les modules ne se chargent pas depuis un fichier ouvert directement (`file://`) : pour essayer l'appli sur
+son ordinateur, passer par un petit serveur, par exemple `npx serve .` ou `python3 -m http.server`, puis
+ouvrir `http://localhost:…`.
 
 **Sécurité** : `index.html` déclare une politique de sécurité (CSP). Elle n'autorise que les scripts du site
 (pas de `onclick="…"` ni de `<script>` écrit dans la page) et ne laisse contacter qu'Open-Meteo et l'IGN.
@@ -106,9 +114,9 @@ changer sur son téléphone dans Séjour › Réglages.
 `npm test` lance cinq séries :
 
 - `tests/code.test.mjs` : relecture automatique du code par ESLint (nom de variable mal tapé ou supprimé,
-  variable inutilisée, erreurs classiques). Les modules partageant leurs variables, ils sont relus mis bout à
-  bout, dans l'ordre de `index.html` ; chaque problème est indiqué avec son fichier et sa ligne. `sw.js` est
-  relu à part ;
+  import oublié, variable inutilisée, erreurs classiques), module par module ; `sw.js` est relu à part. Il
+  vérifie aussi que `js/main.js` importe tous les modules dans l'ordre et que la couche de base n'importe aucun
+  fichier suivant ;
 - `tests/donnees.test.mjs` : `data.json`, `graph.json`, réglages de saison, noms du plan officiel et heure de
   Paris (changements d'heure compris) ;
 - `tests/appli.test.mjs` : l'appli dans un vrai navigateur (Chromium) : démarrage sans erreur, retour

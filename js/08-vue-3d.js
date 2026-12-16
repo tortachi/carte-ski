@@ -3,6 +3,33 @@
  * La 3D est créée à l'ouverture et entièrement libérée à la fermeture (close3d) : elle occupe plus de
  * 100 Mo, et sur iPhone une appli trop gourmande est rechargée par Safari, ce qui coupe le suivi GPS.
  */
+import { $, HOSTED, html, load, nowMin, parisTime, save, svg, toast, vp } from './01-outils.js';
+import { BB, CN, KX, KY, PRJ, PT, VIL } from './02-constantes.js';
+import { LI, ME, PI, PO, ST, SUNM, bgMode, byId, filt, mine, sunImg3 } from './04-etat.js';
+import {
+  HD,
+  HDL,
+  HL0,
+  HLA,
+  HX,
+  HY,
+  ORDER,
+  PRJf,
+  closeSheet,
+  k,
+  la2t,
+  lo2t,
+  openSheet,
+  t2la,
+  t2lo,
+  tx,
+  ty,
+  wURL,
+  zc
+} from './05-carte.js';
+import { ROUTE, ROUTEV, pickAt } from './06-trajet.js';
+import { ASP, snowCol, snowOf, todayStr } from './09-meteo-soleil.js';
+import { nearestPiste } from './10-gps.js';
 /* ================= Vue 3D ================= */
 const loadScript = u =>
   new Promise((ok, ko) => {
@@ -19,12 +46,12 @@ const loadImg = u =>
     i.onerror = () => ko(new Error(u));
     i.src = u;
   });
-const GW = 512,
+export const GW = 512,
   GH = 408,
   EX = 1.25;
-const [XW, ZN] = PRJ(BB[0], BB[3]),
+export const [XW, ZN] = PRJ(BB[0], BB[3]),
   [XE, ZS] = PRJ(BB[1], BB[2]);
-let T3 = null,
+export let T3 = null,
   mode3 = null,
   T3P = null, // chargement en cours : un deuxième appui sur « 3D » attend le même chargement
   V3 = null; // position de la caméra gardée entre deux ouvertures
@@ -75,7 +102,7 @@ const PEAKS3 = [
   'Dôme de la Sache',
   'Pointe de Fresse'
 ];
-async function loadHeights() {
+export async function loadHeights() {
   const im = await loadImg('relief.png');
   const c = document.createElement('canvas');
   c.width = GW;
@@ -87,7 +114,7 @@ async function loadHeights() {
   for (let i = 0; i < H.length; i++) H[i] = (d[i * 4] << 8) | d[i * 4 + 1];
   return H;
 }
-async function open3d() {
+export async function open3d() {
   $('#v3d').classList.add('on');
   closeSheet();
   $('#lay').classList.remove('on');
@@ -124,7 +151,7 @@ async function open3d() {
   return T3P;
 }
 // Fermeture de la 3D : tout est rendu au téléphone (mémoire graphique, image du fond, écouteurs)
-function close3d() {
+export function close3d() {
   if (T3) {
     if (T3.pano_on) T3.panoOff();
     T3.dispose();
@@ -134,7 +161,7 @@ function close3d() {
   closeSheet();
   $('#v3d').classList.remove('on');
 }
-function init3d(H, img) {
+export function init3d(H, img) {
   const T = THREE,
     cv = $('#c3d');
   // tous les écouteurs de la 3D sont retirés d'un coup à la fermeture (ac.abort())

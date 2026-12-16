@@ -2,8 +2,42 @@
  * Carte 2D en SVG : dessin des pistes, remontées et points, fonds IGN par tuiles,
  * zoom et déplacement au doigt, étiquettes sans chevauchement, calques, fiche détail d'un élément.
  */
+import { $, HOSTED, barW, fmt, html, key, km, nowMin, raw, save, svg, toast, vp } from './01-outils.js';
+import { BB, CC, CN, GR, KX, KY, LINK, LNOTES, NOTES, PRJ, PT, VIL } from './02-constantes.js';
+import { SERV_T, SIDE } from './03-plan-officiel.js';
+import {
+  CX,
+  CY,
+  DAY,
+  DONEAT,
+  LI,
+  ME,
+  PI,
+  PO,
+  ST,
+  VH,
+  VW,
+  X0,
+  Y0,
+  bgMode,
+  byId,
+  done,
+  fav,
+  filt,
+  mine,
+  persist,
+  setBgMode,
+  setMine
+} from './04-etat.js';
+import { LVN, drawArrows, fillPlaces, graphOr, pickAt, retLvl, routeNow, setPlaceFromItem } from './06-trajet.js';
+import { itMode, renderIt, renderList, renderMe, showIt } from './07-vues.js';
+import { T3 } from './08-vue-3d.js';
+import { dayToggle, snowLine, todayStr } from './09-meteo-soleil.js';
+import { gpsStop, gpx, openMe, renderTrk, showTrack, trkForget } from './10-gps.js';
+import { go, renderCarnet } from './11-carnet.js';
+import { focusSheet } from './12-aujourdhui.js';
 /* ================= Dessin 2D ================= */
-const pathOf = segs =>
+export const pathOf = segs =>
   segs
     .map(s => {
       let d = 'M' + s[0] + ' ' + s[1];
@@ -16,7 +50,7 @@ const segLen = s => {
   for (let i = 2; i < s.length; i += 2) L += Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]);
   return L;
 };
-const midOf = segs => {
+export const midOf = segs => {
   const s = segs.reduce((a, b) => (segLen(b) > segLen(a) ? b : a));
   let h = segLen(s) / 2;
   for (let i = 2; i < s.length; i += 2) {
@@ -29,11 +63,11 @@ const midOf = segs => {
   }
   return [s[0], s[1]];
 };
-const mainSeg = p => p.s.reduce((a, b) => (segLen(b) > segLen(a) ? b : a));
-const centerOf = it => (it.k === 'p' ? midOf(it.s) : it.k === 'l' ? midOf([it.s]) : [it.x, it.y]);
-const ORDER = { b: 1, v: 2, r: 3, n: 4, f: 5 };
+export const mainSeg = p => p.s.reduce((a, b) => (segLen(b) > segLen(a) ? b : a));
+export const centerOf = it => (it.k === 'p' ? midOf(it.s) : it.k === 'l' ? midOf([it.s]) : [it.x, it.y]);
+export const ORDER = { b: 1, v: 2, r: 3, n: 4, f: 5 };
 let LABS = [];
-function draw() {
+export function draw() {
   const ps = [...PI].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDER[a.c] - ORDER[b.c]);
   const pist = ps.map(p => {
     const d = pathOf(p.s);
@@ -106,7 +140,7 @@ function poiG(o, cls) {
     ></g
   >`;
 }
-function drawPoi() {
+export function drawPoi() {
   $('#gPoi').innerHTML = html`${PO.filter(
     o => o.t !== 'pic' || (o.n && o.x > X0 && o.x < X0 + VW && o.y > Y0 && o.y < Y0 + VH)
   ).map(o => {
@@ -119,21 +153,20 @@ function drawPoi() {
   })}${mine.map(o => poiG(o, 'poi-mine'))}`;
   scaleIcons();
 }
-function drawDone() {
+export function drawDone() {
   $('#gDone').innerHTML =
     html`${PI.filter(p => done.has(p.id)).map(p => html`<path class="dn" d="${pathOf(p.s)}" />`)}`;
 }
 
 /* fond IGN */
-const BB = [6.84, 7.11, 45.385, 45.535],
-  NT = 4,
+export const NT = 4,
   HX = 7,
   HY = 6,
   HL0 = 6.86,
   HLA = 45.515,
   HD = 0.03,
   HDL = 0.021;
-const hLoaded = new Set();
+export const hLoaded = new Set();
 let hiDone = false;
 const bgImg = (f, lo0, lo1, la0, la1) => {
   const [x0, y0] = PRJ(lo0, la1),
@@ -147,7 +180,7 @@ const bgImg = (f, lo0, lo1, la0, la1) => {
     preserveAspectRatio="none"
   />`;
 };
-function drawBg() {
+export function drawBg() {
   const g = $('#gBg');
   hiDone = false;
   hLoaded.clear();
@@ -206,17 +239,17 @@ const WL = {
   ortho: ['ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'],
   cont: ['ELEVATION.CONTOUR.LINE', 'image/png']
 };
-const wURL = (L, z, x, y) =>
+export const wURL = (L, z, x, y) =>
   `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${WL[L][0]}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILECOL=${x}&TILEROW=${y}&FORMAT=${WL[L][1]}`;
-const t2lo = (x, z) => (x / 2 ** z) * 360 - 180,
+export const t2lo = (x, z) => (x / 2 ** z) * 360 - 180,
   t2la = (y, z) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
-const lo2t = (lo, z) => Math.floor(((lo + 180) / 360) * 2 ** z),
+export const lo2t = (lo, z) => Math.floor(((lo + 180) / 360) * 2 ** z),
   la2t = (la, z) => {
     const r = (la * Math.PI) / 180;
     return Math.floor(((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * 2 ** z);
   };
-const PRJf = (lo, la) => [(lo - 6.85) * KX, (45.53 - la) * KY];
-function wmts() {
+export const PRJf = (lo, la) => [(lo - 6.85) * KX, (45.53 - la) * KY];
+export function wmts() {
   const gp = $('#gWp'),
     gc = $('#gWc');
   if (!gp) return;
@@ -301,7 +334,7 @@ window.addEventListener('online', () => {
   if (X0 !== undefined) wmts();
 });
 /* détail hors ligne : plan + courbes au niveau 17 le long des pistes et remontées */
-function offTiles() {
+export function offTiles() {
   const S = new Set();
   const add = (x, y) => {
     const lo = x / KX + 6.85,
@@ -320,13 +353,13 @@ function offTiles() {
   return [...S];
 }
 // où en est la carte détaillée hors ligne (aussi lu par « Prêt à partir ? » dans Aujourd'hui)
-async function offState() {
+export async function offState() {
   const tot = offTiles().length * 2,
     c = await caches.open('tvi-tiles-pack'),
     have = (await c.keys()).length;
   return { have, tot, mo: Math.round(tot * 0.03), ok: have >= tot * 0.95, pc: Math.round((have / tot) * 100) };
 }
-async function renderOff() {
+export async function renderOff() {
   const b = $('#layOff');
   if (!HOSTED || !('caches' in window)) {
     b.hidden = true;
@@ -344,7 +377,7 @@ async function renderOff() {
     <div class="offbar" ${have && !ok ? '' : raw(' hidden')} id="offBar"><i data-w="${pc}"></i></div>
     <div class="small" id="offP"></div>`;
   barW(b);
-  $('#offDl').onclick = offDl;
+  $('#offDl').onclick = () => offDl();
   if ($('#offRm'))
     $('#offRm').onclick = async () => {
       if (offBusy) return;
@@ -352,9 +385,9 @@ async function renderOff() {
       renderOff();
     };
 }
-let offBusy = false;
-let OFF_TIMEOUT = 15000; // une tuile qui ne répond pas en 15 s est comptée en échec (réseau qui « pend »)
-async function offDl() {
+export let offBusy = false;
+export let OFF_TIMEOUT = 15000; // une tuile qui ne répond pas en 15 s est comptée en échec (réseau qui « pend »)
+export async function offDl(tiles = offTiles()) {
   if (offBusy) return;
   offBusy = true;
   let ok = 0,
@@ -372,7 +405,7 @@ async function offDl() {
     const c = await caches.open('tvi-tiles-pack');
     const have = new Set((await c.keys()).map(r => r.url));
     const U = [];
-    offTiles().forEach(t => {
+    tiles.forEach(t => {
       const [x, y] = t.split('/');
       ['plan', 'cont'].forEach(L => {
         const u = wURL(L, 17, x, y);
@@ -431,13 +464,13 @@ $('#layBtn').addEventListener('click', () =>
 );
 
 /* ================= Zoom, déplacement, étiquettes ================= */
-let k = 1,
+export let k = 1,
   tx = 0,
   ty = 0,
   raf = 0,
   dtm = 0;
-const unit = () => Math.max(VW / (svg.clientWidth || 1), VH / (svg.clientHeight || 1));
-function scaleIcons() {
+export const unit = () => Math.max(VW / (svg.clientWidth || 1), VH / (svg.clientHeight || 1));
+export function scaleIcons() {
   const s = `scale(${(unit() / k).toFixed(4)})`;
   vp.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', s));
 }
@@ -451,7 +484,7 @@ function sizeText() {
   svg.style.setProperty('--lfv', (17 * u).toFixed(3) + 'px');
   svg.style.setProperty('--lsv', (4 * u * f).toFixed(3) + 'px');
 }
-function declutter() {
+export function declutter() {
   const m = vp.getScreenCTM();
   if (!m) return;
   const r = svg.getBoundingClientRect();
@@ -480,7 +513,7 @@ function declutter() {
     if (l.el.classList.contains('off') === show) l.el.classList.toggle('off', !show);
   }
 }
-const apply = () => {
+export const apply = () => {
   vp.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
   if (!raf)
     raf = requestAnimationFrame(() => {
@@ -503,7 +536,7 @@ const toSvg = (cx, cy) => {
   pt.y = cy;
   return pt.matrixTransform(svg.getScreenCTM().inverse());
 };
-let userMoved = 0;
+export let userMoved = 0;
 const zoomAt = (px, py, f) => {
   const nk = Math.min(HOSTED ? 40 : 14, Math.max(0.8, k * f));
   tx = px - ((px - tx) * nk) / k;
@@ -517,18 +550,18 @@ const fit = () => {
   ty = 0;
   apply();
 };
-const focusOn = (x, y, z = 4.5) => {
+export const focusOn = (x, y, z = 4.5) => {
   k = z;
   tx = CX - x * k;
   ty = CY - y * k;
   apply();
 };
-function fitBox(a, b, c, d) {
+export function fitBox(a, b, c, d) {
   const z = Math.min(9, 0.8 * Math.min(VW / Math.max(c - a, 30), VH / Math.max(d - b, 30)));
   focusOn((a + c) / 2, (b + d) / 2, z);
 }
 const ptrs = new Map();
-let start = null,
+export let start = null,
   downT = null,
   moved = 0,
   pinch = null;
@@ -593,7 +626,7 @@ svg.addEventListener(
   },
   { passive: false }
 );
-const zc = () => {
+export const zc = () => {
   const r = svg.getBoundingClientRect();
   return toSvg(r.left + r.width / 2, r.top + r.height / 2);
 };
@@ -610,14 +643,14 @@ new ResizeObserver(() => {
   if (X0 !== undefined) apply();
 }).observe(svg);
 
-let addMode = false,
+export let addMode = false,
   pending = null,
   pickMode = null;
 function worldOf(e) {
   const p = toSvg(e.clientX, e.clientY);
   return { x: +((p.x - tx) / k).toFixed(1), y: +((p.y - ty) / k).toFixed(1) };
 }
-function tap(e) {
+export function tap(e) {
   if (pickMode) {
     const w = worldOf(e);
     pickAt(pickMode, w.x, w.y);
@@ -687,7 +720,7 @@ const FO = [
   ['serv', 'WC, secours, infos', '#0e4a5c'],
   ['mine', 'Mes points', '#c2185b']
 ];
-function renderLayers() {
+export function renderLayers() {
   const ch = a =>
     html`${a.map(([f, n]) => html`<button class="chip" data-f="${f}" aria-pressed="${!!filt[f]}"><i class="k-${f}"></i>${n}</button>`)}`;
   $('#chP').innerHTML = ch(FP);
@@ -723,7 +756,7 @@ $('#lay').addEventListener('click', e => {
   }
   const g = e.target.closest('[data-bg]');
   if (g) {
-    bgMode = g.dataset.bg;
+    setBgMode(g.dataset.bg);
     save('tvi3.bg', bgMode);
     drawBg();
   }
@@ -731,7 +764,7 @@ $('#lay').addEventListener('click', e => {
 
 /* ================= Fiche détail ================= */
 let selEl = null;
-const findItem = id =>
+export const findItem = id =>
   byId[id] ||
   (() => {
     const m = mine.find(m => m.id === id);
@@ -878,7 +911,7 @@ function sheetPoi(it, id) {
     }${it.t === 'pique' && !it.own && html`<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>`}
     ${sheetActs(id, [it.own ? html`<button class="btn ghost" data-act="del" data-id="${id}">Supprimer</button>` : favBtn(id)])}`;
 }
-function openSheet(id) {
+export function openSheet(id) {
   const it = findItem(id);
   if (!it) return;
   $('#lay').classList.remove('on');
@@ -893,7 +926,7 @@ function openSheet(id) {
   if (more && $('#sheetBody .plus')) $('#sheetBody .plus').open = true;
   $('#sheet').classList.add('on');
 }
-function closeSheet() {
+export function closeSheet() {
   if (typeof T3 !== 'undefined' && T3 && T3.sel) T3.select(null);
   $('#sheet').classList.remove('on');
   $('#sheet').style.transform = '';
@@ -944,7 +977,7 @@ document.addEventListener('click', e => {
   } else if (a === 'fav') {
     fav.has(id) ? fav.delete(id) : fav.add(id);
   } else if (a === 'del') {
-    mine = mine.filter(m => m.id !== id);
+    setMine(mine.filter(m => m.id !== id));
     closeSheet();
     drawPoi();
     fillPlaces();
@@ -1033,3 +1066,8 @@ document.addEventListener('click', e => {
   if ($('#vMe').classList.contains('on')) renderCarnet();
   if (a !== 'del' && $('#sheet').classList.contains('on')) openSheet(id);
 });
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const setPickMode = v => (pickMode = v);
+export const setTy = v => (ty = v);
+export const setOFF_TIMEOUT = v => (OFF_TIMEOUT = v); // pour les tests
