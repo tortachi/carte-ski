@@ -648,6 +648,35 @@ test('Aujourd’hui : « Itinéraire vers la maison » remplit « Aller à… »
   assert.match(await page.evaluate(() => $('#rOut').textContent), /arrivée/);
 });
 
+test('navettes : tracé le long des routes, arrêts traversés, option « sans navette »', async () => {
+  const r = await page.evaluate(async () => {
+    const G = await graph(),
+      net = busNet(G),
+      run = (a, b, dep) => {
+        const R = dijkstra(G, placeNodes(G, a), placeNodes(G, b), dep, 3);
+        return R && summarize(G, R).steps;
+      };
+    // Daille → Fornet : navette directe du réseau, qui passe par Val d'Isère
+    const S = run('v:daille', 'v:fornet', 600),
+      bus = S && S.find(s => s.kind === 'bus');
+    ST.nobus = true;
+    const S2 = run('v:daille', 'v:fornet', 600);
+    const tr = run('v:1800', 'v:daille', 1000);
+    ST.nobus = false;
+    return {
+      lignes: net.geo.size,
+      lab: bus && bus.lab,
+      pts: bus ? bus.pts.length / 2 : 0,
+      sansBus: !!S2 && !S2.some(s => s.kind === 'bus'),
+      sansTrain: !tr || !tr.some(s => s.kind === 'bus')
+    };
+  });
+  assert.equal(r.lignes, 18); // 8 lignes + Daille ↔ Fornet, dans les deux sens
+  assert.match(r.lab, /La Daille → Le Fornet \(via Val d'Isère\)/);
+  assert.ok(r.pts > 10, r.pts + ' points');
+  assert.ok(r.sansBus && r.sansTrain);
+});
+
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
   await page.evaluate(() => go('vMe'));
   await page.waitForSelector('#stats .stat');

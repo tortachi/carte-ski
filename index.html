@@ -115,6 +115,8 @@ main{flex:1;position:relative;overflow:hidden}
 #map .dn{stroke:#fff;stroke-width:1.4;stroke-dasharray:1 5}
 #map .rt0{stroke:#fff;stroke-width:11}
 #map .rt1{stroke:var(--route);stroke-width:6}
+#map .rtb0{stroke:#fff;stroke-width:9}
+#map .rtb{stroke:var(--route);stroke-width:5;stroke-dasharray:1 9}
 .photo .lf{stroke:#fff!important}
 .lbl{font:600 12px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--snow);stroke-linejoin:round;pointer-events:none}
 .lbl.v{font:700 17px "Barlow Condensed",sans-serif}
@@ -242,11 +244,12 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
   <div id="tdTop"><p class="small">Chargement…</p></div>
   <details class="card tdsec" id="tdGo" open><summary><h3>Aller à…</h3></summary>
   <div id="itA">
-    <p class="small" style="margin:6px 0 4px">Le chemin le plus rapide, avec les remontées et les navettes.</p>
+    <p class="small" style="margin:6px 0 4px">Le chemin le plus rapide, avec les remontées et les navettes (si vous le souhaitez).</p>
     <div class="fld"><label for="rFrom">De</label><select id="rFrom"></select><button class="mbtn" data-pick="from" aria-label="Choisir le départ sur la carte">⌖</button></div>
     <div class="fld"><label for="rTo">À</label><select id="rTo"></select><button class="mbtn" data-pick="to" aria-label="Choisir l'arrivée sur la carte">⌖</button></div>
     <div class="fld"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div><button class="mbtn" id="rSwap" aria-label="Inverser départ et arrivée">⇅</button></div>
     <div class="fld"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="mbtn" id="rNow" aria-label="Partir maintenant" title="Partir maintenant">🕒</button></div>
+    <label class="chk"><input type="checkbox" class="noBus" id="rNoBus"> Sans navette ni train (à skis et à pied)</label>
     <button class="btn acc" id="rGo" style="width:100%">Calculer l'itinéraire</button>
     <div id="rOut"></div>
   </div>
@@ -264,6 +267,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <h4 class="sub">Déjeuner</h4>
     <select id="dLunch" aria-label="Restaurant" style="margin-bottom:8px"></select><div class="row" style="flex-wrap:nowrap"><label for="dLunchT" class="small" style="flex:none">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" style="width:7em;flex:none" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
     <label class="chk"><input type="checkbox" id="dSnow" checked> Tenir compte du soleil et de la neige</label>
+    <label class="chk"><input type="checkbox" class="noBus" id="dNoBus"> Sans navette ni train (à skis et à pied)</label>
     <button class="btn acc" id="dGo" style="width:100%;margin-top:10px">Calculer l'ordre et les horaires</button>
     <div id="dOut"></div>
   </div>

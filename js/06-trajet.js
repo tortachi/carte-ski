@@ -157,7 +157,7 @@ const graphOr = () => graph().catch(() => null);
 // Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
 function retSet(G, lvl) {
   G.ret = G.ret || {};
-  const kk = lvl + '|' + ST.home;
+  const kk = lvl + '|' + ST.home + '|' + !!ST.nobus;
   if (G.ret[kk]) return G.ret[kk];
   if (!G.rin) {
     const cnt = new Int32Array(G.N + 1);
@@ -178,6 +178,7 @@ function retSet(G, lvl) {
         t = G.ty[j];
       if ((t === 0 || t === 5) && rkP(PI[G.rf[j]]) > lvl) continue;
       if ((t === 1 || t === 3) && LI[G.rf[j]].hide) continue;
+      if ((t === 4 || t === 6) && ST.nobus) continue;
       const u = G.fr[j];
       if (!ok[u]) {
         ok[u] = 1;
@@ -346,7 +347,9 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
     dist[s] = 0;
     push(0, s);
   });
-  const pace = ST.pace,
+  // « Sans navette » : ni navette ni train, sauf pour le plan B du retour (latestDep demande alors noTrain === false)
+  const noBus = !!ST.nobus && noTrain !== false,
+    pace = ST.pace,
     wait = ST.wait * 60,
     cls = toMin(ST.close),
     lk = toMin(ST.link);
@@ -377,10 +380,10 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
         if (clock + w / 60 > cl) continue;
         c = L / l.v + w;
       } else if (t === 4) {
-        if (clock > BUS_END) continue;
+        if (noBus || clock > BUS_END) continue;
         c = r * 60 + 300;
       } else if (t === 6) {
-        if (noTrain) continue;
+        if (noTrain || noBus) continue;
         const nx = TRAIN[r].find(x => x >= clock + 1);
         if (nx === undefined) continue;
         c = (nx - clock) * 60 + 600;
@@ -417,6 +420,102 @@ const STOPS = [
   ['TCD10 des Boisses', 'Tignes 1800'],
   ['TCD8 des Brévières', 'Les Brévières']
 ];
+// Tracé des navettes et du train violet le long des routes (relevé sur le plan IGN), en unités de la carte.
+// Chaque ligne relie deux arrêts (remontées du bas) ; le sens inverse est déduit.
+const BUSGEO = [
+  [
+    'TCD8 des Brévières',
+    'TCD10 des Boisses',
+    [
+      555.5, 264, 554.5, 268.5, 561.5, 287, 562, 295, 556.5, 302.5, 570, 313.5, 569, 322, 563, 322.5, 561.5, 335, 569,
+      340.5, 569.5, 348.5, 574, 350.5, 573.5, 354
+    ]
+  ],
+  [
+    'TCD10 des Boisses',
+    'Tovière',
+    [
+      573.5, 354, 573, 362, 576.5, 370.5, 584, 379, 591.5, 381, 594.5, 387, 599, 387.5, 592.5, 395, 594, 408, 586.5,
+      410.5, 587.5, 436, 592.5, 441.5, 592.5, 464, 613.5, 483, 614, 487.5, 601.5, 506.5, 597.5, 529.5, 590.5, 531,
+      578.5, 544.5, 580, 562, 570.5, 572, 569.5, 576.5, 564.5, 579.5, 545.5, 582, 535.5, 591, 528, 591.5, 524.5, 595.5,
+      522.5, 602, 509, 604.5, 484, 619, 468.5, 639.5, 468.5, 643, 444, 671, 444.5, 684, 447, 686.5
+    ]
+  ],
+  ['Tovière', 'TSD6 Chaudannes', [447, 686.5, 447, 674.5, 444.5, 670, 462.5, 649, 467.5, 648, 474.5, 640]],
+  [
+    'Tovière',
+    'Tufs',
+    [
+      447, 686.5, 438.5, 687, 434.5, 684, 419.5, 693.5, 410, 695, 388, 711.5, 388, 718, 382.5, 723.5, 382, 745.5, 394.5,
+      764, 394.5, 769, 384.5, 788.5, 384.5, 822.5, 398.5, 837
+    ]
+  ],
+  [
+    'Daille',
+    'Olympique',
+    [888.5, 769.5, 901, 770, 936.5, 834.5, 993, 886.5, 993.5, 897.5, 989.5, 906.5, 985.5, 908.5, 985.5, 925.5]
+  ],
+  [
+    'Olympique',
+    'Fornet',
+    [
+      985.5, 925.5, 986, 908.5, 989, 907, 992.5, 898.5, 996.5, 898.5, 1001.5, 893.5, 1006.5, 894, 1042, 917.5, 1048.5,
+      917.5, 1069.5, 926.5, 1080.5, 927, 1114, 919, 1151.5, 918.5, 1198.5, 909, 1223, 908, 1245.5, 894, 1256, 884.5,
+      1261.5, 885
+    ]
+  ],
+  ['Solaise', 'Olympique', [995, 924, 985.5, 925.5]],
+  [
+    'TCD10 des Boisses',
+    'Funival',
+    [
+      573.5, 354, 573, 362.5, 576, 369.5, 584.5, 379.5, 592, 381.5, 595.5, 387.5, 612, 382, 632, 392, 639, 392.5, 647,
+      387, 652, 372, 655, 379, 699.5, 421, 701.5, 429, 710.5, 440, 728.5, 484, 735, 490.5, 738.5, 499, 738.5, 511, 743,
+      515.5, 743, 526, 748, 544.5, 769, 565.5, 781.5, 582.5, 781, 591, 775, 596, 774.5, 610.5, 770, 619.5, 782, 626,
+      789.5, 626, 811, 646.5, 815, 646.5, 845, 677.5, 848, 687.5, 856, 696, 856, 700.5, 870, 715, 870, 719.5, 891, 746,
+      896.5, 763.5, 888.5, 771.5
+    ]
+  ]
+];
+// Liaisons directes du réseau qui passent par un autre arrêt : [départ, arrivée, arrêt intermédiaire]
+const BUSVIA = [['Daille', 'Fornet', 'Olympique']];
+function busNet(G) {
+  if (G.bg) return G.bg;
+  const nd = n => {
+      const i = liftByName(n);
+      return i >= 0 && G.lift[i] ? G.lift[i][0] : -1;
+    },
+    geo = new Map(),
+    via = new Map();
+  const put = (u, v, P, w) => {
+    const R = [];
+    for (let i = P.length - 2; i >= 0; i -= 2) R.push(P[i], P[i + 1]);
+    geo.set(u + '-' + v, P);
+    geo.set(v + '-' + u, R);
+    if (w) {
+      via.set(u + '-' + v, w);
+      via.set(v + '-' + u, w);
+    }
+  };
+  for (const [A, B, P] of BUSGEO) {
+    const u = nd(A),
+      v = nd(B);
+    if (u < 0 || v < 0) continue;
+    // extrémités exactement sur les arrêts du réseau
+    put(u, v, [G.X[2 * u], G.X[2 * u + 1], ...P.slice(2, -2), G.X[2 * v], G.X[2 * v + 1]]);
+  }
+  for (const [A, B, M] of BUSVIA) {
+    const u = nd(A),
+      v = nd(B),
+      m = nd(M),
+      P = geo.get(u + '-' + m),
+      Q = geo.get(m + '-' + v);
+    if (P && Q) put(u, v, [...P, ...Q.slice(2)], [m]);
+  }
+  return (G.bg = { geo, via });
+}
+// Points du trajet d'une navette ou du train entre deux arrêts (ligne droite si le tracé manque)
+const busGeo = (G, a, b) => busNet(G).geo.get(a + '-' + b) || [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]];
 function stopName(G, n) {
   for (const [l, v] of STOPS) {
     const i = liftByName(l);
@@ -437,7 +536,11 @@ function summarize(G, R) {
       L = G.ln[j],
       a = G.fr[j],
       b = G.to[j];
-    let kind, ref, lab, sec;
+    let kind,
+      ref,
+      lab,
+      sec,
+      via = [];
     if (t === 0 || t === 5) {
       const p = PI[r];
       kind = 'p';
@@ -462,6 +565,7 @@ function summarize(G, R) {
         B = stopName(G, b);
       lab = `Navette gratuite${A && B ? ' ' + A + ' → ' + B : ''}`;
       sec = r * 60;
+      via = (busNet(G).via.get(a + '-' + b) || []).map(n => stopName(G, n)).filter(Boolean);
     } else if (t === 6) {
       kind = 'bus';
       ref = 'tr' + j;
@@ -483,12 +587,17 @@ function summarize(G, R) {
     sec += walkBefore;
     walkBefore = 0;
     const last = st[st.length - 1];
+    const bus = t === 4 || t === 6;
     if (last && last.kind === kind && last.ref === ref) {
       last.sec += sec;
       last.L += L;
-      last.pts.push(G.X[2 * b], G.X[2 * b + 1]);
+      if (bus) last.pts.push(...busGeo(G, a, b).slice(2));
+      else last.pts.push(G.X[2 * b], G.X[2 * b + 1]);
       if (kind === 'bus' && ref === 'bus') {
-        const B = stopName(G, b);
+        // navette qui continue : l'arrêt où l'on est passé devient « via »
+        const M = stopName(G, a),
+          B = stopName(G, b);
+        last.via.push(...(M ? [M] : []), ...via);
         if (B) last.lab = last.lab.replace(/→ .*$/, '→ ' + B);
       }
     } else
@@ -502,7 +611,8 @@ function summarize(G, R) {
         id: kind === 'p' ? PI[r].id : kind === 'l' ? LI[r].id : null,
         up: t === 1,
         t,
-        pts: [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]]
+        via,
+        pts: bus ? busGeo(G, a, b).slice() : [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]]
       });
   }
   // fusionner les petits tronçons de piste sans nom dans le précédent de même couleur
@@ -514,6 +624,13 @@ function summarize(G, R) {
       l.L += s.L;
       l.pts.push(...s.pts);
     } else out.push(s);
+  }
+  // navettes : les arrêts traversés, pour ne pas croire à un trajet direct
+  for (const s of out) {
+    if (s.kind !== 'bus' || !s.via || !s.via.length) continue;
+    const ends = s.lab.match(/gratuite (.*) → (.*)$/),
+      v = [...new Set(s.via)].filter(n => !ends || (n !== ends[1] && n !== ends[2]));
+    if (v.length) s.lab += ` (via ${v.join(', ')})`;
   }
   return { steps: out, ski, desc, lifts };
 }
@@ -656,6 +773,16 @@ function initRoute() {
     $('#rDep').value = fmt(depDefault());
   };
   $('#rGo').onclick = routeNow;
+  document.querySelectorAll('.noBus').forEach(c => {
+    c.checked = !!ST.nobus;
+    c.onchange = () => {
+      ST.nobus = c.checked;
+      save('tvi3.set', ST);
+      document.querySelectorAll('.noBus').forEach(x => (x.checked = ST.nobus));
+      homeDeadline();
+      if ($('#vToday').classList.contains('on')) renderToday();
+    };
+  });
   $('#rFrom').onchange = () => homeDeadline();
 }
 function setLvl(l) {
@@ -693,7 +820,7 @@ async function routeNow() {
   const R = dijkstra(G, src, dst, dep, lvl);
   if (!R) {
     const r2 = dijkstra(G, src, dst, OPEN, lvl);
-    out.innerHTML = `<div class="warn">${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : 'Pas de trajet trouvé à ce niveau. Essayez un niveau supérieur ou un autre point.'}</div>`;
+    out.innerHTML = `<div class="warn">${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : ST.nobus ? 'Pas de trajet à skis et à pied à ce niveau : décochez « Sans navette ni train », ou essayez un niveau supérieur.' : 'Pas de trajet trouvé à ce niveau. Essayez un niveau supérieur ou un autre point.'}</div>`;
     clearRoute();
     homeDeadline();
     return;
@@ -728,15 +855,20 @@ function routeCoords(L) {
   const segs = [];
   let cur = [];
   for (const j of R.path) {
-    if (G.ty[j] === 4) {
-      if (cur.length) segs.push(cur);
-      cur = [];
-      continue;
-    }
     const a = G.fr[j],
       b = G.to[j];
-    if (!cur.length) cur.push(G.X[2 * a], G.X[2 * a + 1]);
-    cur.push(G.X[2 * b], G.X[2 * b + 1]);
+    // navette et train : à part (pointillés), le long de la route en passant par les arrêts
+    const bus = G.ty[j] === 4 || G.ty[j] === 6;
+    if (cur.length && !!cur.bus !== bus) {
+      segs.push(cur);
+      cur = [];
+    }
+    if (!cur.length) {
+      cur.push(G.X[2 * a], G.X[2 * a + 1]);
+      cur.bus = bus;
+    }
+    if (bus) cur.push(...busGeo(G, a, b).slice(2));
+    else cur.push(G.X[2 * b], G.X[2 * b + 1]);
   }
   if (cur.length) segs.push(cur);
   return segs;
@@ -744,9 +876,10 @@ function routeCoords(L) {
 let ROUTE = null;
 function drawRoute(segs, marks) {
   ROUTE = { segs, marks: marks || [] };
-  const d = pathOf(segs);
+  const d = pathOf(segs.filter(s => !s.bus)),
+    db = pathOf(segs.filter(s => s.bus));
   $('#gRoute').innerHTML =
-    `<path class="rt0" d="${d}"/><path class="rt1" d="${d}"/><g id="gArr"></g><g id="gStep"></g>` +
+    `<path class="rt0" d="${d}"/><path class="rt1" d="${d}"/>${db ? `<path class="rtb0" d="${db}"/><path class="rtb" d="${db}"/>` : ''}<g id="gArr"></g><g id="gStep"></g>` +
     (marks || [])
       .map(
         m =>
