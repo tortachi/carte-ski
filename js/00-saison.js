@@ -23,7 +23,7 @@ const SAISON = {
   // Remontées qui ferment plus tôt que les autres (glacier, sommets…) : nom exact de la remontée → heure.
   // L'appli retient la plus tôt des deux : cette heure ou la fermeture générale réglée dans Séjour › Réglages.
   // Ne mettez que des heures vérifiées (plan officiel, site des stations, affichage en bas de la remontée).
-  // Exemple : remontees: { 'Grande Motte': '15:45', 'Perce-Neige': '16:15' },
+  // Format : remontees: { 'Grande Motte': 'HH:MM', 'Perce-Neige': 'HH:MM' },
   remontees: {},
   // Train violet : heures de départ (horaires publiés par Val d'Isère)
   trainViolet: {
