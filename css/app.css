@@ -310,3 +310,4 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 .resn{color:#fff!important;opacity:.9;margin-top:6px!important}.resn0{color:#fff!important;opacity:.9}
 .btn.sm{min-height:40px!important;padding:0 12px!important}
 .pick{color:var(--ink)!important;font-weight:600!important;margin:4px 0!important}
+.pill.sos{background:#c0392b;color:#fff;border-color:#c0392b}.mbtn.b3d{font-size:16px;background:var(--head);color:#fff;border-color:var(--head)}
