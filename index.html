@@ -18,7 +18,8 @@
 <meta property="og:title" content="Carte Tignes – Val d'Isère">
 <meta property="og:description" content="Carte des pistes hors ligne : trajets avec heure d'arrivée, pistes au soleil, météo par altitude, suivi GPS. Appli personnelle, non officielle.">
 <meta property="og:url" content="https://tortachi.github.io/carte-ski/">
-<meta property="og:image" content="https://tortachi.github.io/carte-ski/icons/og.png">
+<meta property="og:image" content="https://tortachi.github.io/carte-ski/icons/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Carte des pistes de Tignes et Val d'Isère">
@@ -426,7 +427,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .lay{position:absolute;right:10px;top:62px;z-index:9;max-height:calc(100% - 80px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0003;padding:12px;width:min(330px,calc(100% - 20px));display:none}
 .lay.on{display:block}
 .lay h4{margin:8px 0 6px;font:700 15px Barlow;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.lnk{border:0;background:none;color:var(--b);font:600 13px Barlow;padding:0 2px;min-height:32px;cursor:pointer}
+.lnk{border:0;background:none;color:light-dark(var(--b),#8fd3e8);font:600 13px Barlow;padding:0 2px;min-height:32px;cursor:pointer}
 .lay h4:first-child{margin-top:0}.lay h4.layt{font:700 19px "Barlow Condensed";border-bottom:1px solid var(--line);padding-bottom:6px}
 .lay .seg{margin:4px 0 0}#layOff{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}#layOff .small{margin:0 0 8px}
 .offbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.offbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
@@ -450,7 +451,7 @@ details.more{margin-top:6px;border-top:1px solid var(--line)}details.more>summar
 .tdwx span{font-weight:600;font-size:15px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:13px}
 button.stat{font:inherit;color:#fff;cursor:pointer}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px Barlow;padding:0 8px}.seg button[aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head)}
-.card.plan{padding:10px 12px;margin:0 0 8px}.card.plan .prow{display:flex;align-items:center;gap:10px}.card.plan select{flex:1;min-width:0;min-height:44px}.pday{flex:0 0 74px;margin:0;font:700 16px Barlow}.pday small{display:block;font-size:12px;font-weight:600;color:var(--acc)}.pday::first-letter{text-transform:uppercase}.card.plan.today{border:2px solid var(--acc)}.card.plan.past{opacity:.6}.pwhy{margin:6px 0 0}.pwhy b{color:var(--ink);font-weight:600}.plnk{display:inline-block;margin:2px 0 0}
+.card.plan{padding:10px 12px;margin:0 0 8px}.card.plan .prow{display:flex;align-items:center;gap:10px}.card.plan select{flex:1;min-width:0;min-height:44px}.pday{flex:0 0 74px;margin:0;font:700 16px Barlow}.pday small{display:block;font-size:12px;font-weight:700;color:light-dark(#a85300,var(--acc))}.pday::first-letter{text-transform:uppercase}.card.plan.today{border:2px solid var(--acc)}.card.plan.past{background:var(--snow)}.card.plan.past .pday{color:var(--mute)}.pwhy{margin:6px 0 0}.pwhy b{color:var(--ink);font-weight:600}.plnk{display:inline-block;margin:2px 0 0}
 /* Mode gants et soleil : tout plus grand et plus contrasté (textes gris foncés, traits plus marqués) */
 body.gloves{--mute:light-dark(#26343d,#d3dde3);--line:light-dark(#9fb0bb,#4d6470);font-size:17px}
 body.gloves .small,body.gloves small{font-size:15px}body.gloves .lead{font-size:17px}body.gloves h3{font-size:22px}

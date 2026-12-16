@@ -132,6 +132,6 @@ Les données restent sur le téléphone : pensez à l'export (Séjour › Sauveg
   fonds et relief © IGN (Licence Ouverte) ; météo Open-Meteo (CC BY 4.0, gratuit en usage non commercial) ;
   polices Barlow (OFL, texte dans `css/fonts/OFL.txt`) ; three.js (MIT).
 - Appli personnelle et non officielle. Mentions (sécurité, confidentialité, hébergeur) : Séjour › À propos.
-- Aperçu des liens partagés : `icons/og.png` (1200×630) et balises `og:` de `index.html`.
+- Aperçu des liens partagés : `icons/og.jpg` (1200×630) et balises `og:` de `index.html`.
 - L'ancienne présentation (`v1/`) a été retirée : elle écrivait dans les mêmes données avec un code plus
   ancien. Elle reste dans l'historique git si besoin.
