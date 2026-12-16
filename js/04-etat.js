@@ -32,7 +32,7 @@ function setStay() {
   if (el) el.textContent = `Du ${sameMonth ? day(STAY.from) : dayMonth(STAY.from)} au ${dayMonth(STAY.to)}.`;
 }
 const WIDE = matchMedia('(min-width:900px) and (min-height:560px)'),
-  PANELS = ['vToday', 'vIt', 'vMe'];
+  PANELS = ['vToday', 'vMe'];
 let PANEL = 'vToday';
 const svg = $('#map'),
   vp = $('#vp');

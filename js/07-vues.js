@@ -19,7 +19,7 @@ function renderIt() {
 function showIt(id) {
   const t = IT.find(x => x.id === id);
   if (!t) return;
-  if (WIDE.matches) PANEL = 'vIt';
+  if (WIDE.matches) PANEL = 'vToday';
   DAY.list = itP(t).map(p => p.id);
   save('tvi3.day', DAY);
   itMode('J');
@@ -31,16 +31,21 @@ function showIt(id) {
   toast('Journée chargée dans « Ma journée »');
 }
 function itMode(m) {
-  document.querySelectorAll('#itMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
   if (m === 'I') m = 'J';
-  document.querySelectorAll('#itMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
-  ['A', 'J'].forEach(x => ($('#it' + x).hidden = x !== m));
-  if (m === 'J' && PI.length) renderDay();
-  if (m === 'J' && PI.length) renderIt();
+  const d = $(m === 'J' ? '#tdDay' : '#tdGo');
+  d.open = true;
+  if (m === 'J' && PI.length) {
+    renderDay();
+    renderIt();
+  }
+  if ($('#vToday').classList.contains('on')) requestAnimationFrame(() => d.scrollIntoView({ block: 'start' }));
 }
-$('#itMode').addEventListener('click', e => {
-  const b = e.target.closest('[data-m]');
-  if (b) itMode(b.dataset.m);
+// « Ma journée » ouverte à la main : le planificateur se remplit à ce moment-là
+$('#tdDay').addEventListener('toggle', () => {
+  if ($('#tdDay').open && PI.length) {
+    renderDay();
+    renderIt();
+  }
 });
 $('#bannerX').onclick = () => {
   svg.classList.remove('hl');

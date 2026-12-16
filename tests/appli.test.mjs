@@ -23,7 +23,7 @@ test("l'appli démarre sans erreur et affiche la carte", async () => {
 });
 
 test('chaque onglet s’affiche sans erreur', async () => {
-  for (const v of ['vToday', 'vIt', 'vMe', 'vMap']) {
+  for (const v of ['vToday', 'vMe', 'vMap']) {
     await page.evaluate(v => go(v), v);
     assert.ok(await page.evaluate(v => document.getElementById(v).classList.contains('on'), v), v);
   }
@@ -591,14 +591,15 @@ test('image du séjour : un échec est signalé au lieu de partager un fichier v
 
 test('accessibilité : barre d’onglets en navigation, onglet courant annoncé', async () => {
   const r = await page.evaluate(() => {
-    go('vIt');
+    go('vIt'); // ancien onglet Trajet : renvoie vers Aujourd'hui
     return {
+      onglets: document.querySelectorAll('#tabs button').length,
       roles: document.querySelectorAll('#tabs [role]').length,
       cur: [...document.querySelectorAll('#tabs [aria-current=page]')].map(b => b.dataset.v),
       now: $('#rNow').getAttribute('aria-label')
     };
   });
-  assert.deepEqual(r, { roles: 0, cur: ['vIt'], now: 'Partir maintenant' });
+  assert.deepEqual(r, { onglets: 3, roles: 0, cur: ['vToday'], now: 'Partir maintenant' });
 });
 
 test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’office', async () => {
@@ -606,16 +607,45 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
     go('vToday');
     const n = q => document.querySelectorAll(q).length;
     return {
-      mine: n('#tdMine'),
+      aller: n('#tdGo'),
+      mine: n('#tdDay'),
+      ouvert: $('#tdGo').open,
       best: n('#tdBest'),
       wx: n('#tdWx'),
       heure: n('#cT'),
       actualiser: n('#wxR'),
       depart: $('#tdFrom') ? $('#tdFrom').value : 'absent',
+      maison: n('[data-tact=homego]'),
       erreur: /impossible|aucun trajet/i.test($('#tdOut').textContent)
     };
   });
-  assert.deepEqual(r, { mine: 1, best: 1, wx: 1, heure: 1, actualiser: 1, depart: '', erreur: false });
+  assert.deepEqual(r, {
+    aller: 1,
+    mine: 1,
+    ouvert: true,
+    maison: 1,
+    best: 1,
+    wx: 1,
+    heure: 1,
+    actualiser: 1,
+    depart: '',
+    erreur: false
+  });
+});
+
+test('Aujourd’hui : « Itinéraire vers la maison » remplit « Aller à… »', async () => {
+  const r = await page.evaluate(() => {
+    go('vToday');
+    tdFromV = '';
+    $('[data-tact=homego]').click();
+    const sansDepart = /D'où partez-vous/.test($('#rOut').textContent);
+    tdFromV = 'v:lac';
+    $('[data-tact=homego]').click();
+    return { sansDepart, de: $('#rFrom').value, a: $('#rTo').value, ouvert: $('#tdGo').open };
+  });
+  assert.deepEqual(r, { sansDepart: true, de: 'v:lac', a: 'home:', ouvert: true });
+  await page.waitForFunction(() => !/Calcul…/.test($('#rOut').textContent));
+  assert.match(await page.evaluate(() => $('#rOut').textContent), /arrivée/);
 });
 
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
@@ -635,7 +665,7 @@ test('Prêt à partir : affiché la semaine avant le séjour seulement', async (
     const { page: p, errors: errs } = await openApp(browser, server.url, { date });
     const r = await p.evaluate(() => {
       go('vToday');
-      return { liste: !!$('#tdReady'), install: /Installer la carte/.test($('#tdOut').textContent) };
+      return { liste: !!$('#tdReady'), install: /Installer la carte/.test($('#tdTop').textContent) };
     });
     assert.deepEqual(errs, []);
     await p.close();
