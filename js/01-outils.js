@@ -108,19 +108,26 @@ const dur = s => {
  * Chaque erreur est signalée à l'écran et gardée (20 dernières) dans le stockage local ; on la relit dans
  * Séjour › Journal des erreurs. Installé ici, dans un des premiers fichiers chargés, pour tout couvrir. */
 const ERR_KEY = 'tvi3.err';
-let errToastT = 0;
+let errToastT = 0,
+  errBusy = false;
 function logErr(msg, where) {
+  // verrou : si l'affichage du journal plantait à son tour, on ne relance pas logErr en boucle
+  if (errBusy) return;
+  errBusy = true;
   try {
     const a = arr(load(ERR_KEY, []));
     a.push({ t: Date.now(), m: cut(msg || 'Erreur inconnue', 300), w: cut(where || '', 160) });
     save(ERR_KEY, a.slice(-20));
-  } catch (e) {}
-  // un seul message à l'écran toutes les 10 s, même si une erreur se répète en boucle
-  if (typeof toast === 'function' && Date.now() - errToastT > 10000) {
-    errToastT = Date.now();
-    toast('Un problème est survenu (détail dans Séjour › Journal des erreurs)');
+    // un seul message à l'écran toutes les 10 s, même si une erreur se répète en boucle
+    if (typeof toast === 'function' && Date.now() - errToastT > 10000) {
+      errToastT = Date.now();
+      toast('Un problème est survenu (détail dans Séjour › Journal des erreurs)');
+    }
+    if (typeof errRender === 'function') errRender();
+  } catch (e) {
+  } finally {
+    errBusy = false;
   }
-  if (typeof errRender === 'function') errRender();
 }
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('error', e => {

@@ -1,5 +1,7 @@
 /*
  * Vue 3D du domaine avec three.js (relief.png comme carte d'altitude, fond IGN plaqué dessus).
+ * La 3D est créée à l'ouverture et entièrement libérée à la fermeture (close3d) : elle occupe plus de
+ * 100 Mo, et sur iPhone une appli trop gourmande est rechargée par Safari, ce qui coupe le suivi GPS.
  */
 /* ================= Vue 3D ================= */
 const loadScript = u =>
@@ -23,7 +25,9 @@ const GW = 512,
 const [XW, ZN] = PRJ(BB[0], BB[3]),
   [XE, ZS] = PRJ(BB[1], BB[2]);
 let T3 = null,
-  mode3 = null;
+  mode3 = null,
+  T3P = null, // chargement en cours : un deuxième appui sur « 3D » attend le même chargement
+  V3 = null; // position de la caméra gardée entre deux ouvertures
 const msg3 = t => {
   const m = $('#msg3d');
   m.textContent = t || '';
@@ -64,25 +68,46 @@ async function open3d() {
     T3.size();
     return;
   }
-  try {
-    msg3('Chargement de la 3D…');
-    await loadScript('vendor/three.min.js');
-    await loadScript('vendor/OrbitControls.js');
-    msg3('Chargement du relief IGN…');
-    const [H, img] = await Promise.all([loadHeights(), loadImg(`fond/${mode3}_3d.webp`)]);
-    init3d(H, img);
-    msg3('');
-    if (!load('tvi3.tip3d', 0)) {
-      save('tvi3.tip3d', 1);
-      toast('Touchez une piste, une remontée ou le relief pour sa fiche');
+  if (T3P) return T3P;
+  T3P = (async () => {
+    try {
+      msg3('Chargement de la 3D…');
+      if (typeof THREE === 'undefined') await loadScript('vendor/three.min.js');
+      if (!THREE.OrbitControls) await loadScript('vendor/OrbitControls.js');
+      msg3('Chargement du relief IGN…');
+      const [H, img] = await Promise.all([loadHeights(), loadImg(`fond/${mode3}_3d.webp`)]);
+      // fermée pendant le chargement : on ne crée rien
+      if (!$('#v3d').classList.contains('on')) return msg3('');
+      init3d(H, img);
+      msg3('');
+      if (!load('tvi3.tip3d', 0)) {
+        save('tvi3.tip3d', 1);
+        toast('Touchez une piste, une remontée ou le relief pour sa fiche');
+      }
+    } catch (e) {
+      msg3("La 3D n'a pas pu se charger sur cet appareil.");
+    } finally {
+      T3P = null;
     }
-  } catch (e) {
-    msg3("La 3D n'a pas pu se charger sur cet appareil.");
+  })();
+  return T3P;
+}
+// Fermeture de la 3D : tout est rendu au téléphone (mémoire graphique, image du fond, écouteurs)
+function close3d() {
+  if (T3) {
+    if (T3.pano_on) T3.panoOff();
+    T3.dispose();
+    T3 = null;
   }
+  closeSheet();
+  $('#v3d').classList.remove('on');
 }
 function init3d(H, img) {
   const T = THREE,
     cv = $('#c3d');
+  // tous les écouteurs de la 3D sont retirés d'un coup à la fermeture (ac.abort())
+  const ac = new AbortController(),
+    on = (el, ev, f) => el.addEventListener(ev, f, { signal: ac.signal });
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true });
   R.setPixelRatio(Math.min(devicePixelRatio, 2));
   const sc = new T.Scene();
@@ -96,7 +121,9 @@ function init3d(H, img) {
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, (H[i] / 100) * EX);
   geo.computeVertexNormals();
-  const maxT = Math.min(4096, R.capabilities.maxTextureSize);
+  // fond de 2048 px sur téléphone (16 Mo) au lieu de 4096 (64 Mo) : assez net pour un petit écran
+  const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
+  const maxT = Math.min(phone ? 2048 : 4096, R.capabilities.maxTextureSize);
   const TW = maxT,
     TH = Math.round((maxT * (ZS - ZN)) / (XE - XW));
   const tc = document.createElement('canvas');
@@ -269,6 +296,10 @@ function init3d(H, img) {
   ctl.minDistance = 80;
   ctl.maxDistance = 4500;
   ctl.screenSpacePanning = false;
+  if (V3) {
+    ctl.target.fromArray(V3.t);
+    cam.position.fromArray(V3.c);
+  }
   ctl.update();
   const v = new T.Vector3();
   let qd = 0;
@@ -342,12 +373,13 @@ function init3d(H, img) {
     draw3();
   }
   ctl.addEventListener('change', draw3);
-  new ResizeObserver(size).observe(cv);
-  cv.addEventListener('webglcontextlost', e => {
+  const ro = new ResizeObserver(size);
+  ro.observe(cv);
+  on(cv, 'webglcontextlost', e => {
     e.preventDefault();
     msg3('3D en pause : revenez dans quelques secondes');
   });
-  cv.addEventListener('webglcontextrestored', () => {
+  on(cv, 'webglcontextrestored', () => {
     msg3('');
     paint();
     size();
@@ -443,20 +475,20 @@ function init3d(H, img) {
     draw3();
   }
   let pd = null;
-  cv.addEventListener('pointerdown', e => {
+  on(cv, 'pointerdown', e => {
     if (PANO) {
       pd = { x: e.clientX, y: e.clientY, yaw: PANO.yaw, pit: PANO.pit };
       cv.setPointerCapture(e.pointerId);
     }
   });
-  cv.addEventListener('pointermove', e => {
+  on(cv, 'pointermove', e => {
     if (PANO && pd) {
       PANO.yaw = pd.yaw - (e.clientX - pd.x) * 0.004;
       PANO.pit = Math.max(-0.5, Math.min(0.5, pd.pit + (e.clientY - pd.y) * 0.003));
       panoSet();
     }
   });
-  cv.addEventListener('pointerup', () => (pd = null));
+  on(cv, 'pointerup', () => (pd = null));
   // ----- toucher la 3D : fiche de la piste, de la remontée ou du point du relief touché
   const selM = new T.Mesh(new T.SphereGeometry(6, 16, 12), new T.MeshBasicMaterial({ color: 0xff8a00 }));
   selM.visible = false;
@@ -590,11 +622,11 @@ function init3d(H, img) {
   {
     const P = new Map();
     let tp = null;
-    cv.addEventListener('pointerdown', e => {
+    on(cv, 'pointerdown', e => {
       P.set(e.pointerId, 1);
       tp = P.size === 1 && !PANO ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
     });
-    cv.addEventListener('pointermove', e => {
+    on(cv, 'pointermove', e => {
       if (tp && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 8) tp = null;
     });
     const up = e => {
@@ -602,10 +634,10 @@ function init3d(H, img) {
       if (e.type === 'pointerup' && tp && performance.now() - tp.t < 450) tap3(e.clientX, e.clientY);
       tp = null;
     };
-    cv.addEventListener('pointerup', up);
-    cv.addEventListener('pointercancel', up);
+    on(cv, 'pointerup', up);
+    on(cv, 'pointercancel', up);
   }
-  $('#sheet').addEventListener('click', e => {
+  on($('#sheet'), 'click', e => {
     const b = e.target.closest('[data-a3]');
     if (!b) return;
     if (b.dataset.a3 === 'piste') {
@@ -677,6 +709,25 @@ function init3d(H, img) {
     select,
     get sel() {
       return SEL;
+    },
+    dispose() {
+      V3 = { t: ctl.target.toArray(), c: cam.position.toArray() };
+      ac.abort();
+      ro.disconnect();
+      if (qd) cancelAnimationFrame(qd);
+      ctl.dispose();
+      sc.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) o.material.dispose();
+      });
+      tex.dispose();
+      tc.width = tc.height = 0; // libère tout de suite la mémoire de l'image du fond
+      R.dispose();
+      R.forceContextLoss();
+      // nouvelle toile : l'ancienne, dont le contexte graphique est perdu, ne peut pas servir deux fois
+      const nc = cv.cloneNode(false);
+      cv.replaceWith(nc);
+      $('#lab3d').textContent = '';
     }
   };
   paint();
@@ -684,11 +735,7 @@ function init3d(H, img) {
   if (ME) T3.me(ME.x, ME.y);
 }
 $('#b3d').onclick = open3d;
-$('#x3d').onclick = () => {
-  if (T3 && T3.pano_on) T3.panoOff();
-  closeSheet();
-  $('#v3d').classList.remove('on');
-};
+$('#x3d').onclick = close3d;
 $('#pano3d').onclick = () => {
   if (!T3) return;
   if (ME) T3.pano(ME.x, ME.y, 'Vue depuis ma position');

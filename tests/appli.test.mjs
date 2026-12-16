@@ -479,3 +479,124 @@ test('sécurité : la page déclare une CSP stricte pour les scripts', async () 
   // tout l'appli a démarré et a été utilisée par les tests précédents sans aucun blocage de la CSP
   assert.deepEqual(errors, []);
 });
+
+test('suivi GPS : l’enregistrement reprend tout seul si Safari recharge l’appli', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  await p.context().grantPermissions(['geolocation']);
+  await p.context().setGeolocation({ latitude: 45.45, longitude: 6.95 });
+  const reload = async () => {
+    await p.reload();
+    await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  };
+  // enregistrement démarré, puis page rechargée (arrière-plan, manque de mémoire, mise à jour…)
+  await p.evaluate(() => recStart());
+  await reload();
+  let s = await p.evaluate(() => ({ rec: REC, btn: $('#trkB').textContent, toast: $('#toast')?.textContent }));
+  assert.equal(s.rec, true, 'enregistrement repris');
+  assert.equal(s.btn, 'Arrêter');
+  assert.match(s.toast, /repris/);
+  // arrêté volontairement : pas de reprise
+  await p.evaluate(() => recStop());
+  await reload();
+  assert.equal(await p.evaluate(() => REC), false);
+  // enregistrement oublié la veille : on ne le reprend pas aujourd'hui
+  await p.evaluate(() => localStorage.setItem('tvi3.rec', JSON.stringify('2027-03-21')));
+  await reload();
+  s = await p.evaluate(() => ({ rec: REC, flag: localStorage.getItem('tvi3.rec') }));
+  assert.equal(s.rec, false);
+  assert.equal(s.flag, '""');
+  assert.equal(await p.evaluate(() => bkKeys().includes('tvi3.rec')), false, 'pas dans les sauvegardes');
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('carte hors ligne : un réseau qui ne répond plus ne bloque pas le bouton', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  await p.unroute(/^https?:\/\/(?!127\.0\.0\.1)/);
+  await p.route(/data\.geopf\.fr/, () => {}); // aucune réponse, jamais
+  const r = await p.evaluate(async () => {
+    OFF_TIMEOUT = 300;
+    offTiles = () => ['66000/47000', '66001/47000', '66002/47000'];
+    const t = performance.now();
+    await offDl();
+    return { busy: offBusy, ms: performance.now() - t, toast: $('#toast').textContent };
+  });
+  await p.close();
+  assert.equal(r.busy, false, 'bouton libéré');
+  assert.ok(r.ms < 5000, `terminé en ${Math.round(r.ms)} ms`);
+  assert.match(r.toast, /6 échecs/);
+  assert.deepEqual(errs, []);
+});
+
+test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère tout', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const r = await p.evaluate(async () => {
+    go('vMap');
+    let made = 0;
+    const real = init3d;
+    init3d = (...a) => (made++, real(...a));
+    await Promise.all([open3d(), open3d()]);
+    const ok1 = !!T3,
+      scripts = document.querySelectorAll('script[src*="three"]').length,
+      labels = document.querySelectorAll('#lab3d > *').length,
+      cv1 = $('#c3d');
+    close3d();
+    const after = { t3: T3, labels: document.querySelectorAll('#lab3d > *').length, newCanvas: $('#c3d') !== cv1 };
+    await open3d(); // rouvrir après fermeture
+    const ok2 = !!T3 && $('#v3d').classList.contains('on');
+    close3d();
+    return { made, ok1, scripts, labels, after, ok2 };
+  });
+  await p.close();
+  assert.equal(r.made, 2, 'une création par ouverture, pas deux pour un double appui');
+  assert.ok(r.ok1 && r.ok2);
+  assert.equal(r.scripts, 1, 'three.js chargé une seule fois');
+  assert.ok(r.labels > 0);
+  assert.deepEqual(r.after, { t3: null, labels: 0, newCanvas: true });
+  assert.deepEqual(errs, []);
+});
+
+test('journal des erreurs : pas de boucle si l’affichage du journal plante', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  const r = await p.evaluate(() => {
+    let calls = 0;
+    errRender = () => {
+      calls++;
+      throw new Error('affichage cassé');
+    };
+    logErr('première');
+    return { calls, busy: errBusy, n: JSON.parse(localStorage.getItem('tvi3.err')).length };
+  });
+  await p.close();
+  assert.deepEqual(r, { calls: 1, busy: false, n: 1 });
+});
+
+test('image du séjour : un échec est signalé au lieu de partager un fichier vide', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  const r = await p.evaluate(async () => {
+    // une journée de ski à résumer
+    done.add(PI[0].id);
+    DONEAT[PI[0].id] = todayStr();
+    HTMLCanvasElement.prototype.toBlob = cb => cb(null);
+    let shared = false;
+    navigator.share = async () => (shared = true);
+    navigator.canShare = () => true;
+    await shareResume();
+    return { shared, toast: $('#toast').textContent };
+  });
+  await p.close();
+  assert.equal(r.shared, false);
+  assert.match(r.toast, /n'a pas pu être créée/);
+});
+
+test('accessibilité : barre d’onglets en navigation, onglet courant annoncé', async () => {
+  const r = await page.evaluate(() => {
+    go('vIt');
+    return {
+      roles: document.querySelectorAll('#tabs [role]').length,
+      cur: [...document.querySelectorAll('#tabs [aria-current=page]')].map(b => b.dataset.v),
+      now: $('#rNow').getAttribute('aria-label')
+    };
+  });
+  assert.deepEqual(r, { roles: 0, cur: ['vIt'], now: 'Partir maintenant' });
+});

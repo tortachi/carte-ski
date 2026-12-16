@@ -31,6 +31,9 @@ function gpsStart() {
         GPS_DENIED = true;
         toast('Localisation refusée : autorisez-la dans Réglages › Safari › Position');
         REC = false;
+        save(REC_KEY, '');
+        $('#trkB').textContent = 'Démarrer';
+        $('#trkB').classList.add('acc');
         gpsStop();
         return;
       }
@@ -85,7 +88,10 @@ const trkKey = d => 'tvi3.trk.' + d;
 let trkMem = null, // { d: jour, a: points }
   trkDirty = false,
   trkT = 0;
-const TRK_EVERY = 30000;
+const TRK_EVERY = 15000; // au pire 15 s de points perdus si iOS ferme l'appli brutalement
+// « enregistrement en cours aujourd'hui » : gardé pour reprendre si Safari recharge l'appli (arrière-plan,
+// manque de mémoire, mise à jour). Contient le jour, pour ne jamais reprendre l'enregistrement de la veille.
+const REC_KEY = 'tvi3.rec';
 function trkFlush() {
   if (!trkMem || !trkDirty) return true;
   if (!save(trkKey(trkMem.d), trkMem.a)) {
@@ -139,20 +145,30 @@ function recPoint(pos) {
   if (Date.now() - trkT >= TRK_EVERY) trkFlush();
   if (trkMem.a.length % 5 === 0) renderTrkLive();
 }
-async function recStart() {
+async function recStart(resumed) {
   gpsStart();
   REC = true;
   lastPt = null;
+  save(REC_KEY, todayStr());
   $('#trkB').textContent = 'Arrêter';
   $('#trkB').classList.remove('acc');
+  document.addEventListener('visibilitychange', reWake);
   try {
-    if ('wakeLock' in navigator) {
-      wakeL = await navigator.wakeLock.request('screen');
-      document.addEventListener('visibilitychange', reWake);
-    }
+    if ('wakeLock' in navigator) wakeL = await navigator.wakeLock.request('screen');
   } catch (e) {}
-  toast("Enregistrement démarré : gardez l'écran allumé");
+  toast(
+    resumed
+      ? "Enregistrement GPS repris après la réouverture de l'appli"
+      : "Enregistrement démarré : gardez l'écran allumé"
+  );
   renderTrkLive();
+}
+// au démarrage : reprend l'enregistrement du jour s'il n'avait pas été arrêté
+function recResume() {
+  const d = load(REC_KEY, '');
+  if (!d) return;
+  if (GEO && !GPS_DENIED && d === todayStr()) recStart(true);
+  else save(REC_KEY, '');
 }
 async function reWake() {
   if (REC && document.visibilityState === 'visible') {
@@ -163,6 +179,7 @@ async function reWake() {
 }
 async function recStop() {
   REC = false;
+  save(REC_KEY, '');
   if (trkFlush()) trkForget(); // si la mémoire est pleine, la trace reste au moins affichée
   $('#trkB').textContent = 'Démarrer';
   $('#trkB').classList.add('acc');
@@ -406,6 +423,7 @@ function initExtras() {
     $('#gpsCard').hidden = false;
   }
 
+  recResume();
   heights().catch(() => {});
   renderWx();
   if (HOSTED && navigator.onLine && (!WX || Date.now() - WX.t > 3600e3)) fetchWx();
