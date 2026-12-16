@@ -619,11 +619,28 @@ function summarize(G, R) {
   const out = [];
   for (const s of st) {
     const l = out[out.length - 1];
-    if (l && s.kind === 'p' && l.kind === 'p' && (!s.ref.split('|')[1] || s.L < 80) && l.c === s.c) {
+    // … et une même piste découpée en plusieurs morceaux dans OSM (« Henri » puis « Henri ») n'apparaît qu'une fois
+    if (
+      l &&
+      s.kind === 'p' &&
+      l.kind === 'p' &&
+      (s.ref === l.ref || ((!s.ref.split('|')[1] || s.L < 80) && l.c === s.c))
+    ) {
       l.sec += s.sec;
       l.L += s.L;
       l.pts.push(...s.pts);
     } else out.push(s);
+  }
+  // un bout sans nom en début de descente (juste après une remontée) : rattaché à la piste qui suit
+  for (let i = out.length - 2; i >= 0; i--) {
+    const s = out[i],
+      n = out[i + 1];
+    if (s.kind === 'p' && n.kind === 'p' && !s.ref.split('|')[1] && s.c === n.c) {
+      n.sec += s.sec;
+      n.L += s.L;
+      n.pts = [...s.pts, ...n.pts];
+      out.splice(i, 1);
+    }
   }
   // navettes : les arrêts traversés, pour ne pas croire à un trajet direct
   for (const s of out) {
