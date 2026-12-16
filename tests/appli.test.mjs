@@ -304,8 +304,8 @@ test('fuseau horaire : un téléphone réglé sur New York affiche quand même l
     winter: new Date(parisTime('2027-02-08', 37800)).toISOString(),
     summer: new Date(parisTime('2027-07-01', 37800)).toISOString(),
     days: (() => {
-      STAY.from = '2027-03-27';
-      STAY.to = '2027-03-29'; // passage à l'heure d'été le 28 mars
+      STAY.from = '2028-03-25';
+      STAY.to = '2028-03-27'; // passage à l'heure d'été le 26 mars 2028
       return stayDays();
     })()
   }));
@@ -315,7 +315,7 @@ test('fuseau horaire : un téléphone réglé sur New York affiche quand même l
   assert.equal(r.tomorrow, '2027-02-09');
   assert.equal(r.winter, '2027-02-08T09:30:00.000Z');
   assert.equal(r.summer, '2027-07-01T08:30:00.000Z');
-  assert.deepEqual(r.days, ['2027-03-27', '2027-03-28', '2027-03-29']);
+  assert.deepEqual(r.days, ['2028-03-25', '2028-03-26', '2028-03-27']);
   assert.deepEqual(errs, []);
 });
 
