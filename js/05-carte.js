@@ -128,10 +128,8 @@ function drawBg() {
   svg.classList.toggle('photo', bgMode === 'ortho');
   if (typeof sizeText === 'function' && X0 !== undefined) sizeText();
   g.innerHTML =
-    bgMode === 'aucun'
-      ? ''
-      : bgImg(bgMode + '_lo', BB[0], BB[1], BB[2], BB[3]) +
-        '<g id="gHi"></g><g id="gHi2"></g><g id="gWp"></g><g id="gWc"></g>';
+    bgImg(bgMode + '_lo', BB[0], BB[1], BB[2], BB[3]) +
+    '<g id="gHi"></g><g id="gHi2"></g><g id="gWp"></g><g id="gWc"></g>';
   wK.clear();
   hiBg();
   document.querySelectorAll('#bgSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.bg === bgMode));
@@ -143,7 +141,6 @@ function viewRect() {
   return [(a.x - tx) / k, (a.y - ty) / k, (b.x - tx) / k, (b.y - ty) / k];
 }
 function hiBg() {
-  if (bgMode === 'aucun') return;
   const eco = ST && ST.eco;
   wmts();
   if (!hiDone && k >= 1.8) {
@@ -849,10 +846,6 @@ document.addEventListener('click', e => {
     return;
   } else if (a === 'dayrm') {
     dayToggle(id);
-    return;
-  } else if (a === 'share') {
-    const it = id === 'me' ? ME && { n: 'Ma position', x: ME.x, y: ME.y } : findItem(id);
-    if (it) shareXY(it.n || 'Point', it.x, it.y);
     return;
   } else if (a === 'mesave') {
     if (ME) {

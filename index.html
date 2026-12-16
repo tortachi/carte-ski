@@ -196,12 +196,15 @@ main:has(#v3d.on) .sheet{max-height:55%}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .fld{display:grid;grid-template-columns:3.2em minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:8px}
 .fld label{font-weight:600;font-size:14px}
+.fld.wide>:last-child{grid-column:span 2}.fld.txt{grid-template-columns:3.2em minmax(0,1fr) auto}.fld.txt .btn{min-height:44px;padding:0 12px}
+.lnk{display:block;margin:-2px 0 10px auto;border:0;background:none;color:light-dark(var(--head),#8fd3e8);font-weight:600;font-size:14px;padding:4px 0;min-height:32px}
+.alt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--snow);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}.alt .btn{flex:none;min-height:40px;padding:0 12px}
 select,input[type=time],input[type=search],input[type=text]{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;width:100%}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{flex:1;height:40px;border:0;background:var(--bg);font-weight:600;font-size:14px;border-right:1px solid var(--line)}
 .seg button:last-child{border-right:0}
 .seg button[aria-pressed=true]{background:var(--head);color:#fff}
-h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600}.chk input{width:22px;height:22px}
+h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600}.chk input{width:22px;height:22px;flex:none}
 .tl{list-style:none;margin:10px 0;padding:0}.tl li{display:grid;grid-template-columns:3.4em 26px minmax(0,1fr);gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid var(--line)}.tl .h{font:700 17px "Barlow Condensed"}.tl small{display:block;color:var(--mute);font-size:13px}
 .wx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.wx div{background:var(--snow);border-radius:12px;padding:8px}.wx b{display:block;font:700 26px/1 "Barlow Condensed"}.wx small{display:block;color:var(--mute);font-size:12px}
 .hr{display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}.hr div{flex:none;width:52px;text-align:center;background:var(--snow);border-radius:8px;padding:4px 2px;font-size:12px}.hr b{display:block;font-size:14px}
@@ -246,8 +249,9 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <p class="small" style="margin:6px 0 4px">Le chemin le plus rapide, avec les remontées et les navettes (si vous le souhaitez).</p>
     <div class="fld"><label for="rFrom">De</label><select id="rFrom"></select><button class="mbtn" data-pick="from" aria-label="Choisir le départ sur la carte">⌖</button></div>
     <div class="fld"><label for="rTo">À</label><select id="rTo"></select><button class="mbtn" data-pick="to" aria-label="Choisir l'arrivée sur la carte">⌖</button></div>
-    <div class="fld"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div><button class="mbtn" id="rSwap" aria-label="Inverser départ et arrivée">⇅</button></div>
-    <div class="fld"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="mbtn" id="rNow" aria-label="Partir maintenant" title="Partir maintenant">🕒</button></div>
+    <button class="lnk" id="rSwap" type="button">⇅ Inverser départ et arrivée</button>
+    <div class="fld wide"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div></div>
+    <div class="fld txt"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="btn ghost" id="rNow" type="button" aria-label="Partir maintenant">Maintenant</button></div>
     <label class="chk"><input type="checkbox" class="noBus" id="rNoBus"> Sans navette ni train (à skis et à pied)</label>
     <button class="btn acc" id="rGo" style="width:100%">Calculer l'itinéraire</button>
     <div id="rOut"></div>

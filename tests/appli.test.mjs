@@ -609,7 +609,8 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
     return {
       aller: n('#tdGo'),
       mine: n('#tdDay'),
-      ouvert: $('#tdGo').open,
+      // « Aller à… » est ouvert d'office pendant le séjour seulement (un test précédent a changé les dates)
+      ouvert: $('#tdGo').open === (todayStr() >= STAY.from && todayStr() <= STAY.to),
       best: n('#tdBest'),
       wx: n('#tdWx'),
       heure: n('#cT'),
@@ -943,4 +944,76 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
   assert.doesNotMatch(r.now, /0 km\/h/);
   assert.doesNotMatch(r.heures, /soleil|0 km\/h/);
   assert.match(r.heures, /—/);
+});
+
+test('SOS : position et piste proche affichées ; une position ancienne est signalée, SMS compris', async () => {
+  const r = await page.evaluate(async () => {
+    const p = PI.find(x => x.n && x.c === 'r'),
+      [x, y] = [p.s[0][0], p.s[0][1]],
+      lire = async t => {
+        ME = { x, y, acc: 8, t };
+        await renderSos();
+        const o = $('#sosPos');
+        return {
+          piste: o.textContent.includes(p.n),
+          alerte: !!o.querySelector('.warn'),
+          sms: decodeURIComponent(o.querySelector('a[href^="sms:"]').getAttribute('href'))
+        };
+      };
+    const frais = await lire(Date.now() - 20000),
+      ancien = await lire(Date.now() - 5 * 60000);
+    ME = null;
+    drawMe();
+    return { frais, ancien };
+  });
+  assert.equal(r.frais.piste, true);
+  assert.equal(r.frais.alerte, false);
+  assert.match(r.frais.sms, /URGENCE ski\. Position : 45\.\d{5}, [67]\.\d{5}/);
+  assert.equal(r.ancien.alerte, true);
+  assert.match(r.ancien.sms, /Position relevée il y a 5 min/);
+});
+
+test('Aujourd’hui : la carte utile au moment de la journée s’ouvre d’elle-même', async () => {
+  const ouvert = async date => {
+    const { page: p } = await openApp(browser, server.url, { date });
+    const r = await p.evaluate(() => {
+      go('vToday');
+      return ['tdGo', 'tdDay', 'tdHome', 'tdWx'].filter(id => $('#' + id) && $('#' + id).open);
+    });
+    await p.close();
+    return r;
+  };
+  assert.deepEqual(await ouvert('2027-03-22T10:30:00+01:00'), ['tdGo']); // en journée : aller quelque part
+  assert.deepEqual(await ouvert('2027-03-22T15:40:00+01:00'), ['tdHome']); // l'après-midi : rentrer
+  assert.deepEqual(await ouvert('2027-03-22T20:00:00+01:00'), ['tdWx']); // le soir : la météo de demain
+  assert.deepEqual(await ouvert('2027-02-10T19:00:00+01:00'), []); // avant le séjour : rien d'imposé
+});
+
+test('trajet tout en navette en pleine journée : le trajet à skis est proposé à côté', async () => {
+  const r = await page.evaluate(async () => {
+    go('vToday');
+    const nb = ST.nobus,
+      home = ST.home;
+    ST.nobus = false;
+    ST.home = 'valdaille';
+    fillPlaces();
+    $('#rFrom').value = 'home:';
+    $('#rTo').value = 'v:lac';
+    $('#rDep').value = '10:30';
+    await routeNow();
+    const rapide = { ski: !!$('#rSki'), texte: $('#rOut .alt') ? $('#rOut .alt').textContent : '' };
+    $('#rSki').click();
+    await new Promise(res => setTimeout(res, 50));
+    const aSkis = {
+      retour: !!$('#rFast'),
+      navette: [...document.querySelectorAll('#rOut .steps li')].some(li => /Navette|Train/.test(li.textContent)),
+      reglage: ST.nobus
+    };
+    ST.nobus = nb;
+    ST.home = home;
+    return { rapide, aSkis };
+  });
+  assert.equal(r.rapide.ski, true);
+  assert.match(r.rapide.texte, /À skis : \d/);
+  assert.deepEqual(r.aSkis, { retour: true, navette: false, reglage: false });
 });
