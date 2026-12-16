@@ -263,7 +263,7 @@ document.querySelector('.secnav').addEventListener('click', e => {
   if (!a) return;
   e.preventDefault();
   const t = document.querySelector(a.getAttribute('href'));
-  if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (t) showIn(t, true);
 });
 $('#sosBack').onclick = () => go('vMap');
 $('#srchBtn').onclick = () => {
@@ -282,7 +282,7 @@ function focusSheet(x, y) {
 }
 const tdCard = (t, b, id, fold) =>
   fold
-    ? `<details class="card fold"${id ? ` id="${id}"` : ''}><summary><h3>${t}</h3></summary>${b}</details>`
+    ? `<details class="card tdsec"${id ? ` id="${id}"` : ''}><summary><h3>${t}</h3></summary>${b}</details>`
     : `<div class="card"${id ? ` id="${id}"` : ''}><h3>${t}</h3>${b}</div>`;
 const dDiff = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
 function tdHead() {
@@ -491,12 +491,12 @@ function tdWxLine() {
   const al = wxAlerts();
   return `<button class="tdwxl" data-tact="wxgo"><span>${esc(WMO(C))} · <b>${Math.round(T)}°</b> à Bellevarde${al.length ? ` · <span class="tdwxa">⚠ ${esc(al[0].split(/[ :]/)[0])}</span>` : ''}</span><span aria-hidden="true">›</span></button>`;
 }
-// Les cartes du moment d'abord et ouvertes ; les autres repliées en dessous
+// Ordre des cartes selon le moment de la journée (toutes repliées, l'utilisateur ouvre ce qu'il veut)
 function tdSlot(m = nowMin()) {
   const cl = toMin(ST.close) || 1020;
   return m < 660 ? 'am' : m < 840 ? 'day' : m <= cl + 10 ? 'pm' : 'eve';
 }
-// Quatre cartes, chacune une seule fois : Ma journée, Où skier, Météo (avec demain), Rentrer à la maison
+// Trois cartes, chacune une seule fois : Où skier, Météo (avec demain), Rentrer à la maison
 const TD_ORDER = {
   am: [['best'], ['home', 'wx']],
   day: [['best'], ['home', 'wx']],
@@ -512,9 +512,8 @@ function renderToday() {
   const openIds = [...document.querySelectorAll('#tdTop details[open][id], #tdOut details[open][id]')].map(d => d.id);
   $('#tdTop').innerHTML = tdHead() + tdWxLine() + tdReady() + tdRdv() + tdInstall() + tdBackup() + tdResume();
   $('#tdOut').innerHTML =
-    op.map(k => F[k](false)).join('') +
-    (fo.length ? '<p class="small tdlater">Plus tard ou plus tôt dans la journée</p>' : '') +
-    fo.map(k => F[k](true)).join('');
+    // toutes repliables comme « Aller à… » et « Ma journée » ; l'ordre suit le moment de la journée
+    [...op, ...fo].map(k => F[k](true)).join('');
   openIds.forEach(id => {
     const d = document.getElementById(id);
     if (d) d.open = true;
@@ -563,7 +562,7 @@ document.addEventListener('click', e => {
     go('vMe');
     setTimeout(() => {
       const g = $('#sPlan');
-      if (g) g.scrollIntoView({ block: 'start' });
+      if (g) showIn(g);
     }, 60);
     return;
   }
@@ -574,7 +573,7 @@ document.addEventListener('click', e => {
   if (a === 'readyoff') {
     go('vMap');
     $('#lay').classList.add('on');
-    renderOff().then(() => $('#layOff').scrollIntoView({ block: 'nearest' }));
+    renderOff().then(() => showIn($('#layOff')));
     return;
   }
   if (a === 'readygps') {
@@ -583,7 +582,7 @@ document.addEventListener('click', e => {
   }
   if (a === 'readyset') {
     go('vMe');
-    setTimeout(() => $('#sReg').scrollIntoView({ block: 'start' }), 60);
+    setTimeout(() => showIn($('#sReg')), 60);
     return;
   }
   if (a === 'instok') {
@@ -603,7 +602,7 @@ document.addEventListener('click', e => {
     const w = $('#tdWx');
     if (w) {
       if (w.tagName === 'DETAILS') w.open = true;
-      w.scrollIntoView({ block: 'start' });
+      showIn(w);
     }
   } else if (a === 'homego') {
     fillPlaces();
@@ -1500,7 +1499,7 @@ function initSim() {
   $('#simStop').onclick = () => simStop();
   $('#simB').onclick = () => {
     go('vMe');
-    setTimeout(() => $('#sSim').scrollIntoView({ block: 'start' }), 60);
+    setTimeout(() => showIn($('#sSim')), 60);
   };
   return false;
 }

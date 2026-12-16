@@ -38,7 +38,7 @@ function itMode(m) {
     renderDay();
     renderIt();
   }
-  if ($('#vToday').classList.contains('on')) requestAnimationFrame(() => d.scrollIntoView({ block: 'start' }));
+  if ($('#vToday').classList.contains('on')) requestAnimationFrame(() => showIn(d));
 }
 // « Ma journée » ouverte à la main : le planificateur se remplit à ce moment-là
 $('#tdDay').addEventListener('toggle', () => {
@@ -235,4 +235,10 @@ $('#fReset').addEventListener('submit', e => {
   $('#dlgReset').classList.remove('on');
   toast('Données effacées, rechargement…');
   setTimeout(() => location.reload(), 600);
+});
+// <main> ne défile jamais (seuls les panneaux défilent) : un défilement forcé par le navigateur
+// (lien d'ancre, champ qui prend le focus…) laisserait dépasser la fiche du bas et décalerait la carte
+$('main').addEventListener('scroll', e => {
+  if (e.target === e.currentTarget && (e.target.scrollTop || e.target.scrollLeft))
+    e.target.scrollTop = e.target.scrollLeft = 0;
 });
