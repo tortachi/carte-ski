@@ -709,6 +709,30 @@ test('itinéraire : une piste découpée dans OSM n’apparaît qu’une fois', 
   assert.deepEqual(r, { doublons: [], henri: 1, sansNom: 0 });
 });
 
+test('Ma journée : explique pourquoi une piste est inaccessible (navette, niveau)', async () => {
+  const r = await page.evaluate(async () => {
+    const st = { ...ST },
+      day = { ...DAY, list: [...DAY.list] };
+    Object.assign(ST, { lvl: 1, nobus: true, home: 'aqua' });
+    Object.assign(DAY, { list: [PI.find(p => p.n === 'Aiguille Pers').id], from: 'home:', dep: '09:00', lunch: '' });
+    renderDay();
+    await optimizeDay();
+    const a = $('#dOut').textContent;
+    ST.nobus = false;
+    const G = await graph(),
+      top = PI.find(p => p.n === 'Aiguille Pers'),
+      s = mainSeg(top);
+    const b = whyNot(G, placeNodes(G, 'v:daille'), [nearOn(G, PI.indexOf(top), s[0], s[1])], 540, 1);
+    Object.assign(ST, st);
+    Object.assign(DAY, day);
+    renderDay();
+    return { a, b };
+  });
+  assert.match(r.a, /Aiguille Pers n'est pas accessible sans navette/);
+  assert.doesNotMatch(r.a, /Fin vers|remontées fermées/);
+  assert.ok(typeof r.b === 'string' && r.b.length > 0, r.b);
+});
+
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
   await page.evaluate(() => go('vMe'));
   await page.waitForSelector('#stats .stat');

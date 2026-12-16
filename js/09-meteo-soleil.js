@@ -647,7 +647,7 @@ async function optimizeDay() {
       const t0 = t;
       const Sm = leg([LN]);
       if (!Sm) {
-        warn = "Le restaurant n'est plus accessible à cette heure.";
+        warn = `Le restaurant ${whyNot(G, curN, [LN], t, maxr)}.`;
         break;
       }
       if (t < LT - 30) t = LT - 30;
@@ -668,7 +668,7 @@ async function optimizeDay() {
       const x = T[it];
       const Sm = leg([x.top]);
       if (!Sm) {
-        warn = `${x.p.n} n'est plus accessible à cette heure : remontées fermées.`;
+        warn = `${x.p.n} ${whyNot(G, curN, [x.top], t, maxr)}.`;
         break;
       }
       n++;
@@ -689,14 +689,24 @@ async function optimizeDay() {
   }
   if (!warn) {
     const Sm = leg(H);
-    if (!Sm) warn = 'Retour à la maison impossible avant la fermeture : retirez une piste ou partez plus tôt.';
-    else
+    if (!Sm) {
+      const w = whyNot(G, curN, H, t, maxr);
+      warn = /cette heure/.test(w)
+        ? 'Retour à la maison impossible avant la fermeture : retirez une piste ou partez plus tôt.'
+        : 'La maison ' + w + '.';
+    } else
       rows.push(
         `<li><span class="h">${fmt(t)}</span><span class="ic2" style="background:var(--head)">⌂</span><span>Arrivée à la maison<small>${via(Sm)}</small></span></li>`
       );
   }
   if (!warn) VST.push({ kind: 'H', lab: 'Arrivée à la maison', h: fmt(t), pts: null });
   DAYR = { segs, marks, steps: VST, t, n, ski, desc, nl };
+  // aucune piste possible : seulement l'explication (pas de « Fin vers 09:00 · 0 piste »)
+  if (!n && warn) {
+    DAYR = null;
+    out.innerHTML = `<div class="warn">${esc(warn)}</div>`;
+    return;
+  }
   out.innerHTML = `<div class="res"><div class="big">Fin vers ${fmt(t)}</div><div class="kv"><div><b>${n}</b>pistes</div><div><b>${km(ski)}</b>de ski</div><div><b>${(desc / 1000).toFixed(1).replace('.', ',')} km</b>de dénivelé</div></div></div>${warn ? `<div class="warn">${esc(warn)}</div>` : ''}<ol class="tl">${rows.join('')}</ol><p class="small">Ordre calculé pour finir au plus tôt${DAY.snow ? ' en skiant chaque piste au meilleur moment pour la neige' : ''}, déjeuner vers ${DAY.lt}. Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée.</p><div class="row"><button class="btn" id="dShow" style="flex:1">Voir sur la carte</button>${GEO ? '<button class="btn acc" id="dGuide" style="flex:1">Guider</button>' : ''}</div>`;
   if (GEO)
     $('#dGuide').onclick = () => {
