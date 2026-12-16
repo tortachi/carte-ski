@@ -303,54 +303,75 @@ async function renderOff() {
     };
 }
 let offBusy = false;
+let OFF_TIMEOUT = 15000; // une tuile qui ne répond pas en 15 s est comptée en échec (réseau qui « pend »)
 async function offDl() {
   if (offBusy) return;
   offBusy = true;
-  try {
-    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
-  } catch (e) {}
-  if ($('#offDl')) {
-    $('#offDl').disabled = true;
-    $('#offDl').textContent = 'Téléchargement…';
-  }
-  if ($('#offRm')) $('#offRm').disabled = true;
-  const c = await caches.open('tvi-tiles-pack');
-  const have = new Set((await c.keys()).map(r => r.url));
-  const U = [];
-  offTiles().forEach(t => {
-    const [x, y] = t.split('/');
-    ['plan', 'cont'].forEach(L => {
-      const u = wURL(L, 17, x, y);
-      if (!have.has(u)) U.push(u);
-    });
-  });
   let ok = 0,
-    ko = 0;
-  const n = U.length;
-  const p = $('#offP');
-  const job = async () => {
-    while (U.length) {
-      const u = U.shift();
-      try {
-        const r = await fetch(u, { mode: 'cors' });
-        if (r.ok) {
-          await c.put(u, r);
-          ok++;
-        } else ko++;
-      } catch (e) {
-        ko++;
-      }
-      if (p) p.textContent = ko ? `${ko} échec${ko > 1 ? 's' : ''}` : '';
-      const bar = $('#offBar');
-      if (bar) {
-        bar.hidden = false;
-        bar.firstChild.style.width = Math.round(((ok + ko) / (n || 1)) * 100) + '%';
-      }
+    ko = 0,
+    full = false;
+  try {
+    try {
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    } catch (e) {}
+    if ($('#offDl')) {
+      $('#offDl').disabled = true;
+      $('#offDl').textContent = 'Téléchargement…';
     }
-  };
-  await Promise.all([job(), job(), job(), job()]);
-  offBusy = false;
-  toast(ko ? `Terminé avec ${ko} échecs : relancez plus tard` : 'Détail hors ligne enregistré');
+    if ($('#offRm')) $('#offRm').disabled = true;
+    const c = await caches.open('tvi-tiles-pack');
+    const have = new Set((await c.keys()).map(r => r.url));
+    const U = [];
+    offTiles().forEach(t => {
+      const [x, y] = t.split('/');
+      ['plan', 'cont'].forEach(L => {
+        const u = wURL(L, 17, x, y);
+        if (!have.has(u)) U.push(u);
+      });
+    });
+    const n = U.length;
+    const p = $('#offP');
+    const job = async () => {
+      while (U.length && !full) {
+        const u = U.shift();
+        const ab = new AbortController(),
+          to = setTimeout(() => ab.abort(), OFF_TIMEOUT);
+        try {
+          // cache: 'no-store' : le service worker laisse passer la requête sans garder sa propre copie
+          // (sinon chaque tuile était stockée deux fois)
+          const r = await fetch(u, { mode: 'cors', cache: 'no-store', signal: ab.signal });
+          if (r.ok) {
+            await c.put(u, r);
+            ok++;
+          } else ko++;
+        } catch (e) {
+          if (e && e.name === 'QuotaExceededError') full = true;
+          else ko++;
+        } finally {
+          clearTimeout(to);
+        }
+        if (p) p.textContent = ko ? `${ko} échec${ko > 1 ? 's' : ''}` : '';
+        const bar = $('#offBar');
+        if (bar) {
+          bar.hidden = false;
+          bar.firstChild.style.width = Math.round(((ok + ko) / (n || 1)) * 100) + '%';
+        }
+      }
+    };
+    await Promise.all([job(), job(), job(), job()]);
+  } catch (e) {
+    ko++;
+  } finally {
+    // quoi qu'il arrive, le bouton redevient utilisable (relancer ou effacer)
+    offBusy = false;
+  }
+  toast(
+    full
+      ? 'Mémoire du téléphone pleine : téléchargement arrêté. Libérez de la place puis touchez Reprendre'
+      : ko
+        ? `Terminé avec ${ko} échec${ko > 1 ? 's' : ''} : touchez Reprendre avec un meilleur réseau`
+        : 'Détail hors ligne enregistré'
+  );
   renderOff();
 }
 $('#layBtn').addEventListener('click', () =>

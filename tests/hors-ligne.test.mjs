@@ -32,3 +32,7 @@ test('chaque script et feuille de style de index.html est gardé hors ligne', ()
 test('le service worker ne garde pas sw.js en cache (sinon une copie de plus à chaque vérification)', () => {
   assert.match(sw, /endsWith\('\/sw\.js'\)\)return;/);
 });
+
+test('le service worker laisse passer le téléchargement de la carte détaillée sans en garder une 2e copie', () => {
+  assert.match(sw, /data\.geopf\.fr\/wmts'\)\)\{if\(r\.cache==='no-store'\)return;/);
+});

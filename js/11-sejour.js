@@ -220,7 +220,10 @@ function go(v) {
   if (PANELS.includes(v)) PANEL = v;
   const pv = wide && v === 'vMap' ? PANEL : v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === pv || (wide && s.id === 'vMap')));
-  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === pv));
+  document.querySelectorAll('#tabs button').forEach(b => {
+    if (b.dataset.v === pv) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
   if (!wide || v === 'vMap') closeSheet();
   $('#lay').classList.remove('on');
   if (v !== 'vMap' && !wide) {
@@ -1140,6 +1143,8 @@ async function shareResume(btn) {
     const cv = await makeResume();
     if (!cv) return;
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    // toBlob renvoie null si le téléphone manque de mémoire : on le dit au lieu de partager un fichier vide
+    if (!blob) throw new Error('image du séjour : toBlob a renvoyé null');
     const f = new File([blob], 'resume-ski-tignes-val-disere.png', { type: 'image/png' });
     try {
       if (navigator.canShare && navigator.canShare({ files: [f] })) {
@@ -1159,6 +1164,7 @@ async function shareResume(btn) {
     setTimeout(() => URL.revokeObjectURL(u), 30000);
     toast('Image enregistrée');
   } catch (e) {
+    logErr(e && e.message, 'image du séjour');
     toast("L'image n'a pas pu être créée");
   } finally {
     if (btn) {
@@ -1211,7 +1217,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ================= Sauvegarde : exporter / importer ses données ================= */
-const BK_SKIP = new Set(['tvi3.wx', 'tvi3.todaySeen', 'tvi3.bkT', 'tvi3.err']);
+const BK_SKIP = new Set(['tvi3.wx', 'tvi3.todaySeen', 'tvi3.bkT', 'tvi3.err', 'tvi3.rec']);
 function bkKeys() {
   const ks = [];
   try {

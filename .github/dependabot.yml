@@ -1,0 +1,21 @@
+# Dependabot propose chaque mois, par une pull request, les nouvelles versions :
+# - des actions GitHub (figées par empreinte dans .github/workflows pour la sécurité) ;
+# - des outils de test et de mise en forme (package.json).
+# Les tests tournent automatiquement sur chaque proposition : fusionner seulement s'ils sont verts.
+# Pendant le gel du séjour (voir README), laisser ces propositions en attente.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      outils:
+        patterns: ['*']

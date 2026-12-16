@@ -231,7 +231,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <div class="fld"><label for="rFrom">De</label><select id="rFrom"></select><button class="mbtn" data-pick="from" aria-label="Choisir le départ sur la carte">⌖</button></div>
     <div class="fld"><label for="rTo">À</label><select id="rTo"></select><button class="mbtn" data-pick="to" aria-label="Choisir l'arrivée sur la carte">⌖</button></div>
     <div class="fld"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div><button class="mbtn" id="rSwap" aria-label="Inverser départ et arrivée">⇅</button></div>
-    <div class="fld"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="mbtn" id="rNow" aria-label="Maintenant" style="font-size:13px">Now</button></div>
+    <div class="fld"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="mbtn" id="rNow" aria-label="Partir maintenant" title="Partir maintenant">🕒</button></div>
     <button class="btn acc" id="rGo" style="width:100%">Calculer l'itinéraire</button>
     <div id="rOut"></div>
   </div>
@@ -292,7 +292,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .stat{border-radius:14px;padding:10px 12px;background:var(--head);color:#fff}
 .stat b{display:block;font:700 28px/1 "Barlow Condensed"}
-.stat span{font-size:12px;opacity:.85}
+.stat span{font-size:12px}
 .bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
 .bar .t{flex:1;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
 .bar .t i{display:block;height:100%}
@@ -395,7 +395,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .chip[aria-pressed=false]{opacity:.45}
 nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:11}
 nav button{height:54px;border:0;background:none;font-weight:600;font-size:13.5px;padding:0 2px;color:var(--mute);border-top:3px solid transparent}
-nav button[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
+nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 .dlg{position:fixed;inset:0;z-index:20;background:#0007;display:none;align-items:center;justify-content:center;padding:16px}
 .dlg.on{display:flex}
 .dlg form,.dlg>div{background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:400px}
@@ -442,7 +442,7 @@ details.fold>summary h3{font-size:19px}
  main{grid-column:1/-1;grid-row:2/4}
  nav{grid-column:2;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));border-top:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding-bottom:0}
  nav button{height:52px;border-top:0;border-bottom:3px solid transparent;font-size:14px}
- nav button[aria-selected=true]{border-bottom-color:var(--acc)}
+ nav button[aria-current=page]{border-bottom-color:var(--acc)}
  nav button[data-v=vMap]{display:none}
  #vMap{display:block;right:var(--pw)}
  .view:not(#vMap){left:auto;width:var(--pw);top:53px;border-left:1px solid var(--line);padding:14px 16px 24px}
@@ -453,12 +453,13 @@ details.fold>summary h3{font-size:19px}
 }
 @media (min-width:1400px) and (min-height:560px){:root{--pw:480px}}
 </style>
-<nav role="tablist" id="tabs">
-  <button role="tab" aria-selected="true" data-v="vMap">Carte</button>
-  <button role="tab" aria-selected="false" data-v="vToday">Aujourd'hui</button>
-  <button role="tab" aria-selected="false" data-v="vIt">Trajet</button>
+<!-- barre d'onglets : une navigation entre écrans (aria-current), pas des onglets ARIA -->
+<nav id="tabs" aria-label="Écrans de l'appli">
+  <button aria-current="page" data-v="vMap">Carte</button>
+  <button data-v="vToday">Aujourd'hui</button>
+  <button data-v="vIt">Trajet</button>
   
-  <button role="tab" aria-selected="false" data-v="vMe">Séjour</button>
+  <button data-v="vMe">Séjour</button>
 </nav>
 
 <div class="dlg" id="dlgAdd" role="dialog" aria-modal="true" aria-labelledby="dlgAddT"><form id="fAdd">
