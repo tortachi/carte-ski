@@ -291,7 +291,7 @@ async function renderOff() {
   }
   b.hidden = false;
   const { have, mo, ok, pc } = await offState();
-  b.innerHTML = `<h4>Carte détaillée hors ligne ${ok ? '<span class="small">✓ prête</span>' : ''}</h4><p class="small">Plan et courbes de niveau au zoom maximum le long des pistes, même sans réseau. ${mo} Mo, à faire en wifi.</p><div class="row nowrap"><button class="btn ${ok ? 'ghost' : 'acc'} f1" id="offDl">${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button>${have && !offBusy ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="offbar"${have && !ok ? '' : ' hidden'} id="offBar"><i style="width:${pc}%"></i></div><div class="small" id="offP"></div>`;
+  b.innerHTML = `<h4>Carte détaillée hors ligne ${ok ? '<span class="small">✓ prête</span>' : ''}</h4><p class="small">Plan détaillé le long des pistes, sans réseau. À faire en wifi.</p><div class="row nowrap"><button class="btn ${ok ? 'ghost' : 'acc'} f1" id="offDl">${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button>${have && !offBusy ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="offbar"${have && !ok ? '' : ' hidden'} id="offBar"><i style="width:${pc}%"></i></div><div class="small" id="offP"></div>`;
   $('#offDl').onclick = offDl;
   if ($('#offRm'))
     $('#offRm').onclick = async () => {
@@ -643,11 +643,7 @@ function renderLayers() {
   $('#chP').innerHTML = ch(FP);
   $('#chO').innerHTML = ch(FO);
   [...FP, ...FO].forEach(([f]) => svg.classList.toggle('hide-' + f, !filt[f]));
-  const lbl = (a, big) => {
-    const off = a.some(([f]) => !filt[f]);
-    return big ? (off ? 'Tout afficher' : 'Tout masquer') : off ? 'tout afficher' : 'tout masquer';
-  };
-  $('#layAll').textContent = lbl([...FP, ...FO], 1);
+  const lbl = a => (a.some(([f]) => !filt[f]) ? 'tout afficher' : 'tout masquer');
   document.querySelectorAll('#lay [data-grp]').forEach(b => (b.textContent = lbl(b.dataset.grp === 'P' ? FP : FO)));
   if (typeof T3 !== 'undefined' && T3) T3.paint();
   const off = [...FP, ...FO].filter(([f]) => !filt[f]).length;
@@ -659,9 +655,9 @@ $('#layBtn').onclick = () => {
   closeSheet();
 };
 $('#lay').addEventListener('click', e => {
-  const a = e.target.closest('#layAll,[data-grp]');
+  const a = e.target.closest('[data-grp]');
   if (a) {
-    const L = a.id === 'layAll' ? [...FP, ...FO] : a.dataset.grp === 'P' ? FP : FO;
+    const L = a.dataset.grp === 'P' ? FP : FO;
     const v = L.some(([f]) => !filt[f]) ? 1 : 0;
     L.forEach(([f]) => (filt[f] = v));
     save('tvi3.filt', filt);
@@ -695,15 +691,16 @@ function favBtn(id) {
   return `<button class="btn ghost" data-act="fav" data-id="${esc(id)}">${fav.has(id) ? '★ Favori' : '☆ Favori'}</button>`;
 }
 // actions d'une fiche : « Y aller » en premier, puis l'essentiel ; au-delà de 4 boutons, le reste sous « Plus… »
+// Même disposition pour toutes les fiches : « Y aller », puis les 2 actions propres à l'élément,
+// le reste (favori d'une piste, partir d'ici, envoyer) sous « Plus… »
 function sheetActs(id, main) {
-  const b = [
-    `<button class="btn acc" data-act="goto" data-id="${esc(id)}">Y aller</button>`,
-    ...main,
-    `<button class="btn ghost" data-act="from" data-id="${esc(id)}">Partir d'ici</button>`,
-    `<button class="btn ghost" data-tact="rdv" data-id="${esc(id)}">Envoyer à l'autre</button>`
-  ];
-  if (b.length <= 4) return `<div class="row">${b.join('')}</div>`;
-  return `<div class="row">${b.slice(0, 3).join('')}<details class="plus"><summary class="btn ghost">Plus…</summary><div class="row">${b.slice(3).join('')}</div></details></div>`;
+  const vis = [`<button class="btn acc" data-act="goto" data-id="${esc(id)}">Y aller</button>`, ...main.slice(0, 2)],
+    more = [
+      ...main.slice(2),
+      `<button class="btn ghost" data-act="from" data-id="${esc(id)}">Partir d'ici</button>`,
+      `<button class="btn ghost" data-tact="rdv" data-id="${esc(id)}">Envoyer à l'autre</button>`
+    ];
+  return `<div class="row">${vis.join('')}<details class="plus"><summary class="btn ghost">Plus…</summary><div class="row">${more.join('')}</div></details></div>`;
 }
 function profSvg(p) {
   const z = p.pr;
@@ -716,7 +713,7 @@ function profSvg(p) {
   const sx = i => pad + (i * (W - 2 * pad)) / (z.length - 1),
     sy = v => pad + ((mx - v) / (mx - mn || 1)) * (H - 2 * pad - 12);
   const pts = z.map((v, i) => sx(i).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ');
-  return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Profil de la piste"><polygon points="${pad},${H - 12} ${pts} ${W - pad},${H - 12}" fill="${p.c === 'n' ? 'currentColor' : CC[p.c]}" opacity=".18"/><polyline points="${pts}" fill="none" stroke="${p.c === 'n' ? 'currentColor' : CC[p.c]}" stroke-width="2.5" vector-effect="non-scaling-stroke"/><text x="${pad}" y="${H - 1}" font-size="10" fill="currentColor" opacity=".6">${mx} m</text><text x="${W - pad}" y="${H - 1}" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">${mn} m · ${km(p.pL)}</text></svg>`;
+  return `<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Profil de la piste"><polygon points="${pad},${H - 12} ${pts} ${W - pad},${H - 12}" fill="${p.c === 'n' ? 'currentColor' : CC[p.c]}" opacity=".18"/><polyline points="${pts}" fill="none" stroke="${p.c === 'n' ? 'currentColor' : CC[p.c]}" stroke-width="2.5" vector-effect="non-scaling-stroke"/><text x="${pad}" y="${H - 1}" font-size="10" fill="currentColor" opacity=".6">Profil sur le relief IGN${p.s.length > 1 ? ' · plus long tronçon, ' + km(p.pL) : ''}</text></svg>`;
 }
 const liftClose = l => (LINK.has(key(l.n)) ? ST.link : ST.close);
 function openSheet(id) {
@@ -731,7 +728,7 @@ function openSheet(id) {
     const nt = NOTES[key(it.n)];
     h = `<h3><span class="badge" style="background:${CC[it.c]}">${CN[it.c]}</span>${esc(it.n || 'Piste sans nom')}</h3>
   <div class="kv4"><div><b>${km(it.L)}</b>longueur</div><div><b>${it.dz} m</b>dénivelé</div><div><b>${it.avg} %</b>pente moy.</div><div><b>${it.max} %</b>pente max</div></div>
-  <div class="meta">Haut ${it.top} m → bas ${it.bot} m${it.g && GR[it.g] ? ' · ' + GR[it.g] : ''}${it.n ? '' : " · nom absent d'OSM"}${it.s.length > 1 ? ' · ' + it.s.length + ' tronçons' : ''} · pentes calculées sur le relief IGN</div>
+  <div class="meta">De ${it.top} m à ${it.bot} m${it.g && GR[it.g] ? ' · ' + GR[it.g] : ''}${it.n ? '' : " · nom absent d'OSM"}${it.s.length > 1 ? ' · ' + it.s.length + ' tronçons' : ''}</div>
   ${profSvg(it)}${nt ? `<p class="note">${esc(nt)}</p>` : it.c === 'f' ? '<p class="note">Itinéraire balisé non damé ou hors-piste : vérifier les conditions et l\'équipement.</p>' : ''}
   ${snowLine(it)}${sheetActs(
     id,
@@ -747,8 +744,8 @@ function openSheet(id) {
     const tr = it.L / it.v / 60;
     h = `<h3><span class="badge bg-head">${esc(it.t)}</span>${esc(it.n)}</h3>
   <div class="kv4"><div><b>+${it.top - it.bot} m</b>montée</div><div><b>${km(it.L)}</b>longueur</div><div><b>${Math.max(1, Math.round(tr))} min</b>trajet</div><div><b>${liftClose(it)}</b>fermeture*</div></div>
-  <div class="meta">Bas ${it.bot} m → haut ${it.top} m${it.o ? ' · ' + esc(it.o) + ' places' : ''}</div>
-  <p class="note">${it.ap ? 'Funiculaire souterrain : tracé approximatif. ' : ''}${esc(LNOTES[key(it.n)] || '')} <span class="small">*Heure indicative, réglable dans Mon séjour.</span></p>
+  <div class="meta">De ${it.bot} m à ${it.top} m${it.o ? ' · ' + esc(it.o) + ' places' : ''}</div>
+  <p class="note">${it.ap ? 'Funiculaire souterrain : tracé approximatif. ' : ''}${esc(LNOTES[key(it.n)] || '')} <span class="small">*Heure indicative, réglable dans Séjour › Réglages.</span></p>
   ${[
     it.hard ? 'Téléski difficile (bons skieurs)' : '',
     it.last ? 'Dernière remontée de retour vers ' + SIDE[it.last] + ' : ne la ratez pas' : '',

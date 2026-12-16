@@ -45,14 +45,14 @@
 <section class="view on" id="vMap" aria-label="Carte">
   <div class="loading" id="loading">Chargement de la carte…</div>
   <svg id="map" aria-label="Carte du domaine"><g id="vp"></g></svg>
-  <div class="topl"><button class="pill" id="sosBtn" style="background:#c0392b;color:#fff;border-color:#c0392b">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
+  <div class="topl"><button class="pill sos" id="sosBtn">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
   <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i style="background:#2ecc71"></i>neige idéale</span><span><i style="background:#f1c40f"></i>correcte</span><span><i style="background:#e74c3c"></i>dure ou lourde</span><span><i style="background:#14234f;opacity:.5"></i>ombre</span></div></div>
   <div class="banner" id="banner"><div style="flex:1;min-width:0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">3D ▶</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
   <div class="guide" id="guide"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ic2" id="gIco" style="width:38px;height:38px;font-size:18px">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="small" style="color:#fff;opacity:.85;margin-top:4px"></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
   <button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button>
-  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn" id="b3d" aria-label="Vue 3D" style="font-size:16px;background:var(--head);color:#fff;border-color:var(--head)">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="mbtn" id="zfit" aria-label="Tout voir" style="font-size:16px">⤢</button></div>
+  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="mbtn" id="zfit" aria-label="Tout voir" style="font-size:16px">⤢</button></div>
   <div id="v3d" aria-label="Vue 3D">
     <canvas id="c3d"></canvas><div id="lab3d"></div>
     <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><small style="display:none"></small><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
@@ -197,7 +197,7 @@
   <button class="vers" id="verB" type="button" aria-label="Version de l'appli, toucher pour chercher une mise à jour">Version <span id="verN">…</span></button>
 </div></section>
 <div class="lay" id="lay" role="dialog" aria-label="Calques">
-  <h4 class="layt">Calques <button class="lnk" id="layAll">Tout masquer</button></h4>
+  <h4 class="layt">Calques</h4>
   <h4>Pistes <button class="lnk" data-grp="P">tout masquer</button></h4><div class="chips" id="chP"></div>
   <h4>Sur la carte <button class="lnk" data-grp="O">tout masquer</button></h4><div class="chips" id="chO"></div>
   <h4>Fond</h4><div class="seg" id="bgSeg"><button data-bg="plan">Plan IGN</button><button data-bg="ortho">Photo</button></div>
