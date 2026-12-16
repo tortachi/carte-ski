@@ -691,6 +691,24 @@ test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', 
   assert.deepEqual(r, { repliables: ['DETAILS', 'DETAILS', 'DETAILS'], main: 0, journee: true });
 });
 
+test('itinéraire : une piste découpée dans OSM n’apparaît qu’une fois', async () => {
+  const r = await page.evaluate(async () => {
+    const G = await graph();
+    ST.nobus = true;
+    const R = dijkstra(G, placeNodes(G, 'v:valdaille'), placeNodes(G, 'v:lac'), 753, 2);
+    ST.nobus = false;
+    const S = summarize(G, R).steps;
+    return {
+      doublons: S.filter((s, i) => i && s.kind === 'p' && S[i - 1].kind === 'p' && s.lab === S[i - 1].lab).map(
+        s => s.lab
+      ),
+      henri: S.filter(s => s.lab === 'Henri').length,
+      sansNom: S.filter(s => s.kind === 'p' && /^Piste /.test(s.lab)).length
+    };
+  });
+  assert.deepEqual(r, { doublons: [], henri: 1, sansNom: 0 });
+});
+
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
   await page.evaluate(() => go('vMe'));
   await page.waitForSelector('#stats .stat');
