@@ -13,7 +13,7 @@ const itP = t =>
 function renderIt() {
   $('#itList').innerHTML = IT.map(t => {
     const L = itP(t);
-    return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn acc" data-act="it" data-id="${t.id}" style="width:100%">Calculer cette journée</button></div>`;
+    return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn acc" data-act="it" data-id="${t.id}" style="width:100%">Calculer cette journée</button></div>`;
   }).join('');
 }
 function showIt(id) {
@@ -59,7 +59,7 @@ function renderList() {
   const m = s => key(s || '').includes(q);
   const so = $('#sort').value;
   const prow = p =>
-    `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
+    `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
   const orow = (x, sub) =>
     `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${esc(sub)}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(x.id)}" data-act="fav" data-id="${esc(x.id)}">${fav.has(x.id) ? '★' : '☆'}</button></div>`;
   const srt = so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => b[so] - a[so];

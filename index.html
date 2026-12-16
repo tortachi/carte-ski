@@ -51,7 +51,7 @@ button{cursor:pointer}
 
 <style>
 header{background:var(--head);color:#fff;padding:calc(6px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));display:flex;align-items:baseline;gap:10px}
-header h1{font-size:21px;white-space:nowrap}
+header h1{font-size:21px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}body.sim #hdrSub{display:none}
 /* Prêt à partir ? */
 #sApropos a{color:var(--ink);font-weight:600}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -187,7 +187,7 @@ main:has(#v3d.on) .sheet{max-height:55%}
 .card p{margin:6px 0 10px;color:var(--mute);font-size:15px}
 .card ol{margin:0 0 12px;padding-left:22px;font-size:15px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none;box-shadow:0 0 0 1.5px var(--bg),0 0 0 2.5px var(--line)}
-.btn{height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--head);color:#fff;font-weight:600}
+.btn{min-height:44px;line-height:1.2;padding:4px 16px;border-radius:10px;border:0;background:var(--head);color:#fff;font-weight:600}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 .btn.acc{background:var(--acc);color:#111}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}

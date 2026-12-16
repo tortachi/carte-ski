@@ -309,6 +309,14 @@ function tdHead() {
 function tdWx(fold) {
   if (!HOSTED) return '';
   const btn = '<button class="btn ghost" id="wxR" data-tact="wx" style="min-height:36px">Actualiser</button>';
+  // mode essai : la météo du jour choisi n'existe pas encore, « Actualiser » n'y changerait rien
+  if (SIM && (!WX || !wxCovers()))
+    return tdCard(
+      'Météo',
+      `<p class="small" style="margin-top:0">Mode essai : la météo du ${new Date(todayStr() + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} n'est pas encore connue. Pendant le séjour, elle s'affichera ici : maintenant aux trois altitudes, heure par heure et demain.</p>`,
+      'tdWx',
+      fold
+    );
   if (!WX)
     return tdCard('Météo', `<p class="small">Pas encore de météo : connectez-vous au réseau.</p>${btn}`, 'tdWx', fold);
   const tom = wxTomorrowHTML(),
@@ -426,7 +434,7 @@ const itUl = t =>
   `<ul class="itp">${itP(t)
     .map(
       p =>
-        `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`
+        `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`
     )
     .join('')}</ul>`;
 // Idée du jour (planning de la semaine, ou idée de journée de l'appli) : affichée dans « Ma journée » tant que rien n'est prévu
@@ -465,7 +473,7 @@ function tdResume() {
 function tdMine(fold) {
   const L = DAY.list.map(id => byId[id]).filter(Boolean);
   const body = L.length
-    ? `<ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><div class="row"><button class="btn acc" data-tact="day" style="flex:1">Parcours et horaires</button>${findMy()}</div>`
+    ? `<ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><div class="row"><button class="btn acc" data-tact="day" style="flex:1 1 auto;white-space:nowrap">Parcours et horaires</button>${findMy()}</div>`
     : tdIdea() + (findMy() ? `<div class="row">${findMy()}</div>` : '');
   return tdCard('Ma journée', body, 'tdMine', fold);
 }
@@ -1404,11 +1412,14 @@ const simLbl = () =>
   new Date(nowT()).toLocaleDateString('fr-FR', { timeZone: TZ, weekday: 'short', day: 'numeric', month: 'short' }) +
   ' ' +
   fmt(nowMin());
+// version courte pour le bandeau, qui doit tenir à côté du titre sur un petit écran : « 21/03 12:30 »
+const simShort = () => todayStr().slice(8, 10) + '/' + todayStr().slice(5, 7) + ' ' + fmt(nowMin());
 function renderSim() {
   const b = $('#simB');
   b.hidden = !SIM;
+  document.body.classList.toggle('sim', !!SIM);
   if (SIM) {
-    b.textContent = 'Essai · ' + simLbl();
+    b.textContent = 'Essai · ' + simShort();
     b.setAttribute('aria-label', `Mode essai : l'appli se croit le ${simLbl()}. Toucher pour l'arrêter.`);
   }
   $('#simStop').hidden = !SIM;
@@ -1437,7 +1448,7 @@ function initSim() {
     return true;
   }
   renderSim();
-  if (SIM) setInterval(() => ($('#simB').hidden ? 0 : ($('#simB').textContent = 'Essai · ' + simLbl())), 30000);
+  if (SIM) setInterval(() => ($('#simB').hidden ? 0 : ($('#simB').textContent = 'Essai · ' + simShort())), 30000);
   $('#simQuick').onclick = e => {
     const b = e.target.closest('[data-simd]');
     if (b) simStart(b.dataset.simd, +b.dataset.simm);

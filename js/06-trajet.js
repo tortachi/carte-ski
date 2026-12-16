@@ -879,7 +879,7 @@ function showRoute() {
   const liftL = S.steps.filter(s => s.kind === 'l').reduce((a, s) => a + stepKm(s), 0);
   routeView({
     title: `${$('#rFrom').selectedOptions[0]?.text || ''} → ${$('#rTo').selectedOptions[0]?.text || ''}`,
-    sub: `${dur(R.t)} · arrivée ${fmt(R.dep + R.t / 60)} · ${km(S.ski)} de pistes${liftL ? ' + ' + km(liftL) + ' en remontée' : ''} · ${Math.round(S.desc)} m D-`,
+    sub: `${dur(R.t)} · arrivée ${fmt(R.dep + R.t / 60)} · ${km(S.ski)} de pistes${liftL ? ' + ' + km(liftL) + ' en remontée' : ''} · ${Math.round(S.desc)} m D-`,
     segs: routeCoords(lastRoute),
     steps: S.steps,
     num: true
