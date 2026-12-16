@@ -78,7 +78,7 @@ function nearGo(id) {
   if (ME) $('#rFrom').value = 'gps:';
   setPlaceFromItem('to', id);
   $('#rDep').value = fmt(nowMin());
-  go('vIt');
+  go('vToday');
   itMode('A');
   routeNow().then(() => {
     if (lastRoute) showRoute();
@@ -364,7 +364,7 @@ function planDay(id) {
     showIt(t.id);
     return;
   }
-  go('vIt');
+  go('vToday');
   itMode('J');
   toast('Secteur ' + S.n + ' : ajoutez-y des pistes, ou touchez Suggérer');
 }

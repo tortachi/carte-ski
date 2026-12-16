@@ -31,7 +31,6 @@ function showIt(id) {
   toast('Journée chargée dans « Ma journée »');
 }
 function itMode(m) {
-  if (m === 'I') m = 'J';
   const d = $(m === 'J' ? '#tdDay' : '#tdGo');
   d.open = true;
   if (m === 'J' && PI.length) {

@@ -903,7 +903,8 @@ document.addEventListener('click', e => {
     return;
   } else if (a === 'goto' || a === 'from') {
     setPlaceFromItem(a === 'goto' ? 'to' : 'from', id);
-    (go('vIt'), itMode('A'));
+    go('vToday');
+    itMode('A');
     routeNow();
     return;
   }

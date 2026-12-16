@@ -670,7 +670,6 @@ function summarize(G, R) {
 }
 
 /* lieux */
-let PLACES = [];
 function liftByName(n) {
   return LI.findIndex(l => l.n === n);
 }
@@ -768,7 +767,8 @@ function pickAt(w, x, y) {
   extraOpt[w] = ['xy:' + x + ',' + y, 'Point touché sur la carte'];
   fillPlaces();
   $(w === 'from' ? '#rFrom' : '#rTo').value = 'xy:' + x + ',' + y;
-  (go('vIt'), itMode('A'));
+  go('vToday');
+  itMode('A');
   routeNow();
 }
 document.querySelectorAll('[data-pick]').forEach(

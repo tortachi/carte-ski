@@ -222,7 +222,6 @@ function initExtras2() {
 
 /* ================= Onglets ================= */
 function go(v) {
-  if (v === 'vIt') v = 'vToday';
   const wide = WIDE.matches;
   if (PANELS.includes(v)) PANEL = v;
   const pv = wide && v === 'vMap' ? PANEL : v;
@@ -620,11 +619,11 @@ document.addEventListener('click', e => {
     itMode('A');
     routeNow();
   } else if (a === 'day') {
-    go('vIt');
+    go('vToday');
     itMode('J');
     if (DAY.list.length) optimizeDay();
   } else if (a === 'sugg') {
-    go('vIt');
+    go('vToday');
     itMode('J');
     $('#dSugg').click();
     optimizeDay();
@@ -894,7 +893,7 @@ function rdvAct(a) {
     }
     if (ME) $('#rFrom').value = 'gps:';
     $('#rDep').value = fmt(depDefault());
-    go('vIt');
+    go('vToday');
     itMode('A');
     routeNow();
   }
@@ -951,7 +950,7 @@ function tdReady() {
     t = +load('tvi3.bkT', 0),
     bkOk = !has || (t && Date.now() - t < READY_DAYS * 864e5),
     wxOk = !!WX && Date.now() - WX.t < 12 * 3600e3,
-    home = (VILLAGES.find(v => v[0] === ST.home) || [, ST.home])[1];
+    home = (VILLAGES.find(v => v[0] === ST.home) || [null, ST.home])[1];
   const rows = [
     readyRow(
       'rdyInst',

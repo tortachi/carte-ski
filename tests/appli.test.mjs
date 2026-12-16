@@ -591,7 +591,7 @@ test('image du séjour : un échec est signalé au lieu de partager un fichier v
 
 test('accessibilité : barre d’onglets en navigation, onglet courant annoncé', async () => {
   const r = await page.evaluate(() => {
-    go('vIt'); // ancien onglet Trajet : renvoie vers Aujourd'hui
+    go('vToday');
     return {
       onglets: document.querySelectorAll('#tabs button').length,
       roles: document.querySelectorAll('#tabs [role]').length,
@@ -881,5 +881,38 @@ test('3D : si l’appli s’est arrêtée net 3D ouverte, la 3D suivante est plu
   await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
   const r = await p.evaluate(() => [load('tvi3.q3', ''), localStorage.getItem('tvi3.q3run')]);
   assert.deepEqual(r, ['low', null]);
+  await p.close();
+});
+
+test('GPS : écran allumé pendant l’enregistrement, rendu à « Arrêter », même après plusieurs essais', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  const r = await p.evaluate(async () => {
+    // faux verrou d'écran : compte les verrous encore actifs
+    let actifs = 0;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: async () => {
+          actifs++;
+          const s = { released: false, release: async () => !s.released && ((s.released = true), actifs--) };
+          return s;
+        }
+      }
+    });
+    const retour = () => document.dispatchEvent(new Event('visibilitychange')); // retour au premier plan
+    const pendant = [];
+    for (let i = 0; i < 3; i++) {
+      REC = true;
+      await wakeOn();
+      retour();
+      retour();
+      await new Promise(r => setTimeout(r, 20));
+      pendant.push(actifs);
+      REC = false;
+      wakeOff();
+    }
+    return { pendant, apres: actifs };
+  });
+  assert.deepEqual(r, { pendant: [1, 1, 1], apres: 0 });
   await p.close();
 });
