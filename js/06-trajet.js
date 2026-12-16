@@ -819,6 +819,7 @@ function routeView(o) {
   $('#bannerSub').textContent = o.sub || '';
   $('#banner').classList.add('on');
   $('#bannerSt').hidden = !o.steps.length;
+  $('#bannerFly').hidden = !!ST.eco || !o.steps.some(s => s.pts && s.pts.length >= 4);
   $('#rSteps').innerHTML =
     '<ol>' +
     o.steps

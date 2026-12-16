@@ -146,7 +146,7 @@ main{flex:1;position:relative;overflow:hidden}
   <svg id="map" aria-label="Carte du domaine"><g id="vp"></g></svg>
   <div class="topl"><button class="pill" id="sosBtn" style="background:#c0392b;color:#fff;border-color:#c0392b">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
   <div class="sunbar" id="sunbar"><div class="row" style="flex-wrap:nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small" style="color:#fff;opacity:.9"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i style="background:#2ecc71"></i>neige idéale</span><span><i style="background:#f1c40f"></i>correcte</span><span><i style="background:#e74c3c"></i>dure ou lourde</span><span><i style="background:#14234f;opacity:.5"></i>ombre</span></div></div>
-  <div class="banner" id="banner"><div style="flex:1;min-width:0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
+  <div class="banner" id="banner"><div style="flex:1;min-width:0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">3D ▶</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
   <div class="guide" id="guide"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ic2" id="gIco" style="width:38px;height:38px;font-size:18px">↑</span><div style="flex:1"><b id="gTxt">…</b><div id="gSub" class="small" style="color:#fff;opacity:.9"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="small" style="color:#fff;opacity:.85;margin-top:4px"></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
@@ -154,7 +154,8 @@ main{flex:1;position:relative;overflow:hidden}
   <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn" id="b3d" aria-label="Vue 3D" style="font-size:16px;background:var(--head);color:#fff;border-color:var(--head)">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="mbtn" id="zfit" aria-label="Tout voir" style="font-size:16px">⤢</button></div>
   <div id="v3d" aria-label="Vue 3D">
     <canvas id="c3d"></canvas><div id="lab3d"></div>
-    <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><small style="display:none"></small><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
+    <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><small style="display:none"></small><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
+    <div class="panobar flybar" id="flybar" role="status"><span id="flyTxt"></span><button class="pill" id="flyX">Arrêter</button><i class="flyp" id="flyP"></i></div>
     <div class="msg3d" id="msg3d">Chargement du relief…</div>
     <div class="osm" style="z-index:4"><span>© IGN · © OpenStreetMap · relief ×1,25</span></div>
   </div>
@@ -169,6 +170,7 @@ main:has(#v3d.on) .sheet{max-height:55%}
 .panobar .pill{color:var(--ink);height:38px;padding:0 10px}
 .panobar{position:absolute;left:10px;right:10px;bottom:30px;display:none;gap:8px;align-items:center;background:#000a;color:#fff;border-radius:12px;padding:8px 10px;font-weight:600}.panobar.on{display:flex}.panobar span{flex:1;font-size:14px}
 #lab3d span.far{background:#fff7;font-style:italic}
+.flybar{overflow:hidden}.flyp{position:absolute;left:0;bottom:0;height:4px;width:0;background:#ff8a00}.pill.acc3{background:#ff8a00;color:#111;border-color:#ff8a00}
 .msg3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;pointer-events:none;text-align:center;padding:20px}
 #lab3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #lab3d span{position:absolute;transform:translate(-50%,-100%);font:700 13px Barlow,sans-serif;color:#10212c;background:#ffffffd9;border-radius:6px;padding:1px 6px;white-space:nowrap}

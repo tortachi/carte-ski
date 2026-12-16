@@ -722,3 +722,31 @@ test('maison : celle proposée par une ancienne version est gardée sur le tél�
   assert.deepEqual(r, ['aqua', 'aqua']);
   await p.close();
 });
+
+test('survol 3D : suit l’itinéraire de la journée, s’arrête au doigt, rend la main', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const r = await p.evaluate(async () => {
+    DAY.list = PI.filter(x => ['Coupe du Monde', 'Double M'].includes(x.n)).map(x => x.id);
+    go('vIt');
+    itMode('J');
+    await optimizeDay();
+    $('#dShow').click();
+    const bouton = !$('#bannerFly').hidden;
+    await open3d();
+    const c0 = $('#c3d');
+    T3.fly();
+    await new Promise(f => setTimeout(f, 2500));
+    const vol = $('#flybar').classList.contains('on') && $('#flyTxt').textContent.length > 0;
+    c0.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+    const arret = !$('#flybar').classList.contains('on');
+    close3d();
+    $('#bannerX').click(); // itinéraire fermé : plus de bouton de survol en 3D
+    await open3d();
+    const sansItineraire = $('#fly3d').hidden;
+    close3d();
+    return { bouton, vol, arret, sansItineraire };
+  });
+  await p.close();
+  assert.deepEqual(r, { bouton: true, vol: true, arret: true, sansItineraire: true });
+  assert.deepEqual(errs, []);
+});

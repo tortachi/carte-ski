@@ -473,7 +473,7 @@ function tdResume() {
 function tdMine(fold) {
   const L = DAY.list.map(id => byId[id]).filter(Boolean);
   const body = L.length
-    ? `<ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><div class="row"><button class="btn acc" data-tact="day" style="flex:1 1 auto;white-space:nowrap">Parcours et horaires</button>${findMy()}</div>`
+    ? `<ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit;font-weight:700">${esc(p.n)}</a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '<span aria-label="faite">✓</span>' : ''}</li>`).join('')}</ul><div class="row"><button class="btn acc" data-tact="day" style="flex:1 1 auto;white-space:nowrap">Parcours et horaires</button>${findMy()}</div>`
     : tdIdea() + (findMy() ? `<div class="row">${findMy()}</div>` : '');
   return tdCard('Ma journée', body, 'tdMine', fold);
 }
