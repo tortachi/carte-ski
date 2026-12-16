@@ -1,8 +1,11 @@
 /*
  * Petits outils partagés par tous les modules : sélecteur $, échappement HTML (esc),
  * clé de recherche sans accents (key), lecture/écriture du stockage local (load/save),
- * contrôles de format (isHM, isDay), conversions d'heures (toMin, fmt) et de distances (km, dur).
- * Les heures sont manipulées en minutes depuis minuit (540 = 9:00).
+ * contrôles de format (isHM, isDay), conversions d'heures (toMin, fmt) et de distances (km, dur),
+ * heure de la station (nowMin, dayOf, parisTime), journal des erreurs (logErr).
+ * Les heures sont manipulées en minutes depuis minuit (540 = 9:00), toujours à l'heure de Paris :
+ * horaires des remontées, météo et traces GPS restent justes même si le téléphone est réglé sur un
+ * autre fuseau horaire.
  */
 /* ================= Outils ================= */
 const $ = s => document.querySelector(s);
@@ -29,7 +32,12 @@ const save = (k, v) => {
   }
 };
 const isHM = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
-const isDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(new Date(d + 'T12:00'));
+// une vraie date du calendrier : « 2027-02-30 » est refusée (le navigateur la changerait en 2 mars)
+const isDay = d => {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const t = new Date(d + 'T12:00:00Z');
+  return !isNaN(t) && t.toISOString().slice(0, 10) === d;
+};
 // coupe un texte à n caractères sans casser un emoji (String.slice coupe au milieu des paires)
 const cut = (s, n) => [...String(s ?? '')].slice(0, n).join('');
 const arr = v => (Array.isArray(v) ? v : []);
@@ -43,9 +51,47 @@ const fmt = m => {
   m = Math.round(m);
   return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 };
-const nowMin = () => {
-  const d = new Date();
-  return d.getHours() * 60 + d.getMinutes();
+/* ---- Heure de la station (Europe/Paris), quel que soit le fuseau réglé sur le téléphone ---- */
+const TZ = 'Europe/Paris';
+const PARIS = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TZ,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23'
+});
+// { year, month, day, hour, minute, second } à Paris pour l'instant t (millisecondes)
+const parisParts = (t = Date.now()) => {
+  const o = {};
+  for (const p of PARIS.formatToParts(t)) if (p.type !== 'literal') o[p.type] = +p.value;
+  return o;
+};
+// jour « AAAA-MM-JJ » à Paris
+const dayOf = (t = Date.now()) => {
+  const o = parisParts(t);
+  return o.year + '-' + String(o.month).padStart(2, '0') + '-' + String(o.day).padStart(2, '0');
+};
+// secondes depuis minuit à Paris
+const secOf = (t = Date.now()) => {
+  const o = parisParts(t);
+  return o.hour * 3600 + o.minute * 60 + o.second;
+};
+const nowMin = () => Math.floor(secOf() / 60);
+// jour « AAAA-MM-JJ » décalé de n jours (calcul sur le calendrier, sans souci de changement d'heure)
+const addDays = (d, n) => {
+  const t = new Date(d + 'T12:00:00Z');
+  t.setUTCDate(t.getUTCDate() + n);
+  return t.toISOString().slice(0, 10);
+};
+// instant (millisecondes) correspondant au jour d à sec secondes après minuit, heure de Paris
+const parisTime = (d, sec) => {
+  const g = Date.parse(d + 'T00:00:00Z') + sec * 1000,
+    o = parisParts(g),
+    off = Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second) - Math.floor(g / 1000) * 1000;
+  return g - off;
 };
 const depDefault = () => {
   const m = nowMin();
@@ -56,3 +102,40 @@ const dur = s => {
   const m = Math.round(s / 60);
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 };
+
+/* ================= Journal des erreurs =================
+ * Sans cela, une erreur dans un bouton passe inaperçue : « rien ne se passe » et on ne saura jamais pourquoi.
+ * Chaque erreur est signalée à l'écran et gardée (20 dernières) dans le stockage local ; on la relit dans
+ * Séjour › Journal des erreurs. Installé ici, dans un des premiers fichiers chargés, pour tout couvrir. */
+const ERR_KEY = 'tvi3.err';
+let errToastT = 0;
+function logErr(msg, where) {
+  try {
+    const a = arr(load(ERR_KEY, []));
+    a.push({ t: Date.now(), m: cut(msg || 'Erreur inconnue', 300), w: cut(where || '', 160) });
+    save(ERR_KEY, a.slice(-20));
+  } catch (e) {}
+  // un seul message à l'écran toutes les 10 s, même si une erreur se répète en boucle
+  if (typeof toast === 'function' && Date.now() - errToastT > 10000) {
+    errToastT = Date.now();
+    toast('Un problème est survenu (détail dans Séjour › Journal des erreurs)');
+  }
+  if (typeof errRender === 'function') errRender();
+}
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('error', e => {
+    const f = String(e.filename || '')
+      .split('/')
+      .pop();
+    logErr(e.message, f ? f + ':' + e.lineno : '');
+  });
+  window.addEventListener('unhandledrejection', e => {
+    const r = e.reason;
+    // AbortError : partage ou requête annulée volontairement, ce n'est pas une panne
+    if (r && r.name === 'AbortError') return;
+    logErr(
+      r && r.message ? r.message : 'Promesse rejetée : ' + String(r),
+      r && r.stack ? String(r.stack).split('\n').slice(0, 2).join(' ') : ''
+    );
+  });
+}

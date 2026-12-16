@@ -286,3 +286,196 @@ test('« Tout effacer » efface aussi dates, traces et anciennes données, mais 
   assert.equal(r.stored, '[]');
   assert.deepEqual(errors, []);
 });
+
+test('dates : un jour qui n’existe pas est refusé', async () => {
+  const r = await page.evaluate(() =>
+    ['2027-02-28', '2028-02-29', '2027-02-29', '2027-02-30', '2027-04-31', '2027-13-01', '27-03-01'].map(isDay)
+  );
+  assert.deepEqual(r, [true, true, false, false, false, false, false]);
+});
+
+test('fuseau horaire : un téléphone réglé sur New York affiche quand même l’heure de la station', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url, { timezoneId: 'America/New_York' });
+  const r = await p.evaluate(() => ({
+    now: nowMin(),
+    today: todayStr(),
+    tomorrow: tomorrowStr(),
+    // 10:30 à Paris le 22 mars (heure d'hiver, UTC+1) et le 1er juillet (heure d'été, UTC+2)
+    winter: new Date(parisTime('2027-03-22', 37800)).toISOString(),
+    summer: new Date(parisTime('2027-07-01', 37800)).toISOString(),
+    days: (() => {
+      STAY.from = '2027-03-27';
+      STAY.to = '2027-03-29'; // passage à l'heure d'été le 28 mars
+      return stayDays();
+    })()
+  }));
+  await p.close();
+  assert.equal(r.now, 630, '10:30 à Paris');
+  assert.equal(r.today, '2027-03-22');
+  assert.equal(r.tomorrow, '2027-03-23');
+  assert.equal(r.winter, '2027-03-22T09:30:00.000Z');
+  assert.equal(r.summer, '2027-07-01T08:30:00.000Z');
+  assert.deepEqual(r.days, ['2027-03-27', '2027-03-28', '2027-03-29']);
+  assert.deepEqual(errs, []);
+});
+
+test('journal des erreurs : une erreur dans un bouton est signalée et gardée', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  await p.evaluate(() => {
+    const b = document.createElement('button');
+    b.onclick = () => {
+      throw new Error('panne de test');
+    };
+    document.body.append(b);
+    b.click();
+  });
+  await p.evaluate(() => {
+    Promise.reject(new Error('promesse de test')); // rejet que personne ne rattrape
+  });
+  await p.waitForTimeout(100);
+  const r = await p.evaluate(() => {
+    go('vMe');
+    return {
+      log: JSON.parse(localStorage.getItem('tvi3.err')).map(e => e.m),
+      shown: !document.getElementById('sErr').hidden,
+      items: document.querySelectorAll('#errList li').length,
+      toast: document.getElementById('toast').textContent,
+      exported: bkKeys().includes('tvi3.err')
+    };
+  });
+  await p.close();
+  assert.ok(r.log.some(m => m.includes('panne de test')));
+  assert.ok(r.log.some(m => m.includes('promesse de test')));
+  assert.ok(r.shown);
+  assert.equal(r.items, 2);
+  assert.match(r.toast, /Journal des erreurs/);
+  assert.equal(r.exported, false, 'le journal ne part pas dans les sauvegardes');
+});
+
+test('rendez-vous reçu par lien : on demande avant de remplacer celui qu’on a déjà', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const ll = await p.evaluate(() => {
+    const [x, y] = centerOf(byId[LI[0].id]);
+    const [lo, la] = unPRJ(x, y);
+    localStorage.setItem(
+      'tvi3.rdv',
+      JSON.stringify({ id: 'mien', n: 'Mon rendez-vous', x, y, t: '15:00', d: '2027-03-23' })
+    );
+    return la.toFixed(5) + ',' + lo.toFixed(5);
+  });
+  const link = `${server.url}?pt=${ll}&n=Autre%20lieu&rdv=12:30&d=2027-03-22`;
+  const openLink = async () => {
+    await p.goto(link);
+    await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+    await p.waitForTimeout(100);
+  };
+  const state = () =>
+    p.evaluate(() => ({
+      asked: document.getElementById('dlgRdvIn').classList.contains('on'),
+      text: document.getElementById('rdvInTxt').textContent,
+      stored: JSON.parse(localStorage.getItem('tvi3.rdv')).n
+    }));
+  await openLink();
+  let s = await state();
+  assert.ok(s.asked, 'la question est posée');
+  assert.match(s.text, /Mon rendez-vous/);
+  assert.match(s.text, /Autre lieu/);
+  assert.equal(s.stored, 'Mon rendez-vous', 'rien n’est écrasé avant la réponse');
+  await p.click('#rdvInNo');
+  assert.equal((await state()).stored, 'Mon rendez-vous');
+  await openLink();
+  await p.click('#rdvInYes');
+  s = await state();
+  assert.equal(s.stored, 'Autre lieu');
+  assert.equal(s.asked, false);
+  // le même lien une deuxième fois : c'est déjà notre rendez-vous, pas de question
+  await openLink();
+  assert.equal((await state()).asked, false);
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('suivi GPS : la trace est écrite par lots, sans perdre de point', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const r = await p.evaluate(() => {
+    const key = 'tvi3.trk.' + todayStr();
+    localStorage.removeItem(key);
+    REC = true;
+    const pts = PI[0].s[0];
+    const stored = () => JSON.parse(localStorage.getItem(key) || '[]').length;
+    const seen = [];
+    let n = 0;
+    for (let i = 0; i + 1 < pts.length && n < 8; i += 2, n++) {
+      const [lo, la] = unPRJ(pts[i] + n * 5, pts[i + 1] + n * 5);
+      recPoint({ timestamp: Date.now(), coords: { latitude: la, longitude: lo, accuracy: 5 } });
+      seen.push(stored());
+    }
+    const shown = trkLoad(todayStr()).length;
+    window.dispatchEvent(new Event('pagehide')); // l'appli passe en arrière-plan ou se ferme
+    const after = stored();
+    REC = false;
+    trkForget();
+    localStorage.removeItem(key);
+    return { seen, shown, after, n };
+  });
+  await p.close();
+  assert.equal(r.seen[0], 1, 'premier point écrit tout de suite');
+  assert.ok(
+    r.seen.slice(1).every(v => v === 1),
+    'les points suivants attendent le prochain lot'
+  );
+  assert.equal(r.shown, r.n, 'mais ils sont déjà affichés');
+  assert.equal(r.after, r.n, 'tout est écrit quand l’appli passe en arrière-plan');
+  assert.deepEqual(errs, []);
+});
+
+test('accessibilité : listes en vrais boutons, focus gardé dans les fenêtres puis rendu', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  await p.evaluate(() => go('vMe'));
+  const divs = await p.evaluate(() => document.querySelectorAll('div.nm, span.chip[data-act]').length);
+  assert.equal(divs, 0, 'plus aucun élément cliquable inaccessible au clavier');
+  await p.focus('#reset');
+  await p.keyboard.press('Enter');
+  await p.waitForTimeout(50);
+  const inside = () => p.evaluate(() => document.getElementById('dlgReset').contains(document.activeElement));
+  assert.ok(await inside(), 'le focus entre dans la fenêtre');
+  for (let i = 0; i < 6; i++) await p.keyboard.press('Tab');
+  assert.ok(await inside(), 'Tab ne sort pas de la fenêtre');
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(50);
+  assert.equal(await p.evaluate(() => document.activeElement.id), 'reset', 'le focus revient au bouton');
+  const toast = await p.evaluate(() => {
+    toast('x');
+    const t = document.getElementById('toast');
+    return [t.getAttribute('role'), t.getAttribute('aria-live')];
+  });
+  assert.deepEqual(toast, ['status', 'polite']);
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('place mémoire : affichée dans Séjour › Sauvegarde, en alerte au-delà de 80 %', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  const r = await p.evaluate(() => {
+    go('vMe');
+    const normal = document.getElementById('bkMem').textContent;
+    localStorage.setItem('tvi3.trk.2027-03-20', 'x'.repeat(4.2e6));
+    bkMemShow();
+    const full = document.getElementById('bkMem').textContent;
+    localStorage.removeItem('tvi3.trk.2027-03-20');
+    return { normal, full };
+  });
+  await p.close();
+  assert.match(r.normal, /Mo sur environ 5 Mo \(\d+ %\)\.$/);
+  assert.match(r.full, /Presque plein/);
+});
+
+test('sécurité : la page déclare une CSP stricte pour les scripts', async () => {
+  const csp = await page.evaluate(
+    () => document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.content || ''
+  );
+  assert.match(csp, /script-src 'self'(;|$)/);
+  assert.match(csp, /object-src 'none'/);
+  // tout l'appli a démarré et a été utilisée par les tests précédents sans aucun blocage de la CSP
+  assert.deepEqual(errors, []);
+});

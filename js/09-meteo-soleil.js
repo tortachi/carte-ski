@@ -4,16 +4,16 @@
  */
 /* ================= Utilitaires communs ================= */
 const unPRJ = (x, y) => [x / KX + 6.85, 45.53 - y / KY];
-const todayStr = () => {
-  const d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-};
+const todayStr = () => dayOf(); // jour à Paris (voir js/01-outils.js)
 let toastT = 0;
 function toast(t) {
   let el = $('#toast');
   if (!el) {
     el = document.createElement('div');
     el.id = 'toast';
+    // lu par VoiceOver sans déplacer le focus
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
     el.style.cssText =
       'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#10212c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;z-index:30;max-width:90%;text-align:center;box-shadow:0 4px 16px #0005';
     document.body.appendChild(el);
@@ -310,7 +310,7 @@ function renderCond() {
   $('#cOut').innerHTML = bestAt(m, 12)
     .map(
       ({ p, o, s }) =>
-        `<div class="item"><div class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s > 0.5 ? 'soleil' : 'ombre'} · ${ASP(p.asp)} · ${p.alt} m · ${p.dz} m D-</small></div></div>`
+        `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s > 0.5 ? 'soleil' : 'ombre'} · ${ASP(p.asp)} · ${p.alt} m · ${p.dz} m D-</small></button></div>`
     )
     .join('');
   const used = new Set();
@@ -323,7 +323,7 @@ function renderCond() {
     .map(([m, t, d]) => {
       const b = bestAt(m, 4, used);
       b.forEach(x => used.add(x.p.id));
-      return `<h4 class="sub">${fmt(m)} · ${t}</h4><p class="small" style="margin:0 0 4px">${d}</p>${b.map(({ p, o }) => `<div class="item"><div class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${ASP(p.asp)} · ${p.alt} m</small></div><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`).join('')}`;
+      return `<h4 class="sub">${fmt(m)} · ${t}</h4><p class="small" style="margin:0 0 4px">${d}</p>${b.map(({ p, o }) => `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${ASP(p.asp)} · ${p.alt} m</small></button><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`).join('')}`;
     })
     .join('');
 }
@@ -435,7 +435,7 @@ function renderDayList() {
   $('#dList').innerHTML = L.length
     ? L.map(
         p =>
-          `<div class="item"><div class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${p.dz} m D- · ${ASP(p.asp)}</small></div><button class="tg" aria-label="Retirer" data-act="dayrm" data-id="${esc(p.id)}">✕</button></div>`
+          `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${p.dz} m D- · ${ASP(p.asp)}</small></button><button class="tg" aria-label="Retirer" data-act="dayrm" data-id="${esc(p.id)}">✕</button></div>`
       ).join('')
     : '<p class="small">Ajoutez des pistes ci-dessous, depuis la fiche d\'une piste (« + Ma journée ») ou avec « Suggérer ».</p>';
 }

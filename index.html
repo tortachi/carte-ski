@@ -6,6 +6,11 @@
 <title>Carte Tignes – Val d'Isère</title>
 <meta name="claude:search" content="Carte interactive du domaine skiable Tignes – Val d'Isère pour le téléphone, sur fond IGN avec vue 3D. On consulte pente et profil des pistes, on calcule un trajet avec heure d'arrivée, on optimise sa journée avec pause déjeuner, on voit les pistes au soleil et l'état probable de la neige de printemps, la météo par altitude, et on enregistre sa journée au GPS. Ressemble à une appli de ski hors ligne avec plan des pistes.">
 <meta name="robots" content="noindex,nofollow">
+<!-- Politique de sécurité : seuls les scripts de ce site s'exécutent (pas de script écrit dans la page, pas de
+     onclick="…"), et l'appli ne contacte que la météo (Open-Meteo) et les fonds IGN. Si un nom de point
+     contenait du code malveillant oublié par l'échappement, le navigateur refuserait de l'exécuter.
+     Nouveau site externe à contacter ? L'ajouter ici (connect-src pour fetch, img-src pour les images). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://data.geopf.fr; connect-src 'self' https://api.open-meteo.com https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Carte des pistes Tignes – Val d'Isère hors ligne : itinéraires, soleil et neige, météo par altitude, suivi GPS.">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
@@ -251,7 +256,8 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 
 <style>
 .item{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
-.item .nm{flex:1;cursor:pointer}
+.item .nm{flex:1;cursor:pointer;border:0;background:none;padding:0;margin:0;text-align:left;font:inherit;color:inherit}
+.dlg [tabindex="-1"]:focus{outline:none}
 .item .nm b{display:block;font-weight:600}
 .item .nm small{color:var(--mute);font-size:13px}
 .tg{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:18px;flex:none}
@@ -342,6 +348,12 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
    <p class="small">Vos pistes faites, favoris, points, traces GPS, rendez-vous et réglages ne sont gardés que sur ce téléphone. Exportez-les dans un fichier pour les mettre à l'abri (Fichiers, iCloud Drive, e-mail) ou les passer sur un autre téléphone.</p>
    <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button></div>
    <input type="file" id="bkFile" accept=".json,application/json" hidden>
+   <p class="small" id="bkMem" hidden></p>
+  </div>
+  <div class="grp" id="sErr" hidden><h3>Journal des erreurs</h3>
+   <p class="small">Les derniers problèmes rencontrés par l'appli sur ce téléphone (les plus récents en haut). Copiez-les pour les transmettre à la personne qui s'occupe de l'appli.</p>
+   <ol class="errl" id="errList"></ol>
+   <div class="row"><button class="btn ghost" id="errCopy" type="button">Copier</button><button class="btn ghost" id="errClr" type="button">Effacer le journal</button></div>
   </div>
   <button class="btn ghost" id="reset" style="margin-top:14px">Tout effacer</button>
   <button class="vers" id="verB" type="button" aria-label="Version de l'appli, toucher pour chercher une mise à jour">Version <span id="verN">…</span></button>
@@ -415,6 +427,7 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 details.fold>summary h3{font-size:19px}
 .nearbox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
 #rdvWhen[hidden]{display:none}
+.errl{margin:8px 0;padding-left:20px;font-size:13px;overflow-wrap:anywhere}.errl small{display:block;color:var(--mute)}
 .vers{display:block;margin:18px auto 4px;background:none;border:0;padding:8px 12px;color:var(--mute);font:inherit;font-size:12px;opacity:.6;cursor:pointer}.vers.busy{opacity:1;color:var(--ink)}
 #sInfos .card>h4.sub:first-child{margin-top:0}.tdlater{margin:14px 2px 6px;text-transform:uppercase;letter-spacing:.04em;font-weight:700}.fresh.old{color:#8a4b00;font-weight:600}
 .card.rdvc{border:2px solid var(--acc);position:relative}.card.rdvc h3{padding-right:40px}
@@ -448,15 +461,15 @@ details.fold>summary h3{font-size:19px}
   <button role="tab" aria-selected="false" data-v="vMe">Séjour</button>
 </nav>
 
-<div class="dlg" id="dlgAdd"><form id="fAdd">
-  <h3 style="font-size:24px">Nouveau point</h3>
+<div class="dlg" id="dlgAdd" role="dialog" aria-modal="true" aria-labelledby="dlgAddT"><form id="fAdd">
+  <h3 style="font-size:24px" id="dlgAddT">Nouveau point</h3>
   <label for="pName">Nom</label><input id="pName" required maxlength="40" placeholder="Ex. : pique-nique au soleil">
   <label for="pType">Type</label>
   <select id="pType"><option value="pique">Pique-nique</option><option value="vue">Belle vue</option><option value="photo">Spot photo</option><option value="rdv">Rendez-vous</option><option value="resto">Resto</option></select>
   <div class="row" style="margin-top:16px"><button class="btn acc" type="submit">Ajouter</button><button class="btn ghost" type="button" id="pCancel">Annuler</button></div>
 </form></div>
-<div class="dlg" id="dlgRdv"><form id="fRdv">
-  <h3 style="font-size:24px">Envoyer à l'autre</h3>
+<div class="dlg" id="dlgRdv" role="dialog" aria-modal="true" aria-labelledby="dlgRdvT"><form id="fRdv">
+  <h3 style="font-size:24px" id="dlgRdvT">Envoyer à l'autre</h3>
   <p class="small" style="margin:4px 0 0">Le lien ouvre la carte de l'autre sur ce lieu. Avec une heure de rendez-vous, elle lui dit aussi quand partir.</p>
   <label for="rdvName">Lieu</label><input id="rdvName" required maxlength="40">
   <label class="chk"><input type="checkbox" id="rdvOn"> Fixer une heure de rendez-vous</label>
@@ -464,18 +477,23 @@ details.fold>summary h3{font-size:19px}
   <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><label for="rdvT">Heure</label><input type="time" id="rdvT"></div><div style="flex:1.3"><label for="rdvD">Jour</label><input type="date" id="rdvD"></div></div></div>
   <div class="row" style="margin-top:16px"><button class="btn acc" type="submit" id="rdvGo">Envoyer</button><button class="btn ghost" type="button" id="rdvCancel">Annuler</button></div>
 </form></div>
-<div class="dlg" id="dlgBk"><div>
-  <h3 style="font-size:24px">Importer une sauvegarde</h3>
+<div class="dlg" id="dlgBk" role="dialog" aria-modal="true" aria-labelledby="dlgBkT"><div>
+  <h3 style="font-size:24px" id="dlgBkT">Importer une sauvegarde</h3>
   <p id="bkInfo" style="margin:8px 0"></p>
   <p class="small"><b>Fusionner</b> ajoute ces pistes, points et traces aux vôtres (vos réglages sont gardés). <b>Remplacer</b> efface les données de ce téléphone et met celles du fichier.</p>
   <div class="row" style="margin-top:12px"><button class="btn acc" id="bkMerge">Fusionner</button><button class="btn" id="bkRepl" style="background:#c0392b">Remplacer</button><button class="btn ghost" id="bkCancel">Annuler</button></div>
 </div></div>
-<div class="dlg" id="dlgShare"><div>
-  <h3 style="font-size:24px">Partager mon séjour</h3>
+<div class="dlg" id="dlgShare" role="dialog" aria-modal="true" aria-labelledby="dlgShareT"><div>
+  <h3 style="font-size:24px" id="dlgShareT">Partager mon séjour</h3>
   <div class="row" style="margin-top:12px;flex-direction:column;align-items:stretch"><button class="btn acc" data-tact="resume">Image : carte, chiffres et défis</button><button class="btn ghost" id="shareBilan">Texte court</button><button class="btn ghost" id="shareX">Annuler</button></div>
 </div></div>
-<div class="dlg" id="dlgReset"><form id="fReset">
-  <h3 style="font-size:24px">Tout effacer ?</h3>
+<div class="dlg" id="dlgRdvIn" role="dialog" aria-modal="true" aria-labelledby="dlgRdvInT"><div>
+  <h3 style="font-size:24px" id="dlgRdvInT">Remplacer le rendez-vous ?</h3>
+  <p id="rdvInTxt" style="margin:8px 0"></p>
+  <div class="row" style="margin-top:12px"><button class="btn acc" id="rdvInYes" type="button">Remplacer</button><button class="btn ghost" id="rdvInNo" type="button">Garder le mien</button></div>
+</div></div>
+<div class="dlg" id="dlgReset" role="dialog" aria-modal="true" aria-labelledby="dlgResetT"><form id="fReset">
+  <h3 style="font-size:24px" id="dlgResetT">Tout effacer ?</h3>
   <p>Pistes faites, favoris, points, traces GPS, rendez-vous, journée prévue, planning et liste d'affaires seront supprimés de ce téléphone. Vos réglages sont gardés. Pensez à exporter avant.</p>
   <div class="row"><button class="btn" style="background:var(--r)" type="submit">Effacer</button><button class="btn ghost" type="button" id="rCancel">Annuler</button></div>
 </form></div>

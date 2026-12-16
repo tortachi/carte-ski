@@ -23,7 +23,16 @@ Les modules de `js/` sont de simples scripts chargés dans l'ordre par `index.ht
 variables. Le dernier (`12-outils-ski.js`) lance l'appli une fois tout chargé. Les principales variables
 globales : `PI` (pistes), `LI` (remontées), `PO` (points), `ST` (réglages), `ME` (position GPS),
 `G` (réseau de trajet, décrit en tête de `js/06-trajet.js`). Coordonnées de carte : 1 unité = 10 m.
-Heures : en minutes depuis minuit (540 = 9 h).
+Heures : en minutes depuis minuit (540 = 9 h), toujours à l'heure de Paris (`nowMin`, `todayStr`,
+`parisTime` dans `js/01-outils.js`), même si le téléphone est réglé sur un autre fuseau.
+
+**Sécurité** : `index.html` déclare une politique de sécurité (CSP). Elle n'autorise que les scripts du site
+(pas de `onclick="…"` ni de `<script>` écrit dans la page) et ne laisse contacter qu'Open-Meteo et l'IGN.
+Pour un nouveau site externe, l'ajouter dans la balise `Content-Security-Policy`, sinon il sera bloqué.
+Tout texte venant de l'utilisateur, d'un lien ou d'une sauvegarde passe par `esc()` avant d'être affiché.
+
+**Erreurs** : chaque erreur JavaScript est signalée à l'écran et gardée (20 dernières) ; on les lit dans
+Séjour › Journal des erreurs (visible seulement s'il y en a), avec un bouton pour les copier.
 
 ## Mettre à jour l'appli
 

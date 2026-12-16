@@ -826,7 +826,7 @@ function routeView(o) {
         const [c, t] = stepIco(s);
         const kmv = s.kind === 'p' || s.kind === 'l' ? stepKm(s) : 0;
         const sec = s.sec || 0;
-        return `<li data-st="${i}"><span class="n" style="background:${c}">${o.num ? i + 1 : t || ''}</span><span>${esc(s.lab)}${s.kind === 'p' && s.c ? `<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? `<small>${km(kmv)}</small>` : s.sub ? `<small>${esc(s.sub)}</small>` : ''}</span><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span></li>`;
+        return `<li data-st="${i}" tabindex="0" role="button"><span class="n" style="background:${c}">${o.num ? i + 1 : t || ''}</span><span>${esc(s.lab)}${s.kind === 'p' && s.c ? `<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? `<small>${km(kmv)}</small>` : s.sub ? `<small>${esc(s.sub)}</small>` : ''}</span><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span></li>`;
       })
       .join('') +
     '</ol>';

@@ -56,7 +56,7 @@ async function renderNear() {
     head +
     L.map(
       ({ p, t, d }) =>
-        `<div class="item"><div class="nm" data-act="show" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><small>${t < 90 ? 'Vous y êtes' : '≈ ' + dur(t)} · ${km(d)} à vol d'oiseau${p.vil ? ' · au village' : ''}</small></div><button class="btn ghost" style="min-height:40px;padding:0 12px" data-tact="neargo" data-id="${esc(p.id)}">Y aller</button></div>`
+        `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><small>${t < 90 ? 'Vous y êtes' : '≈ ' + dur(t)} · ${km(d)} à vol d'oiseau${p.vil ? ' · au village' : ''}</small></button><button class="btn ghost" style="min-height:40px;padding:0 12px" data-tact="neargo" data-id="${esc(p.id)}">Y aller</button></div>`
     ).join('');
 }
 function viewCenter() {
@@ -231,9 +231,7 @@ const SECT = [
 ];
 function stayDays() {
   const out = [];
-  const a = new Date(STAY.from + 'T12:00'),
-    b = new Date(STAY.to + 'T12:00');
-  for (let d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) out.push(d.toISOString().slice(0, 10));
+  for (let d = STAY.from; d <= STAY.to && out.length < 366; d = addDays(d, 1)) out.push(d);
   return out;
 }
 function dayWx(d) {
@@ -242,9 +240,7 @@ function dayWx(d) {
   if (v(1, 'temperature_2m', 12) === null) return null;
   const H = [9, 10, 11, 12, 13, 14, 15, 16],
     avg = a => a.reduce((x, y) => x + y, 0) / a.length;
-  const prev = new Date(d + 'T12:00');
-  prev.setDate(prev.getDate() - 1);
-  const pd = prev.toISOString().slice(0, 10);
+  const pd = addDays(d, -1);
   let night = 0;
   for (let h = 0; h < 8; h++) night += v(1, 'snowfall', h) || 0;
   for (let h = 18; h < 24; h++) night += wxVal(1, 'snowfall', h * 60, pd) || 0;

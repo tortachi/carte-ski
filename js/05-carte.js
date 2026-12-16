@@ -862,6 +862,7 @@ document.addEventListener('click', e => {
     gpx(id);
     return;
   } else if (a === 'trkdel') {
+    trkForget(id);
     try {
       localStorage.removeItem('tvi3.trk.' + id);
     } catch (e) {}
