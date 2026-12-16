@@ -159,7 +159,9 @@ async function recStart(resumed) {
   toast(
     resumed
       ? "Enregistrement GPS repris après la réouverture de l'appli"
-      : "Enregistrement démarré : gardez l'écran allumé"
+      : ST.eco
+        ? "Enregistrement démarré en économie de batterie : gardez l'écran allumé"
+        : "Enregistrement démarré : gardez l'écran allumé"
   );
   renderTrkLive();
 }
@@ -167,7 +169,7 @@ async function recStart(resumed) {
 function recResume() {
   const d = load(REC_KEY, '');
   if (!d) return;
-  if (GEO && !GPS_DENIED && d === todayStr()) recStart(true);
+  if (GEO && !GPS_DENIED && !SIM && d === todayStr()) recStart(true);
   else save(REC_KEY, '');
 }
 async function reWake() {
@@ -192,7 +194,12 @@ async function recStop() {
   renderTrk();
   renderCarnet();
 }
-$('#trkB').onclick = () => (REC ? recStop() : recStart());
+$('#trkB').onclick = () => {
+  if (REC) recStop();
+  // en mode essai, la date est fausse : une trace serait rangée au mauvais jour
+  else if (SIM) toast("Mode essai : arrêtez-le (en haut de l'écran) pour enregistrer une vraie journée");
+  else recStart();
+};
 async function trkStats(pts) {
   await heights();
   let dist = 0,
@@ -276,6 +283,14 @@ async function detectPistes(day) {
     renderList();
   }
   return nms.size;
+}
+// sous « Enregistrer ma journée » : dit si l'économie de batterie est active, sinon où l'activer
+function trkNote() {
+  $('#trkNote').innerHTML =
+    "L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe. " +
+    (ST.eco
+      ? '<b>Économie de batterie activée</b> : un point toutes les 30 s environ, assez pour la trace et le dénivelé.'
+      : 'Batterie qui baisse vite ? Activez <a href="#sReg" data-tact="readyset">l\'économie de batterie</a> : un point toutes les 30 s environ au lieu de quelques secondes.');
 }
 async function renderTrkLive() {
   // chiffres de l'enregistrement en cours seulement ; ceux du séjour sont en haut de l'écran Séjour
@@ -664,12 +679,56 @@ async function retTick(force) {
     const kk = day + th;
     if (left >= 0 && left <= th && !retWarned[kk]) {
       retWarned[kk] = 1;
-      toast(`Plus que ${left} min pour repartir vers la maison`);
-      try {
-        navigator.vibrate && navigator.vibrate([300, 150, 300]);
-      } catch (e) {}
+      retAlert(left, txt);
     }
   }
+}
+/* Alerte qui reste à l'écran jusqu'à « J'ai vu » (un message de 3 s passe inaperçu sur les pistes),
+ * avec un bip et une vibration quand le téléphone le permet. Limite d'une page web : l'appli doit être
+ * ouverte, GPS allumé. iPhone : pas de vibration, et le bip se tait si le téléphone est en silencieux. */
+function retAlert(left, txt) {
+  $('#retAT').textContent = `Plus que ${left} min pour repartir vers la maison`;
+  $('#retAS').textContent = txt;
+  $('#retAlert').hidden = false;
+  try {
+    navigator.vibrate && navigator.vibrate([300, 150, 300]);
+  } catch (e) {}
+  beep();
+}
+$('#retAOk').onclick = () => ($('#retAlert').hidden = true);
+$('#retAGo').onclick = () => {
+  $('#retAlert').hidden = true;
+  $('#retPill').onclick();
+};
+// le son n'est permis qu'après un geste de l'utilisateur : on prépare l'audio au premier appui
+let AUD = null;
+document.addEventListener(
+  'pointerdown',
+  () => {
+    try {
+      if (!AUD && (window.AudioContext || window.webkitAudioContext))
+        AUD = new (window.AudioContext || window.webkitAudioContext)();
+      if (AUD && AUD.state === 'suspended') AUD.resume();
+    } catch (e) {}
+  },
+  { capture: true }
+);
+function beep() {
+  try {
+    if (!AUD) return;
+    const t = AUD.currentTime;
+    [0, 0.35, 0.7].forEach(d => {
+      const o = AUD.createOscillator(),
+        g = AUD.createGain();
+      o.frequency.value = 880;
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.4, t + d + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.25);
+      o.connect(g).connect(AUD.destination);
+      o.start(t + d);
+      o.stop(t + d + 0.3);
+    });
+  } catch (e) {}
 }
 $('#retPill').onclick = () => {
   extraOpt.from = null;

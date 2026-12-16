@@ -279,6 +279,13 @@ function offTiles() {
   });
   return [...S];
 }
+// où en est la carte détaillée hors ligne (aussi lu par « Prêt à partir ? » dans Aujourd'hui)
+async function offState() {
+  const tot = offTiles().length * 2,
+    c = await caches.open('tvi-tiles-pack'),
+    have = (await c.keys()).length;
+  return { have, tot, mo: Math.round(tot * 0.03), ok: have >= tot * 0.95, pc: Math.round((have / tot) * 100) };
+}
 async function renderOff() {
   const b = $('#layOff');
   if (!HOSTED || !('caches' in window)) {
@@ -286,13 +293,7 @@ async function renderOff() {
     return;
   }
   b.hidden = false;
-  const T = offTiles();
-  const c = await caches.open('tvi-tiles-pack');
-  const have = (await c.keys()).length;
-  const tot = T.length * 2;
-  const mo = Math.round(tot * 0.03),
-    ok = have >= tot * 0.95,
-    pc = Math.round((have / tot) * 100);
+  const { have, mo, ok, pc } = await offState();
   b.innerHTML = `<h4>Carte détaillée hors ligne ${ok ? '<span class="small">✓ prête</span>' : ''}</h4><p class="small">Plan et courbes de niveau au zoom maximum le long des pistes, même sans réseau. ${mo} Mo, à faire en wifi.</p><div class="row" style="flex-wrap:nowrap"><button class="btn ${ok ? 'ghost' : 'acc'}" id="offDl" style="flex:1">${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button>${have && !offBusy ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="offbar"${have && !ok ? '' : ' hidden'} id="offBar"><i style="width:${pc}%"></i></div><div class="small" id="offP"></div>`;
   $('#offDl').onclick = offDl;
   if ($('#offRm'))

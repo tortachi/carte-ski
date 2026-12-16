@@ -40,10 +40,21 @@ button{cursor:pointer}
 <style>
 header{background:var(--head);color:#fff;padding:calc(6px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));display:flex;align-items:baseline;gap:10px}
 header h1{font-size:21px;white-space:nowrap}
+/* Prêt à partir ? */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.rdyl{list-style:none;margin:8px 0 0;padding:0}.rdy{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.rdy div>b{display:block}.rdy small{display:block;color:var(--mute);font-size:14px}.rdy .btn{margin-top:8px}
+.rdyi{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--mute)}
+.rdy.ok .rdyi{background:var(--v)}.rdy.ko .rdyi{background:#c0392b}.rdy.info .rdyi{background:var(--head)}
+.retalert{position:fixed;z-index:60;left:10px;right:10px;top:calc(48px + env(safe-area-inset-top));background:#c0392b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 16px #0006;font-size:16px}
+.retalert b{display:block;font:700 22px/1.2 "Barlow Condensed"}.retalert .row{margin-top:8px}.retalert .btn{color:#10212c;background:#fff;border-color:#fff}.retalert .btn.acc{background:#ffb347;border-color:#ffb347}
+@media (min-width:900px) and (min-height:560px){.retalert{left:auto;width:min(420px,calc(100% - 20px))}}
+.simb{margin-left:auto;flex:none;align-self:center;border:0;background:#ffb347;color:#2b1700;font:700 13px Barlow;border-radius:6px;padding:4px 10px;min-height:32px}.simb+.simb,.offb:not([hidden])+.simb{margin-left:6px}
 .offb{margin-left:auto;flex:none;align-self:center;background:#ffb347;color:#2b1700;font-weight:700;font-size:12px;border-radius:6px;padding:1px 8px}
 header p{margin:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
-<header><h1>Tignes – Val d'Isère</h1><p id="hdrSub">300 km · 1550 → 3456 m</p><span id="offB" class="offb" hidden>Hors ligne</span></header>
+<header><h1>Tignes – Val d'Isère</h1><p id="hdrSub">300 km · 1550 → 3456 m</p><span id="offB" class="offb" hidden>Hors ligne</span><button id="simB" class="simb" hidden></button></header>
+<div id="retAlert" class="retalert" role="alert" hidden><b id="retAT"></b><span id="retAS"></span><div class="row"><button class="btn acc" id="retAGo">Voir le trajet</button><button class="btn" id="retAOk">J'ai vu</button></div></div>
 
 <style>
 main{flex:1;position:relative;overflow:hidden}
@@ -330,7 +341,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <label for="sLink">Dernières liaisons</label><input type="time" id="sLink">
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
     <label for="sEco">Économie de batterie</label><label class="chk" style="margin:0"><input type="checkbox" id="sEco"> thème sombre, GPS moins fréquent, sans 3D</label>
-    <label for="sGlove">Mode gants</label><label class="chk" style="margin:0"><input type="checkbox" id="sGlove"> gros boutons et textes, pour s'en servir avec des gants</label>
+    <label for="sGlove">Mode gants et soleil</label><label class="chk" style="margin:0"><input type="checkbox" id="sGlove"> gros boutons, textes plus grands et plus contrastés : avec des gants, en plein soleil</label>
    </div>
    <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
   </div>
@@ -340,6 +351,12 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
    <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button></div>
    <input type="file" id="bkFile" accept=".json,application/json" hidden>
    <p class="small" id="bkMem" hidden></p>
+  </div>
+  <div class="grp" id="sSim"><h3>Mode essai</h3>
+   <p class="small">Pour essayer l'appli avant le séjour : elle se croit au jour et à l'heure choisis, puis l'heure avance normalement. Quand vous arrêtez l'essai, tout redevient comme avant (pistes cochées, planning, réglages…). Pendant l'essai, le GPS ne s'enregistre pas et la météo reste celle du vrai jour.</p>
+   <div class="row" id="simQuick"></div>
+   <div class="card set"><label for="simD">Jour</label><input type="date" id="simD"><label for="simH">Heure</label><input type="time" id="simH" step="900"></div>
+   <div class="row"><button class="btn acc" id="simGo">Lancer l'essai</button><button class="btn ghost" id="simStop" hidden>Arrêter l'essai</button></div>
   </div>
   <div class="grp" id="sErr" hidden><h3>Journal des erreurs</h3>
    <p class="small">Les derniers problèmes rencontrés par l'appli sur ce téléphone (les plus récents en haut). Copiez-les pour les transmettre à la personne qui s'occupe de l'appli.</p>
@@ -401,7 +418,10 @@ details.more{margin-top:6px;border-top:1px solid var(--line)}details.more>summar
 button.stat{font:inherit;color:#fff;cursor:pointer}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px Barlow;padding:0 8px}.seg button[aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head)}
 .card.plan select{width:100%;min-height:44px}.pday::first-letter{text-transform:uppercase}.card.plan.today{border:2px solid var(--acc)}
-/* Mode gants : tout plus grand et plus contrasté */
+/* Mode gants et soleil : tout plus grand et plus contrasté (textes gris foncés, traits plus marqués) */
+body.gloves{--mute:light-dark(#26343d,#d3dde3);--line:light-dark(#9fb0bb,#4d6470);font-size:17px}
+body.gloves .small,body.gloves small{font-size:15px}body.gloves .lead{font-size:17px}body.gloves h3{font-size:22px}
+body.gloves .card{border-width:2px}body.gloves .btn.ghost{border-width:2px;border-color:var(--ink)}
 body.gloves nav button{height:66px;font-size:16px}
 body.gloves .btn{min-height:56px;font-size:17px;padding:0 18px}
 body.gloves .pill{min-height:48px;font-size:16px;padding:0 16px}
