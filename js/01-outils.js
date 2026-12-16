@@ -9,6 +9,19 @@
  */
 /* ================= Outils ================= */
 export const $ = s => document.querySelector(s);
+// Affichée dans un cadre (iframe) d'un autre site, l'appli se masque et propose de s'ouvrir seule : un site
+// piège ne peut pas faire toucher ses boutons à travers un calque transparent. GitHub Pages ne permet pas
+// l'en-tête qui l'interdirait (frame-ancestors), ignoré dans la balise CSP de index.html.
+if (typeof window !== 'undefined' && window.top !== window.self) {
+  document.documentElement.classList.add('framed');
+  const p = document.createElement('p'),
+    a = p.appendChild(document.createElement('a'));
+  p.id = 'framed';
+  a.href = location.href;
+  a.target = '_top';
+  a.textContent = 'Ouvrir la carte';
+  document.body.prepend(p);
+}
 // Site publié (https, ou localhost pour les tests) : service worker, GPS, météo et liens de partage disponibles.
 // Ouvert autrement (fichier local, http), l'appli reste consultable mais sans ces fonctions.
 export const HOSTED = typeof window !== 'undefined' && window.isSecureContext;

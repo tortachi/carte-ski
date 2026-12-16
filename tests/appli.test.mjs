@@ -1126,3 +1126,38 @@ test('dernière descente : changer de rythme change sa durée (résultat gardé 
   });
   assert.ok(r.b > r.a * 1.3, `rythme calme : ${r.b} s, rythme moyen : ${r.a} s`);
 });
+
+test('affichée dans le cadre d’un autre site, l’appli se masque et propose de s’ouvrir seule', async () => {
+  const p = await browser.newPage();
+  await p.setContent(`<iframe src="${server.url}" width="400" height="600"></iframe>`);
+  const f = await (await p.waitForSelector('iframe')).contentFrame();
+  await f.waitForSelector('#framed a');
+  const r = await f.evaluate(() => ({
+    cache: getComputedStyle(document.querySelector('header')).display,
+    lien: document.querySelector('#framed a').target
+  }));
+  await p.close();
+  assert.deepEqual(r, { cache: 'none', lien: '_top' });
+});
+
+test('alerte de retour : heures limites gardées en mémoire par lieu et réglages', async () => {
+  const r = await page.evaluate(async () => {
+    const G = await graph(),
+      src = nearK(G, 1003, 906),
+      dst = placeNodes(G, 'v:lac');
+    depMemo.m.clear();
+    const t0 = performance.now(),
+      a = latestDep(G, src, dst, 3),
+      t1 = performance.now(),
+      b = latestDep(G, src, dst, 3),
+      t2 = performance.now();
+    const n1 = depMemo.m.size;
+    const pace = ST.pace;
+    ST.pace = pace === 1 ? 1.2 : 1;
+    latestDep(G, src, dst, 3);
+    ST.pace = pace;
+    const n2 = depMemo.m.size;
+    return { same: JSON.stringify(a) === JSON.stringify(b), n1, n2, plusVite: t2 - t1 < (t1 - t0) / 3 };
+  });
+  assert.deepEqual(r, { same: true, n1: 1, n2: 2, plusVite: true });
+});

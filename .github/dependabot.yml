@@ -1,6 +1,8 @@
 # Dependabot propose chaque mois, par une pull request, les nouvelles versions :
 # - des actions GitHub (figées par empreinte dans .github/workflows pour la sécurité) ;
-# - des outils de test et de mise en forme (package.json).
+# - des outils de test et de mise en forme (package.json) ;
+# - de three.js (vue 3D, copié dans vendor/), à part : sa proposition échoue aux tests tant que vendor/ n'est
+#   pas recopié (npm run vendor) ; vérifier alors la vue 3D avant de fusionner (voir tools/vendor.mjs).
 # Les tests tournent automatiquement sur chaque proposition : fusionner seulement s'ils sont verts.
 # Pendant le gel du séjour (voir README), laisser ces propositions en attente.
 version: 2
@@ -19,3 +21,4 @@ updates:
     groups:
       outils:
         patterns: ['*']
+        exclude-patterns: ['three']

@@ -1207,8 +1207,15 @@ export async function homeDeadline() {
   }
   out.innerHTML = deadHTML(D, false); // affichage commun avec le calcul depuis la position GPS
 }
+// Les heures limites ne dépendent que du lieu, du niveau et des réglages : gardées en mémoire, l'alerte de
+// retour (une fois par minute pendant le suivi GPS) ne refait pas ses ~20 calculs tant qu'on ne bouge pas.
+export const depMemo = { G: null, m: new Map() };
 export function latestDep(G, src, dst, lvl) {
   const H0 = toMin(ST.close) + 150;
+  const kk = [src, dst, lvl, ST.close, ST.link, ST.nobus, ST.pace, ST.wait].join('|');
+  if (depMemo.G !== G) depMemo.m.clear();
+  depMemo.G = G;
+  let ab = depMemo.m.get(kk);
   // a : sans le train violet (selon le réglage pour les navettes) ; b : plan B, navettes et train permis
   const f = opt => {
     let lo = OPEN,
@@ -1221,8 +1228,12 @@ export function latestDep(G, src, dst, lvl) {
     }
     return lo;
   };
-  const a = f({ noTrain: true }),
-    b = f({ noBus: false });
+  if (!ab) {
+    ab = [f({ noTrain: true }), f({ noBus: false })];
+    if (depMemo.m.size > 50) depMemo.m.clear();
+    depMemo.m.set(kk, ab);
+  }
+  const [a, b] = ab;
   if (a === null && b === null) return null;
   const R = dijkstra(G, src, dst, a !== null ? Math.min(a, nowMin()) : OPEN, lvl, { noTrain: true });
   const free = a === H0;
