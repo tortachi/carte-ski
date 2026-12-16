@@ -156,3 +156,14 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     );
   });
 }
+
+// Fait défiler jusqu'à el seulement le panneau qui le contient : scrollIntoView décalait aussi <main>
+// (pourtant sans barre de défilement), ce qui laissait dépasser la fiche du bas et décalait la carte.
+function showIn(el, smooth) {
+  if (!el) return;
+  let p = el.parentElement;
+  while (p && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
+  if (!p) return;
+  const top = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - 8;
+  p.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+}

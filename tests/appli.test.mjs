@@ -677,6 +677,20 @@ test('navettes : tracé le long des routes, arrêts traversés, option « sans n
   assert.ok(r.sansBus && r.sansTrain);
 });
 
+test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', async () => {
+  const r = await page.evaluate(async () => {
+    go('vToday');
+    itMode('J');
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)));
+    return {
+      repliables: ['#tdHome', '#tdBest', '#tdWx'].map(q => $(q) && $(q).tagName),
+      main: document.querySelector('main').scrollTop,
+      journee: $('#tdDay').open
+    };
+  });
+  assert.deepEqual(r, { repliables: ['DETAILS', 'DETAILS', 'DETAILS'], main: 0, journee: true });
+});
+
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
   await page.evaluate(() => go('vMe'));
   await page.waitForSelector('#stats .stat');
