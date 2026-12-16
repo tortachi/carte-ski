@@ -653,7 +653,8 @@ test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme 
     persist();
     return localStorage.getItem('tvi3.done');
   });
-  await p.evaluate(() => simStart('2027-03-21', 960));
+  // l'essai recharge l'appli : on attend la nouvelle page, pas l'ancienne
+  await Promise.all([p.waitForEvent('load'), p.evaluate(() => simStart('2027-03-21', 960))]);
   await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
   const pendant = await p.evaluate(() => {
     done.add(PI[1].id);
@@ -662,7 +663,7 @@ test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme 
     return { jour: todayStr(), heure: fmt(nowMin()), bandeau: !$('#simB').hidden, rec: REC };
   });
   assert.deepEqual(pendant, { jour: '2027-03-21', heure: '16:00', bandeau: true, rec: false });
-  await p.evaluate(() => simStop(true));
+  await Promise.all([p.waitForEvent('load'), p.evaluate(() => simStop(true))]);
   await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
   const apres = await p.evaluate(() => ({
     jour: todayStr(),
