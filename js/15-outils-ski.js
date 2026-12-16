@@ -56,7 +56,7 @@ async function renderNear() {
     head +
     L.map(
       ({ p, t, d }) =>
-        `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><small>${t < 90 ? 'Vous y êtes' : '≈ ' + dur(t)} · ${km(d)} à vol d'oiseau${p.vil ? ' · au village' : ''}</small></button><button class="btn ghost" style="min-height:40px;padding:0 12px" data-tact="neargo" data-id="${esc(p.id)}">Y aller</button></div>`
+        `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b>${esc(p.n)}</b><small>${t < 90 ? 'Vous y êtes' : '≈ ' + dur(t)} · ${km(d)} à vol d'oiseau${p.vil ? ' · au village' : ''}</small></button><button class="btn ghost sm" data-tact="neargo" data-id="${esc(p.id)}">Y aller</button></div>`
     ).join('');
 }
 function viewCenter() {
@@ -152,7 +152,7 @@ async function tdLastCalc() {
     S = B.D.S,
     arr = Math.max(B.arrTop, nowMin()) + B.D.R.t / 60;
   const names = [...new Set(S.steps.filter(s => s.kind === 'p' && s.lab).map(s => s.lab))].slice(0, 5);
-  o.innerHTML = `<div class="res"><div class="big">Par ${esc(l.n)}</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">${B.latest - nowMin() <= 2 ? 'Partez maintenant' : "Partez d'ici au plus tard à " + fmt(B.latest)} pour prendre ${esc(l.n)}, puis ${km(S.ski)} de descente (${Math.round(S.desc)} m D-) jusqu'à la maison. En partant maintenant, arrivée vers ${fmt(arr)}.</div></div><p class="small" style="margin:6px 0">Par ${names.map(esc).join(' → ')}</p><button class="btn acc" data-tact="lastshow" style="width:100%">Voir sur la carte</button>`;
+  o.innerHTML = `<div class="res"><div class="big">Par ${esc(l.n)}</div><div class="small resn">${B.latest - nowMin() <= 2 ? 'Partez maintenant' : "Partez d'ici au plus tard à " + fmt(B.latest)} pour prendre ${esc(l.n)}, puis ${km(S.ski)} de descente (${Math.round(S.desc)} m D-) jusqu'à la maison. En partant maintenant, arrivée vers ${fmt(arr)}.</div></div><p class="small" style="margin:6px 0">Par ${names.map(esc).join(' → ')}</p><button class="btn acc w100" data-tact="lastshow">Voir sur la carte</button>`;
   lastRunCache = B;
 }
 let lastRunCache = null;

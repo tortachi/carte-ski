@@ -923,7 +923,7 @@ async function routeNow(opt) {
       : '';
   const ico = s =>
     s.kind === 'l'
-      ? `<span class="ic2" style="background:var(--head)">${s.up ? '↑' : '↓'}</span>`
+      ? `<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`
       : s.kind === 'bus'
         ? '<span class="ic2" style="background:#6d8b74">Bus</span>'
         : `<span class="ic2" style="background:${CC[s.c]}">${CN[s.c][0]}</span>`;
@@ -931,12 +931,12 @@ async function routeNow(opt) {
   // « arrivée 09:48 » sans comprendre)
   const later =
     Math.abs(dep - nowMin()) > 15
-      ? `<div class="small" style="color:#fff;opacity:.9">Départ à ${fmt(dep)}${dep < nowMin() - 15 && nowMin() > DEP_MAX ? ' (demain matin)' : ''}</div>`
+      ? `<div class="small resn0">Départ à ${fmt(dep)}${dep < nowMin() - 15 && nowMin() > DEP_MAX ? ' (demain matin)' : ''}</div>`
       : '';
-  out.innerHTML = `<div class="res">${later}<div class="big">${dur(R.t)} · arrivée ${fmt(dep + R.t / 60)}</div>${S.ski || S.lifts ? `<div class="kv"><div><b>${km(S.ski)}</b>de pistes</div><div><b>${Math.round(S.desc)} m</b>descendus</div><div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div></div>` : '<div class="small" style="color:#fff;opacity:.9;margin-top:6px">Sans piste ni remontée : trajet en navette et à pied.</div>'}</div>
-${alt}${rwarn} <ol class="steps">${S.steps.map(s => `<li>${ico(s)}<span>${s.id ? `<a href="#" data-act="show" data-id="${esc(s.id)}" style="color:inherit">${esc(s.lab)}</a>` : esc(s.lab)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`).join('')}</ol>
+  out.innerHTML = `<div class="res">${later}<div class="big">${dur(R.t)} · arrivée ${fmt(dep + R.t / 60)}</div>${S.ski || S.lifts ? `<div class="kv"><div><b>${km(S.ski)}</b>de pistes</div><div><b>${Math.round(S.desc)} m</b>descendus</div><div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div></div>` : '<div class="small resn">Sans piste ni remontée : trajet en navette et à pied.</div>'}</div>
+${alt}${rwarn} <ol class="steps">${S.steps.map(s => `<li>${ico(s)}<span>${s.id ? `<a class="inh" href="#" data-act="show" data-id="${esc(s.id)}">${esc(s.lab)}</a>` : esc(s.lab)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`).join('')}</ol>
  <p class="small">Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.</p>
- <div class="row"><button class="btn" id="rShow" style="flex:1">Voir sur la carte</button>${GEO ? '<button class="btn acc" id="rGuide" style="flex:1">Guider</button>' : ''}</div>`;
+ <div class="row"><button class="btn f1" id="rShow">Voir sur la carte</button>${GEO ? '<button class="btn acc f1" id="rGuide">Guider</button>' : ''}</div>`;
   $('#rShow').onclick = () => showRoute();
   if ($('#rSki')) $('#rSki').onclick = () => routeNow({ ski: true });
   if ($('#rFast')) $('#rFast').onclick = () => routeNow();

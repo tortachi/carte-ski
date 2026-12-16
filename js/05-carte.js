@@ -291,7 +291,7 @@ async function renderOff() {
   }
   b.hidden = false;
   const { have, mo, ok, pc } = await offState();
-  b.innerHTML = `<h4>Carte détaillée hors ligne ${ok ? '<span class="small">✓ prête</span>' : ''}</h4><p class="small">Plan et courbes de niveau au zoom maximum le long des pistes, même sans réseau. ${mo} Mo, à faire en wifi.</p><div class="row" style="flex-wrap:nowrap"><button class="btn ${ok ? 'ghost' : 'acc'}" id="offDl" style="flex:1">${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button>${have && !offBusy ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="offbar"${have && !ok ? '' : ' hidden'} id="offBar"><i style="width:${pc}%"></i></div><div class="small" id="offP"></div>`;
+  b.innerHTML = `<h4>Carte détaillée hors ligne ${ok ? '<span class="small">✓ prête</span>' : ''}</h4><p class="small">Plan et courbes de niveau au zoom maximum le long des pistes, même sans réseau. ${mo} Mo, à faire en wifi.</p><div class="row nowrap"><button class="btn ${ok ? 'ghost' : 'acc'} f1" id="offDl">${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button>${have && !offBusy ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="offbar"${have && !ok ? '' : ' hidden'} id="offBar"><i style="width:${pc}%"></i></div><div class="small" id="offP"></div>`;
   $('#offDl').onclick = offDl;
   if ($('#offRm'))
     $('#offRm').onclick = async () => {
@@ -745,7 +745,7 @@ function openSheet(id) {
   )}`;
   } else if (it.k === 'l') {
     const tr = it.L / it.v / 60;
-    h = `<h3><span class="badge" style="background:var(--head)">${esc(it.t)}</span>${esc(it.n)}</h3>
+    h = `<h3><span class="badge bg-head">${esc(it.t)}</span>${esc(it.n)}</h3>
   <div class="kv4"><div><b>+${it.top - it.bot} m</b>montée</div><div><b>${km(it.L)}</b>longueur</div><div><b>${Math.max(1, Math.round(tr))} min</b>trajet</div><div><b>${liftClose(it)}</b>fermeture*</div></div>
   <div class="meta">Bas ${it.bot} m → haut ${it.top} m${it.o ? ' · ' + esc(it.o) + ' places' : ''}</div>
   <p class="note">${it.ap ? 'Funiculaire souterrain : tracé approximatif. ' : ''}${esc(LNOTES[key(it.n)] || '')} <span class="small">*Heure indicative, réglable dans Mon séjour.</span></p>
