@@ -51,7 +51,7 @@ async function renderCarnet() {
         .slice(0, 14)
         .map(
           p =>
-            `<span class="chip" style="height:28px;font-size:13px" data-act="show" data-id="${esc(p.id)}"><i style="background:${CC[p.c]}"></i>${esc(p.n || 'sans nom')}</span>`
+            `<button type="button" class="chip" style="height:28px;font-size:13px" data-act="show" data-id="${esc(p.id)}"><i style="background:${CC[p.c]}"></i>${esc(p.n || 'sans nom')}</button>`
         )
         .join(
           ''
@@ -230,6 +230,7 @@ function go(v) {
   if ((v === 'vMap' || wide) && X0 !== undefined) apply();
   if (pv === 'vToday' && PI.length) renderToday();
   if (pv === 'vMe' && PI.length) {
+    bkMemShow();
     renderTrk();
     renderCarnet();
     renderPack();
@@ -273,10 +274,10 @@ const tdCard = (t, b, id, fold) =>
   fold
     ? `<details class="card fold"${id ? ` id="${id}"` : ''}><summary><h3>${t}</h3></summary>${b}</details>`
     : `<div class="card"${id ? ` id="${id}"` : ''}><h3>${t}</h3>${b}</div>`;
-const dDiff = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 864e5);
+const dDiff = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
 function tdHead() {
   const t = todayStr();
-  const lbl = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const lbl = new Date().toLocaleDateString('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
   const before = dDiff(t, STAY.from),
     day = dDiff(STAY.from, t) + 1,
     len = dDiff(STAY.from, STAY.to) + 1;
@@ -326,7 +327,7 @@ function tdBest(fold) {
   const L = bestAt(m, 3)
     .map(
       ({ p, o, s }) =>
-        `<div class="item"><div class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s > 0.5 ? 'soleil' : 'ombre'} · ${ASP(p.asp)} · ${p.alt} m</small></div><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`
+        `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s > 0.5 ? 'soleil' : 'ombre'} · ${ASP(p.asp)} · ${p.alt} m</small></button><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`
     )
     .join('');
   return tdCard(
@@ -625,7 +626,8 @@ function initToday() {
     first = load('tvi3.todaySeen', '') !== t;
   save('tvi3.todaySeen', t);
   netBadge();
-  if (RDV_IN && rdvLive()) toast(`Rendez-vous reçu : ${RDV.n}, ${dayLbl(RDV.d)} à ${RDV.t}`);
+  if (rdvIn) rdvAsk();
+  else if (RDV_IN && rdvLive()) toast(`Rendez-vous reçu : ${RDV.n}, ${dayLbl(RDV.d)} à ${RDV.t}`);
   if (WIDE.matches) go('vMap');
   else if (first || RDV_IN) go('vToday');
   backGuard();
@@ -647,10 +649,7 @@ const rdvOK = r =>
 let RDV = load('tvi3.rdv', null),
   rdvPend = null;
 if (!rdvOK(RDV)) RDV = null;
-const tomorrowStr = () => {
-  const d = new Date(Date.now() + 864e5);
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-};
+const tomorrowStr = () => addDays(todayStr(), 1);
 const rdvLive = () => RDV && (RDV.d > todayStr() || (RDV.d === todayStr() && toMin(RDV.t) + 60 > nowMin()));
 const dayLbl = d =>
   d === todayStr()
@@ -738,7 +737,7 @@ function rdvRead() {
     if (!isFinite(la) || !isFinite(lo)) return;
     const [x, y] = PRJ(lo, la);
     if (x < -3000 || x > 5000 || y < -3000 || y > 5000) return;
-    RDV = {
+    const r = {
       id: 'sh' + Math.round(la * 1e5) + '_' + Math.round(lo * 1e5),
       n: cut(q.get('n') || 'Rendez-vous', 40),
       x,
@@ -746,11 +745,39 @@ function rdvRead() {
       t,
       d
     };
-    save('tvi3.rdv', RDV);
     RDV_IN = true;
+    // un rendez-vous à venir, différent, existe déjà : on demande avant de l'écraser (voir rdvAsk)
+    if (rdvLive() && !(RDV.id === r.id && RDV.t === r.t && RDV.d === r.d)) {
+      rdvIn = r;
+      return;
+    }
+    RDV = r;
+    save('tvi3.rdv', RDV);
   } catch (e) {}
 }
-let RDV_IN = false;
+let RDV_IN = false,
+  rdvIn = null; // rendez-vous reçu par lien, en attente de confirmation
+function rdvAsk() {
+  if (!rdvIn) return;
+  $('#rdvInTxt').textContent =
+    `Vous avez déjà rendez-vous ${dayLbl(RDV.d)} à ${RDV.t} : ${RDV.n}. Le lien reçu propose ${dayLbl(rdvIn.d)} à ${rdvIn.t} : ${rdvIn.n}.`;
+  $('#dlgRdvIn').classList.add('on');
+}
+$('#rdvInYes').onclick = () => {
+  if (rdvIn) {
+    RDV = rdvIn;
+    save('tvi3.rdv', RDV);
+    toast(`Rendez-vous remplacé : ${RDV.n}, ${dayLbl(RDV.d)} à ${RDV.t}`);
+  }
+  rdvIn = null;
+  $('#dlgRdvIn').classList.remove('on');
+  if ($('#vToday').classList.contains('on')) renderToday();
+};
+$('#rdvInNo').onclick = () => {
+  rdvIn = null;
+  $('#dlgRdvIn').classList.remove('on');
+  toast('Rendez-vous actuel gardé');
+};
 async function rdvCalc() {
   const o = $('#tdRdv');
   if (!o || !rdvLive() || RDV.d !== todayStr()) return;
@@ -1163,12 +1190,11 @@ function ageTxt(t) {
 }
 // « de 16 h 35 » le jour même, « du vendredi 11 à 17 h 05 » sinon
 function whenTxt(t) {
-  const d = new Date(t),
-    td = new Date();
-  const hm = d.toTimeString().slice(0, 5).replace(':', ' h ');
-  return d.toDateString() === td.toDateString()
+  const s = secOf(t),
+    hm = String(Math.floor(s / 3600)).padStart(2, '0') + ' h ' + String(Math.floor(s / 60) % 60).padStart(2, '0');
+  return dayOf(t) === todayStr()
     ? 'de ' + hm
-    : 'du ' + d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' }) + ' à ' + hm;
+    : 'du ' + new Date(t).toLocaleDateString('fr-FR', { timeZone: TZ, weekday: 'long', day: 'numeric' }) + ' à ' + hm;
 }
 function freshLine(t, okMin, src) {
   const old = (Date.now() - t) / 60000 > okMin;
@@ -1185,7 +1211,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ================= Sauvegarde : exporter / importer ses données ================= */
-const BK_SKIP = new Set(['tvi3.wx', 'tvi3.todaySeen', 'tvi3.bkT']);
+const BK_SKIP = new Set(['tvi3.wx', 'tvi3.todaySeen', 'tvi3.bkT', 'tvi3.err']);
 function bkKeys() {
   const ks = [];
   try {
@@ -1220,6 +1246,7 @@ function bkSummary(data) {
   );
 }
 async function bkExport(btn) {
+  trkFlush(); // la trace GPS du jour, même les derniers points pas encore écrits
   const data = {};
   bkKeys().forEach(k2 => {
     try {
@@ -1324,6 +1351,7 @@ function bkApply(mode) {
       return false;
     }
   };
+  trkFlush(); // trace GPS en cours : écrite maintenant, pour qu'elle soit fusionnée avec celle du fichier
   // copie de l'état actuel : si la mémoire sature pendant l'import, on remet tout comme avant
   const snap = {};
   bkKeys().forEach(k2 => {
@@ -1375,6 +1403,9 @@ function bkApply(mode) {
     toast("Mémoire du téléphone pleine : import annulé, vos données n'ont pas changé");
     return;
   }
+  // la trace gardée en mémoire ne doit pas écraser la trace importée au rechargement
+  REC = false;
+  trkForget();
   toast(mode === 'replace' ? 'Données remplacées, rechargement…' : 'Données fusionnées, rechargement…');
   setTimeout(() => location.reload(), 900);
 }
@@ -1454,3 +1485,121 @@ function backGuard() {
     else history.back(); // rien à fermer : on laisse vraiment quitter
   });
 }
+
+/* ================= Journal des erreurs (affichage) =================
+ * Les erreurs sont enregistrées par logErr (js/01-outils.js) ; la section n'apparaît que s'il y en a. */
+const errDate = t =>
+  new Date(+t || 0).toLocaleString('fr-FR', { timeZone: TZ, dateStyle: 'short', timeStyle: 'medium' });
+const errAll = () => arr(load(ERR_KEY, [])).filter(e => e && typeof e.m === 'string');
+function errRender() {
+  const box = $('#sErr');
+  if (!box) return;
+  const a = errAll();
+  box.hidden = !a.length;
+  $('#errList').innerHTML = a
+    .slice()
+    .reverse()
+    .map(e => `<li>${esc(e.m)}<small>${esc(errDate(e.t))}${e.w ? ' · ' + esc(e.w) : ''}</small></li>`)
+    .join('');
+}
+$('#errCopy').onclick = async () => {
+  const txt =
+    errAll()
+      .map(e => `${errDate(e.t)} | ${e.m}${e.w ? ' | ' + e.w : ''}`)
+      .join('\n') + `\nVersion ${$('#verN').textContent} · ${navigator.userAgent}`;
+  try {
+    await navigator.clipboard.writeText(txt);
+    toast('Journal copié');
+  } catch (e) {
+    toast('Copie impossible sur ce téléphone');
+  }
+};
+$('#errClr').onclick = () => {
+  save(ERR_KEY, []);
+  errRender();
+  toast('Journal effacé');
+};
+errRender();
+
+/* ================= Place prise par les données =================
+ * Safari garde environ 5 millions de caractères dans le stockage local ; une journée GPS en prend environ
+ * 100 000. Au-delà, plus rien ne s'enregistre : on prévient dès 80 %. (navigator.storage.estimate()
+ * compterait aussi la carte hors ligne, qui est rangée à part et n'a pas cette limite.) */
+const MEM_MAX = 5e6;
+function memUsed() {
+  let n = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k2 = localStorage.key(i);
+      n += k2.length + (localStorage.getItem(k2) || '').length;
+    }
+  } catch (e) {
+    return null;
+  }
+  return n;
+}
+function bkMemShow() {
+  const o = $('#bkMem'),
+    n = memUsed();
+  if (!o || n === null) return;
+  const pc = Math.min(100, Math.round((n / MEM_MAX) * 100)),
+    full = pc >= 80;
+  o.hidden = false;
+  o.textContent =
+    `Place occupée par vos données : ${(n / 1e6).toFixed(1).replace('.', ',')} Mo sur environ 5 Mo (${pc} %)` +
+    (full ? '. Presque plein : exportez, puis supprimez une ancienne journée GPS.' : '.');
+  o.style.color = full ? 'var(--r)' : '';
+  o.style.fontWeight = full ? '700' : '';
+}
+
+/* ================= Fenêtres : clavier et lecteur d'écran =================
+ * À l'ouverture d'une fenêtre (.dlg.on), le focus y entre ; Tab reste dedans ; à la fermeture, il revient
+ * sur le bouton qui l'avait ouverte. Les fenêtres s'ouvrent et se ferment en changeant leur classe « on » :
+ * on observe donc ce changement plutôt que de modifier chaque bouton. */
+const dlgFrom = new Map();
+const dlgFocusables = d =>
+  [...d.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(
+    x => !x.disabled && x.offsetParent !== null
+  );
+const dlgObs = new MutationObserver(ms =>
+  ms.forEach(m => {
+    const d = m.target,
+      on = d.classList.contains('on');
+    if (on && !dlgFrom.has(d)) {
+      dlgFrom.set(d, document.activeElement);
+      requestAnimationFrame(() => {
+        if (d.contains(document.activeElement)) return; // un champ a déjà pris le focus
+        const box = d.firstElementChild;
+        box.setAttribute('tabindex', '-1');
+        box.focus();
+      });
+    } else if (!on && dlgFrom.has(d)) {
+      const back = dlgFrom.get(d);
+      dlgFrom.delete(d);
+      if (back && back.isConnected && back !== document.body && typeof back.focus === 'function') back.focus();
+    }
+  })
+);
+document.querySelectorAll('.dlg').forEach(d => dlgObs.observe(d, { attributes: true, attributeFilter: ['class'] }));
+document.addEventListener('keydown', e => {
+  if (e.key === 'Tab') {
+    const d = document.querySelector('.dlg.on');
+    if (!d) return;
+    const f = dlgFocusables(d);
+    if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) {
+      e.preventDefault();
+      f[f.length - 1].focus();
+    } else if (!e.shiftKey && (i === -1 || i === f.length - 1)) {
+      e.preventDefault();
+      f[0].focus();
+    }
+    return;
+  }
+  // éléments rendus cliquables avec role="button" (étapes du trajet) : Entrée et Espace les activent
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role=button]:not(button)')) {
+    e.preventDefault();
+    e.target.click();
+  }
+});

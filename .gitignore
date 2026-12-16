@@ -1,1 +1,19 @@
+# Dépendances (réinstallées par « npm install »)
 node_modules/
+
+# Résultats des tests Playwright
+test-results/
+playwright-report/
+blob-report/
+
+# Fichiers créés par le système ou l'éditeur
+.DS_Store
+Thumbs.db
+*.log
+*.swp
+.vscode/
+.idea/
+
+# Secrets : l'appli n'en utilise aucun, mais un fichier .env ne doit jamais être publié
+.env
+.env.*

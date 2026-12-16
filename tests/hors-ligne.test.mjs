@@ -28,3 +28,7 @@ test('chaque script et feuille de style de index.html est gardé hors ligne', ()
   assert.ok(refs.length > 5);
   for (const r of refs) assert.ok(core.has(r), `${r} manque dans sw.js`);
 });
+
+test('le service worker ne garde pas sw.js en cache (sinon une copie de plus à chaque vérification)', () => {
+  assert.match(sw, /endsWith\('\/sw\.js'\)\)return;/);
+});

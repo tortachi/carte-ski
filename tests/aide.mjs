@@ -39,15 +39,20 @@ export function serve() {
 }
 
 // Ouvre l'appli à une date fixe, sans réseau extérieur (météo, tuiles IGN), et attend la fin du démarrage.
-// Renvoie la page et la liste des erreurs JavaScript rencontrées.
+// L'heure est donnée avec son fuseau (+01:00 = heure d'hiver à Paris) pour que les tests donnent le même
+// résultat sur n'importe quel ordinateur ; timezoneId simule le fuseau réglé sur le téléphone.
+// Renvoie la page et la liste des erreurs JavaScript rencontrées (y compris les blocages de la CSP).
 export async function openApp(
   browser,
   url,
-  { date = '2027-03-22T10:30:00', viewport = { width: 390, height: 800 } } = {}
+  { date = '2027-03-22T10:30:00+01:00', viewport = { width: 390, height: 800 }, timezoneId = 'Europe/Paris' } = {}
 ) {
-  const page = await browser.newPage({ viewport });
+  const page = await browser.newPage({ viewport, timezoneId });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => {
+    if (/Content Security Policy/i.test(m.text())) errors.push('CSP : ' + m.text());
+  });
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await page.clock.setFixedTime(new Date(date));
   await page.goto(url);

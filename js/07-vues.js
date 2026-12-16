@@ -59,9 +59,9 @@ function renderList() {
   const m = s => key(s || '').includes(q);
   const so = $('#sort').value;
   const prow = p =>
-    `<div class="item"><div class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></div><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
+    `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
   const orow = (x, sub) =>
-    `<div class="item"><div class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${esc(sub)}</small></div><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(x.id)}" data-act="fav" data-id="${esc(x.id)}">${fav.has(x.id) ? '★' : '☆'}</button></div>`;
+    `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${esc(sub)}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(x.id)}" data-act="fav" data-id="${esc(x.id)}">${fav.has(x.id) ? '★' : '☆'}</button></div>`;
   const srt = so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => b[so] - a[so];
   let h = '';
   if (so === 'n') {
@@ -124,7 +124,7 @@ function renderMe() {
     ? fv
         .map(
           x =>
-            `<div class="item"><div class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n || 'Sans nom')}</b><small>${x.k === 'p' ? CN[x.c] : x.k === 'l' ? esc(x.t) : (PT[x.t] || PT.vue)[2]}</small></div><button class="tg f" aria-pressed="true" aria-label="Retirer" data-act="fav" data-id="${esc(x.id)}">★</button></div>`
+            `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n || 'Sans nom')}</b><small>${x.k === 'p' ? CN[x.c] : x.k === 'l' ? esc(x.t) : (PT[x.t] || PT.vue)[2]}</small></button><button class="tg f" aria-pressed="true" aria-label="Retirer" data-act="fav" data-id="${esc(x.id)}">★</button></div>`
         )
         .join('')
     : '<p class="lead">Touchez ☆ sur une piste, une remontée ou un resto.</p>';
@@ -132,7 +132,7 @@ function renderMe() {
     ? mine
         .map(
           x =>
-            `<div class="item"><div class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${(PT[x.t] || PT.vue)[2]} · ${esc(x.ts || '')}</small></div><button class="tg" aria-label="Supprimer" data-act="del" data-id="${esc(x.id)}">✕</button></div>`
+            `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${(PT[x.t] || PT.vue)[2]} · ${esc(x.ts || '')}</small></button><button class="tg" aria-label="Supprimer" data-act="del" data-id="${esc(x.id)}">✕</button></div>`
         )
         .join('')
     : '<p class="lead">Sur la carte, touchez « + Mon point » puis l\'endroit voulu : coin pique-nique, belle vue, lieu de rendez-vous…</p>';
@@ -207,7 +207,8 @@ const RESET_KEEP = new Set([
   'tvi3.instOk',
   'tvi3.maisonSaison',
   'tvi3.tip3d',
-  'tvi3.wx'
+  'tvi3.wx',
+  'tvi3.err'
 ]);
 function resetKeys() {
   const ks = [];
@@ -221,6 +222,9 @@ function resetKeys() {
 }
 $('#fReset').addEventListener('submit', e => {
   e.preventDefault();
+  // la trace GPS gardée en mémoire ne doit pas être réécrite juste avant le rechargement
+  REC = false;
+  trkForget();
   resetKeys().forEach(k2 => {
     try {
       localStorage.removeItem(k2);

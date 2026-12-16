@@ -79,16 +79,48 @@ $('#bGps').onclick = () => {
   else toast('Recherche de la position…');
 };
 const trkKey = d => 'tvi3.trk.' + d;
+/* Trace du jour en cours d'enregistrement : gardée en mémoire et écrite dans le stockage par lots
+ * (au plus toutes les 30 s, et dès que l'appli passe en arrière-plan ou s'arrête). Réécrire toute la
+ * trace à chaque position, comme avant, coûtait de plus en plus cher au fil de la journée (batterie). */
+let trkMem = null, // { d: jour, a: points }
+  trkDirty = false,
+  trkT = 0;
+const TRK_EVERY = 30000;
+function trkFlush() {
+  if (!trkMem || !trkDirty) return true;
+  if (!save(trkKey(trkMem.d), trkMem.a)) {
+    if (!trkFlush.warned) {
+      trkFlush.warned = 1;
+      toast('Mémoire du téléphone pleine : supprimez une ancienne journée GPS dans Séjour');
+    }
+    return false;
+  }
+  trkDirty = false;
+  trkT = Date.now();
+  return true;
+}
+// oublie la trace en mémoire (après suppression, import ou « Tout effacer ») : relue depuis le stockage
+function trkForget(d) {
+  if (trkMem && (!d || trkMem.d === d)) {
+    trkMem = null;
+    trkDirty = false;
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) trkFlush();
+});
+window.addEventListener('pagehide', trkFlush);
 const trkLoad = d =>
-  arr(load(trkKey(d), [])).filter(
-    p => Array.isArray(p) && p.length >= 3 && p.every(v => typeof v === 'number' && isFinite(v))
-  );
+  trkMem && trkMem.d === d
+    ? trkMem.a.slice()
+    : arr(load(trkKey(d), [])).filter(
+        p => Array.isArray(p) && p.length >= 3 && p.every(v => typeof v === 'number' && isFinite(v))
+      );
 function recPoint(pos) {
   const c = pos.coords;
   if (c.accuracy > 40) return;
   const [x, y] = PRJ(c.longitude, c.latitude);
-  const d = new Date(pos.timestamp);
-  const sec = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+  const sec = secOf(pos.timestamp);
   if (
     lastPt &&
     ((ST.eco && sec - lastPt[0] < 30) || (Math.hypot(x - lastPt[1], y - lastPt[2]) * 10 < 6 && sec - lastPt[0] < 20))
@@ -96,17 +128,16 @@ function recPoint(pos) {
     return;
   const p = [sec, +x.toFixed(1), +y.toFixed(1), Math.round(c.accuracy)];
   lastPt = p;
-  const key = trkKey(todayStr());
-  const a = arr(load(key, []));
-  a.push(p);
-  if (!save(key, a)) {
-    if (!recPoint.warned) {
-      recPoint.warned = 1;
-      toast('Mémoire du téléphone pleine : supprimez une ancienne journée GPS dans Séjour');
-    }
-    return;
+  const d = todayStr();
+  if (!trkMem || trkMem.d !== d) {
+    trkFlush(); // changement de jour : on termine d'écrire la trace de la veille
+    trkMem = { d, a: trkLoad(d) };
+    trkT = 0; // premier point de la journée écrit tout de suite
   }
-  if (a.length % 5 === 0) renderTrkLive();
+  trkMem.a.push(p);
+  trkDirty = true;
+  if (Date.now() - trkT >= TRK_EVERY) trkFlush();
+  if (trkMem.a.length % 5 === 0) renderTrkLive();
 }
 async function recStart() {
   gpsStart();
@@ -132,6 +163,7 @@ async function reWake() {
 }
 async function recStop() {
   REC = false;
+  if (trkFlush()) trkForget(); // si la mémoire est pleine, la trace reste au moins affichée
   $('#trkB').textContent = 'Démarrer';
   $('#trkB').classList.add('acc');
   try {
@@ -276,12 +308,8 @@ async function gpx(d) {
   const pts = a
     .map(p => {
       const [lo, la] = unPRJ(p[1], p[2]);
-      const hh = Math.floor(p[0] / 3600),
-        mm = Math.floor((p[0] % 3600) / 60),
-        ss = p[0] % 60;
-      const t = new Date(
-        `${d}T${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`
-      ).toISOString();
+      // heure du point : secondes depuis minuit à Paris, converties en heure universelle pour le GPX
+      const t = new Date(parisTime(d, p[0])).toISOString();
       return `<trkpt lat="${la.toFixed(6)}" lon="${lo.toFixed(6)}"><ele>${Math.round(zAt(p[1], p[2]))}</ele><time>${t}</time></trkpt>`;
     })
     .join('\n');
