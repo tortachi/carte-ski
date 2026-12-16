@@ -237,14 +237,12 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 #lab3d span.poi3{pointer-events:auto;cursor:pointer;color:#fff;border-radius:12px;min-width:22px;height:22px;padding:0 6px;display:flex;align-items:center;justify-content:center;font:700 12px Barlow;border:2px solid #fff;box-shadow:0 1px 4px #0006;transform:translate(-50%,-50%)}
 #lab3d span.poi3.open{font-weight:600;font-size:13px}
 </style>
-<section class="view" id="vToday" aria-label="Aujourd'hui"><div class="wrap"><div id="tdOut"><p class="small">Chargement…</p></div>
-</div></section>
-<section class="view" id="vIt" aria-label="Itinéraire"><div class="wrap">
-  <h2>Trajet</h2>
-  <div class="seg itmode" id="itMode"><button data-m="A" aria-pressed="true">Aller à un endroit</button><button data-m="J">Ma journée</button></div>
+<section class="view" id="vToday" aria-label="Aujourd'hui"><div class="wrap">
+  <!-- Aujourd'hui réunit tout ce qui sert dans la journée (l'ancien onglet « Trajet » y est intégré) -->
+  <div id="tdTop"><p class="small">Chargement…</p></div>
+  <details class="card tdsec" id="tdGo" open><summary><h3>Aller à…</h3></summary>
   <div id="itA">
-  <p class="lead">Le chemin le plus rapide d'un point à un autre, avec les remontées et les navettes.</p>
-  <div class="card">
+    <p class="small" style="margin:6px 0 4px">Le chemin le plus rapide, avec les remontées et les navettes.</p>
     <div class="fld"><label for="rFrom">De</label><select id="rFrom"></select><button class="mbtn" data-pick="from" aria-label="Choisir le départ sur la carte">⌖</button></div>
     <div class="fld"><label for="rTo">À</label><select id="rTo"></select><button class="mbtn" data-pick="to" aria-label="Choisir l'arrivée sur la carte">⌖</button></div>
     <div class="fld"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div><button class="mbtn" id="rSwap" aria-label="Inverser départ et arrivée">⇅</button></div>
@@ -252,11 +250,12 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <button class="btn acc" id="rGo" style="width:100%">Calculer l'itinéraire</button>
     <div id="rOut"></div>
   </div>
-  </div>
-  <div id="itJ" hidden>
-  <p class="lead">Choisissez les pistes que vous voulez faire et votre resto, ou partez d'une idée de journée : l'ordre, les remontées, la pause déjeuner et le retour à la maison sont calculés.</p>
-  <details class="card" id="itIdeas"><summary><h3>Partir d'une idée de journée</h3></summary><p class="small" style="margin-top:8px">Des journées toutes prêtes : « Calculer cette journée » charge ses pistes ci-dessous et calcule l'ordre, les remontées et le retour.</p><div id="itList"></div></details>
-  <div class="card">
+  </details>
+  <details class="card tdsec" id="tdDay"><summary><h3>Ma journée <small id="tdDaySum" class="small"></small></h3></summary>
+  <div id="itJ">
+    <div id="tdIdeaBox"></div>
+    <p class="small" style="margin:6px 0 4px">Choisissez vos pistes et votre resto : l'ordre, les remontées, la pause déjeuner et le retour sont calculés.</p>
+    <details class="more" id="itIdeas"><summary>Partir d'une idée de journée</summary><p class="small" style="margin-top:8px">« Calculer cette journée » charge ses pistes ci-dessous et calcule l'ordre, les remontées et le retour.</p><div id="itList"></div></details>
     <div class="fld"><label for="dFrom">De</label><select id="dFrom"></select><input type="time" id="dDep" style="width:6.2em" aria-label="Heure de départ"></div>
     <h4 class="sub">Pistes à faire <span class="small" id="dCount"></span></h4>
     <div id="dList"></div>
@@ -268,7 +267,8 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <button class="btn acc" id="dGo" style="width:100%;margin-top:10px">Calculer l'ordre et les horaires</button>
     <div id="dOut"></div>
   </div>
-  </div>
+  </details>
+  <div id="tdOut"></div>
 </div></section>
 
 <style>
@@ -430,7 +430,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
 .chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
 .chip[aria-pressed=false]{opacity:.45}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:11}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:11}
 nav button{height:54px;border:0;background:none;font-weight:600;font-size:13.5px;padding:0 2px;color:var(--mute);border-top:3px solid transparent}
 nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 .dlg{position:fixed;inset:0;z-index:20;background:#0007;display:none;align-items:center;justify-content:center;padding:16px}
@@ -467,6 +467,7 @@ body.gloves .sheet{font-size:17px}
 details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}details.card>summary::-webkit-details-marker{display:none}
 details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-size:18px;color:var(--mute);transition:transform .2s}details.card[open]>summary::after{transform:rotate(180deg)}
 details.fold>summary h3{font-size:19px}
+.tdwxl{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:4px 0 12px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px;text-align:left}.tdwxl b{font-weight:700}.tdwxa{color:#c0392b;font-weight:600}details.tdsec[open]>summary{margin-bottom:8px}#tdDaySum{font-weight:500;color:var(--mute);font-size:14px}
 .nearbox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
 #rdvWhen[hidden]{display:none}
 .errl{margin:8px 0;padding-left:20px;font-size:13px;overflow-wrap:anywhere}.errl small{display:block;color:var(--mute)}
@@ -482,7 +483,7 @@ details.fold>summary h3{font-size:19px}
  body{display:grid;grid-template-columns:minmax(0,1fr) var(--pw);grid-template-rows:auto auto minmax(0,1fr)}
  header{grid-column:1/-1;grid-row:1}
  main{grid-column:1/-1;grid-row:2/4}
- nav{grid-column:2;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));border-top:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding-bottom:0}
+ nav{grid-column:2;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));border-top:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding-bottom:0}
  nav button{height:52px;border-top:0;border-bottom:3px solid transparent;font-size:14px}
  nav button[aria-current=page]{border-bottom-color:var(--acc)}
  nav button[data-v=vMap]{display:none}
@@ -499,8 +500,6 @@ details.fold>summary h3{font-size:19px}
 <nav id="tabs" aria-label="Écrans de l'appli">
   <button aria-current="page" data-v="vMap">Carte</button>
   <button data-v="vToday">Aujourd'hui</button>
-  <button data-v="vIt">Trajet</button>
-  
   <button data-v="vMe">Séjour</button>
 </nav>
 

@@ -222,6 +222,7 @@ function initExtras2() {
 
 /* ================= Onglets ================= */
 function go(v) {
+  if (v === 'vIt') v = 'vToday';
   const wide = WIDE.matches;
   if (PANELS.includes(v)) PANEL = v;
   const pv = wide && v === 'vMap' ? PANEL : v;
@@ -382,7 +383,7 @@ function tdDead(fold) {
   }
   return tdCard(
     'Rentrer à la maison',
-    `<p class="small" style="margin-top:0">Vers <b>${esc(home)}</b> : dernières liaisons vers ${esc(ST.link)}, autres remontées vers ${esc(ST.close)} (à vérifier sur place, réglables dans « Séjour »).</p>${from}<div id="tdDead"><div id="tdDeadR">${ME ? '<p class="small">Calcul…</p>' : ''}</div></div>${last ? `<h4 class="sub">Dernière descente idéale</h4><div id="tdLast">${ME ? '<p class="small">Calcul…</p>' : '<p class="small">La plus belle descente qui finit à la maison : elle se calcule depuis votre position GPS.</p>'}</div>` : ''}`,
+    `<p class="small" style="margin-top:0">Vers <b>${esc(home)}</b> : dernières liaisons vers ${esc(ST.link)}, autres remontées vers ${esc(ST.close)} (à vérifier sur place, réglables dans « Séjour »).</p>${from}<div id="tdDead"><div id="tdDeadR">${ME ? '<p class="small">Calcul…</p>' : ''}</div></div><button class="btn ghost" data-tact="homego" style="width:100%;margin-top:8px">Itinéraire vers la maison</button>${last ? `<h4 class="sub">Dernière descente idéale</h4><div id="tdLast">${ME ? '<p class="small">Calcul…</p>' : '<p class="small">La plus belle descente qui finit à la maison : elle se calcule depuis votre position GPS.</p>'}</div>` : ''}`,
     'tdHome',
     fold
   );
@@ -469,13 +470,26 @@ function tdResume() {
     '<p>Une image avec la carte de vos traces, le dénivelé de chaque jour, vos records et vos défis, prête à envoyer.</p><button class="btn acc" data-tact="resume" style="width:100%">Créer l\'image du séjour</button>'
   );
 }
-// Carte « Ma journée » unique : vos pistes si la journée est prête, sinon l'idée du jour
-function tdMine(fold) {
-  const L = DAY.list.map(id => byId[id]).filter(Boolean);
-  const body = L.length
-    ? `<ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a href="#" data-act="show" data-id="${esc(p.id)}" style="color:inherit;font-weight:700">${esc(p.n)}</a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '<span aria-label="faite">✓</span>' : ''}</li>`).join('')}</ul><div class="row"><button class="btn acc" data-tact="day" style="flex:1 1 auto;white-space:nowrap">Parcours et horaires</button>${findMy()}</div>`
-    : tdIdea() + (findMy() ? `<div class="row">${findMy()}</div>` : '');
-  return tdCard('Ma journée', body, 'tdMine', fold);
+// « Ma journée » (planificateur fixe de l'onglet) : l'idée du jour tant que rien n'est prévu, et son résumé dans le titre
+function tdMine() {
+  const box = $('#tdIdeaBox');
+  if (!box) return;
+  const L = DAY.list.map(id => byId[id]).filter(Boolean),
+    fm = findMy();
+  box.innerHTML = L.length ? '' : tdIdea() + (fm ? `<div class="row">${fm}</div>` : '');
+  $('#tdDaySum').textContent = L.length
+    ? `· ${L.length} piste${L.length > 1 ? 's' : ''}${L.every(p => done.has(p.id)) ? ' ✓' : ''}`
+    : '· rien de prévu';
+}
+// Météo en une ligne en haut de l'onglet ; toucher ouvre la carte Météo complète
+function tdWxLine() {
+  if (!HOSTED || SIM || !WX || !wxCovers()) return '';
+  const m = Math.min(Math.max(nowMin(), 480), 1080),
+    T = wxVal(1, 'temperature_2m', m),
+    C = wxVal(1, 'weather_code', m);
+  if (T === null) return '';
+  const al = wxAlerts();
+  return `<button class="tdwxl" data-tact="wxgo"><span>${esc(WMO(C))} · <b>${Math.round(T)}°</b> à Bellevarde${al.length ? ` · <span class="tdwxa">⚠ ${esc(al[0].split(/[ :]/)[0])}</span>` : ''}</span><span aria-hidden="true">›</span></button>`;
 }
 // Les cartes du moment d'abord et ouvertes ; les autres repliées en dessous
 function tdSlot(m = nowMin()) {
@@ -484,29 +498,20 @@ function tdSlot(m = nowMin()) {
 }
 // Quatre cartes, chacune une seule fois : Ma journée, Où skier, Météo (avec demain), Rentrer à la maison
 const TD_ORDER = {
-  am: [
-    ['mine', 'wx'],
-    ['best', 'home']
-  ],
-  day: [['best', 'wx', 'mine'], ['home']],
-  pm: [['home', 'best', 'mine'], ['wx']],
-  eve: [
-    ['wx', 'mine'],
-    ['best', 'home']
-  ]
+  am: [['best'], ['home', 'wx']],
+  day: [['best'], ['home', 'wx']],
+  pm: [['home', 'best'], ['wx']],
+  eve: [['wx'], ['best', 'home']]
 };
+let tdFirst = true;
 function renderToday() {
-  const F = { wx: tdWx, best: tdBest, home: tdDead, mine: tdMine };
-  const [op, fo] = TD_ORDER[tdSlot()];
+  const F = { wx: tdWx, best: tdBest, home: tdDead };
+  const slot = tdSlot(),
+    [op, fo] = TD_ORDER[slot];
   // les parties que l'utilisateur a dépliées restent dépliées quand l'écran se redessine
-  const openIds = [...document.querySelectorAll('#tdOut details[open][id]')].map(d => d.id);
+  const openIds = [...document.querySelectorAll('#tdTop details[open][id], #tdOut details[open][id]')].map(d => d.id);
+  $('#tdTop').innerHTML = tdHead() + tdWxLine() + tdReady() + tdRdv() + tdInstall() + tdBackup() + tdResume();
   $('#tdOut').innerHTML =
-    tdHead() +
-    tdReady() +
-    tdRdv() +
-    tdInstall() +
-    tdBackup() +
-    tdResume() +
     op.map(k => F[k](false)).join('') +
     (fo.length ? '<p class="small tdlater">Plus tard ou plus tôt dans la journée</p>' : '') +
     fo.map(k => F[k](true)).join('');
@@ -514,6 +519,16 @@ function renderToday() {
     const d = document.getElementById(id);
     if (d) d.open = true;
   });
+  tdMine();
+  if (tdFirst) {
+    tdFirst = false;
+    // une journée prévue : on l'ouvre d'emblée (sauf le soir), sinon « Aller à… » reste seul ouvert
+    if (DAY.list.length && slot !== 'eve') {
+      $('#tdDay').open = true;
+      renderDay();
+      renderIt();
+    }
+  }
   tdDeadCalc();
   rdvCalc();
   tdLastCalc();
@@ -584,6 +599,27 @@ document.addEventListener('click', e => {
   else if (a === 'sun') {
     go('vMap');
     sunOn(ctMin());
+  } else if (a === 'wxgo') {
+    const w = $('#tdWx');
+    if (w) {
+      if (w.tagName === 'DETAILS') w.open = true;
+      w.scrollIntoView({ block: 'start' });
+    }
+  } else if (a === 'homego') {
+    fillPlaces();
+    $('#rFrom').value = ME ? 'gps:' : tdFromV || $('#rFrom').value;
+    $('#rTo').value = 'home:';
+    // sans GPS ni point choisi, le départ serait déjà la maison : on demande d'où l'on part
+    if ($('#rFrom').value === 'home:') {
+      itMode('A');
+      $('#rOut').innerHTML =
+        '<div class="warn">D\'où partez-vous ? Choisissez le départ ci-dessus (ou ⌖ pour toucher la carte), puis « Calculer ».</div>';
+      $('#rFrom').focus();
+      return;
+    }
+    $('#rDep').value = fmt(depDefault());
+    itMode('A');
+    routeNow();
   } else if (a === 'day') {
     go('vIt');
     itMode('J');
@@ -1479,7 +1515,9 @@ const BK_SKIP = new Set([
   'tvi3.rec',
   'tvi3.sim',
   'tvi3.simBk',
-  'tvi3.gpsOk'
+  'tvi3.gpsOk',
+  'tvi3.q3',
+  'tvi3.q3run'
 ]);
 function bkKeys() {
   const ks = [];

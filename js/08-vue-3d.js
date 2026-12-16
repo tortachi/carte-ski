@@ -28,6 +28,36 @@ let T3 = null,
   mode3 = null,
   T3P = null, // chargement en cours : un deuxième appui sur « 3D » attend le même chargement
   V3 = null; // position de la caméra gardée entre deux ouvertures
+/* Qualité de la 3D sur téléphone : si l'appli s'est arrêtée net avec la 3D ouverte (mémoire saturée,
+ * Safari recharge la page), Q3_RUN est resté posé : la 3D passe alors en version légère pour de bon. */
+const Q3_KEY = 'tvi3.q3',
+  Q3_RUN = 'tvi3.q3run';
+if (load(Q3_RUN, 0)) {
+  save(Q3_KEY, 'low');
+  localStorage.removeItem(Q3_RUN);
+}
+document.addEventListener('visibilitychange', () => {
+  // en arrière-plan, iOS peut fermer l'appli sans que la 3D y soit pour quelque chose
+  if (document.hidden) localStorage.removeItem(Q3_RUN);
+  else if (T3) save(Q3_RUN, 1);
+});
+// Position du soleil à Val d'Isère : [azimut depuis le nord vers l'est, hauteur], en degrés.
+// d = jour « AAAA-MM-JJ », m = minutes depuis minuit, heure de Paris. Formules courtes (précision ≈ 1°).
+function sunAzEl(d, m) {
+  const R0 = Math.PI / 180,
+    D = parisTime(d, m * 60) / 864e5 - 10957.5, // jours depuis le 1er janvier 2000 à midi
+    g = (357.529 + 0.98560028 * D) * R0,
+    L = (280.459 + 0.98564736 * D + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * R0,
+    e = (23.439 - 0.00000036 * D) * R0,
+    ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)),
+    dec = Math.asin(Math.sin(e) * Math.sin(L)),
+    gmst = (((18.697374558 + 24.06570982441908 * D) % 24) + 24) % 24,
+    H = (gmst * 15 + 6.95) * R0 - ra,
+    la = 45.45 * R0;
+  const el = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H)),
+    az = Math.atan2(-Math.sin(H), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(H));
+  return [(((az / R0) % 360) + 360) % 360, el / R0];
+}
 const msg3 = t => {
   const m = $('#msg3d');
   m.textContent = t || '';
@@ -79,6 +109,7 @@ async function open3d() {
       // fermée pendant le chargement : on ne crée rien
       if (!$('#v3d').classList.contains('on')) return msg3('');
       init3d(H, img);
+      save(Q3_RUN, 1);
       msg3('');
       if (!load('tvi3.tip3d', 0)) {
         save('tvi3.tip3d', 1);
@@ -99,6 +130,7 @@ function close3d() {
     T3.dispose();
     T3 = null;
   }
+  localStorage.removeItem(Q3_RUN);
   closeSheet();
   $('#v3d').classList.remove('on');
 }
@@ -112,8 +144,22 @@ function init3d(H, img) {
   R.setPixelRatio(Math.min(devicePixelRatio, 2));
   const sc = new T.Scene();
   const dark = matchMedia('(prefers-color-scheme: dark)').matches && document.documentElement.dataset.theme !== 'light';
-  sc.background = new T.Color(dark ? 0x0c171f : 0xcfe2ee);
-  sc.fog = new T.Fog(sc.background, 2600, 5200);
+  // ciel en dégradé (bleu en haut, clair à l'horizon) ; le brouillard prend la couleur de l'horizon
+  const hz = dark ? '#16303d' : '#dbe9f2',
+    sky = document.createElement('canvas');
+  sky.width = 2;
+  sky.height = 256;
+  {
+    const g = sky.getContext('2d'),
+      gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, dark ? '#05090d' : '#5f9fd0');
+    gr.addColorStop(0.75, hz);
+    gr.addColorStop(1, hz);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 2, 256);
+  }
+  sc.background = new T.CanvasTexture(sky);
+  sc.fog = new T.Fog(new T.Color(hz), 2600, 5200);
   const cam = new T.PerspectiveCamera(45, 1, 2, 20000);
   const geo = new T.PlaneGeometry(XE - XW, ZS - ZN, GW - 1, GH - 1);
   geo.rotateX(-Math.PI / 2);
@@ -121,9 +167,10 @@ function init3d(H, img) {
   const pos = geo.attributes.position;
   for (let i = 0; i < pos.count; i++) pos.setY(i, (H[i] / 100) * EX);
   geo.computeVertexNormals();
-  // fond de 2048 px sur téléphone (16 Mo) au lieu de 4096 (64 Mo) : assez net pour un petit écran
+  // fond de 3072 px sur téléphone (environ 70 Mo avec sa copie) au lieu de 4096 : net sans trop de mémoire ;
+  // si la 3D a fait planter l'appli la fois précédente (Q3_LOW), on revient à 2048 (environ 30 Mo)
   const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
-  const maxT = Math.min(phone ? 2048 : 4096, R.capabilities.maxTextureSize);
+  const maxT = Math.min(phone ? (load(Q3_KEY, '') === 'low' ? 2048 : 3072) : 4096, R.capabilities.maxTextureSize);
   const TW = maxT,
     TH = Math.round((maxT * (ZS - ZN)) / (XE - XW));
   const tc = document.createElement('canvas');
@@ -135,8 +182,16 @@ function init3d(H, img) {
   sc.add(new T.Mesh(geo, new T.MeshLambertMaterial({ map: tex })));
   sc.add(new T.HemisphereLight(0xffffff, 0x8899aa, 0.75));
   const sun = new T.DirectionalLight(0xffffff, 0.55);
-  sun.position.set(-1, 1.2, -0.6);
   sc.add(sun);
+  // lumière placée comme le vrai soleil, à l'heure du calque soleil s'il est affiché, sinon maintenant
+  function sunLight() {
+    const m = SUNM !== null ? SUNM : Math.min(Math.max(nowMin(), 540), 1020),
+      [az, el] = sunAzEl(todayStr(), m);
+    const h = Math.max(el, 8) * (Math.PI / 180),
+      a = az * (Math.PI / 180);
+    sun.position.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
+  }
+  sunLight();
   const hAt = (x, z) => {
     const c = Math.max(0, Math.min(GW - 1.001, ((x - XW) / (XE - XW)) * (GW - 1))),
       r = Math.max(0, Math.min(GH - 1.001, ((z - ZN) / (ZS - ZN)) * (GH - 1)));
@@ -167,20 +222,23 @@ function init3d(H, img) {
     lg.add(ln);
   });
   sc.add(lg);
-  const px = x => ((x - XW) / (XE - XW)) * TW,
-    pz = z => ((z - ZN) / (ZS - ZN)) * TH,
-    sw = TW / 2400;
+  // épaisseur des traits en unités de carte (les mêmes sur le fond général et sur la zone détaillée)
+  const SW0 = 4096 / 2400 / (4096 / (XE - XW));
   const COL = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111', f: '#333' };
-  const stroke = segs => {
-    cx.beginPath();
-    segs.forEach(s => {
-      cx.moveTo(px(s[0]), pz(s[1]));
-      for (let i = 2; i < s.length; i += 2) cx.lineTo(px(s[i]), pz(s[i + 1]));
-    });
-  };
-  function paint() {
-    cx.globalAlpha = 1;
-    cx.drawImage(T3 ? T3.img : img, 0, 0, TW, TH);
+  // dessine pistes, sélection, calque soleil et itinéraire sur une toile : V = { c, x0, z0, sx, sz } où
+  // sx, sz = pixels par unité de carte et (x0, z0) le coin haut-gauche ; f = facteur d'épaisseur
+  function layers(V, f) {
+    const cx = V.c,
+      px = x => (x - V.x0) * V.sx,
+      pz = z => (z - V.z0) * V.sz,
+      sw = SW0 * V.sx * f;
+    const stroke = segs => {
+      cx.beginPath();
+      segs.forEach(s => {
+        cx.moveTo(px(s[0]), pz(s[1]));
+        for (let i = 2; i < s.length; i += 2) cx.lineTo(px(s[i]), pz(s[i + 1]));
+      });
+    };
     const hl = svg.classList.contains('hl');
     const on = new Set([...vp.querySelectorAll('.piste.on,.lift.on')].map(g => g.dataset.id));
     const rt = !!ROUTE;
@@ -218,7 +276,7 @@ function init3d(H, img) {
     }
     if (SUNM !== null && sunImg3 && sunImg3.complete) {
       cx.globalAlpha = 1;
-      cx.drawImage(sunImg3, 0, 0, TW, TH);
+      cx.drawImage(sunImg3, px(XW), pz(ZN), (XE - XW) * V.sx, (ZS - ZN) * V.sz);
     }
     if (rt) {
       const segs = ROUTE.segs;
@@ -231,6 +289,15 @@ function init3d(H, img) {
       cx.lineWidth = 7 * sw;
       cx.stroke();
     }
+  }
+  function paint() {
+    cx.globalAlpha = 1;
+    cx.drawImage(T3 ? T3.img : img, 0, 0, TW, TH);
+    layers({ c: cx, x0: XW, z0: ZN, sx: TW / (XE - XW), sz: TH / (ZS - ZN) }, 1);
+    const hl = svg.classList.contains('hl'),
+      on = new Set([...vp.querySelectorAll('.piste.on,.lift.on')].map(g => g.dataset.id));
+    sunLight();
+    detail(true);
     tex.needsUpdate = true;
     $('#fly3d').hidden = !flyOk();
     lg.visible = !!filt.l;
@@ -378,6 +445,7 @@ function init3d(H, img) {
   ro.observe(cv);
   on(cv, 'webglcontextlost', e => {
     e.preventDefault();
+    save(Q3_KEY, 'low'); // mémoire graphique saturée : 3D plus légère à la prochaine ouverture
     msg3('3D en pause : revenez dans quelques secondes');
   });
   on(cv, 'webglcontextrestored', () => {
@@ -753,6 +821,7 @@ function init3d(H, img) {
       g: ctl.target.clone()
     };
     ctl.enabled = false;
+    moving(true);
     flyM.visible = true;
     $('#flybar').classList.add('on');
     flySpeedLbl();
@@ -796,6 +865,7 @@ function init3d(H, img) {
       $('#flyTxt').textContent = flyLbl(F, p.i);
     }
     $('#flyP').style.width = (f * 100).toFixed(1) + '%';
+    detail();
     draw3();
     if (f < 1) FLY.raf = requestAnimationFrame(flyTick);
     else flyEnd();
@@ -845,6 +915,8 @@ function init3d(H, img) {
     FLY = null;
     ctl.enabled = true;
     ctl.update();
+    moving(false);
+    detail();
     flyM.visible = false;
     $('#flybar').classList.remove('on');
     $('#fly3d').textContent = '▶ Survoler l’itinéraire';
@@ -852,6 +924,164 @@ function init3d(H, img) {
   }
   // un doigt posé sur la 3D pendant le survol l'arrête (sans ouvrir de fiche : voir le « tap » plus haut)
   on(cv, 'pointerdown', () => FLY && flyStop());
+  // ----- Zone détaillée : autour de l'endroit regardé, un morceau de relief habillé du plan IGN détaillé
+  // fourni avec l'appli (fond/*_h*.webp, 2,3 m par pixel, disponible hors ligne) au lieu du fond général.
+  // Il reprend exactement les points du relief général (pas de décalage) et suit la caméra.
+  const cellX = (XE - XW) / (GW - 1),
+    cellZ = (ZS - ZN) / (GH - 1),
+    DS = phone ? 340 : 470, // côté de la zone, en unités de carte (10 m)
+    DPX = phone ? 1536 : 2048,
+    DNX = Math.round(DS / cellX),
+    DNZ = Math.round(DS / cellZ),
+    dcv = document.createElement('canvas');
+  dcv.width = dcv.height = DPX;
+  const dcx = dcv.getContext('2d'),
+    dtex = new T.CanvasTexture(dcv);
+  dtex.anisotropy = R.capabilities.getMaxAnisotropy();
+  const dgeo = new T.PlaneGeometry(DNX * cellX, DNZ * cellZ, DNX, DNZ);
+  dgeo.rotateX(-Math.PI / 2);
+  dgeo.translate((DNX * cellX) / 2, 0, (DNZ * cellZ) / 2); // origine au coin nord-ouest
+  const dmesh = new T.Mesh(
+    dgeo,
+    new T.MeshLambertMaterial({
+      map: dtex,
+      transparent: true,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -4
+    })
+  );
+  dmesh.visible = false;
+  sc.add(dmesh);
+  // bords fondus (petit masque agrandi) : pas de cassure nette entre la zone détaillée et le reste
+  const dmask = document.createElement('canvas');
+  dmask.width = dmask.height = 64;
+  {
+    const g = dmask.getContext('2d'),
+      id = g.createImageData(64, 64);
+    for (let y = 0; y < 64; y++)
+      for (let x = 0; x < 64; x++) {
+        const e = Math.min(x, y, 63 - x, 63 - y) / 8;
+        id.data[(y * 64 + x) * 4 + 3] = Math.round(Math.min(1, e) * 255);
+      }
+    g.putImageData(id, 0, 0);
+  }
+  const DT = new Map(); // tuiles détaillées déjà chargées
+  let DC = null,
+    dBusy = false,
+    dWant = false,
+    dDead = false;
+  const dTile = (i, j) => {
+    const kk = mode3 + i + '_' + j;
+    if (!DT.has(kk))
+      DT.set(
+        kk,
+        loadImg(`fond/${mode3}_h${i}_${j}.webp`).catch(() => null)
+      );
+    return DT.get(kk);
+  };
+  // f = true : redessiner même sans déplacement (itinéraire, sélection, fond ou calque soleil changés)
+  function detail(f) {
+    const c = FLY ? FLY.g : ctl.target;
+    if (cam.position.distanceTo(c) > 2200) {
+      if (dmesh.visible) {
+        dmesh.visible = false;
+        draw3();
+      }
+      return;
+    }
+    if (!f && DC && dmesh.visible && Math.hypot(c.x - DC.x, c.z - DC.z) < DS * 0.22) return;
+    dWant = true;
+    if (!dBusy) dBuild(c.x, c.z);
+  }
+  async function dBuild(x, z) {
+    dBusy = true;
+    dWant = false;
+    const c0 = Math.max(0, Math.min(GW - 1 - DNX, Math.round((x - XW) / cellX - DNX / 2))),
+      r0 = Math.max(0, Math.min(GH - 1 - DNZ, Math.round((z - ZN) / cellZ - DNZ / 2))),
+      x0 = XW + c0 * cellX,
+      z0 = ZN + r0 * cellZ,
+      x1 = x0 + DNX * cellX,
+      z1 = z0 + DNZ * cellZ,
+      sx = DPX / (x1 - x0),
+      sz = DPX / (z1 - z0);
+    const need = [];
+    for (let i = 0; i < HX; i++)
+      for (let j = 0; j < HY; j++) {
+        const [a, b] = PRJ(HL0 + i * HD, HLA - j * HDL),
+          [c, d] = PRJ(HL0 + (i + 1) * HD, HLA - (j + 1) * HDL);
+        if (c > x0 && a < x1 && d > z0 && b < z1) need.push({ a, b, c, d, p: dTile(i, j) });
+      }
+    for (const t of need) t.im = await t.p;
+    if (dDead) return;
+    const im = T3 ? T3.img : img;
+    dcx.globalCompositeOperation = 'source-over';
+    dcx.globalAlpha = 1;
+    dcx.clearRect(0, 0, DPX, DPX);
+    // fond général d'abord (au cas où une tuile détaillée manque), puis les tuiles détaillées
+    dcx.drawImage(
+      im,
+      ((x0 - XW) / (XE - XW)) * im.width,
+      ((z0 - ZN) / (ZS - ZN)) * im.height,
+      ((x1 - x0) / (XE - XW)) * im.width,
+      ((z1 - z0) / (ZS - ZN)) * im.height,
+      0,
+      0,
+      DPX,
+      DPX
+    );
+    need.forEach(
+      t => t.im && dcx.drawImage(t.im, (t.a - x0) * sx, (t.b - z0) * sz, (t.c - t.a) * sx, (t.d - t.b) * sz)
+    );
+    layers({ c: dcx, x0, z0, sx, sz }, 0.6);
+    dcx.globalCompositeOperation = 'destination-in';
+    dcx.drawImage(dmask, 0, 0, DPX, DPX);
+    dcx.globalCompositeOperation = 'source-over';
+    const P = dgeo.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const col = i % (DNX + 1),
+        row = (i / (DNX + 1)) | 0;
+      P.setY(i, (H[(r0 + row) * GW + c0 + col] / 100) * EX + 0.05);
+    }
+    P.needsUpdate = true;
+    dgeo.computeVertexNormals();
+    dgeo.computeBoundingSphere();
+    dmesh.position.set(x0, 0, z0);
+    dtex.needsUpdate = true;
+    dmesh.visible = true;
+    DC = { x: (x0 + x1) / 2, z: (z0 + z1) / 2 };
+    dBusy = false;
+    draw3();
+    if (dWant) detail(true); // la caméra a bougé pendant le chargement
+  }
+  // ----- Résolution qui s'adapte : un peu moins fine pendant les mouvements (fluide), nette à l'arrêt
+  const PR_HI = Math.min(devicePixelRatio, 2),
+    PR_LO = Math.min(devicePixelRatio, 1.25);
+  let prT = 0,
+    dT = 0;
+  function setPR(v) {
+    if (R.getPixelRatio() === v) return;
+    R.setPixelRatio(v);
+    size();
+  }
+  function moving(on) {
+    clearTimeout(prT);
+    if (on) setPR(PR_LO);
+    else prT = setTimeout(() => setPR(PR_HI), 250);
+  }
+  ctl.addEventListener('start', () => moving(true));
+  ctl.addEventListener('end', () => {
+    moving(false);
+    detail();
+  });
+  ctl.addEventListener('change', () => {
+    // pendant un glissement : au plus une vérification de la zone détaillée toutes les 0,4 s
+    const t = performance.now();
+    if (t - dT > 400) {
+      dT = t;
+      detail();
+    }
+  });
   const draw3old = draw3;
   T3 = {
     img,
@@ -881,6 +1111,11 @@ function init3d(H, img) {
     },
     dispose() {
       if (FLY) flyStop();
+      dDead = true;
+      clearTimeout(prT);
+      dtex.dispose();
+      dcv.width = dcv.height = 0;
+      DT.clear();
       V3 = { t: ctl.target.toArray(), c: cam.position.toArray() };
       ac.abort();
       ro.disconnect();
