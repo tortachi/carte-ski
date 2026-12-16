@@ -91,3 +91,20 @@ test('saison : horaires valides', () => {
 test('dépôt public : pas de logement personnel dans les réglages de saison', () => {
   assert.equal(C.SAISON.maison, null, 'mettre maison: null dans js/00-saison.js et régler la maison dans l’appli');
 });
+
+test('heure de Paris : juste toute l’année, y compris les nuits de changement d’heure', () => {
+  const iso = (d, h) => new Date(C.parisTime(d, h * 3600)).toISOString().slice(0, 16);
+  assert.equal(iso('2027-01-15', 9), '2027-01-15T08:00'); // hiver : UTC+1
+  assert.equal(iso('2027-07-15', 9), '2027-07-15T07:00'); // été : UTC+2
+  assert.equal(iso('2027-03-28', 1), '2027-03-28T00:00'); // passage à l'heure d'été (2 h → 3 h)
+  assert.equal(iso('2027-03-28', 3), '2027-03-28T01:00');
+  assert.equal(iso('2027-10-31', 1), '2027-10-30T23:00'); // retour à l'heure d'hiver (3 h → 2 h)
+  assert.equal(iso('2027-10-31', 4), '2027-10-31T03:00');
+  // aller-retour : un instant redonne son jour et son heure à Paris
+  for (const d of ['2027-03-27', '2027-03-28', '2027-10-31'])
+    for (let h = 0; h < 24; h++) {
+      if (d === '2027-03-28' && h === 2) continue; // 2 h n'existe pas ce jour-là
+      const t = C.parisTime(d, h * 3600 + 600);
+      assert.deepEqual([C.dayOf(t), C.secOf(t)], [d, h * 3600 + 600], `${d} ${h} h 10`);
+    }
+});
