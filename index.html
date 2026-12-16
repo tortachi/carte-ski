@@ -212,15 +212,6 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 #lab3d span.poi3.open{font-weight:600;font-size:13px}
 </style>
 <section class="view" id="vToday" aria-label="Aujourd'hui"><div class="wrap"><div id="tdOut"><p class="small">Chargement…</p></div>
-  <details class="card" id="tdMore"><summary><h3>Météo heure par heure et soleil</h3></summary>
-   <p class="small" style="margin:8px 0 0">Pour préparer la suite : la météo à chaque altitude d'heure en heure, les pistes les mieux exposées à l'heure de votre choix, et quel versant viser selon l'heure.</p>
-   <div class="row" style="justify-content:space-between;margin-top:8px"><h4 class="sub" style="margin:0">Météo par altitude</h4><button class="btn ghost" id="wxR">Actualiser</button></div><div id="wxOut"><p class="small">Chargement…</p></div>
-   <h4 class="sub">Où skier à une autre heure</h4><p>Pistes de votre niveau classées selon le soleil et l'état probable de la neige de printemps.</p>
-    <div class="row" style="flex-wrap:nowrap;margin-bottom:8px"><input type="time" id="cT" aria-label="Heure"><button class="btn" id="cMap" style="flex:none">Voir sur la carte</button></div>
-    <div id="cOut"></div>
-   <h4 class="sub">Le plan soleil du jour</h4><div id="cPlan"></div>
-   <p class="small">Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous voyez sur place.</p>
-  </details>
 </div></section>
 <section class="view" id="vIt" aria-label="Itinéraire"><div class="wrap">
   <h2>Trajet</h2>
@@ -289,7 +280,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 </div></section>
 
 <style>
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#stats .stat{padding:9px 8px}#stats .stat b{font-size:24px}
 .stat{border-radius:14px;padding:10px 12px;background:var(--head);color:#fff}
 .stat b{display:block;font:700 28px/1 "Barlow Condensed"}
 .stat span{font-size:12px}
@@ -303,7 +294,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 </style>
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
-  <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span> Pistes faites, lieux et traces restent sur ce téléphone (pensez à la sauvegarde).</p>
+  <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
   <div class="secnav" aria-label="Sections"><a href="#sPlan">Planning</a><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Infos</a><a href="#sPack">Affaires</a><a href="#sReg">Réglages</a><a href="#sBk">Sauvegarde</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
@@ -403,6 +394,8 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 .dlg input,.dlg select{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 /* Aujourd'hui */
 .tdate{margin:0;color:var(--mute);font-weight:600;font-size:14px}.tdate::first-letter{text-transform:uppercase}
+details.more{margin-top:6px;border-top:1px solid var(--line)}details.more>summary{cursor:pointer;list-style:none;font-weight:600;padding:10px 0 4px;color:var(--ink)}details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:"▸ ";color:var(--mute)}details.more[open]>summary::before{content:"▾ "}
+.cthead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}.cthead input{width:7.2em;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
 .tdwx{display:grid;grid-template-columns:minmax(0,1fr) 3em;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .tdwx span{font-weight:600;font-size:15px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:13px}
 button.stat{font:inherit;color:#fff;cursor:pointer}

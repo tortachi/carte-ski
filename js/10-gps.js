@@ -278,6 +278,9 @@ async function detectPistes(day) {
   return nms.size;
 }
 async function renderTrkLive() {
+  // chiffres de l'enregistrement en cours seulement ; ceux du séjour sont en haut de l'écran Séjour
+  $('#trkStats').hidden = !REC;
+  if (!REC) return;
   const a = trkLoad(todayStr());
   const s = await trkStats(a);
   $('#trkStats').innerHTML =
@@ -427,7 +430,6 @@ function initExtras() {
   heights().catch(() => {});
   renderWx();
   if (HOSTED && navigator.onLine && (!WX || Date.now() - WX.t > 3600e3)) fetchWx();
-  $('#wxR').onclick = () => fetchWx(true);
   window.addEventListener('online', () => {
     if (!WX || Date.now() - WX.t > 3600e3) fetchWx();
   });
