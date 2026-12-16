@@ -45,6 +45,28 @@ change, et chaque téléphone télécharge la nouvelle version à sa prochaine o
 tout de suite avec le bouton « Version … » en bas de l'onglet Séjour). Le test `hors-ligne` échoue si on a
 oublié de la régénérer.
 
+### Version du séjour (gel avant le départ)
+
+- **Gel le 13 mars 2027** : après cette date, plus de nouveauté sur `main`, seulement des corrections de bugs.
+- Une fois le test complet fait sur les deux iPhone (mode avion compris), la version testée reçoit l'étiquette
+  Git **`version-sejour`** :
+
+  ```sh
+  git tag -f version-sejour main && git push -f origin version-sejour
+  ```
+
+- Pendant le séjour, une correction passe par une branche, `npm test`, puis `main`.
+- **Retour arrière** si une correction casse quelque chose : on republie exactement la version étiquetée
+  (nouveau commit sur `main`, rien n'est effacé de l'historique) :
+
+  ```sh
+  git checkout main && git pull
+  git checkout version-sejour -- . && git commit -m "Retour à la version du séjour" && git push
+  ```
+
+  GitHub Pages la publie en une à deux minutes ; chaque téléphone la reprend à sa prochaine ouverture avec du
+  réseau (ou tout de suite avec le bouton « Version … » de l'onglet Séjour).
+
 ### Chaque nouvelle saison
 
 1. Revoir `js/00-saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
