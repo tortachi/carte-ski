@@ -3,6 +3,9 @@
  * alerte « il est temps de rentrer » et écran SOS.
  */
 /* ================= GPS ================= */
+// où autoriser la position sur iPhone (même chemin pour Safari et la carte installée sur l'écran d'accueil)
+const GEO_HELP =
+  "Réglages › Confidentialité et sécurité › Service de localisation › Sites web Safari : « Lorsque l'app est active »";
 let watchId = null,
   REC = false,
   wakeL = null,
@@ -29,7 +32,7 @@ function gpsStart() {
     e => {
       if (e.code === 1) {
         GPS_DENIED = true;
-        toast('Localisation refusée : autorisez-la dans Réglages › Safari › Position');
+        toast('Localisation refusée : autorisez-la dans ' + GEO_HELP);
         // enregistrement en cours : on garde ce qui a été enregistré et on rend l'écran à sa veille normale
         REC = false;
         save(REC_KEY, '');
@@ -777,12 +780,11 @@ async function renderSos() {
   const o = $('#sosPos');
   if (!GEO) {
     o.innerHTML =
-      "<p>Dans la version installée sur votre site, votre position GPS, la piste la plus proche et un bouton SMS s'affichent ici. Sinon, repérez le nom de la piste et le numéro de la balise la plus proche.</p>";
+      "<p>La position GPS n'est pas disponible ici (ouvrez la carte depuis son adresse en https ou depuis l'icône installée). Donnez aux secours le nom de la piste et le numéro de la balise la plus proche.</p>";
     return;
   }
   if (!ME && GPS_DENIED) {
-    o.innerHTML =
-      '<p>La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la plus proche, ou autorisez la position (Réglages › Safari › Position) puis touchez Réessayer.</p><button class="btn ghost" id="sosRetry">Réessayer</button>';
+    o.innerHTML = `<p>La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la plus proche, ou autorisez la position (${esc(GEO_HELP)}) puis touchez Réessayer.</p><button class="btn ghost" id="sosRetry">Réessayer</button>`;
     $('#sosRetry').onclick = () => {
       GPS_DENIED = false;
       renderSos();
@@ -807,14 +809,17 @@ async function renderSos() {
     .map(o => ({ o, d: Math.hypot(o.x - ME.x, o.y - ME.y) * 10 }))
     .sort((a, b) => a.d - b.d);
   const ps = secs[0];
+  // position ancienne (GPS qui ne capte plus, sous un abri, en forêt…) : on le dit, aux secours aussi
+  const age = Math.floor((Date.now() - ME.t) / 60000),
+    old = isFinite(age) && age >= 2;
   const pz =
     np.p && np.d < 150
       ? `${np.p.n || 'piste ' + CN[np.p.c].toLowerCase() + ' sans nom'} (${CN[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
-  const msg = `URGENCE ski. Position : ${la.toFixed(5)}, ${lo.toFixed(5)} (±${Math.round(ME.acc)} m), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
+  const msg = `URGENCE ski. Position${old ? ` relevée il y a ${age} min` : ''} : ${la.toFixed(5)}, ${lo.toFixed(5)} (±${Math.round(ME.acc)} m), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
   o.innerHTML = `<p style="font-size:18px;margin:4px 0"><b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br><span class="small">${dms(la, 'N', 'S')} · ${dms(lo, 'E', 'O')} · précision ± ${Math.round(ME.acc)} m</span></p>
  <p>Altitude ≈ <b>${z} m</b><br>Piste : <b>${esc(pz)}</b>${nl.l ? `<br>Remontée la plus proche : <b>${esc(nl.l.n)}</b> à ${Math.round(nl.d)} m` : ''}${ps ? `<br>Poste de secours le plus proche : <b>${esc(ps.o.n)}</b> à ${km(ps.d)}` : ''}</p>
- <div class="row"><a class="btn acc" href="sms:${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg)}" style="display:inline-flex;align-items:center;text-decoration:none">Envoyer par SMS</a><button class="btn ghost" id="sosShare">Partager</button><button class="btn ghost" id="sosRef">Actualiser</button></div>
+ ${old ? `<div class="warn">Position relevée il y a ${age} min : le GPS ne capte plus. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}<div class="row"><a class="btn acc" href="sms:${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg)}" style="display:inline-flex;align-items:center;text-decoration:none">Envoyer par SMS</a><button class="btn ghost" id="sosShare">Partager</button><button class="btn ghost" id="sosRef">Actualiser</button></div>
  <p class="small">Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.</p>`;
   $('#sosShare').onclick = async () => {
     try {

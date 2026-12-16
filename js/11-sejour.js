@@ -193,7 +193,7 @@ function applyEco() {
   $('#b3d').hidden = on;
   $('#sEco').checked = on;
   trkNote();
-  if (on && bgMode !== 'aucun') {
+  if (on) {
     $('#gHi2') && ($('#gHi2').innerHTML = '');
     hLoaded.clear();
   }
@@ -1042,7 +1042,7 @@ async function tdReadyCalc() {
     st === 'granted'
       ? 'Autorisée.'
       : st === 'denied'
-        ? "Refusée : Réglages › Confidentialité › Service de localisation › Safari : « Lorsque l'app est active »."
+        ? 'Refusée : ' + GEO_HELP + '.'
         : 'Touchez « Tester le GPS » et acceptez : sur les pistes, il faut répondre vite.',
     '<button class="btn ghost" data-tact="readygps">Tester le GPS</button>'
   );

@@ -944,3 +944,30 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
   assert.doesNotMatch(r.heures, /soleil|0 km\/h/);
   assert.match(r.heures, /—/);
 });
+
+test('SOS : position et piste proche affichées ; une position ancienne est signalée, SMS compris', async () => {
+  const r = await page.evaluate(async () => {
+    const p = PI.find(x => x.n && x.c === 'r'),
+      [x, y] = [p.s[0][0], p.s[0][1]],
+      lire = async t => {
+        ME = { x, y, acc: 8, t };
+        await renderSos();
+        const o = $('#sosPos');
+        return {
+          piste: o.textContent.includes(p.n),
+          alerte: !!o.querySelector('.warn'),
+          sms: decodeURIComponent(o.querySelector('a[href^="sms:"]').getAttribute('href'))
+        };
+      };
+    const frais = await lire(Date.now() - 20000),
+      ancien = await lire(Date.now() - 5 * 60000);
+    ME = null;
+    drawMe();
+    return { frais, ancien };
+  });
+  assert.equal(r.frais.piste, true);
+  assert.equal(r.frais.alerte, false);
+  assert.match(r.frais.sms, /URGENCE ski\. Position : 45\.\d{5}, [67]\.\d{5}/);
+  assert.equal(r.ancien.alerte, true);
+  assert.match(r.ancien.sms, /Position relevée il y a 5 min/);
+});

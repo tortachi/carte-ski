@@ -748,7 +748,7 @@ function setPlaceFromItem(w, id) {
   if (!it) return;
   let v, n;
   if (it.k === 'p') {
-    v = (w === 'to' ? 'pt:' : 'pt:') + id;
+    v = 'pt:' + id; // une piste : départ et arrivée se font en haut (on vient la skier ou on part d'en haut)
     n = 'Départ de ' + (it.n || 'la piste');
   } else if (it.k === 'l') {
     v = (w === 'to' ? 'lb:' : 'lt:') + it.i;
