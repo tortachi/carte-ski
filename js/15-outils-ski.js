@@ -153,7 +153,7 @@ async function tdLastCalc() {
     S = B.D.S,
     arr = Math.max(B.arrTop, nowMin()) + B.D.R.t / 60;
   const names = [...new Set(S.steps.filter(s => s.kind === 'p' && s.lab).map(s => s.lab))].slice(0, 5);
-  o.innerHTML = `<div class="res"><div class="big">Par ${esc(l.n)}</div><div class="small resn">${B.latest - nowMin() <= 2 ? 'Partez maintenant' : "Partez d'ici au plus tard à " + fmt(B.latest)} pour prendre ${esc(l.n)}, puis ${km(S.ski)} de descente (${Math.round(S.desc)} m D-) jusqu'à la maison. En partant maintenant, arrivée vers ${fmt(arr)}.</div></div><p class="small" style="margin:6px 0">Par ${names.map(esc).join(' → ')}</p><button class="btn acc w100" data-tact="lastshow">Voir sur la carte</button>`;
+  o.innerHTML = `<div class="res"><div class="big">Par ${esc(l.n)}</div><div class="small resn">${B.latest - nowMin() <= 2 ? 'Partez maintenant' : "Partez d'ici au plus tard à " + fmt(B.latest)} pour prendre ${esc(l.n)}, puis ${km(S.ski)} de descente (${Math.round(S.desc)} m D-) jusqu'à la maison. En partant maintenant, arrivée vers ${fmt(arr)}.</div></div><p class="my6 small">Par ${names.map(esc).join(' → ')}</p><button class="btn acc w100" data-tact="lastshow">Voir sur la carte</button>`;
   lastRunCache = B;
 }
 let lastRunCache = null;

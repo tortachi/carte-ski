@@ -10,7 +10,7 @@ GitHub Pages.
 | Chemin | Rôle |
 |---|---|
 | `index.html` | Interface (structure des écrans) |
-| `css/app.css` | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) à utiliser plutôt que `style="…"` |
+| `css/app.css` | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) et de couleur (`k-r`, `pt-resto`…). Pas de `style="…"` : la CSP le refuse |
 | `js/00-saison.js` | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet |
 | `js/01-…15-*.js` | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier) |
 | `data.json` | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel) |
@@ -30,6 +30,8 @@ Heures : en minutes depuis minuit (540 = 9 h), toujours à l'heure de Paris (`no
 **Sécurité** : `index.html` déclare une politique de sécurité (CSP). Elle n'autorise que les scripts du site
 (pas de `onclick="…"` ni de `<script>` écrit dans la page) et ne laisse contacter qu'Open-Meteo et l'IGN.
 Pour un nouveau site externe, l'ajouter dans la balise `Content-Security-Policy`, sinon il sera bloqué.
+Les styles aussi ne viennent que des fichiers du site : pas de `style="…"` dans le HTML ni dans les gabarits
+(le test `code` le vérifie) ; une valeur calculée se pose depuis le script (`el.style.width = …`, voir `barW`).
 Tout texte venant de l'utilisateur, d'un lien ou d'une sauvegarde passe par `esc()` avant d'être affiché.
 
 **Erreurs** : chaque erreur JavaScript est signalée à l'écran et gardée (20 dernières) ; on les lit dans

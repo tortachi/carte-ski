@@ -9,7 +9,7 @@
      onclick="…"), et l'appli ne contacte que la météo (Open-Meteo) et les fonds IGN. Si un nom de point
      contenait du code malveillant oublié par l'échappement, le navigateur refuserait de l'exécuter.
      Nouveau site externe à contacter ? L'ajouter ici (connect-src pour fetch, img-src pour les images). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://data.geopf.fr; connect-src 'self' https://api.open-meteo.com https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://data.geopf.fr; connect-src 'self' https://api.open-meteo.com https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Carte des pistes Tignes – Val d'Isère hors ligne : itinéraires, soleil et neige, météo par altitude, suivi GPS.">
 <!-- Aperçu quand on partage le lien (WhatsApp, iMessage, Messenger…) : adresses complètes obligatoires -->
 <meta property="og:type" content="website">
@@ -46,19 +46,19 @@
   <div class="loading" id="loading">Chargement de la carte…</div>
   <svg id="map" aria-label="Carte du domaine"><g id="vp"></g></svg>
   <div class="topl"><button class="pill sos" id="sosBtn">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
-  <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i style="background:#2ecc71"></i>neige idéale</span><span><i style="background:#f1c40f"></i>correcte</span><span><i style="background:#e74c3c"></i>dure ou lourde</span><span><i style="background:#14234f;opacity:.5"></i>ombre</span></div></div>
-  <div class="banner" id="banner"><div style="flex:1;min-width:0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">3D ▶</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
-  <div class="guide" id="guide"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ic2" id="gIco" style="width:38px;height:38px;font-size:18px">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="small" style="color:#fff;opacity:.85;margin-top:4px"></div></div>
+  <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i class="sw-ok"></i>neige idéale</span><span><i class="sw-mid"></i>correcte</span><span><i class="sw-bad"></i>dure ou lourde</span><span><i class="sw-shade"></i>ombre</span></div></div>
+  <div class="banner" id="banner"><div class="f1 minw0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">3D ▶</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
+  <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="gnext small"></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
   <button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button>
-  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="mbtn" id="zfit" aria-label="Tout voir" style="font-size:16px">⤢</button></div>
+  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="fs16 mbtn" id="zfit" aria-label="Tout voir">⤢</button></div>
   <div id="v3d" aria-label="Vue 3D">
     <canvas id="c3d"></canvas><div id="lab3d"></div>
-    <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><small style="display:none"></small><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
+    <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
     <div class="panobar flybar" id="flybar" role="status"><span id="flyTxt"></span><button class="pill" id="flyS">×1</button><button class="pill" id="flyX">Arrêter</button><i class="flyp" id="flyP"></i></div>
     <div class="msg3d" id="msg3d">Chargement du relief…</div>
-    <div class="osm" style="z-index:4"><span>© IGN · © OpenStreetMap · relief ×1,25</span></div>
+    <div class="z4 osm"><span>© IGN · © OpenStreetMap · relief ×1,25</span></div>
   </div>
   <div class="osm"><span>Pistes © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> · Fond © IGN</span></div>
 </section>
@@ -83,16 +83,16 @@
     <div id="tdIdeaBox"></div>
     <details class="more" id="itIdeas"><summary>Autres idées de journée</summary><div class="mt8" id="itList"></div></details>
     <h4 class="sub">Ma journée sur mesure</h4>
-    <div class="fld"><label for="dFrom">De</label><select id="dFrom"></select><input type="time" id="dDep" style="width:6.2em" aria-label="Heure de départ"></div>
+    <div class="fld"><label for="dFrom">De</label><select id="dFrom"></select><input type="time" id="dDep" class="w62e" aria-label="Heure de départ"></div>
     <h4 class="sub">Pistes à faire <span class="small" id="dCount"></span></h4>
     <div id="dList"></div>
-    <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="dAdd" aria-label="Ajouter une piste"></select><button class="btn ghost fnone" id="dAddB">Ajouter</button></div>
+    <div class="nowrap mt6 row"><select id="dAdd" aria-label="Ajouter une piste"></select><button class="btn ghost fnone" id="dAddB">Ajouter</button></div>
     <div class="row mt6"><button class="btn ghost" id="dSugg">Suggérer selon la neige</button><button class="btn ghost" id="dClear">Vider</button></div>
     <h4 class="sub">Déjeuner</h4>
-    <select id="dLunch" aria-label="Restaurant" style="margin-bottom:8px"></select><div class="row nowrap"><label for="dLunchT" class="small fnone">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" style="width:7em;flex:none" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
+    <select id="dLunch" aria-label="Restaurant" class="mb8"></select><div class="row nowrap"><label for="dLunchT" class="small fnone">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" class="w7e fnone" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
     <label class="chk"><input type="checkbox" id="dSnow" checked> Tenir compte du soleil et de la neige</label>
     <label class="chk"><input type="checkbox" class="noBus" id="dNoBus"> Sans navette ni train (à skis et à pied)</label>
-    <button class="btn acc" id="dGo" style="width:100%;margin-top:10px">Calculer l'ordre et les horaires</button>
+    <button class="w100 mt10 btn acc" id="dGo">Calculer l'ordre et les horaires</button>
     <div id="dOut"></div>
   </div>
   </details>
@@ -103,10 +103,10 @@
 
 
 <section class="view" id="vSos" aria-label="SOS"><div class="wrap">
-  <div class="row between"><h2 style="color:#c0392b">SOS · Urgence</h2><button class="btn ghost" id="sosBack">← Carte</button></div>
+  <div class="row between"><h2 class="c-danger">SOS · Urgence</h2><button class="btn ghost" id="sosBack">← Carte</button></div>
   <a class="sosbig" href="tel:112">Appeler le 112<small>Urgences, gratuit, même sans réseau de votre opérateur</small></a>
-  <a class="sosbig" style="background:#e67e22" href="tel:+33479063200">Secours des pistes<small>+33 4 79 06 32 00 · numéro indiqué sur le plan des pistes officiel 2026-27</small></a>
-  <p class="small" style="color:var(--ink);margin:-2px 0 10px">Aussi : SAMU <a href="tel:15"><b>15</b></a> · urgences par SMS (sourds, malentendants) <a href="sms:114"><b>114</b></a></p>
+  <a class="bg-orange sosbig" href="tel:+33479063200">Secours des pistes<small>+33 4 79 06 32 00 · numéro indiqué sur le plan des pistes officiel 2026-27</small></a>
+  <p class="sosnum small">Aussi : SAMU <a href="tel:15"><b>15</b></a> · urgences par SMS (sourds, malentendants) <a href="sms:114"><b>114</b></a></p>
   <div class="card"><h3>Ma position à donner</h3><div id="sosPos"><p class="small">Chargement…</p></div></div>
   <div class="card"><h3>Que faire en cas d'accident</h3>
    <ol class="sosl"><li><b>Protéger</b> : plantez des skis en croix en amont du blessé, ou restez au-dessus pour faire ralentir les skieurs.</li>
@@ -117,8 +117,8 @@
 </div></section>
 <section class="view" id="vList" aria-label="Chercher"><div class="wrap">
   <div class="row between"><h2>Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
-  <div class="row" style="margin-bottom:10px;flex-wrap:nowrap"><input type="search" id="q" placeholder="Face, Sache, Panoramic…" aria-label="Chercher"><select id="sort" aria-label="Trier" style="width:9.5em;flex:none"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option></select></div>
-  <div class="nearbox"><p class="small" style="margin:0 0 6px">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false">Toilettes</button><button data-c="manger" aria-pressed="false">Manger</button><button data-c="hs" aria-pressed="false">Hors-sac</button><button data-c="sec" aria-pressed="false">Secours</button></div><div id="nearOut"></div></div>
+  <div class="mb10 nowrap row"><input type="search" id="q" placeholder="Face, Sache, Panoramic…" aria-label="Chercher"><select id="sort" aria-label="Trier" class="w95e fnone"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option></select></div>
+  <div class="nearbox"><p class="m006 small">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false">Toilettes</button><button data-c="manger" aria-pressed="false">Manger</button><button data-c="hs" aria-pressed="false">Hors-sac</button><button data-c="sec" aria-pressed="false">Secours</button></div><div id="nearOut"></div></div>
   <div id="list"></div>
 </div></section>
 
@@ -130,7 +130,7 @@
   <div id="bars"></div>
   <div class="grp" id="sPlan"><h3>Planning</h3><div id="planOut"></div></div>
   <div class="grp" id="sJours"><h3>Mes journées</h3>
-   <div class="card" id="gpsCard" hidden style="padding:10px 12px"><div class="row between"><h4 class="sub m0">Enregistrer ma journée au GPS</h4><button class="btn acc" id="trkB">Démarrer</button></div>
+   <div class="pad10 card" id="gpsCard" hidden><div class="row between"><h4 class="sub m0">Enregistrer ma journée au GPS</h4><button class="btn acc" id="trkB">Démarrer</button></div>
     <p id="trkNote">L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe.</p>
     <div class="stats" id="trkStats"></div><div class="row" id="trkAct"></div></div>
    <div id="carnet"></div>
@@ -170,10 +170,10 @@
    <input type="file" id="bkFile" accept=".json,application/json" hidden>
    <p class="small" id="bkMem" hidden></p>
   </div>
-  <details class="card" id="sSim" style="margin-top:18px"><summary><h3>Mode essai</h3></summary>
+  <details class="mt18 card" id="sSim"><summary><h3>Mode essai</h3></summary>
    <p class="small">Pour essayer l'appli avant le séjour : elle se croit au jour et à l'heure choisis, puis l'heure avance normalement. Quand vous arrêtez l'essai, tout redevient comme avant (pistes cochées, planning, réglages…). Pendant l'essai, le GPS ne s'enregistre pas et la météo reste celle du vrai jour.</p>
    <div class="row" id="simQuick"></div>
-   <div class="set" style="margin-top:10px"><label for="simD">Jour</label><input type="date" id="simD"><label for="simH">Heure</label><input type="time" id="simH" step="900"></div>
+   <div class="set mt10"><label for="simD">Jour</label><input type="date" id="simD"><label for="simH">Heure</label><input type="time" id="simH" step="900"></div>
    <div class="row"><button class="btn acc" id="simGo">Lancer l'essai</button><button class="btn ghost" id="simStop" hidden>Arrêter l'essai</button></div>
   </details>
   <details class="card" id="sApropos"><summary><h3>À propos et mentions</h3></summary>
@@ -219,31 +219,31 @@
   <label for="pName">Nom</label><input id="pName" required maxlength="40" placeholder="Ex. : pique-nique au soleil">
   <label for="pType">Type</label>
   <select id="pType"><option value="pique">Pique-nique</option><option value="vue">Belle vue</option><option value="photo">Spot photo</option><option value="rdv">Rendez-vous</option><option value="resto">Resto</option></select>
-  <div class="row" style="margin-top:16px"><button class="btn acc" type="submit">Ajouter</button><button class="btn ghost" type="button" id="pCancel">Annuler</button></div>
+  <div class="mt16 row"><button class="btn acc" type="submit">Ajouter</button><button class="btn ghost" type="button" id="pCancel">Annuler</button></div>
 </form></div>
 <div class="dlg" id="dlgRdv" role="dialog" aria-modal="true" aria-labelledby="dlgRdvT"><form id="fRdv">
   <h3 class="dlgt" id="dlgRdvT">Envoyer à l'autre</h3>
-  <p class="small" style="margin:4px 0 0">Le lien ouvre la carte de l'autre sur ce lieu. Avec une heure de rendez-vous, elle lui dit aussi quand partir.</p>
+  <p class="m400 small">Le lien ouvre la carte de l'autre sur ce lieu. Avec une heure de rendez-vous, elle lui dit aussi quand partir.</p>
   <label for="rdvName">Lieu</label><input id="rdvName" required maxlength="40">
   <label class="chk"><input type="checkbox" id="rdvOn"> Fixer une heure de rendez-vous</label>
   <div id="rdvWhen">
-  <div class="row nowrap"><div class="f1"><label for="rdvT">Heure</label><input type="time" id="rdvT"></div><div style="flex:1.3"><label for="rdvD">Jour</label><input type="date" id="rdvD"></div></div></div>
-  <div class="row" style="margin-top:16px"><button class="btn acc" type="submit" id="rdvGo">Envoyer</button><button class="btn ghost" type="button" id="rdvCancel">Annuler</button></div>
+  <div class="row nowrap"><div class="f1"><label for="rdvT">Heure</label><input type="time" id="rdvT"></div><div class="f13"><label for="rdvD">Jour</label><input type="date" id="rdvD"></div></div></div>
+  <div class="mt16 row"><button class="btn acc" type="submit" id="rdvGo">Envoyer</button><button class="btn ghost" type="button" id="rdvCancel">Annuler</button></div>
 </form></div>
 <div class="dlg" id="dlgBk" role="dialog" aria-modal="true" aria-labelledby="dlgBkT"><div>
   <h3 class="dlgt" id="dlgBkT">Importer une sauvegarde</h3>
-  <p id="bkInfo" style="margin:8px 0"></p>
+  <p id="bkInfo" class="my8"></p>
   <p class="small"><b>Fusionner</b> ajoute ces pistes, points et traces aux vôtres (vos réglages sont gardés). <b>Remplacer</b> efface les données de ce téléphone et met celles du fichier.</p>
-  <div class="row" style="margin-top:12px"><button class="btn acc" id="bkMerge">Fusionner</button><button class="btn" id="bkRepl" style="background:#c0392b">Remplacer</button><button class="btn ghost" id="bkCancel">Annuler</button></div>
+  <div class="mt12 row"><button class="btn acc" id="bkMerge">Fusionner</button><button class="bg-danger btn" id="bkRepl">Remplacer</button><button class="btn ghost" id="bkCancel">Annuler</button></div>
 </div></div>
 <div class="dlg" id="dlgShare" role="dialog" aria-modal="true" aria-labelledby="dlgShareT"><div>
   <h3 class="dlgt" id="dlgShareT">Partager mon séjour</h3>
-  <div class="row" style="margin-top:12px;flex-direction:column;align-items:stretch"><button class="btn acc" data-tact="resume">Image : carte, chiffres et défis</button><button class="btn ghost" id="shareBilan">Texte court</button><button class="btn ghost" id="shareX">Annuler</button></div>
+  <div class="mt12 col row"><button class="btn acc" data-tact="resume">Image : carte, chiffres et défis</button><button class="btn ghost" id="shareBilan">Texte court</button><button class="btn ghost" id="shareX">Annuler</button></div>
 </div></div>
 <div class="dlg" id="dlgRdvIn" role="dialog" aria-modal="true" aria-labelledby="dlgRdvInT"><div>
   <h3 class="dlgt" id="dlgRdvInT">Remplacer le rendez-vous ?</h3>
-  <p id="rdvInTxt" style="margin:8px 0"></p>
-  <div class="row" style="margin-top:12px"><button class="btn acc" id="rdvInYes" type="button">Remplacer</button><button class="btn ghost" id="rdvInNo" type="button">Garder le mien</button></div>
+  <p id="rdvInTxt" class="my8"></p>
+  <div class="mt12 row"><button class="btn acc" id="rdvInYes" type="button">Remplacer</button><button class="btn ghost" id="rdvInNo" type="button">Garder le mien</button></div>
 </div></div>
 <div class="dlg" id="dlgReset" role="dialog" aria-modal="true" aria-labelledby="dlgResetT"><form id="fReset">
   <h3 class="dlgt" id="dlgResetT">Tout effacer ?</h3>

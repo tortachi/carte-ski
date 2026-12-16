@@ -302,7 +302,8 @@ async function renderOff() {
   }
   b.hidden = false;
   const { have, mo, ok, pc } = await offState();
-  b.innerHTML = `<h4>Carte détaillée hors ligne ${ok ? '<span class="small">✓ prête</span>' : ''}</h4><p class="small">Plan détaillé le long des pistes, sans réseau. À faire en wifi.</p><div class="row nowrap"><button class="btn ${ok ? 'ghost' : 'acc'} f1" id="offDl">${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button>${have && !offBusy ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="offbar"${have && !ok ? '' : ' hidden'} id="offBar"><i style="width:${pc}%"></i></div><div class="small" id="offP"></div>`;
+  b.innerHTML = `<h4>Carte détaillée hors ligne ${ok ? '<span class="small">✓ prête</span>' : ''}</h4><p class="small">Plan détaillé le long des pistes, sans réseau. À faire en wifi.</p><div class="row nowrap"><button class="btn ${ok ? 'ghost' : 'acc'} f1" id="offDl">${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button>${have && !offBusy ? '<button class="btn ghost" id="offRm">Effacer</button>' : ''}</div><div class="offbar"${have && !ok ? '' : ' hidden'} id="offBar"><i data-w="${pc}"></i></div><div class="small" id="offP"></div>`;
+  barW(b);
   $('#offDl').onclick = offDl;
   if ($('#offRm'))
     $('#offRm').onclick = async () => {
@@ -400,12 +401,15 @@ function scaleIcons() {
   const s = `scale(${(unit() / k).toFixed(4)})`;
   vp.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', s));
 }
-const style = document.createElement('style');
-document.head.appendChild(style);
+// Taille des étiquettes selon le zoom : variables CSS posées sur la carte (CSSOM, permis par la CSP ; une
+// feuille <style> écrite par le script serait refusée sans 'unsafe-inline'). Règles dans css/app.css (.lbl).
 function sizeText() {
   const u = unit() / k;
   const f = svg.classList.contains('photo') ? 1.6 : 1;
-  style.textContent = `.lbl{font-size:${(12 * u).toFixed(3)}px!important;stroke-width:${(3.5 * u * f).toFixed(3)}px}.lbl.v{font-size:${(17 * u).toFixed(3)}px!important;stroke-width:${(4 * u * f).toFixed(3)}px}`;
+  svg.style.setProperty('--lf', (12 * u).toFixed(3) + 'px');
+  svg.style.setProperty('--ls', (3.5 * u * f).toFixed(3) + 'px');
+  svg.style.setProperty('--lfv', (17 * u).toFixed(3) + 'px');
+  svg.style.setProperty('--lsv', (4 * u * f).toFixed(3) + 'px');
 }
 function declutter() {
   const m = vp.getScreenCTM();
@@ -648,7 +652,7 @@ function renderLayers() {
     a
       .map(
         ([f, n, c]) =>
-          `<button class="chip" data-f="${f}" aria-pressed="${!!filt[f]}"><i style="background:${c}"></i>${n}</button>`
+          `<button class="chip" data-f="${f}" aria-pressed="${!!filt[f]}"><i class="k-${f}"></i>${n}</button>`
       )
       .join('');
   $('#chP').innerHTML = ch(FP);
@@ -737,7 +741,7 @@ function openSheet(id) {
   let h = '';
   if (it.k === 'p') {
     const nt = NOTES[key(it.n)];
-    h = `<h3><span class="badge" style="background:${CC[it.c]}">${CN[it.c]}</span>${esc(it.n || 'Piste sans nom')}</h3>
+    h = `<h3><span class="k-${it.c} badge">${CN[it.c]}</span>${esc(it.n || 'Piste sans nom')}</h3>
   <div class="kv4"><div><b>${km(it.L)}</b>longueur</div><div><b>${it.dz} m</b>dénivelé</div><div><b>${it.avg} %</b>pente moy.</div><div><b>${it.max} %</b>pente max</div></div>
   <div class="meta">De ${it.top} m à ${it.bot} m${it.g && GR[it.g] ? ' · ' + GR[it.g] : ''}${it.n ? '' : " · nom absent d'OSM"}${it.s.length > 1 ? ' · ' + it.s.length + ' tronçons' : ''}</div>
   ${profSvg(it)}${nt ? `<p class="note">${esc(nt)}</p>` : it.c === 'f' ? '<p class="note">Itinéraire balisé non damé ou hors-piste : vérifier les conditions et l\'équipement.</p>' : ''}
@@ -763,7 +767,7 @@ function openSheet(id) {
     it.beg ? 'Conseillée aux débutants pour rentrer à ' + SIDE[it.beg] : ''
   ]
     .filter(Boolean)
-    .map(t => `<div class="warn" style="background:var(--snow);color:var(--ink)">${esc(t)}</div>`)
+    .map(t => `<div class="bg-snowink warn">${esc(t)}</div>`)
     .join(
       ''
     )}${it.sv ? `<p class="note">${it.sv.t ? '<b>Au sommet</b> : ' + it.sv.t.map(c => esc(SERV_T[c])).join(', ') + '<br>' : ''}${it.sv.b ? '<b>Au départ</b> : ' + it.sv.b.map(c => esc(SERV_T[c])).join(', ') : ''}</p>` : ''}
@@ -776,7 +780,8 @@ function openSheet(id) {
         el.innerHTML = `<div class="warn">${L > 3 ? 'Au sommet, aucune piste ne ramène à la maison : redescente en remontée.' : 'Au sommet, le retour vers la maison demande le niveau ' + LVN[L] + " (d'après les tracés OSM)."}</div>`;
     });
   } else {
-    const [c, , tn] = PT[it.t] || PT.vue;
+    const pt = PT[it.t] ? it.t : 'vue',
+      tn = PT[pt][2];
     const info = [
       it.e ? it.e + ' m' : '',
       it.op ? 'Horaires : ' + it.op : '',
@@ -788,7 +793,7 @@ function openSheet(id) {
       .filter(Boolean)
       .map(esc)
       .join(' · ');
-    h = `<h3><span class="badge" style="background:${c}">${tn}</span>${esc(it.n || tn)}</h3>${info ? `<div class="meta">${info}</div>` : ''}${it.nt ? `<p class="note">${esc(it.nt)}</p>` : ''}${it.we && /^https?:\/\//i.test(it.we) ? `<p class="note"><a href="${esc(it.we)}" target="_blank" rel="noopener">Site web</a></p>` : ''}${it.sv ? `<p class="note">${it.sv.map(c => esc(SERV_T[c])).join(' · ')}</p><p class="small">D'après le plan officiel 2026-27.</p>` : ''}${it.t === 'pique' && !it.own ? '<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>' : ''}
+    h = `<h3><span class="badge pt-${pt}">${tn}</span>${esc(it.n || tn)}</h3>${info ? `<div class="meta">${info}</div>` : ''}${it.nt ? `<p class="note">${esc(it.nt)}</p>` : ''}${it.we && /^https?:\/\//i.test(it.we) ? `<p class="note"><a href="${esc(it.we)}" target="_blank" rel="noopener">Site web</a></p>` : ''}${it.sv ? `<p class="note">${it.sv.map(c => esc(SERV_T[c])).join(' · ')}</p><p class="small">D'après le plan officiel 2026-27.</p>` : ''}${it.t === 'pique' && !it.own ? '<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>' : ''}
   ${sheetActs(id, [it.own ? `<button class="btn ghost" data-act="del" data-id="${esc(id)}">Supprimer</button>` : favBtn(id)])}`;
   }
   // « Plus… » reste ouvert quand la fiche se redessine (favori, journée…)

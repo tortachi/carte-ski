@@ -263,7 +263,8 @@ const SNL = {
   moquette: 'Moquette idéale'
 };
 const snowCol = o => (o.s >= 3 ? '#2ecc71' : o.s >= 2 ? '#f1c40f' : '#e74c3c');
-const snowBadge = o => `<span class="snow" style="background:${snowCol(o)}">${SNL[o.k]}</span>`;
+const snowCls = o => (o.s >= 3 ? 'sw-ok' : o.s >= 2 ? 'sw-mid' : 'sw-bad');
+const snowBadge = o => `<span class="snow ${snowCls(o)}">${SNL[o.k]}</span>`;
 function snowLine(p) {
   if (!p.sun) return '';
   const m = Math.min(Math.max(nowMin(), 540), 1020);
@@ -287,7 +288,7 @@ let CT_M = null; // heure choisie en minutes ; null = maintenant (suit l'heure q
 const ctNow = () => Math.min(Math.max(nowMin(), 540), 1020);
 const ctMin = () => (CT_M === null ? ctNow() : CT_M);
 const condRow = ({ p, o, s }, sunTxt) =>
-  `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)}${sunTxt ? ' · ' + (s > 0.5 ? 'soleil' : 'ombre') : ''} · ${ASP(p.asp)} · ${p.alt} m · ${p.dz} m D-</small></button><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`;
+  `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="k-${p.c} dot"></span>${esc(p.n)}</b><small>${snowBadge(o)}${sunTxt ? ' · ' + (s > 0.5 ? 'soleil' : 'ombre') : ''} · ${ASP(p.asp)} · ${p.alt} m · ${p.dz} m D-</small></button><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`;
 function condHTML() {
   const m = ctMin(),
     L = bestAt(m, 12),
@@ -303,10 +304,10 @@ function condHTML() {
     .map(([t, h, d]) => {
       const b = bestAt(t, 4, used);
       b.forEach(x => used.add(x.p.id));
-      return `<h4 class="sub">${fmt(t)} · ${h}</h4><p class="small" style="margin:0 0 4px">${d}</p>${b.map(x => condRow(x, false)).join('')}`;
+      return `<h4 class="sub">${fmt(t)} · ${h}</h4><p class="m004 small">${d}</p>${b.map(x => condRow(x, false)).join('')}`;
     })
     .join('');
-  return `<div class="cthead"><label for="cT">À</label><input type="time" id="cT" value="${fmt(m)}" step="900">${CT_M !== null ? '<button class="btn ghost" data-tact="ctnow" style="min-height:40px">Maintenant</button>' : ''}<button class="btn" data-tact="sun" style="min-height:40px;margin-left:auto">Voir sur la carte</button></div>
+  return `<div class="cthead"><label for="cT">À</label><input type="time" id="cT" value="${fmt(m)}" step="900">${CT_M !== null ? '<button class="mh40 btn ghost" data-tact="ctnow">Maintenant</button>' : ''}<button class="mh40 mlauto btn" data-tact="sun">Voir sur la carte</button></div>
 <p class="small m0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>${top.map(x => condRow(x, true)).join('')}${more.length ? `<details class="more" id="cMoreD"><summary>${more.length} autres pistes</summary>${more.map(x => condRow(x, true)).join('')}</details>` : ''}<details class="more" id="cPlanD"><summary>Plan soleil de la journée</summary>${plan}<p class="small">Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous voyez sur place.</p></details>`;
 }
 document.addEventListener('change', e => {
@@ -326,7 +327,7 @@ function sunOn(m) {
   const [x0, y0] = PRJ(BB[0], BB[3]),
     [x1, y1] = PRJ(BB[1], BB[2]);
   $('#gSun').innerHTML =
-    `<image href="${f}" x="${x0}" y="${y0}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}" preserveAspectRatio="none" style="pointer-events:none"/>`;
+    `<image href="${f}" x="${x0}" y="${y0}" width="${(x1 - x0).toFixed(1)}" height="${(y1 - y0).toFixed(1)}" preserveAspectRatio="none" class="nopt"/>`;
   svg.classList.add('sunmode');
   $('#sunbar').classList.add('on');
   $('#banner').classList.remove('on');
@@ -408,7 +409,7 @@ function renderDayList() {
   $('#dList').innerHTML = L.length
     ? L.map(
         p =>
-          `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${p.dz} m D- · ${ASP(p.asp)}</small></button><button class="tg" aria-label="Retirer" data-act="dayrm" data-id="${esc(p.id)}">✕</button></div>`
+          `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="k-${p.c} dot"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${p.dz} m D- · ${ASP(p.asp)}</small></button><button class="tg" aria-label="Retirer" data-act="dayrm" data-id="${esc(p.id)}">✕</button></div>`
       ).join('')
     : '<p class="small">Ajoutez des pistes ci-dessous, depuis la fiche d\'une piste (« + Ma journée ») ou avec « Suggérer ».</p>';
 }
@@ -651,7 +652,7 @@ async function optimizeDay() {
       }
       if (t < LT - 30) t = LT - 30;
       rows.push(
-        `<li><span class="h">${fmt(t)}</span><span class="ic2" style="background:#8a3ffc">R</span><span>Déjeuner · ${esc(lunch.n)}<small>${via(Sm)} · jusqu'à ${fmt(t + LD)}</small></span></li>`
+        `<li><span class="h">${fmt(t)}</span><span class="bg-resto ic2">R</span><span>Déjeuner · ${esc(lunch.n)}<small>${via(Sm)} · jusqu'à ${fmt(t + LD)}</small></span></li>`
       );
       marks.push({ x: lunch.x, y: lunch.y, t: 'R', c: '#e9dcff' });
       VST.push({
@@ -674,7 +675,7 @@ async function optimizeDay() {
       const o = snowOf(x.p, t);
       const s = mainSeg(x.p);
       rows.push(
-        `<li><span class="h">${fmt(t)}</span><span class="ic2" style="background:${CC[x.p.c]}">${n}</span><span><a href="#" data-act="show" data-id="${esc(x.p.id)}" style="color:inherit;font-weight:600">${esc(x.p.n)}</a> ${snowBadge(o)}<small>${via(Sm)} · descente ${Math.round(x.ski / 60)} min, ${x.p.dz} m D-</small></span></li>`
+        `<li><span class="h">${fmt(t)}</span><span class="k-${x.p.c} ic2">${n}</span><span><a href="#" data-act="show" data-id="${esc(x.p.id)}" class="inh fw600">${esc(x.p.n)}</a> ${snowBadge(o)}<small>${via(Sm)} · descente ${Math.round(x.ski / 60)} min, ${x.p.dz} m D-</small></span></li>`
       );
       marks.push({ x: s[0], y: s[1], t: String(n) });
       segs.push(s);

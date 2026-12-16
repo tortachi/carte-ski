@@ -75,3 +75,21 @@ test('relecture ESLint du service worker (sw.js, généré depuis tools/sw-body.
   const out = msgs.map(m => `sw.js:${m.line}  ${m.message} (${m.ruleId || 'syntaxe'})`);
   assert.deepEqual(out, [], '\n' + out.join('\n'));
 });
+
+// Politique de sécurité sans 'unsafe-inline' pour les styles : un style="…" écrit dans le HTML ou dans un
+// gabarit serait refusé par le navigateur (élément sans mise en forme). Utiliser une classe de css/app.css,
+// ou, pour une valeur calculée, le CSSOM (el.style.x = …, voir barW dans js/01-outils.js).
+test('styles : ni style="…" ni <style> écrit par le script, CSP sans unsafe-inline', () => {
+  const csp = /Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
+  assert.doesNotMatch(csp, /unsafe-inline/);
+  const out = [];
+  for (const f of ['index.html', ...files]) {
+    readFileSync(join(ROOT, f), 'utf8')
+      .split('\n')
+      .forEach((l, i) => {
+        if (/\sstyle=["']|createElement\(['"]style['"]\)|setAttribute\(['"]style['"]/.test(l))
+          out.push(`${f}:${i + 1}`);
+      });
+  }
+  assert.deepEqual(out, []);
+});

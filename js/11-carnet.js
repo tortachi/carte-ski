@@ -45,11 +45,11 @@ async function renderCarnet() {
       tot.km += D.trk ? D.trk.dist : D.p.reduce((a, p) => a + p.L, 0);
       if (D.trk) tot.vmax = Math.max(tot.vmax, D.trk.vmax);
       if (!best || dd > best.dd) best = { d, dd };
-      return `<div class="card" style="padding:10px 12px"><b>${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b><div class="small">${D.u.length} piste${D.u.length > 1 ? 's' : ''} · ${(dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé${D.trk ? ` · ${km(D.trk.dist)} parcourus · max ${Math.round(D.trk.vmax)} km/h${D.trk.dur ? ' · ' + dur(D.trk.dur) : ''}` : ''}</div><div class="chips mt6">${D.u
+      return `<div class="pad10 card"><b>${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b><div class="small">${D.u.length} piste${D.u.length > 1 ? 's' : ''} · ${(dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé${D.trk ? ` · ${km(D.trk.dist)} parcourus · max ${Math.round(D.trk.vmax)} km/h${D.trk.dur ? ' · ' + dur(D.trk.dur) : ''}` : ''}</div><div class="chips mt6">${D.u
         .slice(0, 14)
         .map(
           p =>
-            `<button type="button" class="chip" style="height:28px;font-size:13px" data-act="show" data-id="${esc(p.id)}"><i style="background:${CC[p.c]}"></i>${esc(p.n || 'sans nom')}</button>`
+            `<button type="button" class="chipsm chip" data-act="show" data-id="${esc(p.id)}"><i class="k-${p.c}"></i>${esc(p.n || 'sans nom')}</button>`
         )
         .join(
           ''
@@ -62,7 +62,7 @@ async function renderCarnet() {
   $('#stats').innerHTML =
     `<div class="stat"><b>${ks.length}</b><span>jour${ks.length > 1 ? 's' : ''} de ski</span></div><div class="stat"><b>${dp.length}</b><span>piste${dp.length > 1 ? 's' : ''} faite${dp.length > 1 ? 's' : ''}</span></div><div class="stat bg-n"><b>${(dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div><div class="stat bg-r"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div>`;
   $('#carnet').innerHTML = ks.length
-    ? `${best ? `<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.join('')}<button class="btn acc" id="shareOpen" style="width:100%;margin-top:4px">Partager mon séjour</button>`
+    ? `${best ? `<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.join('')}<button class="w100 mt4 btn acc" id="shareOpen">Partager mon séjour</button>`
     : '<p class="small">Cochez vos pistes ou enregistrez vos journées au GPS : le carnet se remplit tout seul.</p>';
   // mêmes chiffres que les cases du haut de l'écran : avant, le bilan comptait aussi les tronçons sans nom
   // (done.size) et oubliait le dénivelé des pistes cochées sans date
@@ -144,8 +144,9 @@ function renderBadges(days) {
   $('#badges').innerHTML = B.map(([n, d, v, max]) => {
     const ok = max ? v >= max : !!v;
     if (ok) BADGES_OK.push(n);
-    return `<div class="bdg ${ok ? 'ok' : ''}"><b>${ok ? '★ ' : ''}${esc(n)}</b><small>${esc(d)}</small>${max ? `<div class="t"><i style="width:${Math.min(100, (v / max) * 100)}%"></i></div><small>${v} / ${max}</small>` : ''}</div>`;
+    return `<div class="bdg ${ok ? 'ok' : ''}"><b>${ok ? '★ ' : ''}${esc(n)}</b><small>${esc(d)}</small>${max ? `<div class="t"><i data-w="${Math.min(100, (v / max) * 100)}"></i></div><small>${v} / ${max}</small>` : ''}</div>`;
   }).join('');
+  barW($('#badges'));
   $('#bdgN').textContent = `(${BADGES_OK.length}/${B.length})`;
 }
 
@@ -174,7 +175,7 @@ function renderPack() {
   $('#pack').innerHTML =
     PACK.map(
       (t, i) =>
-        `<label class="chk" style="margin:4px 0;font-weight:500"><input type="checkbox" data-pk="${i}" ${P[i] ? 'checked' : ''}> ${esc(t)}</label>`
+        `<label class="my4 fw500 chk"><input type="checkbox" data-pk="${i}" ${P[i] ? 'checked' : ''}> ${esc(t)}</label>`
     ).join('') + '<button class="btn ghost mt6" id="packR">Tout décocher</button>';
   $('#pack').onchange = e => {
     const i = e.target.dataset.pk;

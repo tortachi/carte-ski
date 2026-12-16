@@ -38,6 +38,14 @@ const isDay = d => {
   const t = new Date(d + 'T12:00:00Z');
   return !isNaN(t) && t.toISOString().slice(0, 10) === d;
 };
+// iPhone ou iPad (un iPad récent se présente comme un Mac, mais il a un écran tactile)
+const IOS =
+  typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+// Largeurs calculées (barres de progression) : data-w="42" donne 42 %. Posées par le CSSOM, que la politique de
+// sécurité permet, au lieu d'un attribut style écrit dans le HTML, qu'elle refuse (pas de 'unsafe-inline').
+const barW = root =>
+  root.querySelectorAll('[data-w]').forEach(e => (e.style.width = Math.max(0, Math.min(100, +e.dataset.w || 0)) + '%'));
 // coupe un texte à n caractères sans casser un emoji (String.slice coupe au milieu des paires)
 const cut = (s, n) => [...String(s ?? '')].slice(0, n).join('');
 const arr = v => (Array.isArray(v) ? v : []);

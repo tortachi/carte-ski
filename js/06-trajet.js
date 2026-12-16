@@ -194,12 +194,8 @@ const retLvl = (G, n) => {
   return 4;
 };
 const LVN = ['', 'bleu', 'rouge', 'noir'];
-const IOS =
-  /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const findMy = (cls = 'btn ghost') =>
-  IOS
-    ? `<a class="${cls}" href="findmy://" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Où est l'autre ? (Localiser)</a>`
-    : '';
+  IOS ? `<a class="ibtn jcenter nodeco ${cls}" href="findmy://">Où est l'autre ? (Localiser)</a>` : '';
 function pisteBot(G, pi) {
   G.bot = G.bot || {};
   if (G.bot[pi] === undefined) {
@@ -915,8 +911,8 @@ async function routeNow(opt) {
     s.kind === 'l'
       ? `<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`
       : s.kind === 'bus'
-        ? '<span class="ic2" style="background:#6d8b74">Bus</span>'
-        : `<span class="ic2" style="background:${CC[s.c]}">${CN[s.c][0]}</span>`;
+        ? '<span class="bg-bus ic2">Bus</span>'
+        : `<span class="k-${s.c} ic2">${CN[s.c][0]}</span>`;
   // départ affiché quand ce n'est pas « maintenant » (le soir, le calcul part à 9:00 : sans cela on lisait
   // « arrivée 09:48 » sans comprendre)
   const later =
@@ -970,7 +966,7 @@ function drawRoute(segs, marks) {
     (marks || [])
       .map(
         m =>
-          `<g transform="translate(${m.x} ${m.y})"><g class="ic"><circle r="10" fill="${m.c || '#fff'}" stroke="#ff8a00" stroke-width="3"/><text class="num" text-anchor="middle" y="4" style="fill:${m.tc || '#111'}">${esc(m.t)}</text></g></g>`
+          `<g transform="translate(${m.x} ${m.y})"><g class="ic"><circle r="10" fill="${m.c || '#fff'}" stroke="#ff8a00" stroke-width="3"/><text class="num${m.tc === '#fff' ? ' w' : ''}" text-anchor="middle" y="4">${esc(m.t)}</text></g></g>`
       )
       .join('');
   scaleIcons();
@@ -1012,16 +1008,17 @@ const stepKm = s => {
   for (let i = 2; i < p.length; i += 2) L += Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]);
   return L * 10;
 };
+// [couleur, texte, classe de couleur] de la pastille d'une étape
 const stepIco = s =>
   s.kind === 'l'
-    ? ['var(--head)', s.up ? '↑' : '↓']
+    ? ['var(--head)', s.up ? '↑' : '↓', 'bg-head']
     : s.kind === 'bus'
-      ? ['#6d8b74', 'Bus']
+      ? ['#6d8b74', 'Bus', 'bg-bus']
       : s.kind === 'R'
-        ? ['#8a3ffc', 'R']
+        ? ['#8a3ffc', 'R', 'bg-resto']
         : s.kind === 'H'
-          ? ['var(--head)', '⌂']
-          : [CC[s.c] || '#888', ''];
+          ? ['var(--head)', '⌂', 'bg-head']
+          : [CC[s.c] || '#888', '', CC[s.c] ? 'k-' + s.c : 'k-x'];
 function routeView(o) {
   ROUTEV = o;
   const marks = [...(o.marks || [])];
@@ -1044,10 +1041,10 @@ function routeView(o) {
     '<ol>' +
     o.steps
       .map((s, i) => {
-        const [c, t] = stepIco(s);
+        const [, t, cls] = stepIco(s);
         const kmv = s.kind === 'p' || s.kind === 'l' ? stepKm(s) : 0;
         const sec = s.sec || 0;
-        return `<li data-st="${i}" tabindex="0" role="button"><span class="n" style="background:${c}">${o.num ? i + 1 : t || ''}</span><span>${esc(s.lab)}${s.kind === 'p' && s.c ? `<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? `<small>${km(kmv)}</small>` : s.sub ? `<small>${esc(s.sub)}</small>` : ''}</span><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span></li>`;
+        return `<li data-st="${i}" tabindex="0" role="button"><span class="n ${cls}">${o.num ? i + 1 : t || ''}</span><span>${esc(s.lab)}${s.kind === 'p' && s.c ? `<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? `<small>${km(kmv)}</small>` : s.sub ? `<small>${esc(s.sub)}</small>` : ''}</span><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span></li>`;
       })
       .join('') +
     '</ol>';

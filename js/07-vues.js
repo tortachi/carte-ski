@@ -14,7 +14,7 @@ function renderIt() {
   $('#itList').innerHTML = IT.filter(t => t.id !== TD_IT)
     .map(t => {
       const L = itP(t);
-      return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><a class="inh" href="#" data-act="show" data-id="${esc(p.id)}"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn ghost w100" data-act="it" data-id="${t.id}">Calculer cette journée</button></div>`;
+      return `<div class="card"><h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${esc(t.n)}</h3><p>${esc(t.d)}</p><ul class="itp">${L.map(p => `<li><span class="k-${p.c} dot"></span><a class="inh" href="#" data-act="show" data-id="${esc(p.id)}"><b>${esc(p.n)}</b></a> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><button class="btn ghost w100" data-act="it" data-id="${t.id}">Calculer cette journée</button></div>`;
     })
     .join('');
 }
@@ -65,7 +65,7 @@ function renderList() {
   const m = s => key(s || '').includes(q);
   const so = $('#sort').value;
   const prow = p =>
-    `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
+    `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(p.id)}"><b><span class="k-${p.c} dot"></span>${esc(p.n)}</b><small>${CN[p.c]} · ${km(p.L)} · ${p.dz} m D- · max ${p.max} %${p.g && GR[p.g] ? ' · ' + GR[p.g] : ''}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(p.id)}" data-act="fav" data-id="${esc(p.id)}">${fav.has(p.id) ? '★' : '☆'}</button><button class="tg d" aria-label="Faite" aria-pressed="${done.has(p.id)}" data-act="done" data-id="${esc(p.id)}">✓</button></div>`;
   const orow = (x, sub) =>
     `<div class="item"><button type="button" class="nm" data-act="show" data-id="${esc(x.id)}"><b>${esc(x.n)}</b><small>${esc(sub)}</small></button><button class="tg f" aria-label="Favori" aria-pressed="${fav.has(x.id)}" data-act="fav" data-id="${esc(x.id)}">${fav.has(x.id) ? '★' : '☆'}</button></div>`;
   const srt = so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => b[so] - a[so];
@@ -74,7 +74,7 @@ function renderList() {
     for (const c of ['n', 'r', 'f', 'b', 'v']) {
       const ps = PI.filter(p => p.n && p.c === c && m(p.n)).sort(srt);
       if (ps.length)
-        h += `<div class="grp"><h3><span class="dot" style="background:${CC[c]}"></span>${CN[c]}${c === 'f' ? '' : 's'} (${ps.length})</h3>${ps.map(prow).join('')}</div>`;
+        h += `<div class="grp"><h3><span class="k-${c} dot"></span>${CN[c]}${c === 'f' ? '' : 's'} (${ps.length})</h3>${ps.map(prow).join('')}</div>`;
     }
   } else {
     const ps = PI.filter(p => p.n && m(p.n))
@@ -106,9 +106,10 @@ function renderMe() {
       const all = PI.filter(p => p.c === c && p.n),
         t = all.length,
         d = all.filter(p => done.has(p.id)).length;
-      return `<div class="bar"><span class="lab">${c === 'f' ? 'Naturide' : CN[c] + 's'}</span><span class="t"><i style="width:${t ? (d / t) * 100 : 0}%;background:${CC[c]}"></i></span><span class="num">${d}/${t}</span></div>`;
+      return `<div class="bar"><span class="lab">${c === 'f' ? 'Naturide' : CN[c] + 's'}</span><span class="t"><i class="k-${c}" data-w="${t ? (d / t) * 100 : 0}"></i></span><span class="num">${d}/${t}</span></div>`;
     })
     .join('');
+  barW($('#bars'));
   const fv = [...fav].map(findItem).filter(Boolean);
   $('#favs').innerHTML = fv.length
     ? fv

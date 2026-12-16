@@ -43,7 +43,7 @@ let X0, Y0, VW, VH, CX, CY;
 function bootFail(code) {
   const l = $('#loading');
   if (!l) return;
-  l.innerHTML = `<div style="text-align:center;padding:20px"><p>${code ? 'Un problème est survenu au démarrage.' : "La carte n'a pas pu se charger (réseau ?)."}</p><button class="btn" id="bootRetry">Réessayer</button></div>`;
+  l.innerHTML = `<div class="tc pad20"><p>${code ? 'Un problème est survenu au démarrage.' : "La carte n'a pas pu se charger (réseau ?)."}</p><button class="btn" id="bootRetry">Réessayer</button></div>`;
   // pas de onclick="…" dans le HTML : la politique de sécurité (CSP, voir index.html) l'interdit
   $('#bootRetry').onclick = () => location.reload();
 }
