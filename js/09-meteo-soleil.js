@@ -178,7 +178,7 @@ function wxHoursHTML() {
         C = wxVal(1, 'cloud_cover', hh * 60);
       return T === null
         ? ''
-        : `<div><b>${hh} h</b>${Math.round(T)}°<br>${C < 25 ? 'soleil' : C < 70 ? 'nuages' : 'couvert'}<br>${Math.round(W)} km/h</div>`;
+        : `<div><b>${hh} h</b>${Math.round(T)}°<br>${C === null ? '—' : C < 25 ? 'soleil' : C < 70 ? 'nuages' : 'couvert'}<br>${W === null ? '—' : Math.round(W) + ' km/h'}</div>`;
     })
     .join('');
   return `<div class="hr">${hrs || '<p class="small">Pas de prévision pour aujourd\'hui.</p>'}</div>${fl.length ? `<p class="small">Isotherme 0 °C : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm · rafales en km/h</p>` : ''}`;
