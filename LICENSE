@@ -1,0 +1,64 @@
+Ce dépôt réunit du code écrit pour l'appli et des données ou fichiers d'autres auteurs,
+chacun sous sa propre licence.
+
+================================================================================
+1. Code de l'appli (index.html, js/, tools/, tests/, sw.js) : licence MIT
+================================================================================
+
+MIT License
+
+Copyright (c) 2026 tortachi
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+2. Données des pistes (data.json, graph.json) : Open Database License (ODbL) 1.0
+================================================================================
+
+Tracés des pistes, remontées, sommets et restaurants : © contributeurs OpenStreetMap,
+https://www.openstreetmap.org/copyright. Ces fichiers sont une base de données dérivée
+d'OpenStreetMap (corrigée d'après le plan des pistes) et sont diffusés sous la même
+licence : https://opendatacommons.org/licenses/odbl/1-0/
+
+================================================================================
+3. Fonds de carte et relief (fond/, relief.png, tuiles téléchargées) : © IGN
+================================================================================
+
+Données IGN (Géoplateforme), Licence Ouverte Etalab 2.0 :
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+
+================================================================================
+4. Météo : Open-Meteo.com, CC BY 4.0 (usage non commercial gratuit)
+================================================================================
+
+https://open-meteo.com/en/licence
+
+================================================================================
+5. Bibliothèques et polices fournies avec l'appli
+================================================================================
+
+- vendor/three.min.js, vendor/OrbitControls.js : three.js, © 2010-2021 Three.js Authors,
+  licence MIT (https://github.com/mrdoob/three.js/blob/dev/LICENSE)
+- css/fonts/ : Barlow et Barlow Condensed, © 2017 The Barlow Project Authors,
+  SIL Open Font License 1.1 (texte complet : css/fonts/OFL.txt)
+
+================================================================================
+Appli personnelle et non officielle, sans lien avec les stations de Tignes et de
+Val d'Isère ni avec leurs remontées mécaniques.
+================================================================================

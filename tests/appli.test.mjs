@@ -685,3 +685,39 @@ test('alerte de retour : reste affichée jusqu’à « J’ai vu »', async () =
   });
   assert.deepEqual(r, { vue: true, apres: false, role: 'alert' });
 });
+
+test('mentions : non officielle, sécurité, confidentialité, hébergeur ; aperçu de lien déclaré', async () => {
+  const r = await page.evaluate(() => {
+    const t = $('#sApropos').textContent;
+    const og = n => document.querySelector(`meta[property="og:${n}"]`)?.content || '';
+    return {
+      officielle: /non officielle/.test(t),
+      securite: /ne remplace/.test(t),
+      confidentialite: /adresse IP/.test(t),
+      hebergeur: /GitHub, Inc\./.test(t),
+      image: og('image').startsWith('https://'),
+      envoyer: !!$('#errSend')
+    };
+  });
+  assert.deepEqual(r, {
+    officielle: true,
+    securite: true,
+    confidentialite: true,
+    hebergeur: true,
+    image: true,
+    envoyer: true
+  });
+});
+
+test('maison : celle proposée par une ancienne version est gardée sur le téléphone', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  await p.evaluate(() => {
+    localStorage.setItem('tvi3.maisonSaison', JSON.stringify('aqua'));
+    localStorage.setItem('tvi3.set', JSON.stringify({ lvl: 3 }));
+  });
+  await p.reload();
+  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  const r = await p.evaluate(() => [ST.home, JSON.parse(localStorage.getItem('tvi3.set')).home]);
+  assert.deepEqual(r, ['aqua', 'aqua']);
+  await p.close();
+});

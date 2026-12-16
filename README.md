@@ -79,6 +79,7 @@ oublié de la régénérer.
 ### Chaque nouvelle saison
 
 1. Revoir `js/00-saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
+   Le dépôt est public : n'y mettez pas votre logement (`maison: null`), réglez-le dans l'appli sur votre téléphone.
 2. Revoir les textes d'horaires de l'onglet Séjour (« Infos pratiques ») dans `index.html`.
 3. Vérifier les corrections du plan officiel dans `js/03-plan-officiel.js` avec le nouveau plan des pistes.
    Le test `donnees` signale tout nom de piste ou de remontée qui n'existe pas dans `data.json`.
@@ -114,7 +115,10 @@ Les données restent sur le téléphone : pensez à l'export (Séjour › Sauveg
 
 - Suivi GPS : l'écran doit rester allumé (limite de Safari sur iPhone). Prévoir une batterie externe.
 - Météo : Open-Meteo, actualisée quand vous avez du réseau ; sinon la dernière prévision reste affichée.
-- Données : pistes © contributeurs OpenStreetMap (ODbL), fonds et relief © IGN (Licence Ouverte),
-  polices Barlow (OFL), three.js (MIT).
+- Licences (détail dans `LICENSE`) : code de l'appli MIT ; pistes © contributeurs OpenStreetMap (ODbL) ;
+  fonds et relief © IGN (Licence Ouverte) ; météo Open-Meteo (CC BY 4.0, gratuit en usage non commercial) ;
+  polices Barlow (OFL, texte dans `css/fonts/OFL.txt`) ; three.js (MIT).
+- Appli personnelle et non officielle. Mentions (sécurité, confidentialité, hébergeur) : Séjour › À propos.
+- Aperçu des liens partagés : `icons/og.png` (1200×630) et balises `og:` de `index.html`.
 - L'ancienne présentation (`v1/`) a été retirée : elle écrivait dans les mêmes données avec un code plus
   ancien. Elle reste dans l'historique git si besoin.

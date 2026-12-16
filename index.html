@@ -12,6 +12,18 @@
      Nouveau site externe à contacter ? L'ajouter ici (connect-src pour fetch, img-src pour les images). -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://data.geopf.fr; connect-src 'self' https://api.open-meteo.com https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Carte des pistes Tignes – Val d'Isère hors ligne : itinéraires, soleil et neige, météo par altitude, suivi GPS.">
+<!-- Aperçu quand on partage le lien (WhatsApp, iMessage, Messenger…) : adresses complètes obligatoires -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Carte Tignes – Val d'Isère">
+<meta property="og:title" content="Carte Tignes – Val d'Isère">
+<meta property="og:description" content="Carte des pistes hors ligne : trajets avec heure d'arrivée, pistes au soleil, météo par altitude, suivi GPS. Appli personnelle, non officielle.">
+<meta property="og:url" content="https://tortachi.github.io/carte-ski/">
+<meta property="og:image" content="https://tortachi.github.io/carte-ski/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Carte des pistes de Tignes et Val d'Isère">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -41,6 +53,7 @@ button{cursor:pointer}
 header{background:var(--head);color:#fff;padding:calc(6px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));display:flex;align-items:baseline;gap:10px}
 header h1{font-size:21px;white-space:nowrap}
 /* Prêt à partir ? */
+#sApropos a{color:var(--ink);font-weight:600}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .rdyl{list-style:none;margin:8px 0 0;padding:0}.rdy{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .rdy div>b{display:block}.rdy small{display:block;color:var(--mute);font-size:14px}.rdy .btn{margin-top:8px}
@@ -306,7 +319,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
-  <div class="secnav" aria-label="Sections"><a href="#sPlan">Planning</a><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Infos</a><a href="#sPack">Affaires</a><a href="#sReg">Réglages</a><a href="#sBk">Sauvegarde</a></div>
+  <div class="secnav" aria-label="Sections"><a href="#sPlan">Planning</a><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Infos</a><a href="#sPack">Affaires</a><a href="#sReg">Réglages</a><a href="#sBk">Sauvegarde</a><a href="#sApropos">À propos</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
   <div class="grp" id="sPlan"><h3>Planning de la semaine</h3><div id="planOut"></div></div>
@@ -345,7 +358,6 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
    </div>
    <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
   </div>
-  <p class="small" style="margin-top:14px">Tracés OpenStreetMap : quelques pistes n'y ont pas de nom, et les funiculaires Funival et Perce-Neige sont tracés de façon approximative. Toilettes, salles hors-sac, postes de secours et points info : d'après la légende du plan officiel 2026-27, placés à la gare la plus proche (calque « WC, secours, infos »).</p><p class="small"><b>Sources</b> : tracés des pistes, remontées, sommets et restaurants © contributeurs OpenStreetMap ; fonds de carte et relief © IGN ; météo Open-Meteo ; numéro des secours, plus longue noire, points photo et naturides : plan des pistes officiel Tignes – Val d'Isère ; navettes et train violet : valdisere.com (hiver 2026-27) ; pente de la Face : presse spécialisée ; restaurants : valdisere.com, skiresort.info, refuges.info. Ensoleillement et état de la neige : calculs de l'application, pas des observations.</p>
   <div class="grp" id="sBk"><h3>Sauvegarde</h3>
    <p class="small">Vos pistes faites, favoris, points, traces GPS, rendez-vous et réglages ne sont gardés que sur ce téléphone. Exportez-les dans un fichier pour les mettre à l'abri (Fichiers, iCloud Drive, e-mail) ou les passer sur un autre téléphone.</p>
    <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button></div>
@@ -358,10 +370,25 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
    <div class="card set"><label for="simD">Jour</label><input type="date" id="simD"><label for="simH">Heure</label><input type="time" id="simH" step="900"></div>
    <div class="row"><button class="btn acc" id="simGo">Lancer l'essai</button><button class="btn ghost" id="simStop" hidden>Arrêter l'essai</button></div>
   </div>
+  <div class="grp" id="sApropos"><h3>À propos</h3>
+   <div class="card">
+    <p class="small" style="color:var(--ink);margin-top:0"><b>Appli personnelle et non officielle</b>, sans lien avec les stations de Tignes et de Val d'Isère, leurs remontées mécaniques ou l'IGN. Les noms des stations ne servent qu'à dire de quel domaine il s'agit.</p>
+    <h4 class="sub">Sécurité</h4>
+    <p class="small">L'appli ne sait pas quelles pistes et remontées sont ouvertes aujourd'hui, ni le risque d'avalanche, et ses durées sont des estimations. Elle ne remplace ni le balisage, ni les panneaux d'information des stations, ni les consignes des pisteurs-secouristes. Le hors-piste se pratique hors de toute sécurisation. En cas d'accident : écran <a href="#" data-tact="sos">SOS</a>.</p>
+    <h4 class="sub">Confidentialité</h4>
+    <p class="small">Pas de compte, pas de cookie, pas de mesure d'audience. Vos pistes, points, traces GPS et réglages restent sur ce téléphone (sauf si vous les exportez). Votre position GPS n'est envoyée à personne : la météo est demandée pour des points fixes du domaine. Pour la météo et la carte détaillée, le téléphone contacte Open-Meteo et l'IGN, qui voient alors son adresse IP, comme pour tout site web. Un rendez-vous envoyé par lien contient la position du point choisi : ne l'envoyez qu'aux personnes concernées.</p>
+    <h4 class="sub">Sources et licences</h4>
+    <p class="small">tracés des pistes, remontées, sommets et restaurants © contributeurs OpenStreetMap ; fonds de carte et relief © IGN ; météo <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) ; numéro des secours, plus longue noire, points photo et naturides : plan des pistes officiel Tignes – Val d'Isère ; navettes et train violet : valdisere.com (hiver 2026-27) ; pente de la Face : presse spécialisée ; restaurants : valdisere.com, skiresort.info, refuges.info. Ensoleillement et état de la neige : calculs de l'application, pas des observations.</p>
+    <p class="small">Tracés OpenStreetMap : quelques pistes n'y ont pas de nom, et les funiculaires Funival et Perce-Neige sont tracés de façon approximative. Toilettes, salles hors-sac, postes de secours et points info : d'après la légende du plan officiel 2026-27, placés à la gare la plus proche (calque « WC, secours, infos »).</p>
+    <p class="small">Données des pistes issues d'OpenStreetMap, sous licence <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>. Polices Barlow (licence SIL Open Font License), vue 3D avec three.js (licence MIT). Détail dans le fichier LICENSE du <a href="https://github.com/tortachi/carte-ski" target="_blank" rel="noopener">code source</a>.</p>
+    <h4 class="sub">Éditeur et hébergeur</h4>
+    <p class="small">Site personnel, non professionnel, édité par un particulier. Contact et signalement d'un problème : <a href="https://github.com/tortachi/carte-ski/issues" target="_blank" rel="noopener">page GitHub du projet</a>. Hébergé par GitHub Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
+   </div>
+  </div>
   <div class="grp" id="sErr" hidden><h3>Journal des erreurs</h3>
-   <p class="small">Les derniers problèmes rencontrés par l'appli sur ce téléphone (les plus récents en haut). Copiez-les pour les transmettre à la personne qui s'occupe de l'appli.</p>
+   <p class="small">Les derniers problèmes rencontrés par l'appli sur ce téléphone (les plus récents en haut). Ils ne partent nulle part tout seuls : touchez « Envoyer » pour les transmettre à la personne qui s'occupe de l'appli (par Mail, Messages, WhatsApp…). Ils ne contiennent ni position ni données personnelles, seulement le message d'erreur, la version et le modèle de navigateur.</p>
    <ol class="errl" id="errList"></ol>
-   <div class="row"><button class="btn ghost" id="errCopy" type="button">Copier</button><button class="btn ghost" id="errClr" type="button">Effacer le journal</button></div>
+   <div class="row"><button class="btn acc" id="errSend" type="button">Envoyer</button><button class="btn ghost" id="errCopy" type="button">Copier</button><button class="btn ghost" id="errClr" type="button">Effacer le journal</button></div>
   </div>
   <button class="btn ghost" id="reset" style="margin-top:14px">Tout effacer</button>
   <button class="vers" id="verB" type="button" aria-label="Version de l'appli, toucher pour chercher une mise à jour">Version <span id="verN">…</span></button>

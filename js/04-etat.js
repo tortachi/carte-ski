@@ -83,9 +83,16 @@ function init(D) {
     obj(load('tvi3.set', {}))
   );
   // maison de la saison (js/00-saison.js) : appliquée une seule fois, ensuite c'est le choix du téléphone
-  if (SAISON.maison && VILLAGES.some(v => v[0] === SAISON.maison) && load('tvi3.maisonSaison', '') !== SAISON.maison) {
+  const setHome = obj(load('tvi3.set', {})).home,
+    homeSaison = load('tvi3.maisonSaison', '');
+  if (SAISON.maison && VILLAGES.some(v => v[0] === SAISON.maison) && homeSaison !== SAISON.maison) {
     ST.home = SAISON.maison;
     save('tvi3.maisonSaison', SAISON.maison);
+    save('tvi3.set', ST); // sinon la maison n'était gardée que jusqu'au démarrage suivant
+  } else if (!setHome && homeSaison && VILLAGES.some(v => v[0] === homeSaison)) {
+    // téléphone où une ancienne version avait proposé une maison sans l'enregistrer : on la garde
+    ST.home = homeSaison;
+    save('tvi3.set', ST);
   }
   ST.home = pick(
     ST.home,
