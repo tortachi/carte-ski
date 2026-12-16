@@ -375,14 +375,97 @@ function applyGlove() {
   $('#sGlove').checked = !!ST.glove;
 }
 
-/* ================= Mise à jour forcée (bouton discret « Version … » en bas de Séjour) ================= */
-// La nouvelle version est entièrement téléchargée avant de remplacer l'ancienne : si le réseau coupe, la carte hors ligne reste intacte.
+/* ================= Mise à jour de l'appli (service worker, sw.js) =================
+ * Une nouvelle version se télécharge en entier en arrière-plan puis attend (« waiting ») : si le réseau coupe,
+ * la carte hors ligne reste intacte. Elle ne prend la main qu'à un moment sûr, choisi ici :
+ *  - au démarrage (version téléchargée lors d'une visite précédente) ;
+ *  - quand l'appli passe en arrière-plan ou en revient (le rechargement passe inaperçu) ;
+ *  - avec le bouton « Version … » en bas de Séjour.
+ * Jamais pendant un guidage GPS. La page se recharge aussitôt : elle ne mélange jamais son code avec les fichiers
+ * d'une autre version (avant, la nouvelle version prenait la main pendant que l'ancien code tournait encore,
+ * et la vue 3D chargeait alors les fichiers de la nouvelle). */
+const SW = HOSTED && 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+// version qui gère la page : quand elle est remplacée par une autre, la page se recharge. Au tout premier
+// lancement, il n'y en a pas encore : cette première prise en main ne recharge pas (rien à remplacer).
+let swCtl = SW && SW.controller,
+  swReg = null,
+  swReloading = false;
+function swApply(force) {
+  const w = swReg && swReg.waiting;
+  if (!w || !SW.controller || (!force && GUIDE)) return false;
+  trkFlush(); // trace GPS en cours : écrite avant le rechargement (l'enregistrement reprend ensuite tout seul)
+  w.postMessage('skip');
+  return true;
+}
+if (SW) {
+  SW.addEventListener('controllerchange', () => {
+    if (!swCtl) {
+      swCtl = SW.controller;
+      return;
+    }
+    if (swReloading) return;
+    swReloading = true;
+    if (verBusy) toast('Nouvelle version installée');
+    setTimeout(() => location.reload(), verBusy ? 400 : 0);
+  });
+  SW.getRegistration()
+    .then(r => {
+      if (r && !swReg) swReg = r;
+      swApply();
+    })
+    .catch(() => {});
+  document.addEventListener('visibilitychange', () => swApply());
+}
+// appelé une fois l'appli affichée : le premier téléchargement (14 Mo) ne ralentit pas le démarrage
+function swRegister() {
+  if (!SW) return;
+  SW.register('sw.js')
+    .then(r => {
+      swReg = r;
+      r.addEventListener('updatefound', () => {
+        const w = r.installing;
+        w &&
+          w.addEventListener('statechange', () => {
+            if (w.state === 'installed' && SW.controller && !verBusy)
+              toast("Nouvelle version prête : elle s'installera quand vous quitterez l'appli");
+          });
+      });
+    })
+    .catch(() => {});
+}
+// attend la fin du téléchargement d'une nouvelle version : le service worker en attente, ou null si elle a échoué
+const swInstalled = reg =>
+  new Promise(res => {
+    if (reg.waiting) return res(reg.waiting);
+    const watch = w =>
+      w &&
+      w.addEventListener('statechange', () => {
+        if (w.state === 'installed') res(reg.waiting || w);
+        else if (w.state === 'redundant') res(null);
+      });
+    watch(reg.installing);
+    reg.addEventListener('updatefound', () => watch(reg.installing));
+  });
+
+/* Bouton discret « Version … » en bas de Séjour */
 const verOf = t => {
   const m = /ski-([0-9a-f]{10})/.exec(t || '');
   return m ? m[1] : null;
 };
+// version en service : demandée au service worker (pendant une mise à jour, deux caches ski-… coexistent) ;
+// à défaut (version plus ancienne qui ne répond pas), lue dans le nom du cache
 async function verCur() {
   try {
+    const c = SW && SW.controller;
+    if (c) {
+      const v = await new Promise(res => {
+        const ch = new MessageChannel();
+        ch.port1.onmessage = e => res(verOf(e.data));
+        c.postMessage('ver', [ch.port2]);
+        setTimeout(() => res(null), 1000);
+      });
+      if (v) return v;
+    }
     const k = (await caches.keys()).find(k => /^ski-[0-9a-f]{10}$/.test(k));
     return k ? k.slice(4) : null;
   } catch (e) {
@@ -400,12 +483,8 @@ async function verUpdate() {
     lab = t => {
       b.firstChild.textContent = t + ' ';
     };
-  if (!HOSTED || !('serviceWorker' in navigator)) {
+  if (!SW) {
     location.reload();
-    return;
-  }
-  if (!navigator.onLine) {
-    toast('Pas de réseau : la mise à jour se fait en wifi ou en 4G');
     return;
   }
   verBusy = true;
@@ -418,6 +497,19 @@ async function verUpdate() {
     if (msg) toast(msg);
   };
   try {
+    const reg = swReg || (await SW.getRegistration());
+    if (!reg || !SW.controller) {
+      done();
+      location.reload();
+      return;
+    }
+    swReg = reg;
+    // version déjà téléchargée qui attend : on la prend, même sans réseau
+    if (swApply(true)) return;
+    if (!navigator.onLine) {
+      done('Pas de réseau : la mise à jour se fait en wifi ou en 4G');
+      return;
+    }
     const r = await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw 0;
     const neu = verOf(await r.text()),
@@ -426,29 +518,13 @@ async function verUpdate() {
       done('Vous avez déjà la dernière version');
       return;
     }
-    const reg = await navigator.serviceWorker.getRegistration();
-    if (!reg || !navigator.serviceWorker.controller) {
-      done();
-      location.reload();
-      return;
-    }
     lab('Téléchargement…');
-    let ok = false;
-    navigator.serviceWorker.addEventListener(
-      'controllerchange',
-      () => {
-        if (ok) return;
-        ok = true;
-        toast('Nouvelle version installée');
-        setTimeout(() => location.reload(), 400);
-      },
-      { once: true }
-    );
-    await reg.update();
-    setTimeout(() => {
-      if (!ok)
-        done("Mise à jour pas terminée : réessayez avec un meilleur réseau. L'ancienne version reste utilisable.");
-    }, 180000);
+    const w = await Promise.race([
+      swInstalled(reg),
+      reg.update().then(() => new Promise(res => setTimeout(() => res(null), 180000)))
+    ]);
+    if (!w || !swApply(true))
+      done("Mise à jour pas terminée : réessayez avec un meilleur réseau. L'ancienne version reste utilisable.");
   } catch (e) {
     done('Impossible de joindre le site : réessayez plus tard');
   }
