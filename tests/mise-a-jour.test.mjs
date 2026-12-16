@@ -58,7 +58,7 @@ test('nouvelle version : attend pendant que la page tourne, puis s’installe au
   // guidage en cours : la nouvelle version, téléchargée, attend sans recharger la page
   await page.evaluate(() => (GUIDE = { factice: 1 }));
   await nouvelleVersion(page, 'bbbbbbbbbb');
-  // fin du téléchargement de la nouvelle version (swInstalled : js/12-outils-ski.js)
+  // fin du téléchargement de la nouvelle version (swInstalled : js/15-outils-ski.js)
   assert.ok(await page.evaluate(async () => !!(await swInstalled(await navigator.serviceWorker.getRegistration()))));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForTimeout(500);

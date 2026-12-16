@@ -18,12 +18,14 @@
 <meta property="og:title" content="Carte Tignes – Val d'Isère">
 <meta property="og:description" content="Carte des pistes hors ligne : trajets avec heure d'arrivée, pistes au soleil, météo par altitude, suivi GPS. Appli personnelle, non officielle.">
 <meta property="og:url" content="https://tortachi.github.io/carte-ski/">
-<meta property="og:image" content="https://tortachi.github.io/carte-ski/icons/og.png">
+<meta property="og:image" content="https://tortachi.github.io/carte-ski/icons/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Carte des pistes de Tignes et Val d'Isère">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -32,123 +34,21 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Ski Val-Tignes">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0c171f);--snow:light-dark(#f3f6f8,#111f28);--ink:light-dark(#10212c,#e8eef2);--mute:light-dark(#5b6b76,#9fb0bb);--line:light-dark(#dde4e9,#24363f);--head:#0e4a5c;--acc:#ff8a00;--v:#169b48;--b:#1f6fd1;--r:#d62828;--n:#111111;--ncase:light-dark(var(--snow),#e8eef2);--lift:light-dark(#2f2f2f,#d5dce0);--route:#ff8a00}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
-button,a,select,input,label{touch-action:manipulation}
-h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
 </head>
 <body>
 
-<style>
-header{background:var(--head);color:#fff;padding:calc(6px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));display:flex;align-items:baseline;gap:10px}
-header h1{font-size:21px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}body.sim #hdrSub{display:none}
-/* Prêt à partir ? */
-#sApropos a{color:var(--ink);font-weight:600}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.rdyl{list-style:none;margin:8px 0 0;padding:0}.rdy{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
-.rdy div>b{display:block}.rdy small{display:block;color:var(--mute);font-size:14px}.rdy .btn{margin-top:8px}
-.rdyi{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--mute)}
-.rdy.ok .rdyi{background:var(--v)}.rdy.ko .rdyi{background:#c0392b}.rdy.info .rdyi{background:var(--head)}
-.retalert{position:fixed;z-index:60;left:10px;right:10px;top:calc(48px + env(safe-area-inset-top));background:#c0392b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 16px #0006;font-size:16px}
-.retalert b{display:block;font:700 22px/1.2 "Barlow Condensed"}.retalert .row{margin-top:8px}.retalert .btn{color:#10212c;background:#fff;border-color:#fff}.retalert .btn.acc{background:#ffb347;border-color:#ffb347}
-@media (min-width:900px) and (min-height:560px){.retalert{left:auto;width:min(420px,calc(100% - 20px))}}
-.simb{margin-left:auto;flex:none;align-self:center;border:0;background:#ffb347;color:#2b1700;font:700 13px Barlow;border-radius:6px;padding:4px 10px;min-height:32px}.simb+.simb,.offb:not([hidden])+.simb{margin-left:6px}
-.offb{margin-left:auto;flex:none;align-self:center;background:#ffb347;color:#2b1700;font-weight:700;font-size:12px;border-radius:6px;padding:1px 8px}
-header p{margin:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-</style>
 <header><h1>Tignes – Val d'Isère</h1><p id="hdrSub">300 km · 1550 → 3456 m</p><span id="offB" class="offb" hidden>Hors ligne</span><button id="simB" class="simb" hidden></button></header>
 <div id="retAlert" class="retalert" role="alert" hidden><b id="retAT"></b><span id="retAS"></span><div class="row"><button class="btn acc" id="retAGo">Voir le trajet</button><button class="btn" id="retAOk">J'ai vu</button></div></div>
 
-<style>
-main{flex:1;position:relative;overflow:hidden}
-.view{position:absolute;inset:0;overflow:auto;display:none;padding:16px 16px 24px}
-.view.on{display:block}
-#vMap{padding:0;overflow:hidden;background:var(--snow)}
-#map{width:100%;height:100%;display:block;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;box-shadow:0 1px 3px #0003;display:flex;align-items:center;justify-content:center}
-.zoom{position:absolute;right:10px;bottom:22px;display:flex;flex-direction:column;gap:6px;z-index:2}
-.topr{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:6px}
-@media (max-height:520px){.zoom{flex-direction:row;bottom:10px;right:10px}#addBtn{bottom:10px}.retpill{bottom:62px}.guide,.banner,.sunbar{right:auto;max-width:60%}}.topl{position:absolute;left:10px;top:10px;z-index:2}
-.guide{position:absolute;left:10px;right:10px;top:62px;z-index:4;background:#0b3a48;color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:36px;padding:0 10px;font-weight:600;flex:none}
-.guide.off{background:#c0392b}
-.retpill{position:absolute;left:10px;bottom:74px;z-index:2;border:0;border-radius:12px;height:40px;padding:0 12px;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:0 1px 3px #0003}.retpill.warn{background:#e67e22}.retpill.late{background:#c0392b}
-.sunbar{position:absolute;left:10px;right:10px;top:62px;z-index:3;background:var(--head);color:#fff;border-radius:12px;padding:8px 12px;display:none}
-.sunbar.on{display:block}.sunbar b{font:700 22px "Barlow Condensed"}.sunbar button{margin-left:auto;border:0;background:#fff3;color:#fff;border-radius:8px;height:34px;padding:0 12px;font-weight:600}
-.sunbar input{width:100%;accent-color:var(--acc);height:28px}
-.sunleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.sunleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
-#map .trk{stroke:#8a3ffc;stroke-width:3}
-#map .me1{fill:#1a73e8;stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke}#map .me0{fill:#1a73e822;stroke:#1a73e888;stroke-width:1;vector-effect:non-scaling-stroke}
-.num{font:700 11px Barlow;fill:#111}
-.pill{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;padding:0 14px;box-shadow:0 1px 3px #0003}
-.pill.dark{background:var(--head);color:#fff;border-color:var(--head)}
-.pill[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
-#addBtn{position:absolute;left:10px;bottom:22px;z-index:2}
-.osm{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;color:var(--ink);z-index:1;pointer-events:none}
-.osm span{background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:4px}
-.osm a{pointer-events:auto;color:inherit}
-.banner{position:absolute;left:10px;right:10px;top:62px;z-index:2;background:var(--acc);color:#111;border-radius:12px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:8px;font-weight:600;font-size:15px;line-height:1.25}
-.banner.on{display:flex}
-.banner button{margin-left:auto;border:0;background:#0002;border-radius:8px;height:36px;padding:0 12px;font-weight:600;flex:none}
-.pickhint{position:absolute;left:10px;right:10px;top:62px;z-index:2;background:var(--head);color:#fff;border-radius:12px;padding:10px 14px;font-weight:600;display:none}
-.pickhint.on{display:block}
-/* svg */
-#map path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-#map .case{stroke:var(--snow);stroke-width:7}
-#map .pz{stroke-width:3.6}
-.pn .case,.pf .case{stroke:var(--ncase)}
-.pv .pz{stroke:var(--v)}.pb .pz{stroke:var(--b)}.pr .pz{stroke:var(--r)}.pn .pz{stroke:var(--n);stroke-width:4}
-.pf .pz{stroke:var(--n);stroke-dasharray:5 4;stroke-width:3}
-.pf .case{stroke-width:5}
-#map .hit{stroke:transparent;stroke-width:20;cursor:pointer}
-#map .lf{stroke:var(--lift);stroke-width:2.2;stroke-dasharray:6 3}
-#map .lf.ap{stroke-dasharray:2 4}
-#map .dn{stroke:#fff;stroke-width:1.4;stroke-dasharray:1 5}
-#map .rt0{stroke:#fff;stroke-width:11}
-#map .rt1{stroke:var(--route);stroke-width:6}
-#map .rtb0{stroke:#fff;stroke-width:9}
-#map .rtb{stroke:var(--route);stroke-width:5;stroke-dasharray:1 9}
-.photo .lf{stroke:#fff!important}
-.lbl{font:600 12px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--snow);stroke-linejoin:round;pointer-events:none}
-.lbl.v{font:700 17px "Barlow Condensed",sans-serif}
-.lbl.pk{fill:var(--mute);font-weight:500}
-.lbl.lt{font-style:italic;fill:var(--mute)}
-.lbl.off{display:none}
-.photo .lbl{stroke:#fff}
-.z3{display:none}.k3 .z3,.k4 .z3{display:inline}
-.hide-v .pv,.hide-b .pb,.hide-r .pr,.hide-n .pn,.hide-f .pf,.hide-l .lift,.hide-resto .poi-resto,.hide-rvil .poi-rvil,.hide-pique .poi-pique,.hide-pique .poi-banc,.hide-pique .poi-abri,.hide-vue .poi-vue,.hide-vue .poi-pic,.hide-vue .poi-photo,.hide-vue .poi-info,.hide-mine .poi-mine,.hide-serv .poi-serv{display:none}
-.hl .piste,.hl .lift{opacity:.15}
-.hl .piste.on,.hl .lift.on{opacity:1}
-.hl .poi{display:none}
-.sel .case{stroke:var(--acc)!important;stroke-width:11!important}
-.sel .lf{stroke:var(--acc)!important;stroke-width:4!important}
-.poi{cursor:pointer}
-.ic circle{stroke:var(--snow);stroke-width:2}
-.ic text{font:700 10px Barlow;fill:#fff;pointer-events:none}
-#gBg image{pointer-events:none}
-.bg-plan{opacity:.85}
-#gWc{opacity:.6}:root[data-theme=dark] #gWc{opacity:1}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #gWc{opacity:1}}.bg-ortho{opacity:.95}
-:root[data-theme=dark] .bg-plan{opacity:.55}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bg-plan{opacity:.55}}
-.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--mute)}
-</style>
 
 <main>
 <section class="view on" id="vMap" aria-label="Carte">
   <div class="loading" id="loading">Chargement de la carte…</div>
   <svg id="map" aria-label="Carte du domaine"><g id="vp"></g></svg>
   <div class="topl"><button class="pill" id="sosBtn" style="background:#c0392b;color:#fff;border-color:#c0392b">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
-  <div class="sunbar" id="sunbar"><div class="row" style="flex-wrap:nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small" style="color:#fff;opacity:.9"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i style="background:#2ecc71"></i>neige idéale</span><span><i style="background:#f1c40f"></i>correcte</span><span><i style="background:#e74c3c"></i>dure ou lourde</span><span><i style="background:#14234f;opacity:.5"></i>ombre</span></div></div>
+  <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i style="background:#2ecc71"></i>neige idéale</span><span><i style="background:#f1c40f"></i>correcte</span><span><i style="background:#e74c3c"></i>dure ou lourde</span><span><i style="background:#14234f;opacity:.5"></i>ombre</span></div></div>
   <div class="banner" id="banner"><div style="flex:1;min-width:0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">3D ▶</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
-  <div class="guide" id="guide"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ic2" id="gIco" style="width:38px;height:38px;font-size:18px">↑</span><div style="flex:1"><b id="gTxt">…</b><div id="gSub" class="small" style="color:#fff;opacity:.9"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="small" style="color:#fff;opacity:.85;margin-top:4px"></div></div>
+  <div class="guide" id="guide"><div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="ic2" id="gIco" style="width:38px;height:38px;font-size:18px">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="small" style="color:#fff;opacity:.85;margin-top:4px"></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
   <button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button>
@@ -162,86 +62,7 @@ main{flex:1;position:relative;overflow:hidden}
   </div>
   <div class="osm"><span>Pistes © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> · Fond © IGN</span></div>
 </section>
-<style>
-#v3d{position:absolute;inset:0;z-index:5;display:none;background:light-dark(#cfe2ee,#0c171f)}
-#v3d.on{display:block}
-#c3d{width:100%;height:100%;display:block;touch-action:none}
-main:has(#v3d.on) .sheet{max-height:55%}
-.bar3d{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap}
-.panobar .pill{color:var(--ink);height:38px;padding:0 10px}
-.panobar{position:absolute;left:10px;right:10px;bottom:30px;display:none;gap:8px;align-items:center;background:#000a;color:#fff;border-radius:12px;padding:8px 10px;font-weight:600}.panobar.on{display:flex}.panobar span{flex:1;font-size:14px}
-#lab3d span.far{background:#fff7;font-style:italic}
-.flybar{overflow:hidden}.flyp{position:absolute;left:0;bottom:0;height:4px;width:0;background:#ff8a00}.pill.acc3{background:#ff8a00;color:#111;border-color:#ff8a00}
-.msg3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;pointer-events:none;text-align:center;padding:20px}
-#lab3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-#lab3d span{position:absolute;transform:translate(-50%,-100%);font:700 13px Barlow,sans-serif;color:#10212c;background:#ffffffd9;border-radius:6px;padding:1px 6px;white-space:nowrap}
-#lab3d span.pk{font-weight:500;font-size:12px;background:#ffffffb0}
-</style>
 
-<style>
-.wrap{max-width:720px;margin:0 auto}
-.view h2{font-size:28px;margin:2px 0 6px}
-.lead{color:var(--mute);margin:0 0 14px;font-size:15px}
-.small{font-size:13px;color:var(--mute)}
-.card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;background:var(--bg)}
-.card h3{font-size:22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.lvl{font:600 12px Barlow;border-radius:6px;padding:2px 8px;color:#fff}
-.lvl.r{background:var(--r)}.lvl.n{background:#111;outline:1px solid #fff3}
-.card p{margin:6px 0 10px;color:var(--mute);font-size:15px}
-.card ol{margin:0 0 12px;padding-left:22px;font-size:15px}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none;box-shadow:0 0 0 1.5px var(--bg),0 0 0 2.5px var(--line)}
-.btn{min-height:44px;line-height:1.2;padding:4px 16px;border-radius:10px;border:0;background:var(--head);color:#fff;font-weight:600}
-.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn.acc{background:var(--acc);color:#111}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.plus summary{list-style:none;cursor:pointer}.plus summary::-webkit-details-marker{display:none}.plus[open]{flex-basis:100%}.plus[open] summary{display:none}
-.fld{display:grid;grid-template-columns:3.2em minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:8px}
-.fld label{font-weight:600;font-size:14px}
-.fld.wide>:last-child{grid-column:span 2}.fld.txt{grid-template-columns:3.2em minmax(0,1fr) auto}.fld.txt .btn{min-height:44px;padding:0 12px}
-.lnk{display:block;margin:-2px 0 10px auto;border:0;background:none;color:light-dark(var(--head),#8fd3e8);font-weight:600;font-size:14px;padding:4px 0;min-height:32px}
-.alt{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--snow);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0}.alt .btn{flex:none;min-height:40px;padding:0 12px}
-select,input[type=time],input[type=search],input[type=text]{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;width:100%}
-.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{flex:1;height:40px;border:0;background:var(--bg);font-weight:600;font-size:14px;border-right:1px solid var(--line)}
-.seg button:last-child{border-right:0}
-.seg button[aria-pressed=true]{background:var(--head);color:#fff}
-h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600}.chk input{width:22px;height:22px;flex:none}
-.tl{list-style:none;margin:10px 0;padding:0}.tl li{display:grid;grid-template-columns:3.4em 26px minmax(0,1fr);gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid var(--line)}.tl .h{font:700 17px "Barlow Condensed"}.tl small{display:block;color:var(--mute);font-size:13px}
-.wx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.wx div{background:var(--snow);border-radius:12px;padding:8px}.wx b{display:block;font:700 26px/1 "Barlow Condensed"}.wx small{display:block;color:var(--mute);font-size:12px}
-.hr{display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}.hr div{flex:none;width:52px;text-align:center;background:var(--snow);border-radius:8px;padding:4px 2px;font-size:12px}.hr b{display:block;font-size:14px}
-.snow{font:600 12px Barlow;border-radius:6px;padding:2px 7px;color:#111;white-space:nowrap}
-.sosbig{display:block;background:#c0392b;color:#fff;border-radius:16px;padding:16px;margin:10px 0;text-decoration:none;font:700 26px/1.1 "Barlow Condensed"}.sosbig small{display:block;font:500 14px Barlow;opacity:.9;margin-top:4px}
-.sosl{padding-left:20px}.sosl li{margin:6px 0}
-.secnav{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}.secnav a{flex:none;border:1px solid var(--line);border-radius:16px;padding:5px 12px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none}
-.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.bdg{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}.bdg b{display:block;font-size:15px}.bdg small{color:var(--mute);font-size:12px}.bdg.ok{background:#fff6dc;border-color:#f1c40f;color:#3d2c00}.bdg.ok small{color:#6b5300}.bdg .t{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.bdg .t i{display:block;height:100%;background:var(--acc)}
-.res{border-radius:14px;background:var(--head);color:#fff;padding:14px;margin:12px 0}
-.res .big{font:700 34px/1 "Barlow Condensed"}
-.res .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px;font-size:13px;opacity:.95}
-.res .kv b{display:block;font:700 20px/1.1 "Barlow Condensed"}
-.steps{list-style:none;margin:0 0 10px;padding:0}
-.steps li{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}
-.steps li .t{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap}
-.steps li .ic2{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;flex:none}
-.warn{background:#ffe7c2;color:#5a3300;border-radius:10px;padding:10px 12px;font-weight:600;font-size:15px;margin:8px 0}
-.itmode{margin:0 0 12px}.itp{list-style:none;padding:0;margin:6px 0 12px}.itp li{padding:3px 0}.itp small{color:var(--mute)}.itmode button{font-size:14px;padding:0 6px}
-#bannerSub{font-weight:500;font-size:13px;opacity:.85;margin-top:2px}
-.banner #bannerSt{background:#fff;color:#111}
-.rsteps{position:absolute;left:10px;right:10px;top:124px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px #0003;max-height:46%;overflow:auto;display:none;padding:4px 10px}
-.rsteps.on{display:block}
-.rsteps ol{list-style:none;margin:0;padding:0}
-.rsteps li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer;font-size:15px}
-.rsteps li:last-child{border-bottom:0}
-.rsteps li .n{width:26px;height:26px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:700 13px Barlow;color:#fff}
-.rsteps li small{display:block;color:var(--mute);font-size:13px}
-.rsteps li .t{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap}
-#map .rtS{stroke:#ffe14d;stroke-width:12;opacity:.9}
-#map .arr path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.photo .lbl{fill:#fff!important;stroke:#0b1a22!important}
-.photo .lbl.pk,.photo .lbl.lt{fill:#fff!important}
-#lab3d span:not(.poi3){z-index:2}
-#lab3d span.poi3{pointer-events:auto;cursor:pointer;color:#fff;border-radius:12px;min-width:22px;height:22px;padding:0 6px;display:flex;align-items:center;justify-content:center;font:700 12px Barlow;border:2px solid #fff;box-shadow:0 1px 4px #0006;transform:translate(-50%,-50%)}
-#lab3d span.poi3.open{font-weight:600;font-size:13px}
-</style>
 <section class="view" id="vToday" aria-label="Aujourd'hui"><div class="wrap">
   <!-- Aujourd'hui réunit tout ce qui sert dans la journée (l'ancien onglet « Trajet » y est intégré) -->
   <div id="tdTop"><p class="small">Chargement…</p></div>
@@ -253,22 +74,22 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <div class="fld wide"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div></div>
     <div class="fld txt"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="btn ghost" id="rNow" type="button" aria-label="Partir maintenant">Maintenant</button></div>
     <label class="chk"><input type="checkbox" class="noBus" id="rNoBus"> Sans navette ni train (à skis et à pied)</label>
-    <button class="btn acc" id="rGo" style="width:100%">Calculer l'itinéraire</button>
+    <button class="btn acc w100" id="rGo">Calculer l'itinéraire</button>
     <div id="rOut"></div>
   </div>
   </details>
   <details class="card tdsec" id="tdDay"><summary><h3>Ma journée <small id="tdDaySum" class="small"></small></h3></summary>
   <div id="itJ">
     <div id="tdIdeaBox"></div>
-    <details class="more" id="itIdeas"><summary>Autres idées de journée</summary><div id="itList" style="margin-top:8px"></div></details>
+    <details class="more" id="itIdeas"><summary>Autres idées de journée</summary><div class="mt8" id="itList"></div></details>
     <h4 class="sub">Ma journée sur mesure</h4>
     <div class="fld"><label for="dFrom">De</label><select id="dFrom"></select><input type="time" id="dDep" style="width:6.2em" aria-label="Heure de départ"></div>
     <h4 class="sub">Pistes à faire <span class="small" id="dCount"></span></h4>
     <div id="dList"></div>
-    <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="dAdd" aria-label="Ajouter une piste"></select><button class="btn ghost" id="dAddB" style="flex:none">Ajouter</button></div>
-    <div class="row" style="margin-top:6px"><button class="btn ghost" id="dSugg">Suggérer selon la neige</button><button class="btn ghost" id="dClear">Vider</button></div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:6px"><select id="dAdd" aria-label="Ajouter une piste"></select><button class="btn ghost fnone" id="dAddB">Ajouter</button></div>
+    <div class="row mt6"><button class="btn ghost" id="dSugg">Suggérer selon la neige</button><button class="btn ghost" id="dClear">Vider</button></div>
     <h4 class="sub">Déjeuner</h4>
-    <select id="dLunch" aria-label="Restaurant" style="margin-bottom:8px"></select><div class="row" style="flex-wrap:nowrap"><label for="dLunchT" class="small" style="flex:none">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" style="width:7em;flex:none" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
+    <select id="dLunch" aria-label="Restaurant" style="margin-bottom:8px"></select><div class="row nowrap"><label for="dLunchT" class="small fnone">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" style="width:7em;flex:none" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
     <label class="chk"><input type="checkbox" id="dSnow" checked> Tenir compte du soleil et de la neige</label>
     <label class="chk"><input type="checkbox" class="noBus" id="dNoBus"> Sans navette ni train (à skis et à pied)</label>
     <button class="btn acc" id="dGo" style="width:100%;margin-top:10px">Calculer l'ordre et les horaires</button>
@@ -278,22 +99,11 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
   <div id="tdOut"></div>
 </div></section>
 
-<style>
-.item{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line)}
-.item .nm{flex:1;cursor:pointer;border:0;background:none;padding:0;margin:0;text-align:left;font:inherit;color:inherit}
-.dlg [tabindex="-1"]:focus{outline:none}
-.item .nm b{display:block;font-weight:600}
-.item .nm small{color:var(--mute);font-size:13px}
-.tg{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:18px;flex:none}
-.tg[aria-pressed=true].f{background:#ffe7c2;border-color:var(--acc);color:#8a4b00}
-.tg[aria-pressed=true].d{background:var(--v);border-color:var(--v);color:#fff}
-.grp h3{font-size:20px;margin:18px 0 6px;display:flex;align-items:center;gap:8px}
-</style>
 
 
 
 <section class="view" id="vSos" aria-label="SOS"><div class="wrap">
-  <div class="row" style="justify-content:space-between"><h2 style="color:#c0392b">SOS · Urgence</h2><button class="btn ghost" id="sosBack">← Carte</button></div>
+  <div class="row between"><h2 style="color:#c0392b">SOS · Urgence</h2><button class="btn ghost" id="sosBack">← Carte</button></div>
   <a class="sosbig" href="tel:112">Appeler le 112<small>Urgences, gratuit, même sans réseau de votre opérateur</small></a>
   <a class="sosbig" style="background:#e67e22" href="tel:+33479063200">Secours des pistes<small>+33 4 79 06 32 00 · numéro indiqué sur le plan des pistes officiel 2026-27</small></a>
   <p class="small" style="color:var(--ink);margin:-2px 0 10px">Aussi : SAMU <a href="tel:15"><b>15</b></a> · urgences par SMS (sourds, malentendants) <a href="sms:114"><b>114</b></a></p>
@@ -303,28 +113,15 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
    <li><b>Alerter</b> : donnez le nom de la piste, le <b>numéro de la balise</b> la plus proche (les balises au bord des pistes portent un numéro), le nombre de blessés et leur état, votre nom et votre numéro.</li>
    <li><b>Secourir</b> : ne déplacez pas le blessé, ne lui retirez pas son casque, couvrez-le et restez avec lui jusqu'à l'arrivée des pisteurs.</li></ol>
    <p class="small">Sans réseau : prévenez le personnel au départ ou à l'arrivée de la remontée la plus proche.</p></div>
-  <div class="card"><h3>Avalanche et hors-piste</h3><p>Le bulletin d'estimation du risque d'avalanche (BERA) de Météo-France concerne le hors-piste, pas les pistes balisées ouvertes. Il paraît chaque jour vers 16 h pour le lendemain.</p><a class="btn ghost" href="https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Bulletin Alpes du Nord (Haute-Tarentaise)</a><p class="small" style="margin-top:8px">Hors-piste : DVA, pelle, sonde, jamais seul, idéalement avec un guide.</p></div>
+  <div class="card"><h3>Avalanche et hors-piste</h3><p>Le bulletin d'estimation du risque d'avalanche (BERA) de Météo-France concerne le hors-piste, pas les pistes balisées ouvertes. Il paraît chaque jour vers 16 h pour le lendemain.</p><a class="btn ghost ibtn" href="https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche" target="_blank" rel="noopener">Bulletin Alpes du Nord (Haute-Tarentaise)</a><p class="small mt8">Hors-piste : DVA, pelle, sonde, jamais seul, idéalement avec un guide.</p></div>
 </div></section>
 <section class="view" id="vList" aria-label="Chercher"><div class="wrap">
-  <div class="row" style="justify-content:space-between"><h2>Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
+  <div class="row between"><h2>Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
   <div class="row" style="margin-bottom:10px;flex-wrap:nowrap"><input type="search" id="q" placeholder="Face, Sache, Panoramic…" aria-label="Chercher"><select id="sort" aria-label="Trier" style="width:9.5em;flex:none"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option></select></div>
   <div class="nearbox"><p class="small" style="margin:0 0 6px">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false">Toilettes</button><button data-c="manger" aria-pressed="false">Manger</button><button data-c="hs" aria-pressed="false">Hors-sac</button><button data-c="sec" aria-pressed="false">Secours</button></div><div id="nearOut"></div></div>
   <div id="list"></div>
 </div></section>
 
-<style>
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}#stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#stats .stat{padding:9px 8px}#stats .stat b{font-size:24px}
-.stat{border-radius:14px;padding:10px 12px;background:var(--head);color:#fff}
-.stat b{display:block;font:700 28px/1 "Barlow Condensed"}
-.stat span{font-size:12px}
-.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:14px}
-.bar .t{flex:1;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
-.bar .t i{display:block;height:100%}
-.bar .lab{width:78px}
-.bar .num{width:56px;text-align:right;color:var(--mute)}
-.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px 12px;align-items:center}
-.set label{font-weight:600;font-size:15px}
-</style>
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
@@ -333,11 +130,11 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
   <div id="bars"></div>
   <div class="grp" id="sPlan"><h3>Planning</h3><div id="planOut"></div></div>
   <div class="grp" id="sJours"><h3>Mes journées</h3>
-   <div class="card" id="gpsCard" hidden style="padding:10px 12px"><div class="row" style="justify-content:space-between"><h4 class="sub" style="margin:0">Enregistrer ma journée au GPS</h4><button class="btn acc" id="trkB">Démarrer</button></div>
+   <div class="card" id="gpsCard" hidden style="padding:10px 12px"><div class="row between"><h4 class="sub m0">Enregistrer ma journée au GPS</h4><button class="btn acc" id="trkB">Démarrer</button></div>
     <p id="trkNote">L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe.</p>
     <div class="stats" id="trkStats"></div><div class="row" id="trkAct"></div></div>
    <div id="carnet"></div>
-   <details class="more" id="bdgBox"><summary>Défis <span class="small" id="bdgN"></span></summary><div class="badges" id="badges" style="margin-top:6px"></div></details>
+   <details class="more" id="bdgBox"><summary>Défis <span class="small" id="bdgN"></span></summary><div class="badges mt6" id="badges"></div></details>
   </div>
   <div class="grp" id="sLieux"><h3>Mes lieux</h3>
    <h4 class="sub">Favoris</h4><div id="favs"></div>
@@ -345,11 +142,11 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
   </div>
   <div class="grp" id="sInfos"><h3>Infos pratiques</h3><div class="card">
    <h4 class="sub">Navettes gratuites</h4>
-   <p class="small" style="color:var(--ink)"><b>Train rouge</b> La Daille ↔ Val d'Isère ↔ Le Fornet : toutes les 5 min environ de 7 h à 17 h 40 (dernier départ du Fornet 17 h 55), puis toutes les 20 min le soir.<br><b>Train violet</b> Val d'Isère (Funival) ↔ Tignes 1800, environ 10 min :<br>· départs de Tignes 1800 : 8:15, 8:45, 11:00, 14:30, 16:35, 17:35, 18:30<br>· départs de Funival : 8:05, 8:35, 10:50, 14:20, 16:25, 17:25, 18:20<br><b>Tignes</b> : navettes gratuites entre Val Claret, Le Lac, Le Lavachet et Tignes 1800 (toutes les 15 min environ entre Le Lac et 1800).</p>
-   <div class="row"><a class="btn ghost" href="https://www.valdisere.com/en/free-shuttle" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Horaires Val d'Isère</a><a class="btn ghost" href="https://zenbus.net/publicapp/web/tignes" target="_blank" rel="noopener" style="display:inline-flex;align-items:center">Navettes Tignes en direct</a></div>
+   <p class="small ink"><b>Train rouge</b> La Daille ↔ Val d'Isère ↔ Le Fornet : toutes les 5 min environ de 7 h à 17 h 40 (dernier départ du Fornet 17 h 55), puis toutes les 20 min le soir.<br><b>Train violet</b> Val d'Isère (Funival) ↔ Tignes 1800, environ 10 min :<br>· départs de Tignes 1800 : 8:15, 8:45, 11:00, 14:30, 16:35, 17:35, 18:30<br>· départs de Funival : 8:05, 8:35, 10:50, 14:20, 16:25, 17:25, 18:20<br><b>Tignes</b> : navettes gratuites entre Val Claret, Le Lac, Le Lavachet et Tignes 1800 (toutes les 15 min environ entre Le Lac et 1800).</p>
+   <div class="row"><a class="btn ghost ibtn" href="https://www.valdisere.com/en/free-shuttle" target="_blank" rel="noopener">Horaires Val d'Isère</a><a class="btn ghost ibtn" href="https://zenbus.net/publicapp/web/tignes" target="_blank" rel="noopener">Navettes Tignes en direct</a></div>
    <p class="small">Horaires de la saison 2026-27, publiés par Val d'Isère ; vérifiez sur place ou dans l'appli Val d'Isère Ski.</p>
   </div>
-   <details class="card" id="sPack"><summary><h3>Liste d'affaires <small class="small" id="packN"></small></h3></summary><div id="pack" style="margin-top:6px"></div></details>
+   <details class="card" id="sPack"><summary><h3>Liste d'affaires <small class="small" id="packN"></small></h3></summary><div class="mt6" id="pack"></div></details>
   </div>
   <div class="grp" id="sReg"><h3>Réglages</h3>
    <div class="card set">
@@ -360,8 +157,8 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
     <label for="sWait">Attente remontées</label><select id="sWait"><option value="1">1 min</option><option value="3">3 min</option><option value="6">6 min</option><option value="10">10 min</option></select>
     <label for="sLink">Dernières liaisons</label><input type="time" id="sLink">
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
-    <label for="sEco">Économie de batterie</label><label class="chk" style="margin:0"><input type="checkbox" id="sEco"> thème sombre, GPS espacé, sans 3D</label>
-    <label for="sGlove">Mode gants et soleil</label><label class="chk" style="margin:0"><input type="checkbox" id="sGlove"> gros boutons, textes contrastés</label>
+    <label for="sEco">Économie de batterie</label><label class="chk m0"><input type="checkbox" id="sEco"> thème sombre, GPS espacé, sans 3D</label>
+    <label for="sGlove">Mode gants et soleil</label><label class="chk m0"><input type="checkbox" id="sGlove"> gros boutons, textes contrastés</label>
    </div>
    <details class="more"><summary>Comment l'appli estime les durées</summary>
     <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
@@ -380,7 +177,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
    <div class="row"><button class="btn acc" id="simGo">Lancer l'essai</button><button class="btn ghost" id="simStop" hidden>Arrêter l'essai</button></div>
   </details>
   <details class="card" id="sApropos"><summary><h3>À propos et mentions</h3></summary>
-    <p class="small" style="color:var(--ink)"><b>Appli personnelle et non officielle</b>, sans lien avec les stations de Tignes et de Val d'Isère, leurs remontées mécaniques ou l'IGN. Les noms des stations ne servent qu'à dire de quel domaine il s'agit.</p>
+    <p class="small ink"><b>Appli personnelle et non officielle</b>, sans lien avec les stations de Tignes et de Val d'Isère, leurs remontées mécaniques ou l'IGN. Les noms des stations ne servent qu'à dire de quel domaine il s'agit.</p>
     <h4 class="sub">Sécurité</h4>
     <p class="small">L'appli ne sait pas quelles pistes et remontées sont ouvertes aujourd'hui, ni le risque d'avalanche, et ses durées sont des estimations. Elle ne remplace ni le balisage, ni les panneaux d'information des stations, ni les consignes des pisteurs-secouristes. Le hors-piste se pratique hors de toute sécurisation. En cas d'accident : écran <a href="#" data-tact="sos">SOS</a> (bouton rouge sur la carte).</p>
     <h4 class="sub">Confidentialité</h4>
@@ -410,95 +207,6 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 
 </main>
 
-<style>
-.sheet{position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #0004;padding:4px 18px 16px;transform:translateY(110%);transition:transform .2s;max-height:72%;overflow:auto;max-width:720px;margin:0 auto;touch-action:pan-y}
-.sheet.on{transform:none}
-.grabz{height:22px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
-.grabz i{width:44px;height:5px;border-radius:3px;background:var(--line)}
-.sheet h3{font-size:26px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.sheet .meta{color:var(--mute);font-size:15px;margin:4px 0 8px}
-.sheet .note{margin:4px 0 12px;font-size:15px}
-.kv4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
-.kv4 div{background:var(--snow);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mute)}
-.kv4 b{display:block;font:700 19px/1.1 "Barlow Condensed";color:var(--ink)}
-.prof{width:100%;height:70px;display:block;margin:4px 0 8px}
-.badge{font:600 13px Barlow;border-radius:6px;padding:3px 9px;color:#fff;white-space:nowrap}
-.lay{position:absolute;right:10px;top:62px;z-index:9;max-height:calc(100% - 80px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0003;padding:12px;width:min(330px,calc(100% - 20px));display:none}
-.lay.on{display:block}
-.lay h4{margin:8px 0 6px;font:700 15px Barlow;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.lnk{border:0;background:none;color:var(--b);font:600 13px Barlow;padding:0 2px;min-height:32px;cursor:pointer}
-.lay h4:first-child{margin-top:0}.lay h4.layt{font:700 19px "Barlow Condensed";border-bottom:1px solid var(--line);padding-bottom:6px}
-.lay .seg{margin:4px 0 0}#layOff{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}#layOff .small{margin:0 0 8px}
-.offbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.offbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
-.chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
-.chip[aria-pressed=false]{opacity:.45}
-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:11}
-nav button{height:54px;border:0;background:none;font-weight:600;font-size:13.5px;padding:0 2px;color:var(--mute);border-top:3px solid transparent}
-nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
-.dlg{position:fixed;inset:0;z-index:20;background:#0007;display:none;align-items:center;justify-content:center;padding:16px}
-.dlg.on{display:flex}
-.dlg form,.dlg>div{background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:400px}
-.dlg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
-.dlg input,.dlg select{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
-/* Aujourd'hui */
-.tdh::first-letter{text-transform:uppercase}
-details.more{margin-top:6px;border-top:1px solid var(--line)}details.more>summary{cursor:pointer;list-style:none;font-weight:600;padding:10px 0 4px;color:var(--ink)}details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:"▸ ";color:var(--mute)}details.more[open]>summary::before{content:"▾ "}
-.cthead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}.cthead input{width:7.2em;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
-.tdwx{display:grid;grid-template-columns:minmax(0,1fr) 3em;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.tdwx span{font-weight:600;font-size:15px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:13px}
-button.stat{font:inherit;color:#fff;cursor:pointer}
-.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px Barlow;padding:0 8px}.seg button[aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head)}
-.card.plan{padding:10px 12px;margin:0 0 8px}.card.plan .prow{display:flex;align-items:center;gap:10px}.card.plan select{flex:1;min-width:0;min-height:44px}.pday{flex:0 0 74px;margin:0;font:700 16px Barlow}.pday small{display:block;font-size:12px;font-weight:600;color:var(--acc)}.pday::first-letter{text-transform:uppercase}.card.plan.today{border:2px solid var(--acc)}.card.plan.past{opacity:.6}.pwhy{margin:6px 0 0}.pwhy b{color:var(--ink);font-weight:600}.plnk{display:inline-block;margin:2px 0 0}
-/* Mode gants et soleil : tout plus grand et plus contrasté (textes gris foncés, traits plus marqués) */
-body.gloves{--mute:light-dark(#26343d,#d3dde3);--line:light-dark(#9fb0bb,#4d6470);font-size:17px}
-body.gloves .small,body.gloves small{font-size:15px}body.gloves .lead{font-size:17px}body.gloves h3{font-size:22px}
-body.gloves .card{border-width:2px}body.gloves .btn.ghost{border-width:2px;border-color:var(--ink)}
-body.gloves nav button{height:66px;font-size:16px}
-body.gloves .btn{min-height:56px;font-size:17px;padding:0 18px}
-body.gloves .pill{min-height:48px;font-size:16px;padding:0 16px}
-@media (max-width:380px){body.gloves .pill{padding:0 10px;font-size:15px}}
-@media (max-width:340px){.pill{padding:0 8px;font-size:13px}}
-body.gloves .mbtn{width:58px;height:58px}
-body.gloves .chip{min-height:46px;font-size:15px}
-body.gloves #guide{font-size:19px}body.gloves #gTxt{font-size:24px;line-height:1.2}body.gloves #gSub{font-size:16px}
-body.gloves .item{min-height:60px}body.gloves .item .tg{width:54px;height:54px}
-body.gloves #retPill{font-size:17px;padding:10px 16px}
-body.gloves .seg button{min-height:56px;font-size:16px}
-body.gloves .sheet{font-size:17px}
-.fresh{margin:6px 0 0}
-details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}details.card>summary::-webkit-details-marker{display:none}
-details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-size:18px;color:var(--mute);transition:transform .2s}details.card[open]>summary::after{transform:rotate(180deg)}
-.tdwxl{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:4px 0 12px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px;text-align:left}.tdwxl b{font-weight:700}.tdwxa{color:#c0392b;font-weight:600}details.tdsec[open]>summary{margin-bottom:8px}#tdDaySum{font-weight:500;color:var(--mute);font-size:14px}
-.nearbox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
-#rdvWhen[hidden]{display:none}
-.errl{margin:8px 0;padding-left:20px;font-size:13px;overflow-wrap:anywhere}.errl small{display:block;color:var(--mute)}
-.vers{display:block;margin:18px auto 4px;background:none;border:0;padding:8px 12px;color:var(--mute);font:inherit;font-size:12px;opacity:.6;cursor:pointer}.vers.busy{opacity:1;color:var(--ink)}
-#sInfos .card>h4.sub:first-child{margin-top:0}.fresh.old{color:#8a4b00;font-weight:600}
-.card.rdvc{border:2px solid var(--acc);position:relative}.card.rdvc h3{padding-right:40px}
-.rdvx{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:18px}
-#itJ .fld{grid-template-columns:3.2em minmax(0,1fr) auto}
-@media (max-width:360px){nav button{font-size:12px}}
-/* iPad paysage et ordinateur : carte toujours visible + panneau à droite */
-@media (min-width:900px) and (min-height:560px){
- :root{--pw:clamp(360px,34vw,460px)}
- body{display:grid;grid-template-columns:minmax(0,1fr) var(--pw);grid-template-rows:auto auto minmax(0,1fr)}
- header{grid-column:1/-1;grid-row:1}
- main{grid-column:1/-1;grid-row:2/4}
- nav{grid-column:2;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));border-top:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding-bottom:0}
- nav button{height:52px;border-top:0;border-bottom:3px solid transparent;font-size:14px}
- nav button[aria-current=page]{border-bottom-color:var(--acc)}
- nav button[data-v=vMap]{display:none}
- #vMap{display:block;right:var(--pw)}
- .view:not(#vMap){left:auto;width:var(--pw);top:53px;border-left:1px solid var(--line);padding:14px 16px 24px}
- .view:not(#vMap) h2{font-size:26px}
- .sheet{right:var(--pw)}
- .lay{right:calc(var(--pw) + 10px)}
- #toast{left:calc(50% - var(--pw) / 2)!important;bottom:40px!important}
-}
-@media (min-width:1400px) and (min-height:560px){:root{--pw:480px}}
-</style>
 <!-- barre d'onglets : une navigation entre écrans (aria-current), pas des onglets ARIA -->
 <nav id="tabs" aria-label="Écrans de l'appli">
   <button aria-current="page" data-v="vMap">Carte</button>
@@ -507,40 +215,40 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 </nav>
 
 <div class="dlg" id="dlgAdd" role="dialog" aria-modal="true" aria-labelledby="dlgAddT"><form id="fAdd">
-  <h3 style="font-size:24px" id="dlgAddT">Nouveau point</h3>
+  <h3 class="dlgt" id="dlgAddT">Nouveau point</h3>
   <label for="pName">Nom</label><input id="pName" required maxlength="40" placeholder="Ex. : pique-nique au soleil">
   <label for="pType">Type</label>
   <select id="pType"><option value="pique">Pique-nique</option><option value="vue">Belle vue</option><option value="photo">Spot photo</option><option value="rdv">Rendez-vous</option><option value="resto">Resto</option></select>
   <div class="row" style="margin-top:16px"><button class="btn acc" type="submit">Ajouter</button><button class="btn ghost" type="button" id="pCancel">Annuler</button></div>
 </form></div>
 <div class="dlg" id="dlgRdv" role="dialog" aria-modal="true" aria-labelledby="dlgRdvT"><form id="fRdv">
-  <h3 style="font-size:24px" id="dlgRdvT">Envoyer à l'autre</h3>
+  <h3 class="dlgt" id="dlgRdvT">Envoyer à l'autre</h3>
   <p class="small" style="margin:4px 0 0">Le lien ouvre la carte de l'autre sur ce lieu. Avec une heure de rendez-vous, elle lui dit aussi quand partir.</p>
   <label for="rdvName">Lieu</label><input id="rdvName" required maxlength="40">
   <label class="chk"><input type="checkbox" id="rdvOn"> Fixer une heure de rendez-vous</label>
   <div id="rdvWhen">
-  <div class="row" style="flex-wrap:nowrap"><div style="flex:1"><label for="rdvT">Heure</label><input type="time" id="rdvT"></div><div style="flex:1.3"><label for="rdvD">Jour</label><input type="date" id="rdvD"></div></div></div>
+  <div class="row nowrap"><div class="f1"><label for="rdvT">Heure</label><input type="time" id="rdvT"></div><div style="flex:1.3"><label for="rdvD">Jour</label><input type="date" id="rdvD"></div></div></div>
   <div class="row" style="margin-top:16px"><button class="btn acc" type="submit" id="rdvGo">Envoyer</button><button class="btn ghost" type="button" id="rdvCancel">Annuler</button></div>
 </form></div>
 <div class="dlg" id="dlgBk" role="dialog" aria-modal="true" aria-labelledby="dlgBkT"><div>
-  <h3 style="font-size:24px" id="dlgBkT">Importer une sauvegarde</h3>
+  <h3 class="dlgt" id="dlgBkT">Importer une sauvegarde</h3>
   <p id="bkInfo" style="margin:8px 0"></p>
   <p class="small"><b>Fusionner</b> ajoute ces pistes, points et traces aux vôtres (vos réglages sont gardés). <b>Remplacer</b> efface les données de ce téléphone et met celles du fichier.</p>
   <div class="row" style="margin-top:12px"><button class="btn acc" id="bkMerge">Fusionner</button><button class="btn" id="bkRepl" style="background:#c0392b">Remplacer</button><button class="btn ghost" id="bkCancel">Annuler</button></div>
 </div></div>
 <div class="dlg" id="dlgShare" role="dialog" aria-modal="true" aria-labelledby="dlgShareT"><div>
-  <h3 style="font-size:24px" id="dlgShareT">Partager mon séjour</h3>
+  <h3 class="dlgt" id="dlgShareT">Partager mon séjour</h3>
   <div class="row" style="margin-top:12px;flex-direction:column;align-items:stretch"><button class="btn acc" data-tact="resume">Image : carte, chiffres et défis</button><button class="btn ghost" id="shareBilan">Texte court</button><button class="btn ghost" id="shareX">Annuler</button></div>
 </div></div>
 <div class="dlg" id="dlgRdvIn" role="dialog" aria-modal="true" aria-labelledby="dlgRdvInT"><div>
-  <h3 style="font-size:24px" id="dlgRdvInT">Remplacer le rendez-vous ?</h3>
+  <h3 class="dlgt" id="dlgRdvInT">Remplacer le rendez-vous ?</h3>
   <p id="rdvInTxt" style="margin:8px 0"></p>
   <div class="row" style="margin-top:12px"><button class="btn acc" id="rdvInYes" type="button">Remplacer</button><button class="btn ghost" id="rdvInNo" type="button">Garder le mien</button></div>
 </div></div>
 <div class="dlg" id="dlgReset" role="dialog" aria-modal="true" aria-labelledby="dlgResetT"><form id="fReset">
-  <h3 style="font-size:24px" id="dlgResetT">Tout effacer ?</h3>
+  <h3 class="dlgt" id="dlgResetT">Tout effacer ?</h3>
   <p>Pistes faites, favoris, points, traces GPS, rendez-vous, journée prévue, planning et liste d'affaires seront supprimés de ce téléphone. Vos réglages sont gardés. Pensez à exporter avant.</p>
-  <div class="row"><button class="btn" style="background:var(--r)" type="submit">Effacer</button><button class="btn ghost" type="button" id="rCancel">Annuler</button></div>
+  <div class="row"><button class="btn bg-r" type="submit">Effacer</button><button class="btn ghost" type="button" id="rCancel">Annuler</button></div>
 </form></div>
 
 <script src="js/00-saison.js"></script>
@@ -554,7 +262,10 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 <script src="js/08-vue-3d.js"></script>
 <script src="js/09-meteo-soleil.js"></script>
 <script src="js/10-gps.js"></script>
-<script src="js/11-sejour.js"></script>
-<script src="js/12-outils-ski.js"></script>
+<script src="js/11-carnet.js"></script>
+<script src="js/12-aujourdhui.js"></script>
+<script src="js/13-resume.js"></script>
+<script src="js/14-donnees.js"></script>
+<script src="js/15-outils-ski.js"></script>
 </body>
 </html>

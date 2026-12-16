@@ -309,7 +309,7 @@ async function renderTrkLive() {
   const a = trkLoad(todayStr());
   const s = await trkStats(a);
   $('#trkStats').innerHTML =
-    `<div class="stat"><b>${km(s.dist)}</b><span>parcourus</span></div><div class="stat" style="background:#111"><b>${Math.round(s.desc)} m</b><span>de descente</span></div><div class="stat" style="background:var(--r)"><b>${Math.round(s.vmax)}</b><span>km/h max</span></div>`;
+    `<div class="stat"><b>${km(s.dist)}</b><span>parcourus</span></div><div class="stat bg-n"><b>${Math.round(s.desc)} m</b><span>de descente</span></div><div class="stat bg-r"><b>${Math.round(s.vmax)}</b><span>km/h max</span></div>`;
   if (REC) showTrack(todayStr(), true);
 }
 function trkDays() {
@@ -460,7 +460,7 @@ function initExtras() {
   });
   rdvRead();
   readShared();
-  swRegister(); // mise à jour de l'appli : js/12-outils-ski.js
+  swRegister(); // mise à jour de l'appli : js/15-outils-ski.js
 }
 
 /* ================= Guidage GPS ================= */

@@ -9,9 +9,10 @@ GitHub Pages.
 
 | Chemin | Rôle |
 |---|---|
-| `index.html` | Interface et styles |
+| `index.html` | Interface (structure des écrans) |
+| `css/app.css` | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) à utiliser plutôt que `style="…"` |
 | `js/00-saison.js` | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet |
-| `js/01-…12-*.js` | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier) |
+| `js/01-…15-*.js` | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier) |
 | `data.json` | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel) |
 | `graph.json` | Réseau utilisé pour le calcul de trajet |
 | `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D |
@@ -20,7 +21,7 @@ GitHub Pages.
 | `tests/` | Tests automatiques |
 
 Les modules de `js/` sont de simples scripts chargés dans l'ordre par `index.html` ; ils partagent leurs
-variables. Le dernier (`12-outils-ski.js`) lance l'appli une fois tout chargé. Les principales variables
+variables. Le dernier (`15-outils-ski.js`) lance l'appli une fois tout chargé. Les principales variables
 globales : `PI` (pistes), `LI` (remontées), `PO` (points), `ST` (réglages), `ME` (position GPS),
 `G` (réseau de trajet, décrit en tête de `js/06-trajet.js`). Coordonnées de carte : 1 unité = 10 m.
 Heures : en minutes depuis minuit (540 = 9 h), toujours à l'heure de Paris (`nowMin`, `todayStr`,
@@ -58,7 +59,7 @@ La nouvelle version se télécharge en entier en arrière-plan, puis attend : el
 moment sûr (en quittant l'appli ou en y revenant, au démarrage suivant, ou avec le bouton « Version … »), jamais
 pendant un guidage GPS, et la page se recharge aussitôt. Ainsi l'appli ne mélange jamais le code d'une version
 avec les fichiers d'une autre. Le détail est en tête de `tools/sw-body.js` et de la section « Mise à jour » de
-`js/12-outils-ski.js`.
+`js/15-outils-ski.js`.
 
 ### Version du séjour (gel avant le départ)
 
@@ -132,6 +133,6 @@ Les données restent sur le téléphone : pensez à l'export (Séjour › Sauveg
   fonds et relief © IGN (Licence Ouverte) ; météo Open-Meteo (CC BY 4.0, gratuit en usage non commercial) ;
   polices Barlow (OFL, texte dans `css/fonts/OFL.txt`) ; three.js (MIT).
 - Appli personnelle et non officielle. Mentions (sécurité, confidentialité, hébergeur) : Séjour › À propos.
-- Aperçu des liens partagés : `icons/og.png` (1200×630) et balises `og:` de `index.html`.
+- Aperçu des liens partagés : `icons/og.jpg` (1200×630) et balises `og:` de `index.html`.
 - L'ancienne présentation (`v1/`) a été retirée : elle écrivait dans les mêmes données avec un code plus
   ancien. Elle reste dans l'historique git si besoin.

@@ -26,7 +26,7 @@ const CORE = sorted([
   'relief.png',
   ...walk('js').filter(f => f.endsWith('.js')),
   ...walk('css'),
-  ...walk('icons').filter(f => !f.endsWith('/og.png')), // image d'aperçu des liens : inutile hors ligne
+  ...walk('icons').filter(f => !f.endsWith('/og.jpg')), // image d'aperçu des liens : inutile hors ligne
   ...walk('vendor')
 ]);
 // Fonds de carte et calques de soleil : téléchargés un par un, une erreur n'empêche pas l'installation.

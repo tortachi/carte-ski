@@ -159,7 +159,7 @@ function wxVal(i, v, m, day) {
   const r = k < 0 ? null : h[v][k];
   return typeof r === 'number' && isFinite(r) ? r : null;
 }
-// La météo s'affiche dans une seule carte de l'écran « Aujourd'hui » (tdWx, js/11-sejour.js) : on la redessine.
+// La météo s'affiche dans une seule carte de l'écran « Aujourd'hui » (tdWx, js/12-aujourdhui.js) : on la redessine.
 function renderWx() {
   if ($('#vToday').classList.contains('on') && PI.length) renderToday();
 }
@@ -307,7 +307,7 @@ function condHTML() {
     })
     .join('');
   return `<div class="cthead"><label for="cT">À</label><input type="time" id="cT" value="${fmt(m)}" step="900">${CT_M !== null ? '<button class="btn ghost" data-tact="ctnow" style="min-height:40px">Maintenant</button>' : ''}<button class="btn" data-tact="sun" style="min-height:40px;margin-left:auto">Voir sur la carte</button></div>
-<p class="small" style="margin:0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>${top.map(x => condRow(x, true)).join('')}${more.length ? `<details class="more" id="cMoreD"><summary>${more.length} autres pistes</summary>${more.map(x => condRow(x, true)).join('')}</details>` : ''}<details class="more" id="cPlanD"><summary>Plan soleil de la journée</summary>${plan}<p class="small">Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous voyez sur place.</p></details>`;
+<p class="small m0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>${top.map(x => condRow(x, true)).join('')}${more.length ? `<details class="more" id="cMoreD"><summary>${more.length} autres pistes</summary>${more.map(x => condRow(x, true)).join('')}</details>` : ''}<details class="more" id="cPlanD"><summary>Plan soleil de la journée</summary>${plan}<p class="small">Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous voyez sur place.</p></details>`;
 }
 document.addEventListener('change', e => {
   if (!e.target || e.target.id !== 'cT') return;
@@ -611,7 +611,7 @@ async function optimizeDay() {
     marks = [],
     VST = [{ kind: 'H', lab: 'Départ · ' + ($('#dFrom').selectedOptions[0]?.text || ''), h: fmt(dep), pts: null }],
     rows = [
-      `<li><span class="h">${fmt(t)}</span><span class="ic2" style="background:var(--head)">⌂</span><span>Départ · ${esc($('#dFrom').selectedOptions[0]?.text || '')}</span></li>`
+      `<li><span class="h">${fmt(t)}</span><span class="ic2 bg-head">⌂</span><span>Départ · ${esc($('#dFrom').selectedOptions[0]?.text || '')}</span></li>`
     ],
     ski = 0,
     desc = 0,
@@ -695,7 +695,7 @@ async function optimizeDay() {
         : 'La maison ' + w + '.';
     } else
       rows.push(
-        `<li><span class="h">${fmt(t)}</span><span class="ic2" style="background:var(--head)">⌂</span><span>Arrivée à la maison<small>${via(Sm)}</small></span></li>`
+        `<li><span class="h">${fmt(t)}</span><span class="ic2 bg-head">⌂</span><span>Arrivée à la maison<small>${via(Sm)}</small></span></li>`
       );
   }
   if (!warn) VST.push({ kind: 'H', lab: 'Arrivée à la maison', h: fmt(t), pts: null });
@@ -706,7 +706,7 @@ async function optimizeDay() {
     out.innerHTML = `<div class="warn">${esc(warn)}</div>`;
     return;
   }
-  out.innerHTML = `<div class="res"><div class="big">Fin vers ${fmt(t)}</div><div class="kv"><div><b>${n}</b>pistes</div><div><b>${km(ski)}</b>de ski</div><div><b>${(desc / 1000).toFixed(1).replace('.', ',')} km</b>de dénivelé</div></div></div>${warn ? `<div class="warn">${esc(warn)}</div>` : ''}<ol class="tl">${rows.join('')}</ol><p class="small">Ordre calculé pour finir au plus tôt${DAY.snow ? ' en skiant chaque piste au meilleur moment pour la neige' : ''}, déjeuner vers ${DAY.lt}. Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée.</p><div class="row"><button class="btn" id="dShow" style="flex:1">Voir sur la carte</button>${GEO ? '<button class="btn acc" id="dGuide" style="flex:1">Guider</button>' : ''}</div>`;
+  out.innerHTML = `<div class="res"><div class="big">Fin vers ${fmt(t)}</div><div class="kv"><div><b>${n}</b>pistes</div><div><b>${km(ski)}</b>de ski</div><div><b>${(desc / 1000).toFixed(1).replace('.', ',')} km</b>de dénivelé</div></div></div>${warn ? `<div class="warn">${esc(warn)}</div>` : ''}<ol class="tl">${rows.join('')}</ol><p class="small">Ordre calculé pour finir au plus tôt${DAY.snow ? ' en skiant chaque piste au meilleur moment pour la neige' : ''}, déjeuner vers ${DAY.lt}. Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée.</p><div class="row"><button class="btn f1" id="dShow">Voir sur la carte</button>${GEO ? '<button class="btn acc f1" id="dGuide">Guider</button>' : ''}</div>`;
   if (GEO)
     $('#dGuide').onclick = () => {
       $('#dShow').click();
