@@ -154,3 +154,10 @@ Les données restent sur le téléphone : pensez à l'export (Séjour › Sauveg
 - Aperçu des liens partagés : `icons/og.jpg` (1200×630) et balises `og:` de `index.html`.
 - L'ancienne présentation (`v1/`) a été retirée : elle écrivait dans les mêmes données avec un code plus
   ancien. Elle reste dans l'historique git si besoin.
+
+## À faire
+
+- Prix des restaurants d'altitude : remplir `RESTO_PRIX` dans `js/02-constantes.js` (1 à 4, d'après la carte
+  du restaurant ou un ticket) pour Edelweiss, Le Signal, L'Alpage, Gigi, Le Panoramic, Folie Douce / La
+  Fruitière, Le Refuge de Solaise, Les Marmottes et Le Palet. Tant qu'un prix vaut `null`, rien n'est affiché ;
+  le lien « Voir les avis » marche déjà.
