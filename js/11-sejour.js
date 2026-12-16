@@ -623,6 +623,7 @@ function initToday() {
   if (RDV_IN && rdvLive()) toast(`Rendez-vous reçu : ${RDV.n}, ${dayLbl(RDV.d)} à ${RDV.t}`);
   if (WIDE.matches) go('vMap');
   else if (first || RDV_IN) go('vToday');
+  backGuard();
 }
 
 /* ================= Rendez-vous à deux ================= */
@@ -657,7 +658,7 @@ function rdvOpen(id) {
   rdvWhenUI();
   const m = nowMin();
   const t = m < 600 ? 750 : Math.min(Math.ceil((m + 40) / 15) * 15, 1020);
-  $('#rdvName').value = (it.n || 'Point de rendez-vous').slice(0, 40);
+  $('#rdvName').value = cut(it.n || 'Point de rendez-vous', 40);
   $('#rdvT').value = fmt(t);
   $('#rdvD').value = todayStr();
   $('#dlgRdv').classList.add('on');
@@ -730,7 +731,7 @@ function rdvRead() {
     if (x < -3000 || x > 5000 || y < -3000 || y > 5000) return;
     RDV = {
       id: 'sh' + Math.round(la * 1e5) + '_' + Math.round(lo * 1e5),
-      n: (q.get('n') || 'Rendez-vous').slice(0, 40),
+      n: cut(q.get('n') || 'Rendez-vous', 40),
       x,
       y,
       t,
@@ -1295,6 +1296,12 @@ function bkApply(mode) {
       return false;
     }
   };
+  // copie de l'état actuel : si la mémoire sature pendant l'import, on remet tout comme avant
+  const snap = {};
+  bkKeys().forEach(k2 => {
+    const c = cur(k2);
+    if (c !== null) snap[k2] = c;
+  });
   let ok = true;
   if (mode === 'replace') {
     bkKeys().forEach(k2 => {
@@ -1331,7 +1338,13 @@ function bkApply(mode) {
   $('#dlgBk').classList.remove('on');
   bkPend = null;
   if (!ok) {
-    toast('Mémoire du téléphone pleine : import incomplet');
+    bkKeys().forEach(k2 => {
+      try {
+        localStorage.removeItem(k2);
+      } catch (e) {}
+    });
+    for (const [k2, v] of Object.entries(snap)) put(k2, v);
+    toast("Mémoire du téléphone pleine : import annulé, vos données n'ont pas changé");
     return;
   }
   toast(mode === 'replace' ? 'Données remplacées, rechargement…' : 'Données fusionnées, rechargement…');
@@ -1349,3 +1362,67 @@ $('#bkCancel').onclick = () => {
   $('#dlgBk').classList.remove('on');
   bkPend = null;
 };
+
+/* ================= Plusieurs onglets ouverts =================
+ * Chaque onglet réécrit toutes les pistes faites, favoris et points : sans resynchronisation,
+ * le dernier onglet qui enregistre effacerait ce que l'autre vient d'ajouter. */
+let STALE = false;
+function syncFromStorage() {
+  const ids = v => arr(v).filter(i => typeof i === 'string');
+  done = new Set(ids(load('tvi3.done', [])));
+  fav = new Set(ids(load('tvi3.fav', [])));
+  mine = cleanPois(load('tvi3.pois', []));
+  DONEAT = obj(load('tvi3.doneAt', {}));
+  DAY.list = arr(obj(load('tvi3.day', {})).list)
+    .filter(id => byId[id])
+    .slice(0, 14);
+  drawPoi();
+  drawDone();
+  renderList();
+  renderMe();
+  renderIt();
+  renderDayList();
+  fillPlaces();
+  if ($('#vToday').classList.contains('on')) renderToday();
+}
+window.addEventListener('storage', e => {
+  if (!e.key || !e.key.startsWith('tvi3.') || BK_SKIP.has(e.key)) return;
+  // onglet en arrière-plan : on recharge tout quand il revient (sauf GPS en cours) ; sinon on resynchronise
+  if (document.hidden && !REC) STALE = true;
+  else syncFromStorage();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !STALE) return;
+  STALE = false;
+  location.reload();
+});
+
+/* ================= Bouton ou geste « retour » =================
+ * L'appli n'a qu'une page : sans cela, « retour » sur Android quitte la carte au lieu de fermer
+ * la fiche ouverte. Une entrée d'historique « garde » est remise après chaque retour intercepté. */
+function backClose() {
+  const d = document.querySelector('.dlg.on');
+  if (d) return (d.classList.remove('on'), true);
+  if ($('#lay').classList.contains('on')) return ($('#lay').classList.remove('on'), true);
+  if ($('#sheet').classList.contains('on')) return (closeSheet(), true);
+  if (typeof T3 !== 'undefined' && T3 && T3.pano_on) return (T3.panoOff(), true);
+  if ($('#v3d').classList.contains('on')) return ($('#x3d').click(), true);
+  if (pickMode) {
+    pickMode = null;
+    $('#pickhint').classList.remove('on');
+    return true;
+  }
+  if (!WIDE.matches && document.querySelector('.view.on:not(#vMap)')) return (go('vMap'), true);
+  return false;
+}
+function backGuard() {
+  try {
+    history.pushState({ carte: 1 }, '');
+  } catch (e) {
+    return;
+  }
+  window.addEventListener('popstate', () => {
+    if (backClose()) history.pushState({ carte: 1 }, '');
+    else history.back(); // rien à fermer : on laisse vraiment quitter
+  });
+}

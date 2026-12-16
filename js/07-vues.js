@@ -198,17 +198,35 @@ $('#sPace').onclick = e => {
 };
 $('#reset').onclick = () => $('#dlgReset').classList.add('on');
 $('#rCancel').onclick = () => $('#dlgReset').classList.remove('on');
+// Tout effacer : toutes les données du séjour (aussi les anciennes clés tvi2.*, sinon la migration
+// les ferait réapparaître), mais pas les réglages ni l'affichage
+const RESET_KEEP = new Set([
+  'tvi3.set',
+  'tvi3.filt',
+  'tvi3.bg',
+  'tvi3.instOk',
+  'tvi3.maisonSaison',
+  'tvi3.tip3d',
+  'tvi3.wx'
+]);
+function resetKeys() {
+  const ks = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k2 = localStorage.key(i);
+      if (k2 && (k2.startsWith('tvi2.') || (k2.startsWith('tvi3.') && !RESET_KEEP.has(k2)))) ks.push(k2);
+    }
+  } catch (e) {}
+  return ks;
+}
 $('#fReset').addEventListener('submit', e => {
   e.preventDefault();
-  done.clear();
-  fav.clear();
-  mine = [];
-  persist();
-  drawPoi();
-  drawDone();
-  renderList();
-  renderMe();
-  renderIt();
-  fillPlaces();
+  resetKeys().forEach(k2 => {
+    try {
+      localStorage.removeItem(k2);
+    } catch (e) {}
+  });
   $('#dlgReset').classList.remove('on');
+  toast('Données effacées, rechargement…');
+  setTimeout(() => location.reload(), 600);
 });

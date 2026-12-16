@@ -334,7 +334,7 @@ function readShared() {
     if (!pt) return;
     const [la, lo] = pt.split(',').map(Number);
     if (!isFinite(la) || !isFinite(lo)) return;
-    const n = (q.get('n') || 'Point partagé').slice(0, 40);
+    const n = cut(q.get('n') || 'Point partagé', 40);
     const [x, y] = PRJ(lo, la);
     if (x < -3000 || x > 5000 || y < -3000 || y > 5000) {
       history.replaceState(null, '', location.pathname);

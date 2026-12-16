@@ -69,9 +69,7 @@ function init(D) {
   const ids = v => arr(v).filter(i => typeof i === 'string');
   done = Array.isArray(load('tvi3.done', null)) ? new Set(ids(load('tvi3.done', []))) : mig(ids(load('tvi2.done', [])));
   fav = Array.isArray(load('tvi3.fav', null)) ? new Set(ids(load('tvi3.fav', []))) : mig(ids(load('tvi2.fav', [])));
-  mine = arr(load('tvi3.pois', null) ?? load('tvi2.pois', []))
-    .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
-    .map(m => ({ ...m, n: String(m.n || 'Point').slice(0, 40), t: PT[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
+  mine = cleanPois(load('tvi3.pois', null) ?? load('tvi2.pois', []));
   filt = Object.assign(
     { v: 1, b: 1, r: 1, n: 1, f: 1, l: 1, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1 },
     obj(load('tvi3.filt', {}))
@@ -140,6 +138,10 @@ function init(D) {
   focusOn(720, 790, svg.clientWidth < 700 ? 2.3 : 1.3);
   initToday();
 }
+const cleanPois = v =>
+  arr(v)
+    .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
+    .map(m => ({ ...m, n: cut(m.n || 'Point', 40), t: PT[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
 const persist = () => {
   save('tvi3.done', [...done]);
   save('tvi3.fav', [...fav]);

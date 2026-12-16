@@ -103,11 +103,15 @@ async function fetchWx(manual) {
   if (!HOSTED || wxBusy) return;
   wxBusy = true;
   $('#wxR').textContent = '…';
+  // en montagne, le réseau peut « pendre » sans jamais répondre : on abandonne au bout de 12 s
+  const ab = new AbortController(),
+    to = setTimeout(() => ab.abort(), 12000);
   try {
     const res = await Promise.all(
       WXP.map(p =>
         fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${p[1]}&longitude=${p[2]}&elevation=${p[3]}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility,freezing_level_height,snowfall,weather_code&timezone=Europe%2FParis&forecast_days=7`
+          `https://api.open-meteo.com/v1/forecast?latitude=${p[1]}&longitude=${p[2]}&elevation=${p[3]}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility,freezing_level_height,snowfall,weather_code&timezone=Europe%2FParis&forecast_days=7`,
+          { signal: ab.signal }
         ).then(r => {
           if (!r.ok) throw 0;
           return r.json();
@@ -120,9 +124,17 @@ async function fetchWx(manual) {
     save('tvi3.wx', WX);
   } catch (e) {
     if (manual === true)
-      toast(navigator.onLine ? 'Météo indisponible pour le moment' : 'Pas de réseau : météo en cache');
+      toast(
+        !navigator.onLine
+          ? 'Pas de réseau : météo en cache'
+          : ab.signal.aborted
+            ? 'Réseau trop lent : météo en cache'
+            : 'Météo indisponible pour le moment'
+      );
+  } finally {
+    clearTimeout(to);
+    wxBusy = false;
   }
-  wxBusy = false;
   $('#wxR').textContent = 'Actualiser';
   renderWx();
   if ($('#tdMore').open) renderCond();

@@ -297,6 +297,7 @@ async function renderOff() {
   $('#offDl').onclick = offDl;
   if ($('#offRm'))
     $('#offRm').onclick = async () => {
+      if (offBusy) return;
       await caches.delete('tvi-tiles-pack');
       renderOff();
     };
@@ -312,6 +313,7 @@ async function offDl() {
     $('#offDl').disabled = true;
     $('#offDl').textContent = 'Téléchargement…';
   }
+  if ($('#offRm')) $('#offRm').disabled = true;
   const c = await caches.open('tvi-tiles-pack');
   const have = new Set((await c.keys()).map(r => r.url));
   const U = [];
