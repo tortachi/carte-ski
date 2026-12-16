@@ -30,8 +30,11 @@ function gpsStart() {
       if (e.code === 1) {
         GPS_DENIED = true;
         toast('Localisation refusée : autorisez-la dans Réglages › Safari › Position');
+        // enregistrement en cours : on garde ce qui a été enregistré et on rend l'écran à sa veille normale
         REC = false;
         save(REC_KEY, '');
+        trkFlush();
+        wakeOff();
         $('#trkB').textContent = 'Démarrer';
         $('#trkB').classList.add('acc');
         gpsStop();
@@ -152,10 +155,7 @@ async function recStart(resumed) {
   save(REC_KEY, todayStr());
   $('#trkB').textContent = 'Arrêter';
   $('#trkB').classList.remove('acc');
-  document.addEventListener('visibilitychange', reWake);
-  try {
-    if ('wakeLock' in navigator) wakeL = await navigator.wakeLock.request('screen');
-  } catch (e) {}
+  await wakeOn();
   toast(
     resumed
       ? "Enregistrement GPS repris après la réouverture de l'appli"
@@ -172,23 +172,33 @@ function recResume() {
   if (GEO && !GPS_DENIED && !SIM && d === todayStr()) recStart(true);
   else save(REC_KEY, '');
 }
-async function reWake() {
-  if (REC && document.visibilityState === 'visible') {
-    try {
-      wakeL = await navigator.wakeLock.request('screen');
-    } catch (e) {}
-  }
+/* Écran toujours allumé pendant l'enregistrement. iOS relâche ce verrou dès que l'appli passe en arrière-plan :
+ * on le reprend au retour. Un seul verrou à la fois : en redemander un sans rendre le précédent le laissait
+ * actif après « Arrêter » (l'écran ne se mettait plus en veille, batterie vidée). */
+async function wakeOn() {
+  if (!('wakeLock' in navigator) || (wakeL && !wakeL.released)) return;
+  try {
+    wakeL = await navigator.wakeLock.request('screen');
+    if (!REC) wakeOff(); // arrêté pendant la demande
+  } catch (e) {}
 }
+function wakeOff() {
+  try {
+    wakeL && wakeL.release();
+  } catch (e) {}
+  wakeL = null;
+}
+// un seul écouteur pour toute la vie de l'appli (avant, chaque « Démarrer » en ajoutait un de plus)
+document.addEventListener('visibilitychange', () => {
+  if (REC && document.visibilityState === 'visible') wakeOn();
+});
 async function recStop() {
   REC = false;
   save(REC_KEY, '');
   if (trkFlush()) trkForget(); // si la mémoire est pleine, la trace reste au moins affichée
   $('#trkB').textContent = 'Démarrer';
   $('#trkB').classList.add('acc');
-  try {
-    wakeL && wakeL.release();
-  } catch (e) {}
-  wakeL = null;
+  wakeOff();
   const n = await detectPistes(todayStr());
   toast(n ? `${n} piste${n > 1 ? 's' : ''} cochée${n > 1 ? 's' : ''} automatiquement` : 'Enregistrement arrêté');
   renderTrk();
@@ -205,8 +215,7 @@ async function trkStats(pts) {
   let dist = 0,
     desc = 0,
     asc = 0,
-    vmax = 0,
-    sk = 0;
+    vmax = 0;
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1],
       b = pts[i];
@@ -215,10 +224,8 @@ async function trkStats(pts) {
     if (dt <= 0 || dt > 600) continue;
     dist += d;
     const dz = zAt(b[1], b[2]) - zAt(a[1], a[2]);
-    if (dz < 0) {
-      desc -= dz;
-      sk += dt;
-    } else asc += dz;
+    if (dz < 0) desc -= dz;
+    else asc += dz;
   }
   const win = new Array(pts.length).fill(null);
   for (let i = 0, j = 0; i < pts.length; i++) {
@@ -674,13 +681,12 @@ async function retTick(force) {
   p.textContent = txt;
   p.className = 'retpill ' + cls;
   p.hidden = false;
-  const day = todayStr();
-  for (const th of [30, 15]) {
-    const kk = day + th;
-    if (left >= 0 && left <= th && !retWarned[kk]) {
-      retWarned[kk] = 1;
-      retAlert(left, txt);
-    }
+  // une seule alerte même si l'appli est ouverte tard (à 10 min, les seuils 30 et 15 min sont passés tous les deux)
+  const day = todayStr(),
+    due = [30, 15].filter(th => left >= 0 && left <= th && !retWarned[day + th]);
+  if (due.length) {
+    due.forEach(th => (retWarned[day + th] = 1));
+    retAlert(left, txt);
   }
 }
 /* Alerte qui reste à l'écran jusqu'à « J'ai vu » (un message de 3 s passe inaperçu sur les pistes),
@@ -736,7 +742,8 @@ $('#retPill').onclick = () => {
   $('#rFrom').value = 'gps:';
   $('#rTo').value = 'home:';
   $('#rDep').value = fmt(nowMin());
-  (go('vIt'), itMode('A'));
+  go('vToday');
+  itMode('A');
   routeNow();
 };
 setInterval(() => retTick(), 60000);

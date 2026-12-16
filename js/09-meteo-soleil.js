@@ -644,7 +644,6 @@ async function optimizeDay() {
   let n = 0;
   for (const it of best.o) {
     if (it === 'L') {
-      const t0 = t;
       const Sm = leg([LN]);
       if (!Sm) {
         warn = `Le restaurant ${whyNot(G, curN, [LN], t, maxr)}.`;

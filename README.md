@@ -43,7 +43,7 @@ npm install                 # une seule fois : outils de test et de mise en form
 # … modifications …
 npm run format              # remet le code en forme (Prettier)
 npm run sw                  # régénère sw.js : indispensable, sinon les téléphones gardent l'ancienne version
-npm test                    # vérifie données, trajets, réglages et hors ligne
+npm test                    # vérifie code, données, trajets, réglages et hors ligne
 ```
 
 Puis envoyez les changements sur la branche `main` : GitHub Pages publie le site en une à deux minutes,
@@ -90,8 +90,11 @@ changer sur son téléphone dans Séjour › Réglages.
 
 ## Tests
 
-`npm test` lance trois séries :
+`npm test` lance quatre séries :
 
+- `tests/code.test.mjs` : relecture automatique du code par ESLint (nom de variable mal tapé ou supprimé,
+  variable inutilisée, erreurs classiques). Les modules partageant leurs variables, ils sont relus mis bout à
+  bout, dans l'ordre de `index.html` ; chaque problème est indiqué avec son fichier et sa ligne ;
 - `tests/donnees.test.mjs` : `data.json`, `graph.json`, réglages de saison et noms du plan officiel ;
 - `tests/appli.test.mjs` : l'appli dans un vrai navigateur (Chromium) : démarrage sans erreur, retour
   possible depuis chaque remontée vers chaque village, niveaux, fermetures, heure limite, recherche du

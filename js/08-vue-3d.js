@@ -1179,7 +1179,6 @@ function init3d(H, img) {
       detail();
     }
   });
-  const draw3old = draw3;
   T3 = {
     img,
     paint,
