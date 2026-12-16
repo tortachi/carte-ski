@@ -308,7 +308,10 @@ function nearOn(G, pi, x, y) {
   }
   return b;
 }
-function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
+// opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
+// réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
+// le réglage ST.nobus n'est plus modifié le temps d'un calcul.
+function dijkstra(G, src, dst, dep, maxr, opt = {}) {
   const N = G.N,
     dist = new Float64Array(N).fill(Infinity),
     pe = new Int32Array(N).fill(-1),
@@ -347,8 +350,8 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
     dist[s] = 0;
     push(0, s);
   });
-  // « Sans navette » : ni navette ni train, sauf pour le plan B du retour (latestDep demande alors noTrain === false)
-  const noBus = !!ST.nobus && noTrain !== false,
+  const noBus = opt.noBus ?? !!ST.nobus,
+    noTrain = noBus || !!opt.noTrain,
     pace = ST.pace,
     wait = ST.wait * 60,
     cls = toMin(ST.close),
@@ -383,7 +386,7 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
         if (noBus || clock > BUS_END) continue;
         c = r * 60 + 300;
       } else if (t === 6) {
-        if (noTrain || noBus) continue;
+        if (noTrain) continue;
         const nx = TRAIN[r].find(x => x >= clock + 1);
         if (nx === undefined) continue;
         c = (nx - clock) * 60 + 600;
@@ -397,7 +400,7 @@ function dijkstra(G, src, dst, dep, maxr, full, noTrain) {
       }
     }
   }
-  if (full) return dist;
+  if (opt.full) return dist;
   if (hit < 0) return null;
   const path = [];
   let u = hit;
@@ -414,12 +417,8 @@ const LVP = ['', 'bleues', 'rouges', 'noires'],
   LVS = ['', 'bleue', 'rouge', 'noire'];
 function whyNot(G, src, dst, t, maxr) {
   if (t > OPEN && dijkstra(G, src, dst, OPEN, maxr)) return "n'est plus accessible à cette heure : remontées fermées";
-  if (ST.nobus) {
-    ST.nobus = false;
-    const ok = dijkstra(G, src, dst, Math.min(t, OPEN), maxr);
-    ST.nobus = true;
-    if (ok) return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
-  }
+  if (ST.nobus && dijkstra(G, src, dst, Math.min(t, OPEN), maxr, { noBus: false }))
+    return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
   for (let l = maxr + 1; l <= 3; l++)
     if (dijkstra(G, src, dst, OPEN, l))
       return `n'est pas accessible en restant sur les pistes ${LVP[maxr]} : il faut passer par une ${LVS[l]} (niveau réglable dans « Aller à… »)`;
@@ -854,16 +853,6 @@ function setLvl(l) {
   document.querySelectorAll('#rLvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
 }
 let lastRoute = null;
-// calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
-function withNoBus(f) {
-  const nb = ST.nobus;
-  ST.nobus = true;
-  try {
-    return f();
-  } finally {
-    ST.nobus = nb;
-  }
-}
 // opt.ski : trajet à skis demandé depuis le résultat (bouton « Voir le trajet à skis »)
 async function routeNow(opt) {
   const ski = !!(opt && opt.ski === true);
@@ -896,7 +885,8 @@ async function routeNow(opt) {
   }
   const dep = toMin($('#rDep').value) ?? depDefault(),
     lvl = ST.lvl;
-  const R = ski ? withNoBus(() => dijkstra(G, src, dst, dep, lvl)) : dijkstra(G, src, dst, dep, lvl);
+  // calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
+  const R = dijkstra(G, src, dst, dep, lvl, ski ? { noBus: true } : {});
   if (!R) {
     const r2 = dijkstra(G, src, dst, OPEN, lvl);
     out.innerHTML = `<div class="warn">${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + whyNot(G, src, dst, dep, lvl) + '.'}</div>`;
@@ -912,7 +902,7 @@ async function routeNow(opt) {
   if (ski)
     alt = `<div class="alt"><span>Trajet à skis, sans navette ni train.</span><button class="btn ghost" id="rFast">Le plus rapide</button></div>`;
   else if (!ST.nobus && !S.ski && R.path.some(j => G.ty[j] === 4 || G.ty[j] === 6)) {
-    const R2 = withNoBus(() => dijkstra(G, src, dst, dep, lvl));
+    const R2 = dijkstra(G, src, dst, dep, lvl, { noBus: true });
     if (R2)
       alt = `<div class="alt"><span>À skis : <b>${dur(R2.t)}</b> · arrivée ${fmt(dep + R2.t / 60)}</span><button class="btn ghost" id="rSki">Voir le trajet à skis</button></div>`;
   }
@@ -1149,21 +1139,22 @@ async function homeDeadline() {
 }
 function latestDep(G, src, dst, lvl) {
   const H0 = toMin(ST.close) + 150;
-  const f = nt => {
+  // a : sans le train violet (selon le réglage pour les navettes) ; b : plan B, navettes et train permis
+  const f = opt => {
     let lo = OPEN,
       hi = H0;
-    if (!dijkstra(G, src, dst, lo, lvl, false, nt)) return null;
-    if (dijkstra(G, src, dst, hi, lvl, false, nt)) return hi;
+    if (!dijkstra(G, src, dst, lo, lvl, opt)) return null;
+    if (dijkstra(G, src, dst, hi, lvl, opt)) return hi;
     while (hi - lo > 2) {
       const m = (lo + hi) >> 1;
-      dijkstra(G, src, dst, m, lvl, false, nt) ? (lo = m) : (hi = m);
+      dijkstra(G, src, dst, m, lvl, opt) ? (lo = m) : (hi = m);
     }
     return lo;
   };
-  const a = f(true),
-    b = f(false);
+  const a = f({ noTrain: true }),
+    b = f({ noBus: false });
   if (a === null && b === null) return null;
-  const R = dijkstra(G, src, dst, a !== null ? Math.min(a, nowMin()) : OPEN, lvl, false, true);
+  const R = dijkstra(G, src, dst, a !== null ? Math.min(a, nowMin()) : OPEN, lvl, { noTrain: true });
   const free = a === H0;
   return {
     ski: a !== null && !free ? a - 5 : null,

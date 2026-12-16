@@ -581,9 +581,16 @@ async function guideTick() {
         R = null;
       try {
         G = await graphOr();
-        const calc = () => dijkstra(G, nearK(G, ME.x, ME.y), g.opt.dst, nowMin(), g.opt.maxr || ST.lvl);
         // guidage d'un trajet à skis : le nouveau trajet reste à skis
-        R = G && ME ? (g.opt.ski ? withNoBus(calc) : calc()) : null;
+        if (G && ME)
+          R = dijkstra(
+            G,
+            nearK(G, ME.x, ME.y),
+            g.opt.dst,
+            nowMin(),
+            g.opt.maxr || ST.lvl,
+            g.opt.ski ? { noBus: true } : {}
+          );
       } finally {
         // même si le calcul plante, le recalcul reste possible à la position suivante
         g.busy = false;

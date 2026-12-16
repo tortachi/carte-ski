@@ -510,7 +510,7 @@ async function optimizeDay() {
   const LN = lunch ? near(G, lunch.x, lunch.y) : null;
   const LT = toMin(DAY.lt) || 750,
     LD = DAY.ld;
-  const tree = src => dijkstra(G, src, [], 660, maxr, true);
+  const tree = src => dijkstra(G, src, [], 660, maxr, { full: true });
   const tS = tree(S),
     tB = T.map(t => tree([t.bot])),
     tL = LN !== null ? tree([LN]) : null;

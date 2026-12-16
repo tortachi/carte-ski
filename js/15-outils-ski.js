@@ -32,7 +32,7 @@ async function renderNear() {
       })();
   const src = nearK(G, from.x, from.y),
     now = nowMin(),
-    tree = dijkstra(G, src, [], now, ST.lvl, true);
+    tree = dijkstra(G, src, [], now, ST.lvl, { full: true });
   if (nearCat !== cat0) return;
   const test = NEAR_CATS.find(c => c[0] === nearCat)[2];
   const L = PO.filter(test)
@@ -108,7 +108,7 @@ async function bestLastRun() {
     src = nearK(G, ME.x, ME.y),
     home = placeNodes(G, 'home:');
   if (src.some(s => home.includes(s))) return { atHome: true };
-  const tree = dijkstra(G, src, [], now, ST.lvl, true);
+  const tree = dijkstra(G, src, [], now, ST.lvl, { full: true });
   let best = null;
   LI.forEach((l, i) => {
     if (l.hide || l.t === 'Tapis' || l.t === 'Fil neige' || !G.lift[i]) return;

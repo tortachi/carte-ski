@@ -115,8 +115,8 @@ test('heure limite de retour : on peut encore partir à l’heure trouvée, plus
     const last = D.ski + 5; // latestDep garde 5 min de marge
     return {
       D,
-      okAt: !!dijkstra(G, src, dst, last, 3, false, true),
-      okAfter: !!dijkstra(G, src, dst, last + 3, 3, false, true)
+      okAt: !!dijkstra(G, src, dst, last, 3, { noTrain: true }),
+      okAfter: !!dijkstra(G, src, dst, last + 3, 3, { noTrain: true })
     };
   });
   assert.ok(r.D && r.D.ski !== null, JSON.stringify(r.D));
