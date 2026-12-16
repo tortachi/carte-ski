@@ -823,7 +823,19 @@ function setLvl(l) {
   document.querySelectorAll('#rLvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
 }
 let lastRoute = null;
-async function routeNow() {
+// calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
+function withNoBus(f) {
+  const nb = ST.nobus;
+  ST.nobus = true;
+  try {
+    return f();
+  } finally {
+    ST.nobus = nb;
+  }
+}
+// opt.ski : trajet à skis demandé depuis le résultat (bouton « Voir le trajet à skis »)
+async function routeNow(opt) {
+  const ski = !!(opt && opt.ski === true);
   const out = $('#rOut');
   out.innerHTML = '<p class="small">Calcul…</p>';
   const G = await graphOr();
@@ -851,7 +863,7 @@ async function routeNow() {
   }
   const dep = toMin($('#rDep').value) ?? depDefault(),
     lvl = ST.lvl;
-  const R = dijkstra(G, src, dst, dep, lvl);
+  const R = ski ? withNoBus(() => dijkstra(G, src, dst, dep, lvl)) : dijkstra(G, src, dst, dep, lvl);
   if (!R) {
     const r2 = dijkstra(G, src, dst, OPEN, lvl);
     out.innerHTML = `<div class="warn">${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + whyNot(G, src, dst, dep, lvl) + '.'}</div>`;
@@ -860,7 +872,17 @@ async function routeNow() {
     return;
   }
   const S = summarize(G, R);
-  lastRoute = { G, R, S, dst, maxr: lvl };
+  lastRoute = { G, R, S, dst, maxr: lvl, ski };
+  // Le plus rapide est parfois tout en navette ou en train, même en pleine journée de ski : on montre aussi
+  // le trajet à skis, que la plupart des skieurs préfèrent, avec son temps, pour choisir en connaissance de cause.
+  let alt = '';
+  if (ski)
+    alt = `<div class="alt"><span>Trajet à skis, sans navette ni train.</span><button class="btn ghost" id="rFast">Le plus rapide</button></div>`;
+  else if (!ST.nobus && !S.ski && R.path.some(j => G.ty[j] === 4 || G.ty[j] === 6)) {
+    const R2 = withNoBus(() => dijkstra(G, src, dst, dep, lvl));
+    if (R2)
+      alt = `<div class="alt"><span>À skis : <b>${dur(R2.t)}</b> · arrivée ${fmt(dep + R2.t / 60)}</span><button class="btn ghost" id="rSki">Voir le trajet à skis</button></div>`;
+  }
   const rl = $('#rTo').value === 'home:' ? 1 : Math.min(...dst.map(n => retLvl(G, n)));
   const rwarn =
     rl > lvl
@@ -873,14 +895,16 @@ async function routeNow() {
         ? '<span class="ic2" style="background:#6d8b74">Bus</span>'
         : `<span class="ic2" style="background:${CC[s.c]}">${CN[s.c][0]}</span>`;
   out.innerHTML = `<div class="res"><div class="big">${dur(R.t)} · arrivée ${fmt(dep + R.t / 60)}</div>${S.ski || S.lifts ? `<div class="kv"><div><b>${km(S.ski)}</b>de pistes</div><div><b>${Math.round(S.desc)} m</b>descendus</div><div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div></div>` : '<div class="small" style="color:#fff;opacity:.9;margin-top:6px">Sans piste ni remontée : trajet en navette et à pied.</div>'}</div>
-${rwarn} <ol class="steps">${S.steps.map(s => `<li>${ico(s)}<span>${s.id ? `<a href="#" data-act="show" data-id="${esc(s.id)}" style="color:inherit">${esc(s.lab)}</a>` : esc(s.lab)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`).join('')}</ol>
+${alt}${rwarn} <ol class="steps">${S.steps.map(s => `<li>${ico(s)}<span>${s.id ? `<a href="#" data-act="show" data-id="${esc(s.id)}" style="color:inherit">${esc(s.lab)}</a>` : esc(s.lab)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`).join('')}</ol>
  <p class="small">Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.</p>
  <div class="row"><button class="btn" id="rShow" style="flex:1">Voir sur la carte</button>${GEO ? '<button class="btn acc" id="rGuide" style="flex:1">Guider</button>' : ''}</div>`;
   $('#rShow').onclick = () => showRoute();
+  if ($('#rSki')) $('#rSki').onclick = () => routeNow({ ski: true });
+  if ($('#rFast')) $('#rFast').onclick = () => routeNow();
   if (GEO)
     $('#rGuide').onclick = () => {
       showRoute();
-      startGuide(S.steps, { dst, maxr: lvl, eta: dep + R.t / 60 });
+      startGuide(S.steps, { dst, maxr: lvl, eta: dep + R.t / 60, ski });
     };
   homeDeadline();
 }
@@ -1077,6 +1101,7 @@ async function homeDeadline() {
     return;
   }
   const D = latestDep(G, src, dst, ST.lvl);
+  homeSum(D);
   if (!D) {
     out.innerHTML = '<div class="warn">Pas de trajet vers la maison à ce niveau depuis ce point.</div>';
     return;

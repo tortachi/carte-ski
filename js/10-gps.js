@@ -578,11 +578,13 @@ async function guideTick() {
       g.busy = true;
       $('#gTxt').textContent = 'Hors trajet · recalcul…';
       const G = await graphOr();
-      const R = G && ME ? dijkstra(G, nearK(G, ME.x, ME.y), g.opt.dst, nowMin(), g.opt.maxr || ST.lvl) : null;
+      const calc = () => dijkstra(G, nearK(G, ME.x, ME.y), g.opt.dst, nowMin(), g.opt.maxr || ST.lvl),
+        // guidage d'un trajet à skis : le nouveau trajet reste à skis
+        R = G && ME ? (g.opt.ski ? withNoBus(calc) : calc()) : null;
       g.busy = false;
       if (R && GUIDE === g) {
         const S = summarize(G, R);
-        lastRoute = { G, R, S, dst: g.opt.dst, maxr: g.opt.maxr };
+        lastRoute = { G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski };
         drawRoute(routeCoords(lastRoute));
         startGuide(S.steps, { ...g.opt, eta: nowMin() + R.t / 60 });
         toast('Nouveau trajet calculé');

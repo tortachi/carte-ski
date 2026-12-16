@@ -384,7 +384,7 @@ function tdDead(fold) {
     from = `<label for="tdFrom">Depuis</label><select id="tdFrom"><option value="">Choisir un point de départ…</option>${o.map(x => `<option value="${esc(x.value)}"${x.value === tdFromV ? ' selected' : ''}>${esc(x.textContent)}</option>`).join('')}</select>${GEO ? '<button class="btn ghost" data-tact="gps" style="margin-top:8px">Utiliser ma position</button>' : ''}`;
   }
   return tdCard(
-    'Rentrer à la maison',
+    'Rentrer à la maison <small class="small" id="tdHomeSum"></small>',
     `<p class="small" style="margin-top:0">Vers <b>${esc(home)}</b> : dernières liaisons vers ${esc(ST.link)}, autres remontées vers ${esc(ST.close)} (à vérifier sur place, réglables dans « Séjour »).</p>${from}<div id="tdDead"><div id="tdDeadR">${ME ? '<p class="small">Calcul…</p>' : ''}</div></div><button class="btn ghost" data-tact="homego" style="width:100%;margin-top:8px">Itinéraire vers la maison</button>${last ? `<h4 class="sub">Dernière descente idéale</h4><div id="tdLast">${ME ? '<p class="small">Calcul…</p>' : '<p class="small">La plus belle descente qui finit à la maison : elle se calcule depuis votre position GPS.</p>'}</div>` : ''}`,
     'tdHome',
     fold
@@ -416,15 +416,31 @@ async function tdDeadCalc() {
     dst = placeNodes(G, 'home:');
   if (!src.length) return;
   if (src.some(s => dst.includes(s))) {
+    if ($('#tdHomeSum')) $('#tdHomeSum').textContent = '· vous y êtes';
     o.innerHTML = '<p>Vous êtes déjà à la maison.</p>';
     return;
   }
   const D = latestDep(G, src, dst, ST.lvl);
+  homeSum(D);
   if (!D) {
     o.innerHTML = '<div class="warn">Pas de trajet vers la maison à votre niveau depuis votre position.</div>';
     return;
   }
   o.innerHTML = deadHTML(D, true);
+}
+// L'essentiel du retour dans le titre de la carte « Rentrer à la maison », lisible même repliée
+function homeSum(D) {
+  const el = $('#tdHomeSum');
+  if (!el) return;
+  el.textContent = !D
+    ? ''
+    : D.free
+      ? '· à skis, sans remontée'
+      : D.ski !== null
+        ? '· partir avant ' + fmt(D.ski)
+        : D.bus !== null
+          ? '· train violet avant ' + fmt(D.bus)
+          : '· retour difficile';
 }
 function tdIdeaPick() {
   const ok = IT.filter(t => t.lvl === 'r' || ST.lvl >= 3);
@@ -523,9 +539,15 @@ function renderToday() {
   tdMine();
   if (tdFirst) {
     tdFirst = false;
-    // une journée prévue : on l'ouvre d'emblée (sauf le soir), sinon « Aller à… » reste seul ouvert
-    if (DAY.list.length && slot !== 'eve') {
-      $('#tdDay').open = true;
+    // À l'ouverture, la carte utile à ce moment est dépliée (les autres restent à un toucher) :
+    // hors séjour, rien (« Prêt à partir ? » et le planning suffisent) ; l'après-midi, le retour à la maison ;
+    // le soir, la météo de demain ; sinon la journée prévue, ou à défaut « Aller à… ».
+    const t = todayStr(),
+      out = t < STAY.from || t > STAY.to,
+      first = out ? null : slot === 'pm' ? 'tdHome' : slot === 'eve' ? 'tdWx' : DAY.list.length ? 'tdDay' : 'tdGo';
+    $('#tdGo').open = first === 'tdGo';
+    if (first && first !== 'tdGo' && $('#' + first)) $('#' + first).open = true;
+    if (first === 'tdDay') {
       renderDay();
       renderIt();
     }
