@@ -5,6 +5,9 @@
  */
 const SAISON = {
   nom: '2026-27',
+  // Maison proposée (une seule fois par téléphone, modifiable ensuite dans Séjour › Réglages).
+  // Temporaire : logement à Val d'Isère près du Centre Aquasportif. Mettre null pour revenir au défaut.
+  maison: 'aqua',
   // Dates du séjour proposées par défaut (premier et dernier jour de ski)
   sejour: { du: '2027-03-20', au: '2027-03-27' },
   // Ouverture des remontées : avant cette heure, le calcul de trajet attend l'ouverture

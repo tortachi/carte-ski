@@ -414,6 +414,7 @@ function dayToggle(id) {
   save('tvi3.day', DAY);
   renderDayList();
   if ($('#tdMore').open) renderCond();
+  if ($('#vToday').classList.contains('on')) renderToday();
   toast(i >= 0 ? 'Retirée de ma journée' : 'Ajoutée à ma journée');
 }
 function renderDayList() {
@@ -494,7 +495,7 @@ async function optimizeDay() {
     out.innerHTML = '<div class="warn">Ajoutez au moins une piste.</div>';
     return;
   }
-  out.innerHTML = '<p class="small">Optimisation…</p>';
+  out.innerHTML = '<p class="small">Calcul de l\'ordre et des horaires…</p>';
   await new Promise(r => setTimeout(r, 30));
   const G = await graphOr();
   if (!G) {

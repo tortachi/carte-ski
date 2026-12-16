@@ -121,6 +121,7 @@ function planFix() {
 const VILLAGES = [
   ['valdaille', "Val d'Isère ou La Daille", ['Olympique', 'Solaise', 'Daille', 'Funival']],
   ['val', "Val d'Isère (village)", ['Olympique', 'Solaise']],
+  ['aqua', "Val d'Isère · Centre Aquasportif", ['Olympique', 'Solaise', 'Bellevarde Express']],
   ['daille', 'La Daille', ['Daille', 'Funival']],
   ['fornet', 'Le Fornet', ['Fornet']],
   ['lac', 'Tignes Le Lac', ['Tovière', 'Palafour']],

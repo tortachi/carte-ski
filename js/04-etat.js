@@ -82,6 +82,11 @@ function init(D) {
     { home: 'valdaille', pace: 1, wait: 6, link: SAISON.liaisons, close: SAISON.fermeture, lvl: 2 },
     obj(load('tvi3.set', {}))
   );
+  // maison de la saison (js/00-saison.js) : appliquée une seule fois, ensuite c'est le choix du téléphone
+  if (SAISON.maison && VILLAGES.some(v => v[0] === SAISON.maison) && load('tvi3.maisonSaison', '') !== SAISON.maison) {
+    ST.home = SAISON.maison;
+    save('tvi3.maisonSaison', SAISON.maison);
+  }
   ST.home = pick(
     ST.home,
     VILLAGES.map(v => v[0]),

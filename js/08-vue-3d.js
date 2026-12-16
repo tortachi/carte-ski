@@ -72,6 +72,10 @@ async function open3d() {
     const [H, img] = await Promise.all([loadHeights(), loadImg(`fond/${mode3}_3d.webp`)]);
     init3d(H, img);
     msg3('');
+    if (!load('tvi3.tip3d', 0)) {
+      save('tvi3.tip3d', 1);
+      toast('Touchez une piste, une remontée ou le relief pour sa fiche');
+    }
   } catch (e) {
     msg3("La 3D n'a pas pu se charger sur cet appareil.");
   }
@@ -121,6 +125,7 @@ function init3d(H, img) {
       g(c0 + 1, r0 + 1) * fc * fr
     );
   };
+  let SEL = null; // élément touché en 3D : { id } (piste, remontée) ou { x, z } (point du relief)
   const lg = new T.Group();
   LI.forEach(l => {
     if (l.t === 'Tapis' || l.hide) return;
@@ -173,6 +178,17 @@ function init3d(H, img) {
       }
     cx.setLineDash([]);
     cx.globalAlpha = 1;
+    const sp = SEL && SEL.id && byId[SEL.id];
+    if (sp && sp.k === 'p') {
+      stroke(sp.s);
+      cx.strokeStyle = '#ff8a00';
+      cx.lineWidth = 13 * sw;
+      cx.stroke();
+      stroke(sp.s);
+      cx.strokeStyle = COL[sp.c];
+      cx.lineWidth = 5 * sw;
+      cx.stroke();
+    }
     if (SUNM !== null && sunImg3 && sunImg3.complete) {
       cx.globalAlpha = 1;
       cx.drawImage(sunImg3, 0, 0, TW, TH);
@@ -191,7 +207,15 @@ function init3d(H, img) {
     tex.needsUpdate = true;
     lg.visible = !!filt.l;
     lg.children.forEach(o =>
-      o.material.color.set(hl && !on.has(o.userData.id) ? 0xbbbbbb : mode3 === 'ortho' ? 0xffffff : 0x222222)
+      o.material.color.set(
+        SEL && SEL.id === o.userData.id
+          ? 0xff8a00
+          : hl && !on.has(o.userData.id)
+            ? 0xbbbbbb
+            : mode3 === 'ortho'
+              ? 0xffffff
+              : 0x222222
+      )
     );
     draw3();
   }
@@ -223,8 +247,16 @@ function init3d(H, img) {
       l.el.title = l.n;
       l.el.onclick = ev => {
         ev.stopPropagation();
-        const o = l.el.classList.toggle('open');
-        l.el.textContent = o ? l.ic + ' ' + l.n : l.ic;
+        LB.forEach(o => {
+          if (o !== l && o.el.classList.contains('open')) {
+            o.el.classList.remove('open');
+            o.el.textContent = o.ic;
+          }
+        });
+        l.el.classList.add('open');
+        l.el.textContent = l.ic + ' ' + l.n;
+        select(null);
+        openSheet(l.id);
         draw3();
       };
     } else l.el.textContent = l.n;
@@ -425,6 +457,174 @@ function init3d(H, img) {
     }
   });
   cv.addEventListener('pointerup', () => (pd = null));
+  // ----- toucher la 3D : fiche de la piste, de la remontée ou du point du relief touché
+  const selM = new T.Mesh(new T.SphereGeometry(6, 16, 12), new T.MeshBasicMaterial({ color: 0xff8a00 }));
+  selM.visible = false;
+  sc.add(selM);
+  function select(s) {
+    const was = SEL && SEL.id;
+    SEL = s;
+    selM.visible = !!(s && s.x !== undefined);
+    if (selM.visible) selM.position.set(s.x, hAt(s.x, s.z) + 5, s.z);
+    if (was || (s && s.id)) paint();
+    else draw3();
+  }
+  // point du relief sous le doigt : on avance le long du rayon jusqu'à passer sous le terrain
+  function groundAt(px, py) {
+    const r = cv.getBoundingClientRect();
+    const d = new T.Vector3(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1, 0.5)
+      .unproject(cam)
+      .sub(cam.position)
+      .normalize();
+    const o = cam.position,
+      at = t => [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t],
+      under = t => {
+        const [x, y, z] = at(t);
+        return x >= XW && x <= XE && z >= ZN && z <= ZS && y <= hAt(x, z);
+      };
+    let a = 0;
+    for (let t = 2; t < 12000; t += t < 600 ? 2 : 6) {
+      if (under(t)) {
+        let b = t;
+        for (let i = 0; i < 12; i++) {
+          const m = (a + b) / 2;
+          if (under(m)) b = m;
+          else a = m;
+        }
+        const [x, , z] = at(b);
+        return { x, z, t: b };
+      }
+      a = t;
+    }
+    return null;
+  }
+  const segD = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax,
+      dy = by - ay,
+      L = dx * dx + dy * dy;
+    const u = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+    return Math.hypot(ax + u * dx - px, ay + u * dy - py);
+  };
+  const scr = p => {
+    v.copy(p).project(cam);
+    return [((v.x + 1) / 2) * cv.clientWidth, ((1 - v.y) / 2) * cv.clientHeight, v.z < 1];
+  };
+  // piste ou remontée la plus proche du doigt, en pixels à l'écran (au plus 22 px)
+  function pickFeat(px, py, g) {
+    const r = cv.getBoundingClientRect(),
+      sx = px - r.left,
+      sy = py - r.top;
+    let best = null,
+      bd = 22;
+    if (g) {
+      const upp = (2 * g.t * Math.tan((cam.fov * Math.PI) / 360)) / (cv.clientHeight || 1);
+      PI.forEach(p => {
+        if (!filt[p.c]) return;
+        p.s.forEach(s => {
+          for (let i = 2; i < s.length; i += 2) {
+            const d = segD(g.x, g.z, s[i - 2], s[i - 1], s[i], s[i + 1]) / upp;
+            if (d < bd) {
+              bd = d;
+              best = p.id;
+            }
+          }
+        });
+      });
+    }
+    if (filt.l)
+      lg.children.forEach(o => {
+        const P = o.geometry.attributes.position,
+          A = scr(new T.Vector3(P.getX(0), P.getY(0), P.getZ(0))),
+          B = scr(new T.Vector3(P.getX(1), P.getY(1), P.getZ(1)));
+        if (!A[2] || !B[2]) return;
+        const d = segD(sx, sy, A[0], A[1], B[0], B[1]) + 4; // à égalité, la piste passe avant le câble
+        if (d < bd) {
+          bd = d;
+          best = o.userData.id;
+        }
+      });
+    return best;
+  }
+  function tap3(px, py) {
+    $('#lay').classList.remove('on');
+    const g = groundAt(px, py),
+      id = pickFeat(px, py, g);
+    if (id) {
+      select({ id });
+      openSheet(id);
+      return;
+    }
+    if (!g) {
+      closeSheet();
+      return;
+    }
+    const x = +g.x.toFixed(1),
+      z = +g.z.toFixed(1);
+    select({ x, z });
+    const alt = Math.round(((hAt(x, z) / EX) * 10) / 10) * 10,
+      np = nearestPiste(x, z);
+    $('#sheetBody').innerHTML =
+      `<h3><span class="badge" style="background:var(--acc);color:#111">Relief</span>Ici · ${alt} m</h3>` +
+      `<div class="meta">${np.p && np.d < 600 ? `Piste la plus proche : <b>${esc(np.p.n || CN[np.p.c])}</b> à ${Math.round(np.d / 10) * 10} m` : 'Loin des pistes'}</div>` +
+      `<div class="row"><button class="btn acc" data-a3="pano" data-x="${x}" data-z="${z}">Quels sommets d'ici ?</button><button class="btn ghost" data-a3="zoom" data-x="${x}" data-z="${z}">Zoomer ici</button><button class="btn ghost" data-a3="to" data-x="${x}" data-z="${z}">Y aller</button><button class="btn ghost" data-a3="from" data-x="${x}" data-z="${z}">Partir d'ici</button>${np.p && np.d < 600 ? `<button class="btn ghost" data-a3="piste" data-id="${esc(np.p.id)}">Fiche de la piste</button>` : ''}</div>`;
+    $('#sheet').classList.add('on');
+  }
+  // vol en douceur vers un point (Zoomer ici)
+  function flyTo(x, z) {
+    const t0 = ctl.target.clone(),
+      c0 = cam.position.clone(),
+      t1 = new T.Vector3(x, hAt(x, z), z),
+      off = c0.clone().sub(t0),
+      c1 = t1.clone().add(off.multiplyScalar(Math.max(ctl.minDistance * 3, off.length() * 0.45) / off.length()));
+    const st = performance.now();
+    const step = now => {
+      const f = Math.min(1, (now - st) / 600),
+        e = f * f * (3 - 2 * f);
+      ctl.target.lerpVectors(t0, t1, e);
+      cam.position.lerpVectors(c0, c1, e);
+      ctl.update();
+      if (f < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  {
+    const P = new Map();
+    let tp = null;
+    cv.addEventListener('pointerdown', e => {
+      P.set(e.pointerId, 1);
+      tp = P.size === 1 && !PANO ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+    });
+    cv.addEventListener('pointermove', e => {
+      if (tp && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 8) tp = null;
+    });
+    const up = e => {
+      P.delete(e.pointerId);
+      if (e.type === 'pointerup' && tp && performance.now() - tp.t < 450) tap3(e.clientX, e.clientY);
+      tp = null;
+    };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
+  }
+  $('#sheet').addEventListener('click', e => {
+    const b = e.target.closest('[data-a3]');
+    if (!b) return;
+    if (b.dataset.a3 === 'piste') {
+      select({ id: b.dataset.id });
+      openSheet(b.dataset.id);
+      return;
+    }
+    const x = +b.dataset.x,
+      z = +b.dataset.z,
+      a = b.dataset.a3;
+    if (a === 'pano') {
+      closeSheet();
+      pano(x, z, `Vue depuis ce point (${Math.round(((hAt(x, z) / EX) * 10) / 10) * 10} m)`);
+    } else if (a === 'zoom') flyTo(x, z);
+    else {
+      closeSheet();
+      pickAt(a, x, z);
+    }
+  });
   function onOri(e) {
     if (!PANO) return;
     const h =
@@ -473,7 +673,11 @@ function init3d(H, img) {
     get pano_on() {
       return !!PANO;
     },
-    lbP: () => (PANO ? PANO.lb : null)
+    lbP: () => (PANO ? PANO.lb : null),
+    select,
+    get sel() {
+      return SEL;
+    }
   };
   paint();
   size();
@@ -482,6 +686,7 @@ function init3d(H, img) {
 $('#b3d').onclick = open3d;
 $('#x3d').onclick = () => {
   if (T3 && T3.pano_on) T3.panoOff();
+  closeSheet();
   $('#v3d').classList.remove('on');
 };
 $('#pano3d').onclick = () => {
