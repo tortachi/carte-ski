@@ -54,6 +54,12 @@ change, et chaque téléphone télécharge la nouvelle version à sa prochaine o
 tout de suite avec le bouton « Version … » en bas de l'onglet Séjour). Le test `hors-ligne` échoue si on a
 oublié de la régénérer.
 
+La nouvelle version se télécharge en entier en arrière-plan, puis attend : elle ne remplace l'ancienne qu'à un
+moment sûr (en quittant l'appli ou en y revenant, au démarrage suivant, ou avec le bouton « Version … »), jamais
+pendant un guidage GPS, et la page se recharge aussitôt. Ainsi l'appli ne mélange jamais le code d'une version
+avec les fichiers d'une autre. Le détail est en tête de `tools/sw-body.js` et de la section « Mise à jour » de
+`js/12-outils-ski.js`.
+
 ### Version du séjour (gel avant le départ)
 
 - **Gel le 13 mars 2027** : après cette date, plus de nouveauté sur `main`, seulement des corrections de bugs.
@@ -90,7 +96,7 @@ changer sur son téléphone dans Séjour › Réglages.
 
 ## Tests
 
-`npm test` lance quatre séries :
+`npm test` lance cinq séries :
 
 - `tests/code.test.mjs` : relecture automatique du code par ESLint (nom de variable mal tapé ou supprimé,
   variable inutilisée, erreurs classiques). Les modules partageant leurs variables, ils sont relus mis bout à
@@ -99,7 +105,9 @@ changer sur son téléphone dans Séjour › Réglages.
 - `tests/appli.test.mjs` : l'appli dans un vrai navigateur (Chromium) : démarrage sans erreur, retour
   possible depuis chaque remontée vers chaque village, niveaux, fermetures, heure limite, recherche du
   point le plus proche, dates du séjour, import de sauvegarde ;
-- `tests/hors-ligne.test.mjs` : `sw.js` à jour et complet.
+- `tests/hors-ligne.test.mjs` : `sw.js` à jour et complet ;
+- `tests/mise-a-jour.test.mjs` : mise à jour de l'appli dans le navigateur (la nouvelle version attend, puis
+  s'installe au bon moment ; bouton « Version » ; passage depuis une version d'avant ce mécanisme).
 
 Le navigateur de test s'installe une fois avec `npx playwright install chromium`.
 

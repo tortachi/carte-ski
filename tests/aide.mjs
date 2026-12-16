@@ -19,13 +19,15 @@ const MIME = {
   '.webmanifest': 'application/manifest+json'
 };
 
-export function serve() {
+// rewrite(chemin, contenu) : permet à un test de servir une autre version d'un fichier (ex. sw.js)
+export function serve({ rewrite } = {}) {
   return new Promise(resolve => {
     const srv = createServer(async (q, r) => {
       let p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
       if (p.endsWith('/')) p += 'index.html';
       try {
-        const body = await readFile(join(ROOT, p));
+        let body = await readFile(join(ROOT, p));
+        if (rewrite) body = rewrite(p, body);
         r.writeHead(200, { 'content-type': MIME[extname(p)] || 'application/octet-stream' });
         r.end(body);
       } catch {
