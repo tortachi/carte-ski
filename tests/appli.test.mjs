@@ -1067,3 +1067,37 @@ test('fiche piste : « Y aller » en premier, au plus 4 boutons visibles, le res
   assert.equal(r.avant[3], 'Plus…');
   assert.deepEqual(r.apres, { ouvert: true, fav: '★ Favori' });
 });
+
+test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf si on l’a choisie ; le soir, départ affiché', async () => {
+  const r = await page.evaluate(async () => {
+    go('vToday');
+    $('#rFrom').value = 'home:';
+    $('#rTo').value = 'v:lac';
+    // appli ouverte à 9:00 puis laissée 20 min en arrière-plan : l'heure posée au lancement est vieillie
+    $('#rDep').value = '09:00';
+    $('#rDep').dataset.at = Date.now() - 20 * 60000;
+    $('#rDep').dataset.manual = '';
+    await routeNow();
+    const auto = $('#rDep').value;
+    // heure choisie à la main : gardée
+    $('#rDep').value = '14:00';
+    $('#rDep').dispatchEvent(new Event('input'));
+    await routeNow();
+    const main = { dep: $('#rDep').value, aff: $('#rOut .res').textContent };
+    $('#rNow').click();
+    return { auto, main, now: fmt(nowMin()) };
+  });
+  assert.equal(r.auto, r.now);
+  assert.equal(r.main.dep, '14:00');
+  assert.match(r.main.aff, /^Départ à 14:00/);
+
+  const { page: p } = await openApp(browser, server.url, { date: '2027-03-22T16:50:00+01:00' });
+  const soir = await p.evaluate(async () => {
+    go('vToday');
+    $('#rTo').value = 'v:lac';
+    await routeNow();
+    return $('#rOut .res').textContent;
+  });
+  await p.close();
+  assert.match(soir, /^Départ à 09:00 \(demain matin\)/);
+});
