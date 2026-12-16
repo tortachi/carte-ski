@@ -732,7 +732,7 @@ $('#retPill').onclick = () => {
   fillPlaces();
   $('#rFrom').value = 'gps:';
   $('#rTo').value = 'home:';
-  $('#rDep').value = fmt(nowMin());
+  setDep(nowMin());
   go('vToday');
   itMode('A');
   routeNow();

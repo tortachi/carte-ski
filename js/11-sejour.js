@@ -385,7 +385,7 @@ function tdDead(fold) {
     last = m >= 840 && m <= toMin(ST.close) + 10;
   let from = '';
   if (!ME) {
-    const o = [...$('#rFrom').options].filter(x => x.value && x.value !== 'gps:' && x.value !== 'home:');
+    const o = [...$('#rFrom').options].filter(x => x.value && !/^(gps|home|pick):$/.test(x.value));
     if (!o.some(x => x.value === tdFromV)) tdFromV = '';
     // pas de point imposé par défaut : sinon la carte affichait une erreur avant tout choix
     from = `<label for="tdFrom">Depuis</label><select id="tdFrom"><option value="">Choisir un point de départ…</option>${o.map(x => `<option value="${esc(x.value)}"${x.value === tdFromV ? ' selected' : ''}>${esc(x.textContent)}</option>`).join('')}</select>${GEO ? '<button class="btn ghost" data-tact="gps" style="margin-top:8px">Utiliser ma position</button>' : ''}`;
@@ -643,11 +643,11 @@ document.addEventListener('click', e => {
     if ($('#rFrom').value === 'home:') {
       itMode('A');
       $('#rOut').innerHTML =
-        '<div class="warn">D\'où partez-vous ? Choisissez le départ ci-dessus (ou ⌖ pour toucher la carte), puis « Calculer ».</div>';
+        '<div class="warn">D\'où partez-vous ? Choisissez le départ ci-dessus (ou « Choisir sur la carte… »), puis « Calculer ».</div>';
       $('#rFrom').focus();
       return;
     }
-    $('#rDep').value = fmt(depDefault());
+    setDep(depDefault());
     itMode('A');
     routeNow();
   } else if (a === 'day') {
@@ -924,7 +924,7 @@ function rdvAct(a) {
       $('#rTo').value = 'xy:' + RDV.x + ',' + RDV.y;
     }
     if (ME) $('#rFrom').value = 'gps:';
-    $('#rDep').value = fmt(depDefault());
+    setDep(depDefault());
     go('vToday');
     itMode('A');
     routeNow();

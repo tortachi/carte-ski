@@ -77,7 +77,7 @@ function nearGo(id) {
   if (!it) return;
   if (ME) $('#rFrom').value = 'gps:';
   setPlaceFromItem('to', id);
-  $('#rDep').value = fmt(nowMin());
+  setDep(nowMin());
   go('vToday');
   itMode('A');
   routeNow().then(() => {

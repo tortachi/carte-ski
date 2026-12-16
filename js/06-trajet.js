@@ -726,7 +726,11 @@ function fillPlaces() {
     const cur = sel.value;
     const ex = w === 'day' ? null : extraOpt[w];
     sel.innerHTML =
-      (w === 'to' ? '<option value="">Choisir l’arrivée…</option>' : '') +
+      (w === 'to'
+        ? '<option value="">Choisir l’arrivée…</option>'
+        : w === 'from'
+          ? '<option value="">Choisir le départ…</option>'
+          : '') +
       (w === 'day' ? '' : og('Sur la carte', [['pick:', 'Choisir sur la carte…']])) +
       (ex ? og('Point choisi', [ex]) : '') +
       gpsO +
@@ -796,7 +800,8 @@ function initRoute() {
   // dernière destination demandée (sinon rien d'imposé : « Choisir l'arrivée… »)
   const rto = load('tvi3.rto', '');
   $('#rTo').value = [...$('#rTo').options].some(o => o.value === rto) ? rto : '';
-  $('#rDep').value = fmt(depDefault());
+  setDep(depDefault());
+  $('#rDep').addEventListener('input', () => setDep(null, true));
   setLvl(ST.lvl);
   $('#rLvl').onclick = e => {
     const b = e.target.closest('[data-l]');
@@ -814,9 +819,7 @@ function initRoute() {
     $('#rFrom').value = b;
     $('#rTo').value = a;
   };
-  $('#rNow').onclick = () => {
-    $('#rDep').value = fmt(depDefault());
-  };
+  $('#rNow').onclick = () => setDep(depDefault());
   $('#rGo').onclick = routeNow;
   document.querySelectorAll('.noBus').forEach(c => {
     c.checked = !!ST.nobus;
@@ -830,6 +833,23 @@ function initRoute() {
   });
   $('#rFrom').onchange = () => homeDeadline();
 }
+/* Heure de départ du calcul de trajet. Posée au lancement, elle vieillissait avec l'appli restée ouverte
+ * en arrière-plan : à 14 h, le trajet partait encore de 9 h (arrivée et fermetures fausses). Elle suit
+ * donc l'heure, sauf si on l'a choisie soi-même (gardée 2 h, le temps de préparer un trajet). */
+function setDep(m, manual) {
+  const el = $('#rDep');
+  if (m !== null) el.value = fmt(m);
+  el.dataset.at = Date.now();
+  el.dataset.manual = manual ? '1' : '';
+}
+function depRefresh() {
+  const el = $('#rDep'),
+    age = (Date.now() - (+el.dataset.at || 0)) / 60000;
+  if (age > (el.dataset.manual ? 120 : 10)) setDep(depDefault());
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') depRefresh();
+});
 function setLvl(l) {
   document.querySelectorAll('#rLvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
 }
@@ -854,6 +874,7 @@ async function routeNow(opt) {
     out.innerHTML = NOGR;
     return;
   }
+  depRefresh();
   const fv = $('#rFrom').value,
     tv = $('#rTo').value;
   if (!ME && (fv === 'gps:' || tv === 'gps:')) {
@@ -906,7 +927,13 @@ async function routeNow(opt) {
       : s.kind === 'bus'
         ? '<span class="ic2" style="background:#6d8b74">Bus</span>'
         : `<span class="ic2" style="background:${CC[s.c]}">${CN[s.c][0]}</span>`;
-  out.innerHTML = `<div class="res"><div class="big">${dur(R.t)} · arrivée ${fmt(dep + R.t / 60)}</div>${S.ski || S.lifts ? `<div class="kv"><div><b>${km(S.ski)}</b>de pistes</div><div><b>${Math.round(S.desc)} m</b>descendus</div><div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div></div>` : '<div class="small" style="color:#fff;opacity:.9;margin-top:6px">Sans piste ni remontée : trajet en navette et à pied.</div>'}</div>
+  // départ affiché quand ce n'est pas « maintenant » (le soir, le calcul part à 9:00 : sans cela on lisait
+  // « arrivée 09:48 » sans comprendre)
+  const later =
+    Math.abs(dep - nowMin()) > 15
+      ? `<div class="small" style="color:#fff;opacity:.9">Départ à ${fmt(dep)}${dep < nowMin() - 15 && nowMin() > DEP_MAX ? ' (demain matin)' : ''}</div>`
+      : '';
+  out.innerHTML = `<div class="res">${later}<div class="big">${dur(R.t)} · arrivée ${fmt(dep + R.t / 60)}</div>${S.ski || S.lifts ? `<div class="kv"><div><b>${km(S.ski)}</b>de pistes</div><div><b>${Math.round(S.desc)} m</b>descendus</div><div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div></div>` : '<div class="small" style="color:#fff;opacity:.9;margin-top:6px">Sans piste ni remontée : trajet en navette et à pied.</div>'}</div>
 ${alt}${rwarn} <ol class="steps">${S.steps.map(s => `<li>${ico(s)}<span>${s.id ? `<a href="#" data-act="show" data-id="${esc(s.id)}" style="color:inherit">${esc(s.lab)}</a>` : esc(s.lab)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`).join('')}</ol>
  <p class="small">Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min d'attente par remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.</p>
  <div class="row"><button class="btn" id="rShow" style="flex:1">Voir sur la carte</button>${GEO ? '<button class="btn acc" id="rGuide" style="flex:1">Guider</button>' : ''}</div>`;
