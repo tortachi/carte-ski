@@ -744,7 +744,8 @@ function init3d(H, img) {
       F,
       dur: Math.min(45, Math.max(20, 12 + F.tot / 150)) * 1000,
       look: Math.max(40, Math.min(120, F.tot / 40)),
-      t0: now + 1000, // une seconde pour rejoindre le départ
+      wait: 1000, // une seconde pour rejoindre le départ
+      f: 0, // avancement de 0 à 1
       last: now,
       raf: 0,
       step: -1,
@@ -754,6 +755,7 @@ function init3d(H, img) {
     ctl.enabled = false;
     flyM.visible = true;
     $('#flybar').classList.add('on');
+    flySpeedLbl();
     $('#fly3d').textContent = '■ Arrêter le survol';
     // « Réduire les animations » (réglage d'accessibilité) : pas de mouvement, directement la vue d'ensemble
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return flyEnd();
@@ -762,9 +764,12 @@ function init3d(H, img) {
   function flyTick(now) {
     if (!FLY) return;
     const { F } = FLY,
-      f = Math.min(1, Math.max(0, (now - FLY.t0) / FLY.dur)),
       dt = Math.min(0.1, (now - FLY.last) / 1000);
     FLY.last = now;
+    // vitesse ×1, ×2 ou ×4 : l'avancement et l'amortissement de la caméra suivent
+    if (FLY.wait > 0) FLY.wait -= dt * 1000;
+    else FLY.f = Math.min(1, FLY.f + (dt * 1000 * FLY_SPEED) / FLY.dur);
+    const f = FLY.f;
     const w = f * F.tot,
       p = flyAt(F, w),
       q = flyAt(F, Math.min(F.tot, w + FLY.look)),
@@ -779,7 +784,7 @@ function init3d(H, img) {
       c = new T.Vector3(p.x - dx * 230, 0, p.z - dz * 230);
     c.y = Math.max(py, hAt(c.x, c.z)) + 170;
     // caméra amortie : pas d'à-coups dans les virages
-    const a = 1 - Math.exp(-dt * 2.5);
+    const a = 1 - Math.exp(-dt * 2.5 * FLY_SPEED);
     FLY.c.lerp(c, a);
     FLY.g.lerp(g, a);
     FLY.c.y = Math.max(FLY.c.y, hAt(FLY.c.x, FLY.c.z) + 40);
@@ -904,6 +909,16 @@ $('#b3d').onclick = open3d;
 const flyOk = () => !!(ROUTE && ROUTEV && ROUTEV.steps.some(s => s.pts && s.pts.length >= 4));
 $('#fly3d').onclick = () => T3 && T3.fly();
 $('#flyX').onclick = () => T3 && T3.flyStop();
+// vitesse du survol, gardée pour le survol suivant
+let FLY_SPEED = 1;
+const flySpeedLbl = () => {
+  $('#flyS').textContent = '×' + FLY_SPEED;
+  $('#flyS').setAttribute('aria-label', `Vitesse du survol : fois ${FLY_SPEED}, toucher pour changer`);
+};
+$('#flyS').onclick = () => {
+  FLY_SPEED = FLY_SPEED >= 4 ? 1 : FLY_SPEED * 2;
+  flySpeedLbl();
+};
 // depuis le bandeau de l'itinéraire (carte 2D) : ouvre la 3D et lance le survol
 $('#bannerFly').onclick = async () => {
   await open3d();

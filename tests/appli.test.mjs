@@ -737,6 +737,7 @@ test('survol 3D : suit l’itinéraire de la journée, s’arrête au doigt, ren
     T3.fly();
     await new Promise(f => setTimeout(f, 2500));
     const vol = $('#flybar').classList.contains('on') && $('#flyTxt').textContent.length > 0;
+    const vitesses = [1, 2, 3].map(() => ($('#flyS').click(), $('#flyS').textContent)).join(' ');
     c0.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
     const arret = !$('#flybar').classList.contains('on');
     close3d();
@@ -744,9 +745,9 @@ test('survol 3D : suit l’itinéraire de la journée, s’arrête au doigt, ren
     await open3d();
     const sansItineraire = $('#fly3d').hidden;
     close3d();
-    return { bouton, vol, arret, sansItineraire };
+    return { bouton, vol, vitesses, arret, sansItineraire };
   });
   await p.close();
-  assert.deepEqual(r, { bouton: true, vol: true, arret: true, sansItineraire: true });
+  assert.deepEqual(r, { bouton: true, vol: true, vitesses: '×2 ×4 ×1', arret: true, sansItineraire: true });
   assert.deepEqual(errs, []);
 });
