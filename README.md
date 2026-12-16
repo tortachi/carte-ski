@@ -17,7 +17,7 @@ GitHub Pages.
 | `graph.json` | Réseau utilisé pour le calcul de trajet |
 | `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D |
 | `sw.js` | Service worker (hors ligne). **Généré** par `tools/build-sw.mjs`, ne pas modifier à la main |
-| `tools/` | Générateur de `sw.js` |
+| `tools/` | Générateur de `sw.js` ; `completer-osm.mjs` met à jour les données OSM de `data.json` (`npm run osm`) |
 | `tests/` | Tests automatiques |
 
 Les modules de `js/` sont de simples scripts chargés dans l'ordre par `index.html` ; ils partagent leurs
@@ -95,7 +95,13 @@ avec les fichiers d'une autre. Le détail est en tête de `tools/sw-body.js` et 
 2. Revoir les textes d'horaires de l'onglet Séjour (« Infos pratiques ») dans `index.html`.
 3. Vérifier les corrections du plan officiel dans `js/03-plan-officiel.js` avec le nouveau plan des pistes.
    Le test `donnees` signale tout nom de piste ou de remontée qui n'existe pas dans `data.json`.
-4. `npm run sw` puis `npm test`.
+4. **Données OSM à jour** : `npm run osm` récupère directement sur OpenStreetMap (service Overpass) les
+   pharmacies, médecins, loueurs de skis et snowparks (remplacés à chaque fois), et complète ce qui manque aux
+   restaurants (horaires, téléphone, site, cuisine, réservation), le damage des pistes et les places des
+   remontées. Il essaie plusieurs serveurs Overpass ; si aucun ne répond, réessayer plus tard, ou télécharger
+   la réponse à la main et lancer `npm run osm -- reponse.json`. Relire ensuite le résumé affiché et
+   `git diff data.json` avant de publier. À faire aussi juste avant le gel pour avoir les données les plus récentes.
+5. `npm run sw` puis `npm test`.
 
 Les dates du séjour et les heures de fermeture ne sont que des valeurs par défaut : chacun peut les
 changer sur son téléphone dans Séjour › Réglages.

@@ -141,9 +141,9 @@ const EXTRA = [
   [
     'x17',
     'Snowpark (télésiège des Merles)',
-    'info',
+    'park',
     6.87608,
     45.45977,
-    "Snowpark de Tignes en haut du télésiège des Merles. Phototrap juste avant l'arrivée."
+    "Snowpark de Tignes en haut du télésiège des Merles, avec l'Easy Border (facile) et le Boarder Cross (moyen). Phototrap juste avant l'arrivée."
   ]
 ];
