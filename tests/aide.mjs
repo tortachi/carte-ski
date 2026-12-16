@@ -45,9 +45,19 @@ export function serve() {
 export async function openApp(
   browser,
   url,
-  { date = '2027-03-22T10:30:00+01:00', viewport = { width: 390, height: 800 }, timezoneId = 'Europe/Paris' } = {}
+  {
+    date = '2027-02-08T10:30:00+01:00',
+    viewport = { width: 390, height: 800 },
+    timezoneId = 'Europe/Paris',
+    stay = ['2027-02-06', '2027-02-13']
+  } = {}
 ) {
   const page = await browser.newPage({ viewport, timezoneId });
+  // séjour fictif des tests (les vraies dates ne sont pas dans le code) ; stay: null = téléphone sans dates
+  if (stay)
+    await page.addInitScript(([from, to]) => {
+      if (!localStorage.getItem('tvi3.set')) localStorage.setItem('tvi3.set', JSON.stringify({ from, to }));
+    }, stay);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => {

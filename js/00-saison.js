@@ -9,8 +9,10 @@ const SAISON = {
   // Le dépôt est public : n'y mettez pas votre propre logement, réglez-le dans l'appli sur votre téléphone.
   // null = chacun choisit sa maison (La Daille par défaut).
   maison: null,
-  // Dates du séjour proposées par défaut (premier et dernier jour de ski)
-  sejour: { du: '2027-03-20', au: '2027-03-27' },
+  // Dates du séjour proposées par défaut, ex. { du: '2027-01-02', au: '2027-01-09' } (premier et dernier jour de ski).
+  // Le dépôt est public : n'y mettez pas vos dates (elles diraient quand votre logement est vide).
+  // null = chacun indique ses dates dans l'appli (« Aujourd'hui » le demande), gardées sur son téléphone.
+  sejour: null,
   // Ouverture des remontées : avant cette heure, le calcul de trajet attend l'ouverture
   ouverture: '08:45',
   // Après cette heure (ou avant l'ouverture), le départ proposé par défaut est 9:00

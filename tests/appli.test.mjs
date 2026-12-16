@@ -157,11 +157,11 @@ test('point le plus proche : la grille donne le même résultat qu’un parcours
 
 test('réglages : les dates du séjour se changent et sont gardées', async () => {
   await page.evaluate(() => go('vMe'));
-  await page.fill('#sFrom', '2027-02-27');
   await page.fill('#sTo', '2027-03-06');
-  await page.locator('#sTo').dispatchEvent('change');
+  await page.fill('#sFrom', '2027-02-27');
+  await page.locator('#sFrom').dispatchEvent('change');
   const r = await page.evaluate(() => ({
-    stay: { ...STAY },
+    stay: { from: STAY.from, to: STAY.to },
     saved: JSON.parse(localStorage.getItem('tvi3.set')),
     label: document.getElementById('stayLbl').textContent,
     days: stayDays().length
@@ -263,8 +263,8 @@ test('rappel de sauvegarde : affiché sans sauvegarde récente, masqué juste ap
 
 test('« Tout effacer » efface aussi dates, traces et anciennes données, mais garde les réglages', async () => {
   await page.evaluate(() => {
-    localStorage.setItem('tvi3.doneAt', '{"p:chardons":"2027-03-21"}');
-    localStorage.setItem('tvi3.trk.2027-03-21', '[[36000,1,2,5]]');
+    localStorage.setItem('tvi3.doneAt', '{"p:chardons":"2027-02-07"}');
+    localStorage.setItem('tvi3.trk.2027-02-07', '[[36000,1,2,5]]');
     localStorage.setItem('tvi2.done', '["p:chardons"]');
     localStorage.setItem('tvi3.done', '["p:chardons"]');
     document.getElementById('reset').click();
@@ -300,8 +300,8 @@ test('fuseau horaire : un téléphone réglé sur New York affiche quand même l
     now: nowMin(),
     today: todayStr(),
     tomorrow: tomorrowStr(),
-    // 10:30 à Paris le 22 mars (heure d'hiver, UTC+1) et le 1er juillet (heure d'été, UTC+2)
-    winter: new Date(parisTime('2027-03-22', 37800)).toISOString(),
+    // 10:30 à Paris le 8 février (heure d'hiver, UTC+1) et le 1er juillet (heure d'été, UTC+2)
+    winter: new Date(parisTime('2027-02-08', 37800)).toISOString(),
     summer: new Date(parisTime('2027-07-01', 37800)).toISOString(),
     days: (() => {
       STAY.from = '2027-03-27';
@@ -311,9 +311,9 @@ test('fuseau horaire : un téléphone réglé sur New York affiche quand même l
   }));
   await p.close();
   assert.equal(r.now, 630, '10:30 à Paris');
-  assert.equal(r.today, '2027-03-22');
-  assert.equal(r.tomorrow, '2027-03-23');
-  assert.equal(r.winter, '2027-03-22T09:30:00.000Z');
+  assert.equal(r.today, '2027-02-08');
+  assert.equal(r.tomorrow, '2027-02-09');
+  assert.equal(r.winter, '2027-02-08T09:30:00.000Z');
   assert.equal(r.summer, '2027-07-01T08:30:00.000Z');
   assert.deepEqual(r.days, ['2027-03-27', '2027-03-28', '2027-03-29']);
   assert.deepEqual(errs, []);
@@ -359,11 +359,11 @@ test('rendez-vous reçu par lien : on demande avant de remplacer celui qu’on a
     const [lo, la] = unPRJ(x, y);
     localStorage.setItem(
       'tvi3.rdv',
-      JSON.stringify({ id: 'mien', n: 'Mon rendez-vous', x, y, t: '15:00', d: '2027-03-23' })
+      JSON.stringify({ id: 'mien', n: 'Mon rendez-vous', x, y, t: '15:00', d: '2027-02-09' })
     );
     return la.toFixed(5) + ',' + lo.toFixed(5);
   });
-  const link = `${server.url}?pt=${ll}&n=Autre%20lieu&rdv=12:30&d=2027-03-22`;
+  const link = `${server.url}?pt=${ll}&n=Autre%20lieu&rdv=12:30&d=2027-02-08`;
   const openLink = async () => {
     await p.goto(link);
     await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
@@ -459,10 +459,10 @@ test('place mémoire : affichée dans Séjour › Sauvegarde, en alerte au-delà
   const r = await p.evaluate(() => {
     go('vMe');
     const normal = document.getElementById('bkMem').textContent;
-    localStorage.setItem('tvi3.trk.2027-03-20', 'x'.repeat(4.2e6));
+    localStorage.setItem('tvi3.trk.2027-02-06', 'x'.repeat(4.2e6));
     bkMemShow();
     const full = document.getElementById('bkMem').textContent;
-    localStorage.removeItem('tvi3.trk.2027-03-20');
+    localStorage.removeItem('tvi3.trk.2027-02-06');
     return { normal, full };
   });
   await p.close();
@@ -500,7 +500,7 @@ test('suivi GPS : l’enregistrement reprend tout seul si Safari recharge l’ap
   await reload();
   assert.equal(await p.evaluate(() => REC), false);
   // enregistrement oublié la veille : on ne le reprend pas aujourd'hui
-  await p.evaluate(() => localStorage.setItem('tvi3.rec', JSON.stringify('2027-03-21')));
+  await p.evaluate(() => localStorage.setItem('tvi3.rec', JSON.stringify('2027-02-07')));
   await reload();
   s = await p.evaluate(() => ({ rec: REC, flag: localStorage.getItem('tvi3.rec') }));
   assert.equal(s.rec, false);
@@ -733,6 +733,36 @@ test('Ma journée : explique pourquoi une piste est inaccessible (navette, nivea
   assert.ok(typeof r.b === 'string' && r.b.length > 0, r.b);
 });
 
+test('dates du séjour : absentes du code, demandées dans Aujourd’hui', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url, { stay: null });
+  const avant = await p.evaluate(() => {
+    go('vToday');
+    return { unset: STAY.unset, carte: !!$('#tdDates'), lbl: $('#stayLbl').textContent };
+  });
+  await p.fill('#tdD1', '2027-02-06');
+  await p.fill('#tdD2', '2027-02-13');
+  await p.click('[data-tact=datesok]');
+  const apres = await p.evaluate(() => ({
+    stay: [STAY.from, STAY.to, STAY.unset],
+    carte: !!$('#tdDates'),
+    jour: $('#tdTop .lead').textContent,
+    gardé: JSON.parse(localStorage.getItem('tvi3.set')).from
+  }));
+  await p.close();
+  assert.deepEqual(avant, {
+    unset: true,
+    carte: true,
+    lbl: 'Dates du séjour à indiquer dans les réglages ci-dessous.'
+  });
+  assert.deepEqual(apres, {
+    stay: ['2027-02-06', '2027-02-13', false],
+    carte: false,
+    jour: 'Jour 3 sur 8 du séjour.',
+    gardé: '2027-02-06'
+  });
+  assert.deepEqual(errs, []);
+});
+
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
   await page.evaluate(() => go('vMe'));
   await page.waitForSelector('#stats .stat');
@@ -756,9 +786,9 @@ test('Prêt à partir : affiché la semaine avant le séjour seulement', async (
     await p.close();
     return r;
   };
-  assert.deepEqual(await vu('2027-03-15T19:00:00+01:00'), { liste: true, install: false }); // J-5 : la ligne remplace la carte « Installer »
-  assert.equal((await vu('2027-03-05T19:00:00+01:00')).liste, false); // J-15
-  assert.equal((await vu('2027-03-22T10:30:00+01:00')).liste, false); // pendant le séjour
+  assert.deepEqual(await vu('2027-02-01T19:00:00+01:00'), { liste: true, install: false }); // J-5 : la ligne remplace la carte « Installer »
+  assert.equal((await vu('2027-01-22T19:00:00+01:00')).liste, false); // J-15
+  assert.equal((await vu('2027-02-08T10:30:00+01:00')).liste, false); // pendant le séjour
 });
 
 test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme avant', async () => {
@@ -769,7 +799,7 @@ test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme 
     return localStorage.getItem('tvi3.done');
   });
   // l'essai recharge l'appli : on attend la nouvelle page, pas l'ancienne
-  await Promise.all([p.waitForEvent('load'), p.evaluate(() => simStart('2027-03-21', 960))]);
+  await Promise.all([p.waitForEvent('load'), p.evaluate(() => simStart('2027-02-07', 960))]);
   await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
   const pendant = await p.evaluate(() => {
     done.add(PI[1].id);
@@ -777,7 +807,7 @@ test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme 
     $('#trkB').click(); // pas d'enregistrement GPS pendant l'essai
     return { jour: todayStr(), heure: fmt(nowMin()), bandeau: !$('#simB').hidden, rec: REC };
   });
-  assert.deepEqual(pendant, { jour: '2027-03-21', heure: '16:00', bandeau: true, rec: false });
+  assert.deepEqual(pendant, { jour: '2027-02-07', heure: '16:00', bandeau: true, rec: false });
   await Promise.all([p.waitForEvent('load'), p.evaluate(() => simStop(true))]);
   await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
   const apres = await p.evaluate(() => ({

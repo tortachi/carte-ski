@@ -77,7 +77,8 @@ test('saison : horaires valides', () => {
   const S = C.SAISON;
   for (const h of [S.ouverture, S.departMax, S.liaisons, S.fermeture, S.navettes])
     assert.match(h, /^([01]\d|2[0-3]):[0-5]\d$/);
-  assert.ok(S.sejour.du <= S.sejour.au, 'le séjour finit avant de commencer');
+  // pas de dates dans le code public (null), ou des dates valides
+  assert.ok(S.sejour === null || S.sejour.du <= S.sejour.au, 'le séjour finit avant de commencer');
   for (const sens of [S.trainViolet.versVal, S.trainViolet.versTignes]) {
     const m = sens.map(C.toMin);
     assert.ok(

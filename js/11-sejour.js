@@ -296,8 +296,9 @@ function tdHead() {
   const before = dDiff(t, STAY.from),
     day = dDiff(STAY.from, t) + 1,
     len = dDiff(STAY.from, STAY.to) + 1;
-  const sub =
-    before > 1
+  const sub = STAY.unset
+    ? 'Indiquez vos dates de séjour : le planning, le décompte et le résumé du séjour en dépendent.'
+    : before > 1
       ? `J-${before} avant le séjour. La veille du départ, ouvrez la carte une fois en wifi pour la dernière version.`
       : before === 1
         ? 'Départ demain : ouvrez la carte en wifi ce soir pour tout mettre à jour.'
@@ -305,6 +306,15 @@ function tdHead() {
           ? `Jour ${day} sur ${len} du séjour.`
           : 'Séjour terminé : le carnet reste dans « Séjour ».';
   return `<p class="tdate">${esc(lbl)}</p><h2>Aujourd'hui</h2><p class="lead">${sub}</p>`;
+}
+// Dates du séjour pas encore indiquées (elles ne sont pas dans le code public) : on les demande ici
+function tdDates() {
+  if (!STAY.unset) return '';
+  return tdCard(
+    'Vos dates de séjour',
+    `<p class="small" style="margin-top:0">Gardées seulement sur ce téléphone (modifiables ensuite dans « Séjour » › Réglages).</p><div class="fld"><label for="tdD1">Premier jour</label><input type="date" id="tdD1"></div><div class="fld"><label for="tdD2">Dernier jour</label><input type="date" id="tdD2"></div><button class="btn acc" data-tact="datesok" style="width:100%">Enregistrer</button>`,
+    'tdDates'
+  );
 }
 // Carte Météo unique : maintenant aux 3 altitudes, heure par heure (dépliable), demain ; le soir, demain d'abord
 function tdWx(fold) {
@@ -510,7 +520,8 @@ function renderToday() {
     [op, fo] = TD_ORDER[slot];
   // les parties que l'utilisateur a dépliées restent dépliées quand l'écran se redessine
   const openIds = [...document.querySelectorAll('#tdTop details[open][id], #tdOut details[open][id]')].map(d => d.id);
-  $('#tdTop').innerHTML = tdHead() + tdWxLine() + tdReady() + tdRdv() + tdInstall() + tdBackup() + tdResume();
+  $('#tdTop').innerHTML =
+    tdHead() + tdDates() + tdWxLine() + tdReady() + tdRdv() + tdInstall() + tdBackup() + tdResume();
   $('#tdOut').innerHTML =
     // toutes repliables comme « Aller à… » et « Ma journée » ; l'ordre suit le moment de la journée
     [...op, ...fo].map(k => F[k](true)).join('');
@@ -598,6 +609,19 @@ document.addEventListener('click', e => {
   else if (a === 'sun') {
     go('vMap');
     sunOn(ctMin());
+  } else if (a === 'datesok') {
+    const d1 = $('#tdD1').value,
+      d2 = $('#tdD2').value;
+    if (!isDay(d1) || !isDay(d2) || d2 < d1) {
+      toast(!d1 || !d2 ? 'Choisissez le premier et le dernier jour' : 'Le dernier jour doit suivre le premier');
+      return;
+    }
+    ST.from = d1;
+    ST.to = d2;
+    setStay();
+    save('tvi3.set', ST);
+    renderToday();
+    toast('Dates du séjour enregistrées');
   } else if (a === 'wxgo') {
     const w = $('#tdWx');
     if (w) {

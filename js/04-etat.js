@@ -21,15 +21,22 @@ const HOSTED = window.isSecureContext && !/claude|anthropic|claudeusercontent/i.
 const GEO = HOSTED && 'geolocation' in navigator;
 let done, fav, mine, filt, bgMode, ST;
 // Séjour (dates affichées dans « Aujourd'hui », « Mon séjour » et le planning) et mise en page grand écran
-const STAY = { from: SAISON.sejour.du, to: SAISON.sejour.au };
+// Sans dates (ni sur le téléphone, ni dans js/00-saison.js) : une semaine à partir d'aujourd'hui en attendant,
+// STAY.unset = true et « Aujourd'hui » demande les dates.
+const STAY = { from: '', to: '', unset: true };
 function setStay() {
-  STAY.from = ST.from || SAISON.sejour.du;
-  STAY.to = ST.to || SAISON.sejour.au;
+  const S = SAISON.sejour && isDay(SAISON.sejour.du) && isDay(SAISON.sejour.au) ? SAISON.sejour : null;
+  STAY.unset = !ST.from && !S;
+  STAY.from = ST.from || (S ? S.du : dayOf());
+  STAY.to = ST.to || (S ? S.au : addDays(STAY.from, 6));
   const day = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric' }),
     dayMonth = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
     sameMonth = STAY.from.slice(0, 7) === STAY.to.slice(0, 7);
   const el = $('#stayLbl');
-  if (el) el.textContent = `Du ${sameMonth ? day(STAY.from) : dayMonth(STAY.from)} au ${dayMonth(STAY.to)}.`;
+  if (el)
+    el.textContent = STAY.unset
+      ? 'Dates du séjour à indiquer dans les réglages ci-dessous.'
+      : `Du ${sameMonth ? day(STAY.from) : dayMonth(STAY.from)} au ${dayMonth(STAY.to)}.`;
 }
 const WIDE = matchMedia('(min-width:900px) and (min-height:560px)'),
   PANELS = ['vToday', 'vMe'];
@@ -104,7 +111,7 @@ function init(D) {
   ST.lvl = pick(+ST.lvl, [1, 2, 3], 2);
   if (!isHM(ST.link)) ST.link = SAISON.liaisons;
   if (!isHM(ST.close)) ST.close = SAISON.fermeture;
-  // Dates du séjour choisies dans les réglages (sinon celles de js/00-saison.js)
+  // Dates du séjour choisies dans les réglages (sinon celles de js/00-saison.js, s'il y en a)
   if (!isDay(ST.from) || !isDay(ST.to) || ST.to < ST.from) {
     delete ST.from;
     delete ST.to;
