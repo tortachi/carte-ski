@@ -66,8 +66,10 @@ async function renderCarnet() {
   $('#carnet').innerHTML = ks.length
     ? `${best ? `<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.join('')}<button class="btn acc" id="shareOpen" style="width:100%;margin-top:4px">Partager mon séjour</button>`
     : '<p class="small">Cochez vos pistes ou enregistrez vos journées au GPS : le carnet se remplit tout seul.</p>';
+  // mêmes chiffres que les cases du haut de l'écran : avant, le bilan comptait aussi les tronçons sans nom
+  // (done.size) et oubliait le dénivelé des pistes cochées sans date
   BILAN = () =>
-    `Mon ski à Tignes – Val d'Isère : ${ks.length} jours, ${done.size} pistes, ${(tot.dz / 1000).toFixed(1).replace('.', ',')} km de dénivelé${tot.vmax ? ', record ' + Math.round(tot.vmax) + ' km/h' : ''}. Badges : ${BADGES_OK.join(', ') || 'aucun'}.`;
+    `Mon ski à Tignes – Val d'Isère : ${ks.length} jour${ks.length > 1 ? 's' : ''}, ${dp.length} piste${dp.length > 1 ? 's' : ''}, ${(dz / 1000).toFixed(1).replace('.', ',')} km de dénivelé${tot.vmax ? ', record ' + Math.round(tot.vmax) + ' km/h' : ''}. Badges : ${BADGES_OK.join(', ') || 'aucun'}.`;
   renderBadges(days);
 }
 let BADGES_OK = [],
@@ -337,7 +339,8 @@ function tdWx(fold) {
       G = wxVal(i, 'wind_gusts_10m', m),
       V = wxVal(i, 'visibility', m);
     const vis = V !== null && V < 10000 ? ' · visibilité ' + (V / 1000).toFixed(1).replace('.', ',') + ' km' : '';
-    return `<div class="tdwx"><span>${esc(p[0])}</span><b>${T === null ? '—' : Math.round(T) + '°'}</b><small>${T === null ? 'pas de données' : WMO(C) + ' · rafales ' + Math.round(G) + ' km/h' + vis}</small></div>`;
+    // une valeur manquante dans la prévision s'affiche « — » (et non « 0 km/h »)
+    return `<div class="tdwx"><span>${esc(p[0])}</span><b>${T === null ? '—' : Math.round(T) + '°'}</b><small>${T === null ? 'pas de données' : WMO(C) + ' · rafales ' + (G === null ? '—' : Math.round(G) + ' km/h') + vis}</small></div>`;
   }).join('');
   const al = wxAlerts()
     .map(a => `<div class="warn">${esc(a)}</div>`)

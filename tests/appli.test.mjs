@@ -916,3 +916,31 @@ test('GPS : écran allumé pendant l’enregistrement, rendu à « Arrêter », 
   assert.deepEqual(r, { pendant: [1, 1, 1], apres: 0 });
   await p.close();
 });
+
+test('météo : une valeur manquante dans la prévision s’affiche « — », pas « 0 km/h » ni « soleil »', async () => {
+  const r = await page.evaluate(() => {
+    const d = todayStr(),
+      time = [...Array(24).keys()].map(h => d + 'T' + String(h).padStart(2, '0') + ':00'),
+      col = v => time.map(() => v),
+      h = {
+        time,
+        temperature_2m: col(-4),
+        wind_speed_10m: col(null),
+        wind_gusts_10m: col(null),
+        cloud_cover: col(null),
+        visibility: col(null),
+        freezing_level_height: col(1800),
+        snowfall: col(0),
+        weather_code: col(0)
+      };
+    WX = { t: Date.now(), d: [h, h, h] };
+    const now = $('#tdWx') ? (go('vToday'), renderToday(), $('#tdWx').textContent) : '',
+      heures = wxHoursHTML();
+    WX = null;
+    return { now, heures };
+  });
+  assert.match(r.now, /rafales —/);
+  assert.doesNotMatch(r.now, /0 km\/h/);
+  assert.doesNotMatch(r.heures, /soleil|0 km\/h/);
+  assert.match(r.heures, /—/);
+});
