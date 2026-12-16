@@ -87,3 +87,7 @@ test('saison : horaires valides', () => {
   }
   assert.ok(C.toMin(S.liaisons) <= C.toMin(S.fermeture), 'les liaisons ferment après les autres remontées');
 });
+
+test('dépôt public : pas de logement personnel dans les réglages de saison', () => {
+  assert.equal(C.SAISON.maison, null, 'mettre maison: null dans js/00-saison.js et régler la maison dans l’appli');
+});

@@ -1760,11 +1760,30 @@ function errRender() {
     .map(e => `<li>${esc(e.m)}<small>${esc(errDate(e.t))}${e.w ? ' · ' + esc(e.w) : ''}</small></li>`)
     .join('');
 }
+const errText = () =>
+  errAll()
+    .map(e => `${errDate(e.t)} | ${e.m}${e.w ? ' | ' + e.w : ''}`)
+    .join('\n') + `\nVersion ${$('#verN').textContent} · ${navigator.userAgent}`;
+// Envoyer : feuille de partage du téléphone (Mail, Messages, WhatsApp…), sinon un e-mail prérempli.
+// Rien n'est envoyé tout seul : c'est l'utilisateur qui choisit à qui, et voit le texte avant d'envoyer.
+$('#errSend').onclick = async () => {
+  const txt = "Problèmes rencontrés par la carte Tignes – Val d'Isère :\n\n" + errText();
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: 'Journal des erreurs – carte ski', text: txt });
+      return;
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+  }
+  location.href =
+    'mailto:?subject=' +
+    encodeURIComponent('Journal des erreurs – carte ski') +
+    '&body=' +
+    encodeURIComponent(cut(txt, 1800));
+};
 $('#errCopy').onclick = async () => {
-  const txt =
-    errAll()
-      .map(e => `${errDate(e.t)} | ${e.m}${e.w ? ' | ' + e.w : ''}`)
-      .join('\n') + `\nVersion ${$('#verN').textContent} · ${navigator.userAgent}`;
+  const txt = errText();
   try {
     await navigator.clipboard.writeText(txt);
     toast('Journal copié');
