@@ -503,6 +503,7 @@ function renderToday() {
     tdHead() +
     tdRdv() +
     tdInstall() +
+    tdBackup() +
     tdResume() +
     op.map(k => F[k](false)).join('') +
     (fo.length ? '<p class="small tdlater">Plus tard ou plus tôt dans la journée</p>' : '') +
@@ -549,6 +550,10 @@ document.addEventListener('click', e => {
       const g = $('#sPlan');
       if (g) g.scrollIntoView({ block: 'start' });
     }, 60);
+    return;
+  }
+  if (a === 'bk') {
+    bkExport(b);
     return;
   }
   if (a === 'instok') {
@@ -624,6 +629,10 @@ function initToday() {
   if (WIDE.matches) go('vMap');
   else if (first || RDV_IN) go('vToday');
   backGuard();
+  // demande à iOS de ne jamais effacer les données de l'appli (pistes, points, traces)
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  } catch (e) {}
 }
 
 /* ================= Rendez-vous à deux ================= */
@@ -1176,7 +1185,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ================= Sauvegarde : exporter / importer ses données ================= */
-const BK_SKIP = new Set(['tvi3.wx', 'tvi3.todaySeen']);
+const BK_SKIP = new Set(['tvi3.wx', 'tvi3.todaySeen', 'tvi3.bkT']);
 function bkKeys() {
   const ks = [];
   try {
@@ -1225,6 +1234,7 @@ async function bkExport(btn) {
   try {
     if (navigator.canShare && navigator.canShare({ files: [f] })) {
       await navigator.share({ files: [f], title: 'Sauvegarde carte ski' });
+      bkDone();
       return;
     }
   } catch (e) {
@@ -1239,6 +1249,24 @@ async function bkExport(btn) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 30000);
   toast('Sauvegarde enregistrée : ' + bkSummary(data));
+  bkDone();
+}
+// date de la dernière sauvegarde, pour le rappel du soir dans « Aujourd'hui »
+function bkDone() {
+  save('tvi3.bkT', Date.now());
+  if ($('#vToday').classList.contains('on')) renderToday();
+}
+function tdBackup() {
+  const has = done.size || mine.length || trkDays().length;
+  if (!has) return '';
+  const t = +load('tvi3.bkT', 0),
+    h = t ? (Date.now() - t) / 3600e3 : Infinity;
+  // le soir après 20 h sans sauvegarde, ou à tout moment au-delà de 3 jours
+  if (!((tdSlot() === 'eve' && h > 20) || h > 72)) return '';
+  return tdCard(
+    'Sauvegarder ma journée',
+    `<p>${t ? `Dernière sauvegarde ${h < 48 ? 'hier' : `il y a ${Math.floor(h / 24)} jours`}.` : "Aucune sauvegarde pour l'instant."} Pistes faites, points et traces GPS ne sont que sur ce téléphone : exportez-les vers Fichiers, iCloud Drive ou l'iPad (AirDrop).</p><button class="btn acc" data-tact="bk" style="width:100%">Exporter mes données</button>`
+  );
 }
 let bkPend = null;
 async function bkPick(file) {
