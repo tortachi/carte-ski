@@ -75,7 +75,7 @@ function init(D) {
   fav = Array.isArray(load('tvi3.fav', null)) ? new Set(ids(load('tvi3.fav', []))) : mig(ids(load('tvi2.fav', [])));
   mine = cleanPois(load('tvi3.pois', null) ?? load('tvi2.pois', []));
   filt = Object.assign(
-    { v: 1, b: 1, r: 1, n: 1, f: 1, l: 1, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1 },
+    { v: 1, b: 1, r: 1, n: 1, f: 1, l: 1, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1, vil: 1, park: 1 },
     obj(load('tvi3.filt', {}))
   );
   bgMode = load('tvi3.bg', load('tvi2.bg', 'plan'));

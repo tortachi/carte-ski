@@ -811,6 +811,10 @@ async function renderSos() {
     .map(o => ({ o, d: Math.hypot(o.x - ME.x, o.y - ME.y) * 10 }))
     .sort((a, b) => a.d - b.d);
   const ps = secs[0];
+  // en bas des pistes : pharmacie ou médecin le plus proche (village)
+  const med = PO.filter(o => o.t === 'sante' && o.n)
+    .map(o => ({ o, d: Math.hypot(o.x - ME.x, o.y - ME.y) * 10 }))
+    .sort((a, b) => a.d - b.d)[0];
   // position ancienne (GPS qui ne capte plus, sous un abri, en forêt…) : on le dit, aux secours aussi
   const age = Math.floor((Date.now() - ME.t) / 60000),
     old = isFinite(age) && age >= 2;
@@ -820,7 +824,7 @@ async function renderSos() {
       : 'hors piste';
   const msg = `URGENCE ski. Position${old ? ` relevée il y a ${age} min` : ''} : ${la.toFixed(5)}, ${lo.toFixed(5)} (±${Math.round(ME.acc)} m), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
   o.innerHTML = `<p style="font-size:18px;margin:4px 0"><b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br><span class="small">${dms(la, 'N', 'S')} · ${dms(lo, 'E', 'O')} · précision ± ${Math.round(ME.acc)} m</span></p>
- <p>Altitude ≈ <b>${z} m</b><br>Piste : <b>${esc(pz)}</b>${nl.l ? `<br>Remontée la plus proche : <b>${esc(nl.l.n)}</b> à ${Math.round(nl.d)} m` : ''}${ps ? `<br>Poste de secours le plus proche : <b>${esc(ps.o.n)}</b> à ${km(ps.d)}` : ''}</p>
+ <p>Altitude ≈ <b>${z} m</b><br>Piste : <b>${esc(pz)}</b>${nl.l ? `<br>Remontée la plus proche : <b>${esc(nl.l.n)}</b> à ${Math.round(nl.d)} m` : ''}${ps ? `<br>Poste de secours le plus proche : <b>${esc(ps.o.n)}</b> à ${km(ps.d)}` : ''}${med ? `<br>Santé au plus près : <b>${esc(med.o.n)}</b>${med.o.sb ? ' (' + esc(med.o.sb.toLowerCase()) + ')' : ''} à ${km(med.d)}${med.o.ph ? ` · <a href="tel:${esc(med.o.ph.replace(/[^+\d]/g, ''))}">${esc(med.o.ph)}</a>` : ''}` : ''}</p>
  ${old ? `<div class="warn">Position relevée il y a ${age} min : le GPS ne capte plus. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}<div class="row"><a class="btn acc" href="sms:${/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg)}" style="display:inline-flex;align-items:center;text-decoration:none">Envoyer par SMS</a><button class="btn ghost" id="sosShare">Partager</button><button class="btn ghost" id="sosRef">Actualiser</button></div>
  <p class="small">Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.</p>`;
   $('#sosShare').onclick = async () => {

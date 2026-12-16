@@ -92,7 +92,7 @@ function drawPoi() {
         if (o.t === 'serv') c += ' z3';
         else if (o.t === 'resto' && o.vil) c = 'poi-rvil z3';
         else if (o.t === 'banc' || o.t === 'abri' || o.t === 'pic') c += ' z3';
-        else if (o.t === 'pique') c += ' z3';
+        else if (o.t === 'pique' || o.t === 'sante' || o.t === 'loc') c += ' z3';
         return poiG(o, c);
       })
       .join('') + mine.map(o => poiG(o, 'poi-mine')).join('');
@@ -630,6 +630,8 @@ const FO = [
   ['pique', 'Pique-nique', '#2e7d32'],
   ['vue', 'Points de vue', '#0e8a7e'],
   ['serv', 'WC, secours, infos', '#0e4a5c'],
+  ['vil', 'Santé, location de skis', '#c62828'],
+  ['park', 'Snowparks', '#e65100'],
   ['mine', 'Mes points', '#c2185b']
 ];
 function renderLayers() {
@@ -767,8 +769,10 @@ function openSheet(id) {
   } else {
     const [c, , tn] = PT[it.t] || PT.vue;
     const info = [
+      it.sb || '',
       it.e ? it.e + ' m' : '',
       it.op ? 'Horaires : ' + it.op : '',
+      it.rs ? RESA[it.rs] || '' : '',
       it.cu ? 'Cuisine : ' + it.cu.replace(/;/g, ', ') : '',
       it.ph ? 'Tél. ' + it.ph : '',
       it.t === 'banc' && it.ba === 'yes' ? 'avec dossier' : '',

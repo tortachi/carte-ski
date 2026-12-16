@@ -7,7 +7,8 @@ const NEAR_CATS = [
   ['wc', 'Toilettes', o => o.t === 'serv' && o.sv.includes('wc')],
   ['manger', 'Manger', o => o.t === 'resto'],
   ['hs', 'Salle hors-sac', o => o.t === 'serv' && o.sv.includes('hs')],
-  ['sec', 'Poste de secours', o => o.t === 'serv' && o.sv.includes('sec')]
+  ['sec', 'Poste de secours', o => o.t === 'serv' && o.sv.includes('sec')],
+  ['sante', 'Pharmacie, médecin', o => o.t === 'sante']
 ];
 let nearCat = null;
 async function renderNear() {

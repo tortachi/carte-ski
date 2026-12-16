@@ -47,7 +47,17 @@ const PT = {
   pic: ['#7a8792', '▲', 'Sommet'],
   photo: ['#c2185b', 'Ph', 'Spot photo'],
   rdv: ['#0e4a5c', 'RV', 'Rendez-vous'],
-  serv: ['#0e4a5c', 'i', 'Services']
+  serv: ['#0e4a5c', 'i', 'Services'],
+  sante: ['#c62828', '+', 'Santé'],
+  loc: ['#5d4037', 'L', 'Location de skis'],
+  park: ['#e65100', 'SP', 'Snowpark']
+};
+// Restaurants : réservation (OSM reservation=*)
+const RESA = {
+  yes: 'Réservation possible',
+  recommended: 'Réservation conseillée',
+  required: 'Réservation obligatoire',
+  no: 'Sans réservation'
 };
 const GR = { backcountry: 'non damée', mogul: 'bosses', classic: 'damée' };
 const NOTES = {
