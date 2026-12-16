@@ -4,27 +4,28 @@
  */
 import {
   $,
-  GEO,
-  HOSTED,
-  IOS,
-  SIM,
-  TZ,
   addDays,
   cut,
   dur,
   fmt,
+  GEO,
+  HOSTED,
   html,
+  IOS,
   isDay,
   isHM,
   load,
+  logErr,
   nowMin,
   nowT,
   raw,
   save,
   showIn,
+  SIM,
   svg,
+  toast,
   toMin,
-  toast
+  TZ
 } from './01-outils.js';
 import { CN, PRJ, depDefault } from './02-constantes.js';
 import { IT, VILLAGES } from './03-plan-officiel.js';
@@ -73,7 +74,7 @@ import {
   wxHoursHTML,
   wxVal
 } from './09-meteo-soleil.js';
-import { GEO_HELP, gpsStart, shareXY, trkDays, watchId } from './10-gps.js';
+import { GEO_HELP, gpsStart, shareXY, shForget, trkDays, watchId } from './10-gps.js';
 import { go } from './11-carnet.js';
 import { freshLine, wxCovers, wxTooOld } from './13-resume.js';
 import { backGuard, bkExport, initSim, tdBackup } from './14-donnees.js';
@@ -741,7 +742,9 @@ export function rdvRead() {
     }
     RDV = r;
     save('tvi3.rdv', RDV);
-  } catch (e) {}
+  } catch (e) {
+    logErr('Lien de rendez-vous illisible : ' + e.message, 'rdvRead');
+  }
 }
 export let RDV_IN = false,
   rdvIn = null; // rendez-vous reçu par lien, en attente de confirmation
@@ -762,6 +765,7 @@ $('#rdvInYes').onclick = () => {
   if ($('#vToday').classList.contains('on')) renderToday();
 };
 $('#rdvInNo').onclick = () => {
+  shForget(rdvIn && rdvIn.id); // le lieu du rendez-vous refusé ne reste pas dans « Mes points »
   rdvIn = null;
   $('#dlgRdvIn').classList.remove('on');
   toast('Rendez-vous actuel gardé');

@@ -70,7 +70,7 @@ change, et chaque téléphone télécharge la nouvelle version à sa prochaine o
 tout de suite avec le bouton « Version … » en bas de l'onglet Séjour). Le test `hors-ligne` échoue si on a
 oublié de la régénérer.
 
-La nouvelle version se télécharge en entier en arrière-plan, puis attend : elle ne remplace l'ancienne qu'à un
+La nouvelle version se télécharge en arrière-plan (seulement les fichiers modifiés : les autres sont recopiés depuis la version précédente), puis attend : elle ne remplace l'ancienne qu'à un
 moment sûr (en quittant l'appli ou en y revenant, au démarrage suivant, ou avec le bouton « Version … »), jamais
 pendant un guidage GPS, et la page se recharge aussitôt. Ainsi l'appli ne mélange jamais le code d'une version
 avec les fichiers d'une autre. Le détail est en tête de `tools/sw-body.js` et de la section « Mise à jour » de

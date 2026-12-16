@@ -74,7 +74,7 @@ export function simStart(d, m) {
   if (!SIM) {
     const bk = {};
     simKeys().forEach(k2 => (bk[k2] = localStorage.getItem(k2)));
-    if (!save(SIM_BK, bk)) {
+    if (!save(SIM_BK, bk, true)) {
       toast("Mémoire pleine : impossible de lancer l'essai");
       return;
     }
@@ -430,7 +430,7 @@ function backClose() {
   if (d) return (d.classList.remove('on'), true);
   if ($('#lay').classList.contains('on')) return ($('#lay').classList.remove('on'), true);
   if ($('#sheet').classList.contains('on')) return (closeSheet(), true);
-  if (typeof T3 !== 'undefined' && T3 && T3.pano_on) return (T3.panoOff(), true);
+  if (T3 && T3.pano_on) return (T3.panoOff(), true);
   if ($('#v3d').classList.contains('on')) return ($('#x3d').click(), true);
   if (pickMode) {
     setPickMode(null);

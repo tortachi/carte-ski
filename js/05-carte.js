@@ -202,7 +202,7 @@ export function drawBg() {
   hLoaded.clear();
   g.setAttribute('class', 'bg-' + bgMode);
   svg.classList.toggle('photo', bgMode === 'ortho');
-  if (typeof sizeText === 'function' && X0 !== undefined) sizeText();
+  if (X0 !== undefined) sizeText();
   g.innerHTML = html`${bgImg(bgMode + '_lo', BB[0], BB[1], BB[2], BB[3])}<g id="gHi"></g><g id="gHi2"></g
     ><g id="gWp"></g><g id="gWc"></g>`;
   wK.clear();
@@ -744,7 +744,7 @@ export function renderLayers() {
   [...FP, ...FO].forEach(([f]) => svg.classList.toggle('hide-' + f, !filt[f]));
   const lbl = a => (a.some(([f]) => !filt[f]) ? 'tout afficher' : 'tout masquer');
   document.querySelectorAll('#lay [data-grp]').forEach(b => (b.textContent = lbl(b.dataset.grp === 'P' ? FP : FO)));
-  if (typeof T3 !== 'undefined' && T3) T3.paint();
+  if (T3) T3.paint();
   const off = [...FP, ...FO].filter(([f]) => !filt[f]).length;
   $('#layBtn').textContent = off ? `Calques · ${off} masqué${off > 1 ? 's' : ''}` : 'Calques';
   declutter();
@@ -944,7 +944,7 @@ export function openSheet(id) {
   $('#sheet').classList.add('on');
 }
 export function closeSheet() {
-  if (typeof T3 !== 'undefined' && T3 && T3.sel) T3.select(null);
+  if (T3 && T3.sel) T3.select(null);
   $('#sheet').classList.remove('on');
   $('#sheet').style.transform = '';
   if (selEl) selEl.classList.remove('sel');

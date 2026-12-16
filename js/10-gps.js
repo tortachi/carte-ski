@@ -4,19 +4,19 @@
  */
 import {
   $,
-  GEO,
-  HOSTED,
-  IOS,
-  SIM,
   arr,
   cut,
   dur,
   fmt,
+  GEO,
+  HOSTED,
   html,
+  IOS,
   isDay,
   isHM,
   km,
   load,
+  logErr,
   nowMin,
   obj,
   parisTime,
@@ -24,9 +24,11 @@ import {
   raw,
   save,
   secOf,
-  toast
+  SIM,
+  toast,
+  toMin
 } from './01-outils.js';
-import { CC, CN, PRJ } from './02-constantes.js';
+import { CC, CN, OPEN, PRJ } from './02-constantes.js';
 import {
   DAY,
   DONEAT,
@@ -180,7 +182,7 @@ const TRK_EVERY = 15000; // au pire 15 s de points perdus si iOS ferme l'appli b
 const REC_KEY = 'tvi3.rec';
 export function trkFlush() {
   if (!trkMem || !trkDirty) return true;
-  if (!save(trkKey(trkMem.d), trkMem.a)) {
+  if (!save(trkKey(trkMem.d), trkMem.a, true)) {
     if (!trkFlush.warned) {
       trkFlush.warned = 1;
       toast('Mémoire du téléphone pleine : supprimez une ancienne journée GPS dans Séjour');
@@ -486,6 +488,19 @@ export async function shareXY(n, x, y) {
     toast(text);
   }
 }
+// point ajouté par le dernier lien reçu : retiré si ce lien était un rendez-vous refusé (voir rdvInNo)
+let shAdded = null;
+export function shForget(id) {
+  if (!id || id !== shAdded) return;
+  shAdded = null;
+  const i = mine.findIndex(m => m.id === id);
+  if (i < 0) return;
+  mine.splice(i, 1);
+  persist();
+  drawPoi();
+  renderMe();
+  fillPlaces();
+}
 function readShared() {
   try {
     const q = new URLSearchParams(location.search);
@@ -503,6 +518,7 @@ function readShared() {
     const id = 'sh' + Math.round(la * 1e5) + '_' + Math.round(lo * 1e5);
     if (!mine.some(m => m.id === id)) {
       mine.push({ id, n, t: 'rdv', x, y, own: 1, ts: 'reçu le ' + new Date().toLocaleDateString('fr-FR') });
+      shAdded = id;
       persist();
       drawPoi();
       renderMe();
@@ -514,7 +530,9 @@ function readShared() {
       focusOn(x, y, 5);
       openSheet(id);
     }, 300);
-  } catch (e) {}
+  } catch (e) {
+    logErr('Lien partagé illisible : ' + e.message, 'readShared');
+  }
 }
 
 /* ================= Démarrage des extras ================= */
@@ -735,7 +753,8 @@ async function retTick(force) {
   if (!force && Date.now() - retLast < 55000) return;
   retLast = Date.now();
   const p = $('#retPill');
-  if (now < 11 * 60 || now > 19 * 60 || ME.x < X0 || ME.x > X0 + VW || ME.y < Y0 || ME.y > Y0 + VH) {
+  // de 2 h après l'ouverture des pistes jusqu'à 2 h 15 après la fermeture réglée (16:45 → 19:00)
+  if (now < OPEN + 120 || now > toMin(ST.close) + 135 || ME.x < X0 || ME.x > X0 + VW || ME.y < Y0 || ME.y > Y0 + VH) {
     p.hidden = true;
     return;
   }
@@ -964,7 +983,10 @@ export async function renderSos() {
     try {
       await navigator.clipboard.writeText(msg);
       toast('Message copié');
-    } catch (e) {}
+    } catch (e) {
+      // en urgence, ne jamais rester sans réponse
+      toast("Partage impossible : lisez ou recopiez la position affichée à l'écran");
+    }
   };
   $('#sosRef').onclick = renderSos;
 }

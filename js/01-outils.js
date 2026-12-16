@@ -67,11 +67,21 @@ export const load = (k, d) => {
     return d;
   }
 };
-export const save = (k, v) => {
+// Enregistre ; si la mémoire est pleine (traces GPS surtout), prévient au lieu de perdre la modification sans
+// rien dire : une piste cochée aurait semblé gardée puis disparu au rechargement. quiet : l'appelant a son
+// propre message.
+let memFullT = 0;
+export const save = (k, v, quiet) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
     return true;
   } catch (e) {
+    if (!quiet && Date.now() - memFullT > 30000) {
+      memFullT = Date.now();
+      toast(
+        "Mémoire du téléphone pleine : la dernière modification n'est pas enregistrée. Supprimez une ancienne journée GPS dans Séjour."
+      );
+    }
     return false;
   }
 };
@@ -202,7 +212,7 @@ export function logErr(msg, where) {
   try {
     const a = arr(load(ERR_KEY, []));
     a.push({ t: Date.now(), m: cut(msg || 'Erreur inconnue', 300), w: cut(where || '', 160) });
-    save(ERR_KEY, a.slice(-20));
+    save(ERR_KEY, a.slice(-20), true);
     // un seul message à l'écran toutes les 10 s, même si une erreur se répète en boucle
     if (Date.now() - errToastT > 10000) {
       errToastT = Date.now();

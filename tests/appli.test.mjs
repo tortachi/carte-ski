@@ -390,6 +390,11 @@ test('rendez-vous reçu par lien : on demande avant de remplacer celui qu’on a
   assert.equal(s.stored, 'Mon rendez-vous', 'rien n’est écrasé avant la réponse');
   await p.click('#rdvInNo');
   assert.equal((await state()).stored, 'Mon rendez-vous');
+  assert.equal(
+    await p.evaluate(() => JSON.parse(localStorage.getItem('tvi3.pois')).filter(m => m.n === 'Autre lieu').length),
+    0,
+    'le lieu refusé n’est pas gardé dans « Mes points »'
+  );
   await openLink();
   await p.click('#rdvInYes');
   s = await state();
@@ -1191,4 +1196,24 @@ test('restaurants : lien vers les avis, et prix indicatif seulement s’il est r
   );
   assert.equal(r.prix0, false);
   assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
+});
+
+test('mémoire pleine : une modification non enregistrée est signalée', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  const r = await p.evaluate(() => {
+    // remplir le stockage, comme le font des semaines de traces GPS
+    const bloc = 'x'.repeat(256 * 1024);
+    try {
+      for (let i = 0; i < 100; i++) localStorage.setItem('tvi3.trk.remplissage' + i, bloc);
+    } catch (e) {}
+    try {
+      for (let i = 0; i < 2000; i++) localStorage.setItem('tvi3.trk.reste' + i, 'x'.repeat(1024));
+    } catch (e) {}
+    // un point ajouté (plus gros que la place restante) : son enregistrement échoue
+    mine.push({ id: 'plein', n: 'Point', nt: 'x'.repeat(8000), t: 'vue', x: 0, y: 0, own: 1 });
+    persist();
+    return $('#toast')?.textContent || '';
+  });
+  await p.close();
+  assert.match(r, /Mémoire du téléphone pleine/);
 });

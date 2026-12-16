@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Régénère sw.js : liste des fichiers à garder hors ligne et numéro de version.
 // La version est une empreinte du contenu de ces fichiers : elle change dès qu'un fichier change,
-// ce qui déclenche la mise à jour sur les téléphones. À lancer avant chaque envoi sur GitHub :
+// ce qui déclenche la mise à jour sur les téléphones. Chaque fichier a aussi sa propre empreinte (H) : à la
+// mise à jour, un fichier inchangé est recopié depuis la version précédente au lieu d'être retéléchargé
+// (sans cela, une ligne changée faisait retélécharger les 14 Mo du site). À lancer avant chaque envoi sur GitHub :
 //   node tools/build-sw.mjs          écrit sw.js
 //   node tools/build-sw.mjs --check  vérifie seulement que sw.js est à jour (utilisé par les tests)
 import { createHash } from 'node:crypto';
@@ -32,13 +34,6 @@ const CORE = sorted([
 // Fonds de carte et calques de soleil : téléchargés un par un, une erreur n'empêche pas l'installation.
 const REST = sorted([...walk('fond').filter(f => f.endsWith('.webp')), ...walk('sun').filter(f => f.endsWith('.png'))]);
 
-const hash = createHash('sha256');
-for (const f of [...CORE, ...REST]) {
-  hash.update(f + '\0');
-  hash.update(readFileSync(join(ROOT, f)));
-}
-const version = hash.digest('hex').slice(0, 10);
-
 // Partie fixe du service worker (sans sa ligne de commentaire d'en-tête)
 const BODY = readFileSync(new URL('./sw-body.js', import.meta.url), 'utf8')
   .split('\n')
@@ -46,11 +41,24 @@ const BODY = readFileSync(new URL('./sw-body.js', import.meta.url), 'utf8')
   .join('\n')
   .trim();
 
+// la partie fixe compte aussi : un changement du service worker lui-même donne une nouvelle version
+const hash = createHash('sha256').update(BODY);
+const H = {};
+for (const f of [...CORE, ...REST]) {
+  const b = readFileSync(join(ROOT, f));
+  hash.update(f + '\0');
+  hash.update(b);
+  H[f === 'index.html' ? './' : f] = createHash('sha256').update(b).digest('hex').slice(0, 10);
+}
+if (CORE.includes('index.html')) H['index.html'] = H['./'];
+const version = hash.digest('hex').slice(0, 10);
+
 const sw = `// Service worker : carte utilisable hors-ligne. Version ${version}
 // Fichier généré par tools/build-sw.mjs : ne pas modifier à la main.
 const V='ski-${version}';
 const CORE=${JSON.stringify(['./', ...CORE])};
 const REST=${JSON.stringify(REST)};
+const H=${JSON.stringify(H)};
 ${BODY}
 `;
 

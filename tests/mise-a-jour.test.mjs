@@ -8,13 +8,17 @@ import { serve, openApp } from './aide.mjs';
 // version servie (10 caractères hexadécimaux, comme celles de build-sw.mjs) ; legacy = version d'avant ce
 // mécanisme, qui ne sait pas attendre (pas de marque SKIP_MSG dans son cache)
 let ver = 'aaaaaaaaaa',
-  legacy = false;
+  legacy = false,
+  change = null, // fichier présenté comme modifié dans la nouvelle version (son empreinte dans H)
+  vus = []; // fichiers demandés au serveur
 let server, browser;
 before(async () => {
   server = await serve({
     rewrite: (p, body) => {
+      vus.push(p);
       if (p !== '/sw.js') return body;
       let s = String(body).replace(/ski-[0-9a-f]{10}/g, 'ski-' + ver);
+      if (change) s = s.replace(new RegExp(`"${change}":"[0-9a-f]{10}"`), `"${change}":"0000000000"`);
       if (legacy) s = s.replace("await c.put(SKIP_MSG,new Response('1'));", '');
       return Buffer.from(s);
     }
@@ -114,4 +118,19 @@ test('premier lancement : la prise en main par le service worker ne recharge pas
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => window.marque), 1);
   await page.context().close();
+});
+
+test('mise à jour : seuls les fichiers modifiés sont téléchargés, les autres sont recopiés', async () => {
+  ver = '1111111111';
+  legacy = false;
+  change = null;
+  const { page } = await ouvrir();
+  vus = [];
+  change = 'js/07-vues.js';
+  await nouvelleVersion(page, '2222222222');
+  assert.ok(await page.evaluate(async () => !!(await swInstalled(await navigator.serviceWorker.getRegistration()))));
+  change = null;
+  const telecharges = vus.filter(p => p !== '/sw.js');
+  await page.context().close();
+  assert.deepEqual(telecharges, ['/js/07-vues.js']);
 });
