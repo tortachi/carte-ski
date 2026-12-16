@@ -18,7 +18,7 @@ GitHub Pages.
 | `graph.json`                  | Réseau utilisé pour le calcul de trajet                                                                                                                                     |
 | `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D                                                                                                           |
 | `sw.js`                       | Service worker (hors ligne). **Généré** par `tools/build-sw.mjs`, ne pas modifier à la main                                                                                 |
-| `tools/`                      | Générateur de `sw.js` ; copie de three.js dans `vendor/` (`npm run vendor`)                                                                                                 |
+| `tools/`                      | Générateur de `sw.js` ; copie de three.js dans `vendor/` (`npm run vendor`) ; scripts de génération des données dans `tools/donnees/`                                       |
 | `vendor/`                     | three.js (vue 3D) : copie exacte du paquet npm `three` figé dans `package.json`, vérifiée par le test `vendor`                                                              |
 | `tests/`                      | Tests automatiques                                                                                                                                                          |
 
@@ -107,12 +107,16 @@ avec les fichiers d'une autre. Le détail est en tête de `tools/sw-body.js` et 
    Le test `donnees` signale tout nom de piste ou de remontée qui n'existe pas dans `data.json`.
 4. `npm run sw` puis `npm test`.
 
+Pistes, remontées et réseau de trajet ne changent pas d'une saison à l'autre sans intervention. Pour les
+mettre à jour depuis OpenStreetMap (nouvelle remontée, piste tracée autrement), voir `tools/donnees/README.md` :
+les scripts écrivent d'abord à part et comparent avec les fichiers servis.
+
 Les dates du séjour et les heures de fermeture ne sont que des valeurs par défaut : chacun peut les
 changer sur son téléphone dans Séjour › Réglages.
 
 ## Tests
 
-`npm test` lance sept séries :
+`npm test` lance huit séries :
 
 - `tests/code.test.mjs` : relecture automatique du code par ESLint (nom de variable mal tapé ou supprimé,
   import oublié, variable inutilisée, erreurs classiques), module par module ; `sw.js` est relu à part. Il
@@ -127,6 +131,8 @@ changer sur son téléphone dans Séjour › Réglages.
   déborde en largeur sur un petit téléphone ;
 - `tests/hors-ligne.test.mjs` : `sw.js` à jour et complet ;
 - `tests/vendor.test.mjs` : `vendor/` est bien la copie du paquet three.js déclaré ;
+- `tests/generateurs.test.mjs` : les scripts de `tools/donnees/` reproduisent `graph.json`, `relief.png` et
+  les calques d'ombre, et gardent les identifiants de `data.json` ;
 - `tests/mise-a-jour.test.mjs` : mise à jour de l'appli dans le navigateur (la nouvelle version attend, puis
   s'installe au bon moment ; bouton « Version » ; passage depuis une version d'avant ce mécanisme).
 

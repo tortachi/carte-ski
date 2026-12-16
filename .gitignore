@@ -17,3 +17,6 @@ Thumbs.db
 # Secrets : l'appli n'en utilise aucun, mais un fichier .env ne doit jamais être publié
 .env
 .env.*
+
+# Sorties des générateurs de données (tools/donnees), à comparer avant de remplacer les fichiers servis
+tools/donnees/sortie/

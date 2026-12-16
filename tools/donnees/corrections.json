@@ -1,0 +1,33 @@
+{
+  "_lisezmoi": "Réglages et corrections manuelles appliqués par les générateurs (voir tools/donnees/README.md). Les remontées sont désignées par leur nom (comparaison sans accents ni majuscules).",
+  "vitesses": {
+    "_": "Vitesse (m/s) par type de remontée ; les télésièges sont débrayables (5 m/s) sauf ceux à pince fixe listés (2,3 m/s).",
+    "Télécabine": 6,
+    "Téléphérique": 8,
+    "Funiculaire": 10,
+    "Téléski": 3,
+    "Tapis": 1,
+    "Fil neige": 1.5,
+    "Télésiège": 5,
+    "Télésiège à pince fixe": 2.3
+  },
+  "telesiegesPinceFixe": ["Mont Blanc", "Céma", "Cugnaï", "Rosset", "TSF3 Col des Vés", "Village", "Rogoney", "Almes", "Panoramic"],
+  "descenteEnCabine": ["Télécabine", "Téléphérique", "Funiculaire"],
+  "navettes": {
+    "_": "Navettes gratuites entre gares (bas des remontées), dans les deux sens : [remontée, remontée, minutes].",
+    "liste": [
+      ["Daille", "Olympique", 10],
+      ["Olympique", "Fornet", 12],
+      ["Solaise", "Olympique", 2],
+      ["Tufs", "Tovière", 10],
+      ["Tovière", "TSD6 Chaudannes", 5],
+      ["TCD10 des Boisses", "Tovière", 12],
+      ["TCD8 des Brévières", "TCD10 des Boisses", 8],
+      ["Daille", "Fornet", 20]
+    ]
+  },
+  "train": {
+    "_": "Train violet (Tignes 1800 ↔ La Daille) : [gare de départ du sens 0, gare de départ du sens 1].",
+    "gares": ["TCD10 des Boisses", "Funival"]
+  }
+}

@@ -6,9 +6,14 @@
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",
     "sw": "node tools/build-sw.mjs",
-    "format": "prettier --write \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\"",
-    "format:check": "prettier --check \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\"",
-    "vendor": "node tools/vendor.mjs"
+    "format": "prettier --write \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/donnees/*.mjs\"",
+    "format:check": "prettier --check \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/donnees/*.mjs\"",
+    "vendor": "node tools/vendor.mjs",
+    "donnees:osm": "node tools/donnees/osm.mjs",
+    "donnees:data": "node tools/donnees/data.mjs",
+    "donnees:reseau": "node tools/donnees/reseau.mjs",
+    "donnees:relief": "node tools/donnees/relief.mjs",
+    "donnees:comparer": "node tools/donnees/comparer.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
