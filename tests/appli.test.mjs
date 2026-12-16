@@ -600,3 +600,32 @@ test('accessibilité : barre d’onglets en navigation, onglet courant annoncé'
   });
   assert.deepEqual(r, { roles: 0, cur: ['vIt'], now: 'Partir maintenant' });
 });
+
+test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’office', async () => {
+  const r = await page.evaluate(() => {
+    go('vToday');
+    const n = q => document.querySelectorAll(q).length;
+    return {
+      mine: n('#tdMine'),
+      best: n('#tdBest'),
+      wx: n('#tdWx'),
+      heure: n('#cT'),
+      actualiser: n('#wxR'),
+      depart: $('#tdFrom') ? $('#tdFrom').value : 'absent',
+      erreur: /impossible|aucun trajet/i.test($('#tdOut').textContent)
+    };
+  });
+  assert.deepEqual(r, { mine: 1, best: 1, wx: 1, heure: 1, actualiser: 1, depart: '', erreur: false });
+});
+
+test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
+  await page.evaluate(() => go('vMe'));
+  await page.waitForSelector('#stats .stat');
+  const r = await page.evaluate(() => {
+    return {
+      tuiles: document.querySelectorAll('#stats .stat').length,
+      trk: $('#trkStats').hidden
+    };
+  });
+  assert.deepEqual(r, { tuiles: 4, trk: true });
+});

@@ -102,7 +102,7 @@ const WMO = c =>
 async function fetchWx(manual) {
   if (!HOSTED || wxBusy) return;
   wxBusy = true;
-  $('#wxR').textContent = '…';
+  wxBtn('…');
   // en montagne, le réseau peut « pendre » sans jamais répondre : on abandonne au bout de 12 s
   const ab = new AbortController(),
     to = setTimeout(() => ab.abort(), 12000);
@@ -135,11 +135,14 @@ async function fetchWx(manual) {
     clearTimeout(to);
     wxBusy = false;
   }
-  $('#wxR').textContent = 'Actualiser';
+  wxBtn('Actualiser');
   renderWx();
-  if ($('#tdMore').open) renderCond();
-  if ($('#vToday').classList.contains('on')) renderToday();
 }
+// bouton « Actualiser » de la carte Météo (absent quand la carte n'est pas affichée)
+const wxBtn = t => {
+  const b = $('#wxR');
+  if (b) b.textContent = t;
+};
 const wxIdx = (h, day, hour) => {
   if (!h._ix) {
     h._ix = new Map();
@@ -156,35 +159,12 @@ function wxVal(i, v, m, day) {
   const r = k < 0 ? null : h[v][k];
   return typeof r === 'number' && isFinite(r) ? r : null;
 }
+// La météo s'affiche dans une seule carte de l'écran « Aujourd'hui » (tdWx, js/11-sejour.js) : on la redessine.
 function renderWx() {
-  const o = $('#wxOut');
-  if (!HOSTED) {
-    o.innerHTML =
-      '<p class="small">La météo en direct fonctionne dans la version installée sur votre site (GitHub Pages). Ici, la page n\'a pas le droit d\'interroger un service extérieur.</p>';
-    $('#wxR').hidden = true;
-    return;
-  }
-  if (!WX) {
-    o.innerHTML = '<p class="small">Pas encore de météo : connectez-vous au réseau puis touchez Actualiser.</p>';
-    return;
-  }
-  if (!wxCovers()) {
-    o.innerHTML = wxTooOld();
-    return;
-  }
-  const age = Math.round((Date.now() - WX.t) / 60000),
-    m = nowMin(),
-    day = todayStr();
-  const cards = WXP.map((p, i) => {
-    const T = wxVal(i, 'temperature_2m', m),
-      W = wxVal(i, 'wind_speed_10m', m),
-      G = wxVal(i, 'wind_gusts_10m', m),
-      C = wxVal(i, 'weather_code', m),
-      V = wxVal(i, 'visibility', m);
-    return T === null
-      ? `<div><small>${esc(p[0])}</small><b>—</b><small>pas de données pour aujourd'hui</small></div>`
-      : `<div><small>${esc(p[0])}</small><b>${Math.round(T)}°</b><small>${WMO(C)}</small><small>Vent ${Math.round(W)} km/h, rafales ${Math.round(G)}</small><small>Visibilité ${V >= 10000 ? '> 10 km' : (V / 1000).toFixed(1).replace('.', ',') + ' km'}</small></div>`;
-  }).join('');
+  if ($('#vToday').classList.contains('on') && PI.length) renderToday();
+}
+// Bande heure par heure à Bellevarde, isotherme et neige du jour : partie dépliable de la carte Météo
+function wxHoursHTML() {
   const fl = [...Array(24).keys()].map(hh => wxVal(1, 'freezing_level_height', hh * 60)).filter(v => v !== null);
   let sn = 0;
   for (let hh = 0; hh < 24; hh++) {
@@ -201,8 +181,7 @@ function renderWx() {
         : `<div><b>${hh} h</b>${Math.round(T)}°<br>${C < 25 ? 'soleil' : C < 70 ? 'nuages' : 'couvert'}<br>${Math.round(W)} km/h</div>`;
     })
     .join('');
-  const al = wxAlerts();
-  o.innerHTML = `<div class="wx">${cards}</div>${fl.length ? `<p class="small">Isotherme 0 °C aujourd'hui : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm</p>` : ''}<h4 class="sub">Bellevarde heure par heure</h4><div class="hr">${hrs || '<p class="small">Pas de prévision pour aujourd\'hui.</p>'}</div>${al.map(a => `<div class="warn">${esc(a)}</div>`).join('')}${freshLine(WX.t, 180, 'Prévision Open-Meteo')}`;
+  return `<div class="hr">${hrs || '<p class="small">Pas de prévision pour aujourd\'hui.</p>'}</div>${fl.length ? `<p class="small">Isotherme 0 °C : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm · rafales en km/h</p>` : ''}`;
 }
 
 function wxAlerts() {
@@ -303,45 +282,40 @@ function bestAt(m, n, excl) {
     .sort((a, b) => b.o.s - a.o.s || b.s - a.s || b.p.dz - a.p.dz)
     .slice(0, n);
 }
-function renderCond() {
-  renderWx();
-  if (!$('#cT').value) $('#cT').value = fmt(Math.min(Math.max(nowMin(), 540), 1020));
-  const m = toMin($('#cT').value) || 600;
-  $('#cOut').innerHTML = bestAt(m, 12)
-    .map(
-      ({ p, o, s }) =>
-        `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s > 0.5 ? 'soleil' : 'ombre'} · ${ASP(p.asp)} · ${p.alt} m · ${p.dz} m D-</small></button></div>`
-    )
-    .join('');
+/* ---- Carte « Où skier » : une heure au choix (maintenant par défaut), les meilleures pistes, le plan soleil ---- */
+let CT_M = null; // heure choisie en minutes ; null = maintenant (suit l'heure qui passe)
+const ctNow = () => Math.min(Math.max(nowMin(), 540), 1020);
+const ctMin = () => (CT_M === null ? ctNow() : CT_M);
+const condRow = ({ p, o, s }, sunTxt) =>
+  `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)}${sunTxt ? ' · ' + (s > 0.5 ? 'soleil' : 'ombre') : ''} · ${ASP(p.asp)} · ${p.alt} m · ${p.dz} m D-</small></button><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`;
+function condHTML() {
+  const m = ctMin(),
+    L = bestAt(m, 12),
+    top = L.slice(0, 5),
+    more = L.slice(5);
   const used = new Set();
-  $('#cPlan').innerHTML = [
+  const plan = [
     [570, 'Début de matinée', 'Versants est : ils prennent le soleil en premier et décaillent vers 10 h.'],
     [690, 'Fin de matinée', 'Plein sud et altitude moyenne : la neige est à point.'],
     [810, "Début d'après-midi", 'Montez en altitude et visez les versants ouest et nord.'],
     [900, 'Fin de journée', "Évitez le bas des pistes exposées : neige lourde. Les versants à l'ombre regèlent vite."]
   ]
-    .map(([m, t, d]) => {
-      const b = bestAt(m, 4, used);
+    .map(([t, h, d]) => {
+      const b = bestAt(t, 4, used);
       b.forEach(x => used.add(x.p.id));
-      return `<h4 class="sub">${fmt(m)} · ${t}</h4><p class="small" style="margin:0 0 4px">${d}</p>${b.map(({ p, o }) => `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${ASP(p.asp)} · ${p.alt} m</small></button><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`).join('')}`;
+      return `<h4 class="sub">${fmt(t)} · ${h}</h4><p class="small" style="margin:0 0 4px">${d}</p>${b.map(x => condRow(x, false)).join('')}`;
     })
     .join('');
+  return `<div class="cthead"><label for="cT">À</label><input type="time" id="cT" value="${fmt(m)}" step="900">${CT_M !== null ? '<button class="btn ghost" data-tact="ctnow" style="min-height:40px">Maintenant</button>' : ''}<button class="btn" data-tact="sun" style="min-height:40px;margin-left:auto">Voir sur la carte</button></div>
+<p class="small" style="margin:0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>${top.map(x => condRow(x, true)).join('')}${more.length ? `<details class="more" id="cMoreD"><summary>${more.length} autres pistes</summary>${more.map(x => condRow(x, true)).join('')}</details>` : ''}<details class="more" id="cPlanD"><summary>Plan soleil de la journée</summary>${plan}<p class="small">Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous voyez sur place.</p></details>`;
 }
-$('#cT').addEventListener('change', renderCond);
-function openMore() {
-  go('vToday');
-  const d = $('#tdMore');
-  d.open = true;
-  if (PI.length) renderCond();
-  setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
-}
-$('#tdMore').addEventListener('toggle', () => {
-  if ($('#tdMore').open && PI.length) renderCond();
+document.addEventListener('change', e => {
+  if (!e.target || e.target.id !== 'cT') return;
+  const m = toMin(e.target.value);
+  if (m === null) return;
+  CT_M = m === ctNow() ? null : m;
+  renderToday();
 });
-$('#cMap').onclick = () => {
-  go('vMap');
-  sunOn(toMin($('#cT').value) || 600);
-};
 function sunOn(m) {
   m = Math.round((Math.min(Math.max(m, 480), 1080) - 480) / 30) * 30 + 480;
   SUNM = m;
@@ -425,7 +399,6 @@ function dayToggle(id) {
   }
   save('tvi3.day', DAY);
   renderDayList();
-  if ($('#tdMore').open) renderCond();
   if ($('#vToday').classList.contains('on')) renderToday();
   toast(i >= 0 ? 'Retirée de ma journée' : 'Ajoutée à ma journée');
 }

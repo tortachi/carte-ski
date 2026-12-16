@@ -58,8 +58,13 @@ async function renderCarnet() {
         )}${D.u.length > 14 ? `<span class="small">+${D.u.length - 14}</span>` : ''}</div>${(D.trk && D.trk.dist > 0) || trkHas(d) ? `<div class="row" style="margin-top:8px"><button class="btn ghost" style="min-height:40px;padding:0 12px" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost" style="min-height:40px;padding:0 12px" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost" style="min-height:40px;padding:0 12px" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}</div>`;
     })
     .reverse();
+  // un seul bloc de chiffres pour tout le séjour, en haut de l'écran Séjour
+  const dp = PI.filter(p => done.has(p.id) && p.n),
+    dz = ks.length ? tot.dz : dp.reduce((s, p) => s + p.dz, 0); // pistes cochées sans date : on compte leur dénivelé
+  $('#stats').innerHTML =
+    `<div class="stat"><b>${ks.length}</b><span>jour${ks.length > 1 ? 's' : ''} de ski</span></div><div class="stat"><b>${dp.length}</b><span>piste${dp.length > 1 ? 's' : ''} faite${dp.length > 1 ? 's' : ''}</span></div><div class="stat" style="background:#111"><b>${(dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div><div class="stat" style="background:var(--r)"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div>`;
   $('#carnet').innerHTML = ks.length
-    ? `<div class="stats"><div class="stat"><b>${ks.length}</b><span>jour${ks.length > 1 ? 's' : ''} de ski</span></div><div class="stat" style="background:#111"><b>${(tot.dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div><div class="stat" style="background:var(--r)"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div></div>${best ? `<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.join('')}<button class="btn acc" id="shareOpen" style="width:100%;margin-top:4px">Partager mon séjour</button>`
+    ? `${best ? `<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.join('')}<button class="btn acc" id="shareOpen" style="width:100%;margin-top:4px">Partager mon séjour</button>`
     : '<p class="small">Cochez vos pistes ou enregistrez vos journées au GPS : le carnet se remplit tout seul.</p>';
   BILAN = () =>
     `Mon ski à Tignes – Val d'Isère : ${ks.length} jours, ${done.size} pistes, ${(tot.dz / 1000).toFixed(1).replace('.', ',')} km de dénivelé${tot.vmax ? ', record ' + Math.round(tot.vmax) + ' km/h' : ''}. Badges : ${BADGES_OK.join(', ') || 'aucun'}.`;
@@ -294,24 +299,31 @@ function tdHead() {
           : 'Séjour terminé : le carnet reste dans « Séjour ».';
   return `<p class="tdate">${esc(lbl)}</p><h2>Aujourd'hui</h2><p class="lead">${sub}</p>`;
 }
+// Carte Météo unique : maintenant aux 3 altitudes, heure par heure (dépliable), demain ; le soir, demain d'abord
 function tdWx(fold) {
   if (!HOSTED) return '';
+  const btn = '<button class="btn ghost" id="wxR" data-tact="wx" style="min-height:36px">Actualiser</button>';
   if (!WX)
+    return tdCard('Météo', `<p class="small">Pas encore de météo : connectez-vous au réseau.</p>${btn}`, 'tdWx', fold);
+  const tom = wxTomorrowHTML(),
+    tomDay = esc(new Date(tomorrowStr() + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long' })),
+    foot = `${freshLine(WX.t, 180, 'Prévision Open-Meteo')}${btn}`;
+  if (!wxCovers())
     return tdCard(
       'Météo',
-      '<p class="small">Pas encore de météo : connectez-vous au réseau.</p><button class="btn ghost" data-tact="wx">Actualiser</button>',
-      '',
+      wxTooOld() + (tom ? `<h4 class="sub">Demain · ${tomDay}</h4>${tom}` : '') + btn,
+      'tdWx',
       fold
     );
-  if (!wxCovers())
-    return tdCard('Météo', wxTooOld() + '<button class="btn ghost" data-tact="wx">Actualiser</button>', '', fold);
-  const m = Math.min(Math.max(nowMin(), 480), 1080),
-    age = Math.round((Date.now() - WX.t) / 60000);
+  if (tdSlot() === 'eve' && tom) return tdCard(`Météo de demain · ${tomDay}`, tom + foot, 'tdWx', fold);
+  const m = Math.min(Math.max(nowMin(), 480), 1080);
   const rows = WXP.map((p, i) => {
     const T = wxVal(i, 'temperature_2m', m),
       C = wxVal(i, 'weather_code', m),
-      G = wxVal(i, 'wind_gusts_10m', m);
-    return `<div class="tdwx"><span>${esc(p[0])}</span><b>${T === null ? '—' : Math.round(T) + '°'}</b><small>${T === null ? 'pas de données' : WMO(C) + ' · rafales ' + Math.round(G) + ' km/h'}</small></div>`;
+      G = wxVal(i, 'wind_gusts_10m', m),
+      V = wxVal(i, 'visibility', m);
+    const vis = V !== null && V < 10000 ? ' · visibilité ' + (V / 1000).toFixed(1).replace('.', ',') + ' km' : '';
+    return `<div class="tdwx"><span>${esc(p[0])}</span><b>${T === null ? '—' : Math.round(T) + '°'}</b><small>${T === null ? 'pas de données' : WMO(C) + ' · rafales ' + Math.round(G) + ' km/h' + vis}</small></div>`;
   }).join('');
   const al = wxAlerts()
     .map(a => `<div class="warn">${esc(a)}</div>`)
@@ -320,25 +332,28 @@ function tdWx(fold) {
     `Météo à ${fmt(m)}`,
     rows +
       al +
-      `${freshLine(WX.t, 180, 'Prévision Open-Meteo')}<p class="small" style="margin:2px 0 0"><a href="#" data-tact="cond" style="color:inherit">Détail par altitude, heure par heure</a></p>`,
-    '',
+      `<details class="more" id="wxHoursD"><summary>Heure par heure à Bellevarde</summary>${wxHoursHTML()}</details>` +
+      (tom ? `<h4 class="sub">Demain · ${tomDay}</h4>${tom}` : '') +
+      foot,
+    'tdWx',
     fold
   );
 }
+// Carte « Où skier » unique (contenu : condHTML, js/09-meteo-soleil.js)
 function tdBest(fold) {
-  const m = Math.min(Math.max(nowMin(), 540), 1020);
-  const L = bestAt(m, 3)
-    .map(
-      ({ p, o, s }) =>
-        `<div class="item"><button type="button" class="nm" data-act="cshow" data-id="${esc(p.id)}"><b><span class="dot" style="background:${CC[p.c]}"></span>${esc(p.n)}</b><small>${snowBadge(o)} · ${s > 0.5 ? 'soleil' : 'ombre'} · ${ASP(p.asp)} · ${p.alt} m</small></button><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${esc(p.id)}">${DAY.list.includes(p.id) ? '✓' : '+'}</button></div>`
-    )
-    .join('');
-  return tdCard(
-    `Où skier à ${fmt(m)} ?`,
-    `<p>Les meilleures pistes de votre niveau selon le soleil et la neige (estimation).</p>${L}<div class="row" style="margin-top:10px"><button class="btn" data-tact="sun">Voir le soleil sur la carte</button><button class="btn ghost" data-tact="cond">Plan soleil du jour</button></div>`,
-    '',
-    fold
-  );
+  return tdCard('Où skier', condHTML(), 'tdBest', fold);
+}
+// « Partir avant 16:05 » : même affichage depuis la position GPS ou depuis un point choisi
+function deadHTML(D, gps) {
+  if (D.free)
+    return `<div class="res"><div class="big">Retour à skis, sans remontée</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Environ ${dur(D.skiT)} : pas d'heure limite (rentrez avant la fermeture des pistes).</div></div>`;
+  const left = D.ski !== null ? D.ski - nowMin() : null;
+  let h = '';
+  if (D.ski !== null)
+    h += `<div class="res" style="background:${left < 30 && left > -600 ? 'var(--r)' : 'var(--head)'}"><div class="big">Partir avant ${fmt(D.ski)}</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">${gps ? 'Depuis votre position' : 'Depuis ce point'}, trajet ${dur(D.skiT)} au niveau ${['', 'bleu', 'rouge', 'noir'][ST.lvl]}, marge de 5 min comprise${left > 0 && left < 600 ? ' · il reste ' + dur(left * 60) : left <= 0 && left > -600 ? ' · liaison probablement ratée' : ''}.</div></div>`;
+  if (D.bus !== null && (D.ski === null || D.bus > D.ski + 10))
+    h += `<div class="warn">${D.ski === null ? 'Liaison à skis fermée' : 'Plan B si vous ratez la liaison'} : train violet gratuit, partir au plus tard à ${fmt(D.bus)}.</div>`;
+  return h;
 }
 function tdDead(fold) {
   const home = (VILLAGES.find(v => v[0] === ST.home) || VILLAGES[0])[1],
@@ -347,11 +362,9 @@ function tdDead(fold) {
   let from = '';
   if (!ME) {
     const o = [...$('#rFrom').options].filter(x => x.value && x.value !== 'gps:' && x.value !== 'home:');
-    const cur = o.some(x => x.value === tdFromV)
-      ? tdFromV
-      : (o.find(x => x.value.startsWith('lt:')) || o.find(x => !x.value.startsWith('v:')) || o[0] || {}).value;
-    tdFromV = cur;
-    from = `<label for="tdFrom">Depuis</label><select id="tdFrom">${o.map(x => `<option value="${esc(x.value)}"${x.value === cur ? ' selected' : ''}>${esc(x.textContent)}</option>`).join('')}</select>${GEO ? '<button class="btn ghost" data-tact="gps" style="margin-top:8px">Utiliser ma position</button>' : ''}`;
+    if (!o.some(x => x.value === tdFromV)) tdFromV = '';
+    // pas de point imposé par défaut : sinon la carte affichait une erreur avant tout choix
+    from = `<label for="tdFrom">Depuis</label><select id="tdFrom"><option value="">Choisir un point de départ…</option>${o.map(x => `<option value="${esc(x.value)}"${x.value === tdFromV ? ' selected' : ''}>${esc(x.textContent)}</option>`).join('')}</select>${GEO ? '<button class="btn ghost" data-tact="gps" style="margin-top:8px">Utiliser ma position</button>' : ''}`;
   }
   return tdCard(
     'Rentrer à la maison',
@@ -394,17 +407,7 @@ async function tdDeadCalc() {
     o.innerHTML = '<div class="warn">Pas de trajet vers la maison à votre niveau depuis votre position.</div>';
     return;
   }
-  const left = D.ski !== null ? D.ski - nowMin() : null;
-  o.innerHTML = D.free
-    ? `<div class="res"><div class="big">Retour à skis</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Environ ${dur(D.skiT)}, sans remontée à prendre.</div></div>`
-    : D.ski !== null
-      ? `<div class="res" style="background:${left !== null && left < 30 ? 'var(--r)' : 'var(--head)'}"><div class="big">Partir avant ${fmt(D.ski)}</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Depuis votre position, trajet ${dur(D.skiT)}${left > 0 && left < 600 ? ' · il reste ' + dur(left * 60) : left !== null && left <= 0 ? ' · liaison probablement ratée' : ''}.</div></div>` +
-        (D.bus !== null && D.bus > D.ski + 10
-          ? `<div class="warn">Plan B : train violet gratuit, partir au plus tard à ${fmt(D.bus)}.</div>`
-          : '')
-      : D.bus !== null
-        ? `<div class="warn">Liaison à skis fermée : train violet gratuit, partir au plus tard à ${fmt(D.bus)}.</div>`
-        : '';
+  o.innerHTML = deadHTML(D, true);
 }
 function tdIdeaPick() {
   const ok = IT.filter(t => t.lvl === 'r' || ST.lvl >= 3);
@@ -420,35 +423,27 @@ const itUl = t =>
         `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}</li>`
     )
     .join('')}</ul>`;
-const SUGG_NOTE =
-  '<p class="small" style="margin:0 0 6px">Suggestion de l\'appli, rien n\'est encore dans votre journée : touchez « Calculer » pour l\'adopter.</p>';
-function tdProg(fold) {
+// Idée du jour (planning de la semaine, ou idée de journée de l'appli) : affichée dans « Ma journée » tant que rien n'est prévu
+function tdIdea() {
   const d = todayStr(),
-    P = stayDays().includes(d) && makePlan()[d];
+    P = stayDays().includes(d) && makePlan()[d],
+    pick = '<button class="btn ghost" data-tact="day">Choisir mes pistes</button>';
   if (P) {
     const t = P.S.it && IT.find(x => x.id === P.S.it),
-      ok = t && ST.lvl >= 2 && (t.lvl === 'r' || ST.lvl >= 3);
-    return tdCard(
-      P.manual ? 'Secteur du jour' : "Idée pour aujourd'hui",
-      `${P.manual ? '' : SUGG_NOTE}<p style="color:var(--ink);font-weight:600;margin-bottom:4px">${esc(P.S.n)}</p><p class="small" style="margin-top:0">${P.manual ? 'Votre choix dans le planning de la semaine.' : esc(secWhy(P.S, P.w))}</p>${ok ? `<p class="small" style="margin:6px 0 0">Idée : ${esc(t.n)}</p>${itUl(t)}` : ''}<div class="row"><button class="btn acc" data-tact="planday" data-id="${P.S.id}">${ok ? 'Calculer cette journée' : 'Préparer la journée'}</button><button class="btn ghost" data-tact="plansee">Toute la semaine</button></div>`,
-      'tdProg',
-      fold
-    );
+      ok = t && ST.lvl >= 2 && (t.lvl === 'r' || ST.lvl >= 3),
+      // « Le grand tour Val ↔ Tignes » sous « Grand tour Val ↔ Tignes » : même nom, on ne le répète pas
+      nm = x =>
+        x
+          .toLowerCase()
+          .replace(/^(le|la|les|l') ?/, '')
+          .trim(),
+      same = ok && nm(t.n) === nm(P.S.n);
+    return `<p class="small" style="margin:0">${P.manual ? 'Rien de prévu. Secteur choisi dans le planning :' : "Rien de prévu. Proposition de l'appli :"}</p><p style="color:var(--ink);font-weight:600;margin:4px 0">${esc(P.S.n)}</p><p class="small" style="margin-top:0">${P.manual ? '' : esc(secWhy(P.S, P.w))}</p>${ok ? `${same ? '' : `<p class="small" style="margin:6px 0 0">Idée : ${esc(t.n)}</p>`}${itUl(t)}` : ''}<div class="row"><button class="btn acc" data-tact="planday" data-id="${P.S.id}">${ok ? 'Calculer cette journée' : 'Préparer la journée'}</button>${pick}<button class="btn ghost" data-tact="plansee">Toute la semaine</button></div>`;
   }
   if (ST.lvl < 2)
-    return tdCard(
-      "Idée pour aujourd'hui",
-      '<p>Laissez l\'appli choisir des pistes de votre niveau selon le soleil et la neige.</p><button class="btn acc" data-tact="sugg" style="width:100%">Me proposer une journée</button>',
-      'tdProg',
-      fold
-    );
+    return `<p class="small" style="margin-top:0">Rien de prévu : l'appli peut choisir des pistes de votre niveau selon le soleil et la neige.</p><div class="row"><button class="btn acc" data-tact="sugg">Me proposer une journée</button>${pick}</div>`;
   const { t, windy } = tdIdeaPick();
-  return tdCard(
-    "Idée pour aujourd'hui",
-    `${SUGG_NOTE}<p style="color:var(--ink);font-weight:600;margin-bottom:4px">${esc(t.n)}</p><p class="small" style="margin-top:0">${esc(t.d)}${windy ? " Choisie à l'abri du vent." : ''}</p>${itUl(t)}<div class="row"><button class="btn acc" data-act="it" data-id="${t.id}">Calculer cette journée</button><button class="btn ghost" data-tact="sugg">Autre chose</button></div>`,
-    'tdProg',
-    fold
-  );
+  return `<p class="small" style="margin:0">Rien de prévu. Proposition de l'appli :</p><p style="color:var(--ink);font-weight:600;margin:4px 0">${esc(t.n)}</p><p class="small" style="margin-top:0">${esc(t.d)}${windy ? " Choisie à l'abri du vent." : ''}</p>${itUl(t)}<div class="row"><button class="btn acc" data-act="it" data-id="${t.id}">Calculer cette journée</button>${pick}</div>`;
 }
 function tdResume() {
   const t = todayStr(),
@@ -460,49 +455,37 @@ function tdResume() {
     '<p>Une image avec la carte de vos traces, le dénivelé de chaque jour, vos records et vos défis, prête à envoyer.</p><button class="btn acc" data-tact="resume" style="width:100%">Créer l\'image du séjour</button>'
   );
 }
+// Carte « Ma journée » unique : vos pistes si la journée est prête, sinon l'idée du jour
 function tdMine(fold) {
   const L = DAY.list.map(id => byId[id]).filter(Boolean);
-  const lst = L.length
-    ? `<ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul>`
-    : '<p class="small" style="margin-top:0">Rien de prévu pour l\'instant : choisissez vos pistes et votre resto, l\'appli calcule l\'ordre, les remontées et l\'heure du retour.</p>';
-  return tdCard(
-    'Ma journée',
-    `${lst}<div class="row"><button class="btn ${L.length ? 'acc' : 'ghost'}" data-tact="day" style="flex:1">${L.length ? 'Parcours et horaires' : 'Préparer ma journée'}</button><button class="btn ghost" data-tact="near">Le plus proche</button>${findMy()}</div>`,
-    '',
-    fold
-  );
+  const body = L.length
+    ? `<ul class="itp">${L.map(p => `<li><span class="dot" style="background:${CC[p.c]}"></span><b>${esc(p.n)}</b> ${done.has(p.id) ? '✓' : ''}</li>`).join('')}</ul><div class="row"><button class="btn acc" data-tact="day" style="flex:1">Parcours et horaires</button>${findMy()}</div>`
+    : tdIdea() + (findMy() ? `<div class="row">${findMy()}</div>` : '');
+  return tdCard('Ma journée', body, 'tdMine', fold);
 }
 // Les cartes du moment d'abord et ouvertes ; les autres repliées en dessous
 function tdSlot(m = nowMin()) {
   const cl = toMin(ST.close) || 1020;
   return m < 660 ? 'am' : m < 840 ? 'day' : m <= cl + 10 ? 'pm' : 'eve';
 }
+// Quatre cartes, chacune une seule fois : Ma journée, Où skier, Météo (avec demain), Rentrer à la maison
 const TD_ORDER = {
   am: [
-    ['mine', 'prog', 'wx'],
-    ['best', 'home', 'tom']
+    ['mine', 'wx'],
+    ['best', 'home']
   ],
-  day: [
-    ['best', 'wx', 'mine'],
-    ['prog', 'home', 'tom']
-  ],
-  pm: [
-    ['home', 'best', 'mine'],
-    ['wx', 'prog', 'tom']
-  ],
+  day: [['best', 'wx', 'mine'], ['home']],
+  pm: [['home', 'best', 'mine'], ['wx']],
   eve: [
-    ['tom', 'mine'],
-    ['wx', 'prog', 'home', 'best']
+    ['wx', 'mine'],
+    ['best', 'home']
   ]
 };
 function renderToday() {
-  const F = { prog: tdProg, wx: tdWx, best: tdBest, home: tdDead, mine: tdMine, tom: tdTomorrow };
-  let [op, fo] = TD_ORDER[tdSlot()];
-  // journée déjà préparée : l'idée de l'appli passe dans les cartes repliées
-  if (DAY.list.length && op.includes('prog')) {
-    op = op.filter(k => k !== 'prog');
-    fo = ['prog', ...fo];
-  }
+  const F = { wx: tdWx, best: tdBest, home: tdDead, mine: tdMine };
+  const [op, fo] = TD_ORDER[tdSlot()];
+  // les parties que l'utilisateur a dépliées restent dépliées quand l'écran se redessine
+  const openIds = [...document.querySelectorAll('#tdOut details[open][id]')].map(d => d.id);
   $('#tdOut').innerHTML =
     tdHead() +
     tdRdv() +
@@ -512,6 +495,10 @@ function renderToday() {
     op.map(k => F[k](false)).join('') +
     (fo.length ? '<p class="small tdlater">Plus tard ou plus tôt dans la journée</p>' : '') +
     fo.map(k => F[k](true)).join('');
+  openIds.forEach(id => {
+    const d = document.getElementById(id);
+    if (d) d.open = true;
+  });
   tdDeadCalc();
   rdvCalc();
   tdLastCalc();
@@ -531,13 +518,6 @@ document.addEventListener('click', e => {
   }
   if (a === 'neargo') {
     nearGo(b.dataset.id);
-    return;
-  }
-  if (a === 'near') {
-    nearCat = 'wc';
-    $('#q').value = '';
-    go('vList');
-    renderList();
     return;
   }
   if (a === 'lastshow') {
@@ -566,11 +546,13 @@ document.addEventListener('click', e => {
     return;
   }
   if (a === 'wx') fetchWx(true);
-  else if (a === 'cond') openMore();
-  else if (a === 'sos') go('vSos');
+  else if (a === 'ctnow') {
+    CT_M = null;
+    renderToday();
+  } else if (a === 'sos') go('vSos');
   else if (a === 'sun') {
     go('vMap');
-    sunOn(Math.min(Math.max(nowMin(), 540), 1020));
+    sunOn(ctMin());
   } else if (a === 'day') {
     go('vIt');
     itMode('J');
@@ -852,7 +834,8 @@ function rdvAct(a) {
 }
 
 /* ================= Demain ================= */
-function tdTomorrow(fold) {
+// Demain (Bellevarde) : ciel, températures, neige, rafales et conseils ; affiché dans la carte Météo
+function wxTomorrowHTML() {
   if (!WX) return '';
   const d = tomorrowStr(),
     v = (k, h) => wxVal(1, k, h * 60, d);
@@ -879,13 +862,7 @@ function tdTomorrow(fold) {
     tips.push('Grand beau : commencez par les versants est, la neige de printemps décaille vers 10 h.');
   if (gm >= 70) tips.push('Vent fort en altitude : le glacier risque de fermer, prévoyez une journée plus basse.');
   if (cm >= 85) tips.push('Jour blanc probable : restez près des arbres (La Daille, Le Fornet, Les Brévières).');
-  const oldW = (Date.now() - WX.t) / 60000 > 180;
-  return tdCard(
-    `Demain · ${esc(new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long' }))}`,
-    `<div class="wx" style="margin-top:4px"><div><small>Ciel</small><b style="font-size:20px">${sky}</b><small>${c13 === null ? '' : WMO(c13)}</small></div><div><small>Bellevarde</small><b>${Math.round(v('temperature_2m', 9))}° / ${Math.round(v('temperature_2m', 13))}°</b><small>9 h / 13 h</small></div><div><small>Neige 24 h</small><b>${Math.round(sn)} cm</b><small>rafales ${Math.round(gm)} km/h</small></div></div>${tips.map(t => `<p class="small" style="color:var(--ink);margin:6px 0 0">${esc(t)}</p>`).join('')}${oldW ? freshLine(WX.t, 180, 'Prévision Open-Meteo') : ''}`,
-    '',
-    fold
-  );
+  return `<div class="wx" style="margin-top:4px"><div><small>Ciel</small><b style="font-size:20px">${sky}</b><small>${c13 === null ? '' : WMO(c13)}</small></div><div><small>Bellevarde</small><b>${Math.round(v('temperature_2m', 9))}° / ${Math.round(v('temperature_2m', 13))}°</b><small>9 h / 13 h</small></div><div><small>Neige 24 h</small><b>${Math.round(sn)} cm</b><small>rafales ${Math.round(gm)} km/h</small></div></div>${tips.map(t => `<p class="small" style="color:var(--ink);margin:6px 0 0">${esc(t)}</p>`).join('')}`;
 }
 
 /* ================= Installation ================= */

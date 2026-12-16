@@ -106,11 +106,8 @@ function applyLieux() {
 }
 function renderMe() {
   applyLieux();
-  const dp = PI.filter(p => done.has(p.id));
-  const L = dp.reduce((s, p) => s + p.L, 0),
-    Z = dp.reduce((s, p) => s + p.dz, 0);
-  $('#stats').innerHTML =
-    `<div class="stat"><b>${dp.filter(p => p.n).length}</b><span>pistes faites</span></div><div class="stat" style="background:var(--r)"><b>${km(L)}</b><span>de pistes</span></div><div class="stat" style="background:#111"><b>${(Z / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div>`;
+  // les chiffres du séjour (#stats) sont calculés avec le carnet, jour par jour : renderCarnet (js/11-sejour.js)
+  if ($('#vMe').classList.contains('on')) renderCarnet();
   $('#bars').innerHTML = ['n', 'r', 'b', 'f']
     .map(c => {
       const all = PI.filter(p => p.c === c && p.n),

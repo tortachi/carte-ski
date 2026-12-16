@@ -908,22 +908,12 @@ async function homeDeadline() {
     out.innerHTML = '<p class="small">Le départ choisi est déjà à la maison.</p>';
     return;
   }
-  const lvl = ST.lvl;
-  const D = latestDep(G, src, dst, lvl);
+  const D = latestDep(G, src, dst, ST.lvl);
   if (!D) {
     out.innerHTML = '<div class="warn">Pas de trajet vers la maison à ce niveau depuis ce point.</div>';
     return;
   }
-  const now = nowMin(),
-    left = D.ski !== null ? D.ski - now : -1;
-  out.innerHTML = D.free
-    ? `<div class="res"><div class="big">Retour à skis, sans remontée</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">Environ ${dur(D.skiT)} : aucune remontée à prendre, donc pas d'heure limite (rentrez avant la fermeture des pistes).</div></div>`
-    : (D.ski !== null
-        ? `<div class="res" style="background:${left < 30 && left > -600 ? 'var(--r)' : 'var(--head)'}"><div class="big">Partir avant ${fmt(D.ski)}</div><div class="small" style="color:#fff;opacity:.9;margin-top:6px">À skis et en remontées, trajet ${dur(D.skiT)} au niveau ${['', 'bleu', 'rouge', 'noir'][lvl]}, marge de 5 min comprise${left > 0 && left < 600 ? ' · il reste ' + dur(left * 60) : ''}.</div></div>`
-        : '') +
-      (D.bus !== null && (D.ski === null || D.bus > D.ski + 10)
-        ? `<div class="warn">Plan B si vous ratez la liaison : train violet gratuit, partir au plus tard à ${fmt(D.bus)} pour l'attraper.</div>`
-        : '');
+  out.innerHTML = deadHTML(D, false); // affichage commun avec le calcul depuis la position GPS
 }
 function latestDep(G, src, dst, lvl) {
   const H0 = toMin(ST.close) + 150;
