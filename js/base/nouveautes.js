@@ -20,6 +20,8 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-17',
     points: [
+      'Aller à… : mode Ski, Ski de fond ou À pied. À pied ou en ski de fond, le trajet ne passe que par les remontées que Tignes autorise (cet hiver), sans les pistes.',
+      'Fiche d’une remontée : accès piétons et ski de fond, et « accès libre » quand le forfait n’est pas demandé.',
       'Séjour › Nouveautés : la liste des changements de l’appli, annoncée après chaque mise à jour.',
       'Premier lancement : la progression du téléchargement de la carte hors ligne s’affiche.',
       'Traces GPS et météo rangées à part : plus de place pour vos pistes faites et vos points.',

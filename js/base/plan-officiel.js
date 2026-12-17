@@ -84,6 +84,51 @@ export const PLAN_JONCTIONS = [
   ['lac/parc a moutons', 'b', 'bot', ['l', 'solaise', 'top']]
 ];
 export const NOM_SECTEUR = { val: "Val d'Isère", tig: 'Tignes' };
+/* Conditions d'accès aux remontées de Tignes, hiver 2026-27 (document « DQ04 16 » de la STGM :
+   public.tignes.net/TIGNES.NET/RM/ACCES_RM_TIGNES_HIVER.pdf). Clé : nom de la remontée (cle) ;
+   valeur : [ski de fond permis, piéton permis, précision pour les piétons]. « Accès libre » : sans forfait.
+   Absentes de data.json : téléskis 3500 I & II, tapis de Balme, ascenseur des Brévières (tous permis aux
+   piétons sauf les téléskis). Val d'Isère n'est pas dans ce document : ses remontées restent « non renseignées »
+   et ne servent pas aux trajets à pied ou en ski de fond. */
+export const ACCES_REMONTEES = {
+  'perce-neige': [1, 1, 'déconseillé aux moins de 2 ans'],
+  'grande motte': [0, 1, 'interdit aux moins de 2 ans'],
+  toviere: [0, 1],
+  'tcd8 des brevieres': [1, 1, 'accès libre'],
+  'tcd10 des boisses': [1, 1],
+  lanches: [0, 0],
+  vanoise: [1, 0],
+  'tsd6 bollin': [0, 1, 'accès libre'],
+  fresse: [0, 0],
+  paquis: [0, 0],
+  'tsd6 chaudannes': [1, 1],
+  tommeuses: [0, 0],
+  merles: [0, 0],
+  'tsd6 grattalu': [0, 0],
+  'tsd6 tichot': [0, 1],
+  palafour: [0, 0],
+  'aiguille percee': [0, 0],
+  'tsd6 aiguille rouge': [1, 1],
+  'tsd6 marais': [0, 0],
+  tufs: [0, 0],
+  rosset: [1, 0],
+  panoramic: [1, 0],
+  'tsf3 col des ves': [0, 0],
+  'grand huit': [0, 0],
+  almes: [0, 0],
+  'tkd1 chardonnet': [0, 0],
+  'combe folle': [0, 0],
+  'tkd1 col du palet': [0, 0],
+  'tke grande parei': [0, 0],
+  lavachet: [0, 0],
+  centre: [1, 1, 'accès libre'],
+  'tapis 1 tignes 1800': [1, 1, 'accès libre'],
+  'tapis 2 tignes 1800': [1, 1, 'accès libre'],
+  'val claret': [0, 1, 'accès libre'],
+  replat: [0, 0]
+};
+/** Façons de se déplacer : seul le ski emprunte les pistes ; les autres ne prennent que les remontées permises. */
+export const MODES = { ski: 'Ski', fond: 'Ski de fond', pieton: 'Piéton' };
 // corrige pistes, remontées et points (data.json) d'après le plan officiel ; appelé par remplirEtat (js/etat.js)
 export function corrigerAvecPlan(PI, LI, PO) {
   PI.forEach(p => {
@@ -99,6 +144,8 @@ export function corrigerAvecPlan(PI, LI, PO) {
     const k = cle(l.n);
     if (PLAN_CACHEES.has(k)) l.hide = 1;
     if (PLAN_DIFFICILES.has(k)) l.hard = 1;
+    const a = ACCES_REMONTEES[k];
+    if (a) l.acc = { fond: !!a[0], pieton: !!a[1], note: a[2] || '' };
     for (const sd of ['val', 'tig']) {
       if (PLAN_DEBUTANTS[sd].includes(k)) l.beg = sd;
       if (PLAN_DERNIERES[sd].includes(k)) l.last = sd;

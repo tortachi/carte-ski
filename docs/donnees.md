@@ -23,6 +23,19 @@ Au démarrage, l'appli corrige les données d'OpenStreetMap d'après le plan off
 manquantes** (`PLAN_JONCTIONS`), ajoutées au réseau par `reparerReseau` (`js/logique/reseau.js`). Pour une
 liaison qui manque dans le calcul de trajet, c'est là qu'il faut l'ajouter, pas dans `graph.json`.
 
+### Accès des piétons et du ski de fond
+
+`ACCES_REMONTEES` (`js/base/plan-officiel.js`) recopie le tableau « Conditions d'accès aux appareils » de
+Tignes (hiver 2026-27, [PDF](https://public.tignes.net/TIGNES.NET/RM/ACCES_RM_TIGNES_HIVER.pdf)) : pour chaque
+remontée, ski de fond permis, piéton permis, précision (« accès libre » = sans forfait). Il sert au réglage
+« Mode » d'« Aller à… » : à pied ou en ski de fond, le calcul de trajet laisse de côté toutes les pistes et
+n'emprunte que ces remontées, plus les passages à pied et les navettes. Les télésièges permis aux piétons
+reçoivent une redescente (`descP`, ajoutée par `reparerReseau`), que le mode ski n'utilise pas.
+
+Limites : Val d'Isère publie son propre tableau, pas encore recopié (ses remontées sont « non renseignées » et
+ne servent pas dans ces modes) ; il n'y a ni pistes de fond ni sentiers piétons dans les données. À refaire
+chaque saison, le document change.
+
 ## Veille OpenStreetMap
 
 `npm run veille-osm` compare les pistes et remontées d'OSM avec la photo prise à la veille précédente

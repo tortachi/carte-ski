@@ -141,9 +141,11 @@ export function reparerReseau(g, PI, LI) {
     const cands = to[0] === 'l' ? lEnd(to[1], to[2]) : pis(to[1], to[2]).flatMap(i => nodesOf(0, i));
     joins += link(u, cands);
   }
-  // Remontées conseillées aux débutants pour rentrer : la redescente en cabine doit exister dans le réseau
+  // Remontées conseillées aux débutants pour rentrer, et remontées permises aux piétons (sauf tapis et téléskis) :
+  // la redescente doit exister dans le réseau. Celle des piétons (descP) n'est pas proposée aux skieurs.
   LI.forEach((l, i) => {
-    if (!l.beg) return;
+    const pieton = !!(l.acc && l.acc.pieton) && l.t !== 'Tapis' && l.t !== 'Téléski';
+    if (!l.beg && !pieton) return;
     let up = null,
       down = false;
     for (let j = 0; j < E.length; j += 5) {
@@ -151,7 +153,10 @@ export function reparerReseau(g, PI, LI) {
       if (E[j + 2] === 1) up = [E[j], E[j + 1], E[j + 4]];
       if (E[j + 2] === 3) down = true;
     }
-    if (up && !down) add.push(up[1], up[0], 3, i, up[2]);
+    if (up && !down) {
+      add.push(up[1], up[0], 3, i, up[2]);
+      if (!l.beg) l.descP = true;
+    }
   });
   g.e = E.concat(add);
   g.stitched = add.length / 5;
