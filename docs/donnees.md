@@ -23,6 +23,27 @@ Au démarrage, l'appli corrige les données d'OpenStreetMap d'après le plan off
 manquantes** (`PLAN_JONCTIONS`), ajoutées au réseau par `reparerReseau` (`js/logique/reseau.js`). Pour une
 liaison qui manque dans le calcul de trajet, c'est là qu'il faut l'ajouter, pas dans `graph.json`.
 
+### Accès des piétons et du ski de fond
+
+`ACCES_REMONTEES` (`js/base/plan-officiel.js`) dit, pour chaque remontée : ski de fond permis, piéton permis,
+précision (« accès libre » = sans forfait, « forfait piéton »), piétons en montée seulement. Sources, hiver
+2026-27 :
+
+- Tignes : tableau « Conditions d'accès aux appareils »
+  ([PDF](https://public.tignes.net/TIGNES.NET/RM/ACCES_RM_TIGNES_HIVER.pdf)) ;
+- Val d'Isère : page [Balades à pied](https://www.valdisere.com/val-disere-en-hiver/balades-a-pied-balades-en-raquettes/)
+  (pas de tableau : les remontées citées pour les piétons ; pour le ski de fond, seulement Solaise).
+
+Une remontée absente de la liste est tenue pour interdite aux piétons et au ski de fond. Le réglage « Mode »
+d'« Aller à… » s'en sert : à pied ou en ski de fond, le calcul de trajet laisse de côté toutes les pistes et
+n'emprunte que ces remontées, les passages à pied, les navettes et les `SENTIERS_PIETONS` (sentiers d'hiver
+entre deux gares, arêtes de type 7, jamais à skis). Les télésièges ouverts aux piétons reçoivent une
+redescente (`descP`, ajoutée par `reparerReseau`), sauf ceux « en montée seulement » ; le mode ski ne
+l'utilise pas.
+
+Limites : ni pistes de fond ni sentiers piétons dans les données, hors `SENTIERS_PIETONS`. À refaire chaque
+saison, les listes changent.
+
 Au-delà de la rouge, trois niveaux (`SECURITE`, `js/base/constantes.js`) : **noire** (`n`, balisée, sécurisée,
 surveillée), **naturide** (`f`, itinéraire du plan officiel listé dans `PLAN_NATURIDE`, balisé et en partie
 sécurisé, jamais damé) et **hors-piste** (`h`, tracé OSM « freeride » seulement, rien de sécurisé). Dans

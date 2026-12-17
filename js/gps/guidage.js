@@ -51,12 +51,12 @@ export function arreterGuidage() {
   $('#guide').classList.remove('on', 'off');
 }
 $('#gX').onclick = arreterGuidage;
-const consigne = s =>
-  s.kind === 'l'
-    ? (s.up ? 'Prenez ↑ ' : 'Descendez en ') + s.lab.replace(/^descente en /i, '')
-    : s.kind === 'bus'
-      ? s.lab
-      : 'Skiez ' + s.lab;
+const consigne = s => {
+  if (s.kind === 'l') return (s.up ? 'Prenez ↑ ' : 'Descendez en ') + s.lab.replace(/^descente en /i, '');
+  if (s.kind === 'bus') return s.lab;
+  if (s.kind === 'w') return 'Suivez le ' + s.lab.toLowerCase();
+  return 'Skiez ' + s.lab;
+};
 export async function suivreGuidage() {
   const g = GUIDAGE;
   if (!g || !MA_POSITION) return;
@@ -186,6 +186,7 @@ export async function suivreGuidage() {
     ico = st.up ? '↑' : '↓';
   if (st.kind === 'p') [fond, ico] = [CSS_COULEUR[st.c], NOM_COULEUR[st.c][0]];
   else if (st.kind === 'bus') [fond, ico] = ['#6d8b74', 'Bus'];
+  else if (st.kind === 'w') [fond, ico] = ['#6d8b74', '⟶'];
   $('#gIco').style.background = fond;
   $('#gIco').textContent = ico;
   $('#gTxt').textContent = consigne(st);

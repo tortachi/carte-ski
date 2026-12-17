@@ -49,6 +49,11 @@ export function resumerTrajet(G, R) {
       lab = `Navette gratuite${A && B ? ' ' + A + ' → ' + B : ''}`;
       sec = r * 60;
       via = (reseauNavettes(G).via.get(a + '-' + b) || []).map(n => nomArret(G, n)).filter(Boolean);
+    } else if (t === 7) {
+      kind = 'w';
+      ref = 'w' + j;
+      lab = 'Sentier piéton';
+      sec = L / 1.2;
     } else if (t === 6) {
       kind = 'bus';
       ref = 'tr' + j;

@@ -129,6 +129,12 @@ function fichePiste(it, id) {
     </div>
     ${profilSvg(it)}${note}${ligneNeige(it)}${boutonsFiche(id, acts)}`;
 }
+// Piétons et ski de fond, d'après les listes de Tignes et de Val d'Isère (ACCES_REMONTEES) ; absente : interdite
+function accesRemontee(it) {
+  if (!it.acc) return 'Piéton : non · Ski de fond : non';
+  const oui = b => (b ? 'oui' : 'non');
+  return `Piéton : ${oui(it.acc.pieton)}${it.acc.pieton && it.acc.note ? ' (' + it.acc.note + ')' : ''} · Ski de fond : ${oui(it.acc.fond)}`;
+}
 function ficheRemontee(it, id) {
   const tr = it.L / it.v / 60;
   const warns = [
@@ -148,7 +154,7 @@ function ficheRemontee(it, id) {
     const L = niveauRetour(G, G.lift[it.i][1]);
     if (L > REGLAGES.lvl)
       el.innerHTML = html`<div class="warn">
-        ${L > 3 ? 'Au sommet, aucune piste ne ramène à la maison : redescente en remontée.' : 'Au sommet, le retour vers la maison demande le niveau ' + NOM_NIVEAU[L] + " (d'après les tracés OSM)."}
+        ${L > 3 && REGLAGES.mode !== 'ski' ? 'Au sommet, aucune remontée permise dans ce mode ne ramène à la maison.' : L > 3 ? 'Au sommet, aucune piste ne ramène à la maison : redescente en remontée.' : 'Au sommet, le retour vers la maison demande le niveau ' + NOM_NIVEAU[L] + " (d'après les tracés OSM)."}
       </div>`;
   });
   return html`<h3><span class="badge bg-head">${it.t}</span>${it.n}</h3>
@@ -159,6 +165,7 @@ function ficheRemontee(it, id) {
       <div><b>${fermetureRemontee(it)}</b>fermeture*</div>
     </div>
     <div class="meta">De ${it.bot} m à ${it.top} m${it.o && ' · ' + it.o + ' places'}</div>
+    <div class="meta">${accesRemontee(it)}</div>
     <p class="note">
       ${it.ap && 'Funiculaire souterrain : tracé approximatif. '}${NOTES_REMONTEES[cle(it.n)] || ''}
       <span class="small">*Heure indicative, réglable dans Séjour › Réglages.</span>

@@ -14,7 +14,7 @@ import { afficherTrajet, coordonneesTrajet } from '../trajet/trace.js';
 export function retourSkis(G, top) {
   G.sh = G.sh || {};
   // le rythme change la durée de la descente : il fait partie de la clé (sinon durée de l'ancien rythme)
-  const kk = top + '|' + REGLAGES.lvl + '|' + REGLAGES.home + '|' + REGLAGES.pace;
+  const kk = top + '|' + REGLAGES.lvl + '|' + REGLAGES.home + '|' + REGLAGES.pace + '|' + REGLAGES.mode;
   if (kk in G.sh) return G.sh[kk];
   const R = dijkstra(G, [top], noeudsDuLieu(G, 'home:'), 1110, REGLAGES.lvl);
   let ok =

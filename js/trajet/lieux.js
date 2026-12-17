@@ -96,6 +96,17 @@ export function preparerTrajet() {
   changerDepart(departParDefaut());
   $('#rDep').addEventListener('input', () => changerDepart(null, true));
   changerNiveau(REGLAGES.lvl);
+  changerMode(REGLAGES.mode);
+  $('#rMode').onclick = e => {
+    const b = e.target.closest('[data-m]');
+    if (!b || b.dataset.m === REGLAGES.mode) return;
+    REGLAGES.mode = b.dataset.m;
+    ecrire('tvi3.set', REGLAGES);
+    changerMode(REGLAGES.mode);
+    $('#rOut').innerHTML = '';
+    signaler('heure-limite');
+    signaler('aujourdhui');
+  };
   $('#rLvl').onclick = e => {
     const b = e.target.closest('[data-l]');
     if (b) {
@@ -143,6 +154,12 @@ export function actualiserDepart() {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') actualiserDepart();
 });
+// Ski, ski de fond ou à pied : le niveau des pistes ne compte qu'à skis
+function changerMode(m) {
+  document.querySelectorAll('#rMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  $('#rLvlF').hidden = m !== 'ski';
+  $('#rModeNote').hidden = m === 'ski';
+}
 function changerNiveau(l) {
   document.querySelectorAll('#rLvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
 }

@@ -47,14 +47,19 @@ function autreTrajet(G, R, S, src, dst, dep, lvl, ski) {
   // le trajet à skis, que la plupart des skieurs préfèrent, avec son temps, pour choisir en connaissance de cause.
   if (ski)
     return html`<div class="alt">
-      <span>Trajet à skis, sans navette ni train.</span><button class="btn ghost" id="rFast">Le plus rapide</button>
+      <span>${REGLAGES.mode === 'ski' ? 'Trajet à skis, sans navette ni train.' : 'Trajet sans navette ni train.'}</span
+      ><button class="btn ghost" id="rFast">Le plus rapide</button>
     </div>`;
   else if (!REGLAGES.nobus && !S.ski && R.path.some(j => G.ty[j] === 4 || G.ty[j] === 6)) {
     const R2 = dijkstra(G, src, dst, dep, lvl, { noBus: true });
     if (R2)
       return html`<div class="alt">
-        <span>À skis : <b>${dureeTexte(R2.t)}</b> · arrivée ${heureTexte(dep + R2.t / 60)}</span
-        ><button class="btn ghost" id="rSki">Voir le trajet à skis</button>
+        <span
+          >${REGLAGES.mode === 'ski' ? 'À skis' : 'Sans navette'} : <b>${dureeTexte(R2.t)}</b> · arrivée
+          ${heureTexte(dep + R2.t / 60)}</span
+        ><button class="btn ghost" id="rSki">
+          ${REGLAGES.mode === 'ski' ? 'Voir le trajet à skis' : 'Voir ce trajet'}
+        </button>
       </div>`;
   }
   return '';
@@ -64,18 +69,18 @@ function avertissementTrajet(G, dst, lvl) {
   const rl = $('#rTo').value === 'home:' ? 1 : Math.min(...dst.map(n => niveauRetour(G, n)));
   return rl > lvl
     ? html`<div class="warn">
-        ${rl > 3 ? "Depuis l'arrivée, aucune piste ne ramène à la maison : prévoyez de redescendre en remontée." : "Attention : depuis l'arrivée, le retour vers la maison demande le niveau " + NOM_NIVEAU[rl] + '.'}
+        ${rl > 3 && REGLAGES.mode !== 'ski' ? "Depuis l'arrivée, aucune remontée permise dans ce mode ne ramène à la maison." : rl > 3 ? "Depuis l'arrivée, aucune piste ne ramène à la maison : prévoyez de redescendre en remontée." : "Attention : depuis l'arrivée, le retour vers la maison demande le niveau " + NOM_NIVEAU[rl] + '.'}
       </div>`
     : '';
 }
 // Résultat du calcul : durée, chiffres, étapes
 function trajetHTML(G, R, S, src, dst, dep, lvl, ski) {
-  const ico = s =>
-    s.kind === 'l'
-      ? html`<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`
-      : s.kind === 'bus'
-        ? brut('<span class="bg-bus ic2">Bus</span>')
-        : html`<span class="k-${s.c} ic2">${NOM_COULEUR[s.c][0]}</span>`;
+  const ico = s => {
+    if (s.kind === 'l') return html`<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`;
+    if (s.kind === 'bus') return brut('<span class="bg-bus ic2">Bus</span>');
+    if (s.kind === 'w') return brut('<span class="bg-bus ic2" aria-label="À pied">⟶</span>');
+    return html`<span class="k-${s.c} ic2">${NOM_COULEUR[s.c][0]}</span>`;
+  };
   // départ affiché quand ce n'est pas « maintenant » (le soir, le calcul part à 9:00 : sans cela on lisait
   // « arrivée 09:48 » sans comprendre)
   const later =
@@ -89,13 +94,17 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski) {
       ${later}
       <div class="big">${dureeTexte(R.t)} · arrivée ${heureTexte(dep + R.t / 60)}</div>
       ${
-        S.ski || S.lifts
+        S.ski
           ? html`<div class="kv">
               <div><b>${distanceTexte(S.ski)}</b>de pistes</div>
               <div><b>${Math.round(S.desc)} m</b>descendus</div>
               <div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div>
             </div>`
-          : brut('<div class="small resn">Sans piste ni remontée : trajet en navette et à pied.</div>')
+          : S.lifts
+            ? html`<div class="kv">
+                <div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div>
+              </div>`
+            : brut('<div class="small resn">Sans piste ni remontée : trajet en navette et à pied.</div>')
       }
     </div>
     ${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, dst, lvl)}

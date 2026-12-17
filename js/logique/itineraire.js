@@ -29,6 +29,8 @@ import { SAISON } from '../base/saison.js';
  * @property {number} v vitesse en m/s
  * @property {boolean} [hide] fermée cette saison ou réservée (plan officiel)
  * @property {'val'|'tig'} [beg] conseillée aux débutants pour rentrer de ce côté (plan officiel)
+ * @property {{ fond: boolean, pieton: boolean, note: string, montee: boolean }} [acc] accès en ski de fond et à pied ; montee : à pied, en montée seulement
+ * @property {boolean} [descP] redescente ajoutée pour les piétons (reparerReseau), pas pour les skieurs
  */
 /**
  * Réglages du skieur (js/etat.js, enregistrés sous « tvi3.set »).
@@ -39,6 +41,7 @@ import { SAISON } from '../base/saison.js';
  * @property {string} close heure de fermeture des remontées, « HH:MM »
  * @property {string} link heure de fermeture des liaisons Val ↔ Tignes, « HH:MM »
  * @property {boolean} [nobus] sans navette ni train
+ * @property {'ski'|'fond'|'pieton'} [mode] façon de se déplacer (ski par défaut)
  */
 /**
  * @typedef {object} Donnees
@@ -57,6 +60,19 @@ export const VITESSES = { v: 15, b: 20, r: 20, n: 14, f: 10, h: 10 };
 // Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
 export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.trainViolet.versTignes.map(enMinutes)];
 
+// Remontée utilisable dans ce mode : t = 1 montée, 3 descente. À skis, tout sauf les redescentes ajoutées pour
+// les piétons ; en ski de fond ou à pied, seulement les remontées permises (ACCES_REMONTEES), et à pied pas
+// de descente sur celles ouvertes en montée seulement.
+/**
+ * @param {Remontee} l
+ * @param {string | undefined} mode
+ * @param {number} t
+ */
+export function remonteePermise(l, mode, t) {
+  if (l.hide) return false;
+  if (!mode || mode === 'ski') return !(t === 3 && l.descP);
+  return !!(l.acc && l.acc[mode] && !(t === 3 && mode === 'pieton' && l.acc.montee));
+}
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
 // le réglage ST.nobus n'est plus modifié le temps d'un calcul.
@@ -114,7 +130,9 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
     pace = ST.pace,
     wait = ST.wait * 60,
     cls = enMinutes(ST.close),
-    lk = enMinutes(ST.link);
+    lk = enMinutes(ST.link),
+    mode = ST.mode || 'ski',
+    ski = mode === 'ski';
   let hit = -1;
   while (h.length) {
     const [d, u] = pop();
@@ -131,11 +149,11 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
       let c;
       if (t === 0 || t === 5) {
         const p = PI[r];
-        if (rangPiste(p) > maxr) continue;
+        if (!ski || rangPiste(p) > maxr) continue;
         c = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       } else if (t === 1 || t === 3) {
         const l = LI[r];
-        if (l.hide) continue;
+        if (!remonteePermise(l, mode, t)) continue;
         const cl = REMONTEES_LIAISON.has(cle(l.n)) ? lk : cls;
         let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
         if (clock < OUVERTURE) w += (OUVERTURE - clock) * 60;
@@ -149,7 +167,8 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
         const nx = TRAIN_VIOLET[r].find(x => x >= clock + 1);
         if (nx === undefined) continue;
         c = (nx - clock) * 60 + 600;
-      } else c = L / 1.2;
+      } else if (t === 7 && ski) continue;
+      else c = L / 1.2;
       const nd = d + c,
         v = G.to[j];
       if (nd < dist[v]) {
@@ -190,16 +209,18 @@ export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST }, l
     G.rin = { cnt, ix };
   }
   const ok = new Uint8Array(G.N),
-    q = [...arrivees];
+    q = [...arrivees],
+    mode = ST.mode || 'ski';
   q.forEach(n => (ok[n] = 1));
   while (q.length) {
     const v = q.pop();
     for (let a = G.rin.cnt[v]; a < G.rin.cnt[v + 1]; a++) {
       const j = G.rin.ix[a],
         t = G.ty[j];
-      if ((t === 0 || t === 5) && rangPiste(PI[G.rf[j]]) > lvl) continue;
-      if ((t === 1 || t === 3) && LI[G.rf[j]].hide) continue;
+      if ((t === 0 || t === 5) && (mode !== 'ski' || rangPiste(PI[G.rf[j]]) > lvl)) continue;
+      if ((t === 1 || t === 3) && !remonteePermise(LI[G.rf[j]], mode, t)) continue;
       if ((t === 4 || t === 6) && ST.nobus) continue;
+      if (t === 7 && mode === 'ski') continue;
       const u = G.fr[j];
       if (!ok[u]) {
         ok[u] = 1;

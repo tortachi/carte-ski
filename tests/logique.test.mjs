@@ -4,8 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readJSON } from './aide.mjs';
-import { corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../js/base/plan-officiel.js';
+import { ACCES_REMONTEES, corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../js/base/plan-officiel.js';
 import { rangPiste } from '../js/base/constantes.js';
+import { cle } from '../js/base/outils.js';
 import { compacterReseau, noeudProche, noeudsProches, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
 import { plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
 import { cheminLisse, etiquettesVisibles, projeterSchema, simplifier } from '../js/logique/schema.js';
@@ -120,6 +121,88 @@ test('« sans navette ni train » : aucune navette ni train dans le trajet', () 
   const R = chemin(village('val'), village('1800'), 540, 3, { nobus: true });
   assert.ok(R);
   assert.equal(R.path.filter(j => G.ty[j] === 4 || G.ty[j] === 6).length, 0);
+});
+
+/* ---------- Ski de fond et piétons (document d'accès de Tignes) ---------- */
+test('accès des remontées : chaque nom du document de Tignes correspond à une remontée de data.json', () => {
+  const noms = new Set(D.lifts.map(l => cle(l.n)));
+  assert.deepEqual(
+    Object.keys(ACCES_REMONTEES).filter(k => !noms.has(k)),
+    []
+  );
+});
+
+// remontées empruntées par un trajet, et pistes (il ne doit y en avoir aucune hors du mode ski)
+const remonteesDe = R => R.path.filter(j => G.ty[j] === 1 || G.ty[j] === 3).map(j => D.lifts[G.rf[j]]);
+const pistesDe = R => R.path.filter(j => G.ty[j] === 0 || G.ty[j] === 5);
+const sommet = nom => G.lift[D.lifts.findIndex(l => l.n === nom)][1];
+
+test('à pied : Tignes Le Lac → sommet de la Tovière et retour, sans piste, remontées permises aux piétons', () => {
+  const aller = chemin(village('lac'), [sommet('Tovière')], 540, 3, { mode: 'pieton' });
+  const retour = chemin([sommet('Tovière')], village('lac'), 600, 3, { mode: 'pieton' });
+  for (const R of [aller, retour]) {
+    assert.ok(R);
+    assert.equal(pistesDe(R).length, 0);
+    assert.ok(remonteesDe(R).every(l => l.acc && l.acc.pieton));
+  }
+});
+
+test('à pied : un télésiège permis aux piétons se redescend (Bollin) ; un interdit ne sert jamais (Merles)', () => {
+  const R = chemin([sommet('TSD6 Bollin')], village('claret'), 600, 3, { mode: 'pieton' });
+  assert.ok(R);
+  assert.equal(pistesDe(R).length, 0);
+  assert.equal(chemin(village('claret'), [sommet('Merles')], 540, 3, { mode: 'pieton' }), null);
+});
+
+test('en ski de fond : seulement les remontées permises au ski de fond (Brévières, oui ; Tovière, non)', () => {
+  const R = chemin(village('brev'), [sommet('TCD8 des Brévières')], 540, 3, { mode: 'fond' });
+  assert.ok(R);
+  assert.ok(remonteesDe(R).every(l => l.acc && l.acc.fond));
+  assert.equal(chemin(village('lac'), [sommet('Tovière')], 540, 3, { mode: 'fond', nobus: true }), null);
+});
+
+test('à skis : les redescentes ajoutées pour les piétons ne servent jamais', () => {
+  const out = [];
+  D.lifts.forEach((l, i) => {
+    if (!l.descP || !G.lift[i]) return;
+    const R = chemin([G.lift[i][1]], village('claret'), 540, 1);
+    if (R && R.path.some(j => G.ty[j] === 3 && D.lifts[G.rf[j]].descP)) out.push(l.n);
+  });
+  assert.deepEqual(out, []);
+  assert.ok(
+    D.lifts.some(l => l.descP),
+    'aucune redescente piétonne ajoutée'
+  );
+});
+
+test('à pied côté Val d’Isère : Solaise et Olympique ; Céma en montée seulement ; Bellevarde Express jamais', () => {
+  const R = chemin(village('val'), [sommet('Solaise')], 540, 3, { mode: 'pieton' });
+  assert.ok(R);
+  assert.equal(pistesDe(R).length, 0);
+  assert.ok(chemin(village('val'), [sommet('Olympique')], 540, 3, { mode: 'pieton' }));
+  assert.equal(chemin(village('val'), [sommet('Bellevarde Express')], 540, 3, { mode: 'pieton' }), null);
+  // tour de l'Iseran : sentier du haut du Vallon au pied de Cascade, retour par Céma (jamais en descente)
+  const tour = chemin([sommet('Cascade')], village('fornet'), 600, 3, { mode: 'pieton' });
+  assert.ok(tour);
+  assert.ok(!tour.path.some(j => G.ty[j] === 3 && D.lifts[G.rf[j]].n === 'Céma'));
+  assert.ok(
+    chemin([sommet("Vallon de l'Iseran")], [sommet('Cascade')], 600, 3, { mode: 'pieton' }).path.some(
+      j => G.ty[j] === 7
+    )
+  );
+});
+
+test('à skis : les sentiers piétons (type 7) ne servent jamais', () => {
+  const R = chemin([sommet("Vallon de l'Iseran")], village('fornet'), 540, 3);
+  assert.ok(R);
+  assert.ok(!R.path.some(j => G.ty[j] === 7));
+  assert.equal(G.ty.filter(t => t === 7).length, 2, 'un sentier piéton n’a pas trouvé ses gares');
+});
+
+test('retourPossible à pied : on rentre du sommet de la Tovière, pas de celui des Merles', () => {
+  const ok = retourPossible(G, donnees({ mode: 'pieton' }), 3, village('lac'));
+  assert.equal(ok[sommet('Tovière')], 1);
+  assert.equal(ok[sommet('Merles')], 0);
 });
 
 test('Dijkstra : la durée trouvée est bien la plus courte (comparaison avec un calcul naïf)', () => {

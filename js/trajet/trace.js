@@ -104,6 +104,7 @@ const distanceEtape = s => {
 const iconeEtape = s => {
   if (s.kind === 'l') return ['var(--head)', s.up ? '↑' : '↓', 'bg-head'];
   if (s.kind === 'bus') return ['#6d8b74', 'Bus', 'bg-bus'];
+  if (s.kind === 'w') return ['#6d8b74', '⟶', 'bg-bus'];
   if (s.kind === 'R') return ['#8a3ffc', 'R', 'bg-resto'];
   if (s.kind === 'H') return ['var(--head)', '⌂', 'bg-head'];
   return [CSS_COULEUR[s.c] || '#888', '', CSS_COULEUR[s.c] ? 'k-' + s.c : 'k-x'];

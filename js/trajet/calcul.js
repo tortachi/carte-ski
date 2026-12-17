@@ -38,7 +38,7 @@ export const reseauOuNul = () => reseau().catch(() => null);
 // Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
 export function noeudsRetour(G, lvl) {
   G.ret = G.ret || {};
-  const kk = lvl + '|' + REGLAGES.home + '|' + !!REGLAGES.nobus;
+  const kk = lvl + '|' + REGLAGES.home + '|' + !!REGLAGES.nobus + '|' + (REGLAGES.mode || 'ski');
   return (G.ret[kk] ||= retourPossible(G, donnees(), lvl, noeudsDuLieu(G, 'home:')));
 }
 // Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)

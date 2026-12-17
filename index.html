@@ -78,7 +78,9 @@
     <div class="fld wide"><label for="rFrom">De</label><select id="rFrom"></select></div>
     <div class="fld wide"><label for="rTo">À</label><select id="rTo"></select></div>
     <button class="lnk" id="rSwap" type="button">⇅ Inverser départ et arrivée</button>
-    <div class="fld wide"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div></div>
+    <div class="fld wide"><label>Mode</label><div class="seg" id="rMode"><button data-m="ski">Ski</button><button data-m="fond">Ski de fond</button><button data-m="pieton">À pied</button></div></div>
+    <p class="small" id="rModeNote" hidden>Sans les pistes : seulement les remontées ouvertes aux piétons ou au ski de fond (Tignes et Val d'Isère, hiver 2026-27), les passages à pied et les navettes. Forfait piéton souvent demandé.</p>
+    <div class="fld wide" id="rLvlF"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div></div>
     <div class="fld txt"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="btn ghost" id="rNow" type="button" aria-label="Partir maintenant">Maintenant</button></div>
     <label class="chk"><input type="checkbox" class="noBus" id="rNoBus"> Sans navette ni train (à skis et à pied)</label>
     <button class="btn acc w100" id="rGo">Calculer l'itinéraire</button>
