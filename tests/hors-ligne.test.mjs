@@ -29,15 +29,16 @@ test('chaque script et feuille de style de index.html est gardé hors ligne', ()
   ].map(m => m[1]);
   // et les modules importés par js/main.js
   const main = readFileSync(join(ROOT, 'js/main.js'), 'utf8');
-  refs.push(...[...main.matchAll(/from '\.\/([^']+)'/g)].map(m => 'js/' + m[1]));
+  refs.push(...[...main.matchAll(/^import '\.\/([^']+)'/gm)].map(m => 'js/' + m[1]));
   assert.ok(refs.length > 5);
   for (const r of refs) assert.ok(core.has(r), `${r} manque dans sw.js`);
 });
 
 test('le service worker ne garde pas sw.js en cache (sinon une copie de plus à chaque vérification)', () => {
-  assert.match(sw, /endsWith\('\/sw\.js'\)\)return;/);
+  assert.match(sw, /url\.pathname\.endsWith\('\/sw\.js'\)\) return;/);
 });
 
 test('le service worker laisse passer le téléchargement de la carte détaillée sans en garder une 2e copie', () => {
-  assert.match(sw, /data\.geopf\.fr\/wmts'\)\)\{if\(r\.cache==='no-store'\)return;/);
+  assert.match(sw, /const TUILES_IGN = 'https:\/\/data\.geopf\.fr\/wmts';/);
+  assert.match(sw, /if \(req\.cache === 'no-store'\) return;/);
 });

@@ -1,0 +1,100 @@
+# Données
+
+D'où vient chaque fichier de données, comment le refaire, et ce qui ne peut pas l'être.
+
+| Fichier      | Contenu                                                        | Source                            | Refaisable ?               |
+| ------------ | -------------------------------------------------------------- | --------------------------------- | -------------------------- |
+| `data.json`  | pistes, remontées, points d'intérêt et leurs valeurs calculées | OpenStreetMap, relief IGN         | non (sauf le champ `sun`)  |
+| `graph.json` | réseau du calcul de trajet                                     | OpenStreetMap, liaisons à la main | non                        |
+| `relief.png` | altitudes (grille 512 × 408)                                   | IGN                               | non                        |
+| `fond/`      | fonds de carte IGN, plan et photo                              | IGN (data.geopf.fr)               | non                        |
+| `sun/`       | calques d'ombre, 8 h à 18 h                                    | `relief.png` + position du soleil | **oui** : `npm run soleil` |
+
+« Non » veut dire : fabriqué une fois, hors du dépôt, par des scripts qui n'ont pas été gardés. Ces fichiers
+se corrigent à la main (ou par les corrections au démarrage décrites plus bas) ; les refaire entièrement
+demanderait de réécrire leur fabrication. Pour `graph.json`, on sait déjà que ce n'est pas un simple calcul à
+partir de `data.json` : il a 6 131 nœuds (deux fois plus que de points de pistes) et des passages à pied
+ajoutés à la main, jusqu'à 1,6 km.
+
+## Corrections sans toucher aux fichiers
+
+Au démarrage, l'appli corrige les données d'OpenStreetMap d'après le plan officiel des pistes
+(`js/base/plan-officiel.js`) : couleurs, naturides, remontées fermées, services aux gares, et **jonctions
+manquantes** (`PLAN_JONCTIONS`), ajoutées au réseau par `reparerReseau` (`js/logique/reseau.js`). Pour une
+liaison qui manque dans le calcul de trajet, c'est là qu'il faut l'ajouter, pas dans `graph.json`.
+
+## Veille OpenStreetMap
+
+`npm run veille-osm` compare les pistes et remontées d'OSM avec la photo prise à la veille précédente
+(`tools/osm/reference.json`, créée au premier `--maj`) et liste ce qui a été ajouté, retiré ou modifié, en signalant ce qui touche une
+piste ou une remontée de `data.json`. Il ne modifie jamais `data.json` : c'est à vous de décider, plan officiel
+en main. Options : `--rapport fichier.md` pour garder le rapport, `--maj` pour mettre la référence à jour.
+Une tâche planifiée de Claude Code la lance chaque lundi matin et ouvre une pull request s'il y a du nouveau.
+
+## Relief
+
+`relief.png` donne l'altitude de chaque case d'une grille de 512 × 408 sur le cadre `CADRE_GEO`
+(`js/base/constantes.js`), en décimètres, codée dans les couleurs : rouge × 256 + vert. Une case fait environ
+41 m. Lecture : `js/carte/relief.js` (appli) et `lireRelief` dans `tools/soleil.mjs` (Node).
+
+## Fonds de carte
+
+`fond/` contient, pour le plan IGN (`plan_…`) et la photo aérienne (`ortho_…`) :
+
+- `_lo` : tout le domaine en une image basse définition (affichée d'abord) ;
+- `_I_J` : 4 × 4 images du domaine ;
+- `_hI_J` : 7 × 6 images détaillées (2,3 m par pixel) de la zone centrale ;
+- `_3d` : la texture de la vue 3D.
+
+Au-delà, l'appli charge les tuiles IGN en direct (avec du réseau), et peut les garder hors ligne (« Carte
+détaillée hors ligne »).
+
+## Calques de soleil
+
+```sh
+npm run soleil                 # refait sun/oHHMM.png et le champ « sun » des pistes de data.json
+npm run soleil -- --verifier   # compare seulement avec les fichiers actuels
+```
+
+Calcul pour le jour `calquesSoleil` de `js/base/saison.js` (milieu du séjour) : voir
+[comprendre-le-code.md](comprendre-le-code.md#soleil-jslogiquesoleiljs). Après les avoir refaits, publier une
+nouvelle archive des fonds (ci-dessous), puis `npm run sw` et `npm test`.
+
+## Où sont rangés fonds, calques et relief
+
+Ces images (13 Mo) ne sont **pas dans Git** : chaque version alourdirait le dépôt pour toujours. Elles sont
+dans une **Release GitHub** (onglet Releases du dépôt), une archive `.tar.gz` par version, décrite par
+`tools/fonds.json` :
+
+```json
+{
+  "version": "fonds-2026-27-10c2a0b6",
+  "adresse": "https://github.com/…/fonds-2026-27-10c2a0b6.tar.gz",
+  "sha256": "10c2a0b6…",
+  "fichiers": 142
+}
+```
+
+`npm run fonds` télécharge cette archive, vérifie son empreinte `sha256` (une archive abîmée ou remplacée est
+refusée) et la déballe. Les tests et la publication du site font de même. Le test `fonds` vérifie que les
+fichiers présents sont bien ceux de `tools/fonds.json`.
+
+### Publier de nouveaux fonds (ou calques, ou relief)
+
+1. Remplacer les fichiers dans `fond/`, `sun/` ou `relief.png`.
+2. `npm run fonds -- --paquet` : fabrique `fonds-<saison>-<empreinte>.tar.gz` et met à jour
+   `tools/fonds.json`. La même liste de fichiers donne toujours exactement la même archive.
+3. Publier l'archive dans une Release dont l'étiquette est la version :
+   - avec [GitHub CLI](https://cli.github.com) :
+     ```sh
+     V=$(node -p "require('./tools/fonds.json').version")
+     gh release create "$V" "$V.tar.gz" --title "Fonds de carte $V" --latest=false
+     ```
+   - ou sur github.com : Releases › **Draft a new release**, étiquette = la version, joindre le fichier.
+4. `npm run sw`, `npm test`, puis envoyer `tools/fonds.json` (et `data.json` si l'ensoleillement a changé)
+   par une pull request.
+
+Ne supprimez pas les anciennes Releases : un retour arrière (voir [sejour.md](sejour.md)) en a besoin.
+
+L'automatisation `.github/workflows/fonds.yml` vérifie avant les tests que la Release existe. Si elle manque
+mais que les fichiers sont encore dans l'historique Git (passage aux Releases), elle la crée elle-même.

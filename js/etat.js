@@ -1,0 +1,180 @@
+/*
+ * État global de l'appli :
+ * PISTES = pistes, REMONTEES = remontées, POINTS = points (data.json), parId = index par identifiant,
+ * faites / favoris / mesPoints = pistes faites, favoris, points perso (stockage local, clés « tvi3.* »),
+ * REGLAGES = réglages, MA_POSITION = dernière position GPS, CARTE_X/CARTE_Y/CARTE_LARGEUR/CARTE_HAUTEUR = cadre de la carte.
+ * Rempli au démarrage par demarrer (js/demarrage.js). Une variable modifiée depuis un autre fichier passe par sa
+ * fonction changerX : un import ne se réaffecte pas.
+ */
+import { POINTS_AJOUTES, projeter, TYPES_POINTS } from './base/constantes.js';
+import { $, carteSvg, choisir, couper, estHeure, estJour, objet, tableau } from './base/outils.js';
+import { corrigerAvecPlan, VILLAGES } from './base/plan-officiel.js';
+import { SAISON } from './base/saison.js';
+import { ecrire, lire } from './base/stockage.js';
+/* ================= État ================= */
+export let PISTES = [],
+  REMONTEES = [],
+  POINTS = [],
+  ANCIENNES = {},
+  parId = {};
+export let HEURE_SOLEIL = null,
+  imageSoleil3d = null,
+  MA_POSITION = null,
+  JOURNEE,
+  GUIDAGE = null,
+  FAITES_LE = {};
+export let faites, favoris, mesPoints, filtres, fondCarte, REGLAGES;
+// Séjour (dates affichées dans « Aujourd'hui », « Mon séjour » et le planning) et mise en page grand écran
+export const SEJOUR = { from: SAISON.sejour.du, to: SAISON.sejour.au };
+export function changerSejour() {
+  SEJOUR.from = REGLAGES.from || SAISON.sejour.du;
+  SEJOUR.to = REGLAGES.to || SAISON.sejour.au;
+  const day = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric' }),
+    dayMonth = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
+    sameMonth = SEJOUR.from.slice(0, 7) === SEJOUR.to.slice(0, 7);
+  const el = $('#stayLbl');
+  if (el) el.textContent = `Du ${sameMonth ? day(SEJOUR.from) : dayMonth(SEJOUR.from)} au ${dayMonth(SEJOUR.to)}.`;
+}
+export const GRAND_ECRAN = matchMedia('(min-width:900px) and (min-height:560px)'),
+  PANNEAUX = ['vToday', 'vMe'];
+export let PANNEAU = 'vToday';
+export let CARTE_X, CARTE_Y, CARTE_LARGEUR, CARTE_HAUTEUR, CENTRE_X, CENTRE_Y;
+
+// Remplit l'état à partir de data.json et du stockage (réglages, pistes faites…), migrations comprises
+export function remplirEtat(D) {
+  PISTES = D.pistes;
+  REMONTEES = D.lifts;
+  POINTS = D.pois;
+  ANCIENNES = D.old || {};
+  POINTS_AJOUTES.forEach(([id, n, t, lo, la, nt]) => {
+    const [x, y] = projeter(lo, la);
+    POINTS.push({ id, n, t, x, y, nt, cur: 1 });
+  });
+  corrigerAvecPlan(PISTES, REMONTEES, POINTS);
+  PISTES.forEach((p, i) => (parId[p.id] = { ...p, k: 'p', i }));
+  REMONTEES.forEach((l, i) => (parId[l.id] = { ...l, k: 'l', i }));
+  POINTS.forEach(o => (parId[o.id] = { ...o, k: 'o' }));
+  // stockage + migration des versions précédentes
+  const mig = ids => {
+    const out = new Set();
+    (ids || []).forEach(i => {
+      if (parId[i]) out.add(i);
+      else if (ANCIENNES[i]) out.add(ANCIENNES[i]);
+    });
+    return out;
+  };
+  const ids = v => tableau(v).filter(i => typeof i === 'string');
+  faites = Array.isArray(lire('tvi3.done', null))
+    ? new Set(ids(lire('tvi3.done', [])))
+    : mig(ids(lire('tvi2.done', [])));
+  favoris = Array.isArray(lire('tvi3.fav', null)) ? new Set(ids(lire('tvi3.fav', []))) : mig(ids(lire('tvi2.fav', [])));
+  mesPoints = nettoyerPoints(lire('tvi3.pois', null) ?? lire('tvi2.pois', []));
+  filtres = Object.assign(
+    { v: 1, b: 1, r: 1, n: 1, f: 1, l: 1, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1 },
+    objet(lire('tvi3.filt', {}))
+  );
+  fondCarte = lire('tvi3.bg', lire('tvi2.bg', 'plan'));
+  if (fondCarte !== 'plan' && fondCarte !== 'ortho') fondCarte = 'plan';
+  REGLAGES = Object.assign(
+    { home: 'valdaille', pace: 1, wait: 6, link: SAISON.liaisons, close: SAISON.fermeture, lvl: 2 },
+    objet(lire('tvi3.set', {}))
+  );
+  // maison de la saison (js/base/saison.js) : appliquée une seule fois, ensuite c'est le choix du téléphone
+  const setHome = objet(lire('tvi3.set', {})).home,
+    homeSaison = lire('tvi3.maisonSaison', '');
+  if (SAISON.maison && VILLAGES.some(v => v[0] === SAISON.maison) && homeSaison !== SAISON.maison) {
+    REGLAGES.home = SAISON.maison;
+    ecrire('tvi3.maisonSaison', SAISON.maison);
+    ecrire('tvi3.set', REGLAGES); // sinon la maison n'était gardée que jusqu'au démarrage suivant
+  } else if (!setHome && homeSaison && VILLAGES.some(v => v[0] === homeSaison)) {
+    // téléphone où une ancienne version avait proposé une maison sans l'enregistrer : on la garde
+    REGLAGES.home = homeSaison;
+    ecrire('tvi3.set', REGLAGES);
+  }
+  REGLAGES.home = choisir(
+    REGLAGES.home,
+    VILLAGES.map(v => v[0]),
+    'valdaille'
+  );
+  REGLAGES.pace = choisir(+REGLAGES.pace, [0.65, 1, 1.4], 1);
+  REGLAGES.wait = choisir(+REGLAGES.wait, [1, 3, 6, 10], 6);
+  REGLAGES.lvl = choisir(+REGLAGES.lvl, [1, 2, 3], 2);
+  if (!estHeure(REGLAGES.link)) REGLAGES.link = SAISON.liaisons;
+  if (!estHeure(REGLAGES.close)) REGLAGES.close = SAISON.fermeture;
+  // Dates du séjour choisies dans les réglages (sinon celles de js/base/saison.js)
+  if (!estJour(REGLAGES.from) || !estJour(REGLAGES.to) || REGLAGES.to < REGLAGES.from) {
+    delete REGLAGES.from;
+    delete REGLAGES.to;
+  }
+  changerSejour();
+  REGLAGES.eco = !!REGLAGES.eco;
+  REGLAGES.glove = !!REGLAGES.glove;
+  enregistrerChoix();
+  let a = 1e9,
+    b = 1e9,
+    c = -1e9,
+    d = -1e9;
+  PISTES.forEach(p =>
+    p.s.forEach(s => {
+      for (let i = 0; i < s.length; i += 2) {
+        a = Math.min(a, s[i]);
+        c = Math.max(c, s[i]);
+        b = Math.min(b, s[i + 1]);
+        d = Math.max(d, s[i + 1]);
+      }
+    })
+  );
+  CARTE_X = a - 40;
+  CARTE_Y = b - 40;
+  CARTE_LARGEUR = c - a + 80;
+  CARTE_HAUTEUR = d - b + 80;
+  CENTRE_X = CARTE_X + CARTE_LARGEUR / 2;
+  CENTRE_Y = CARTE_Y + CARTE_HAUTEUR / 2;
+  carteSvg.setAttribute('viewBox', `${CARTE_X} ${CARTE_Y} ${CARTE_LARGEUR} ${CARTE_HAUTEUR}`);
+}
+export const nettoyerPoints = v =>
+  tableau(v)
+    .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
+    .map(m => ({ ...m, n: couper(m.n || 'Point', 40), t: TYPES_POINTS[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
+// pistes faites, jour par jour : { id: 'AAAA-MM-JJ' } ; une date abîmée (sauvegarde modifiée) est ignorée
+export const lireFaitesLe = () => {
+  const m = objet(lire('tvi3.doneAt', {}));
+  for (const k2 in m) if (!estJour(m[k2])) delete m[k2];
+  return m;
+};
+export const enregistrerChoix = () => {
+  ecrire('tvi3.done', [...faites]);
+  ecrire('tvi3.fav', [...favoris]);
+  ecrire('tvi3.pois', mesPoints);
+};
+
+// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+export const changerJOURNEE = v => (JOURNEE = v);
+export const changerFAITES_LE = v => (FAITES_LE = v);
+export const changerGUIDAGE = v => (GUIDAGE = v);
+export const changerMA_POSITION = v => (MA_POSITION = v);
+export const changerPANNEAU = v => (PANNEAU = v);
+export const changerHEURE_SOLEIL = v => (HEURE_SOLEIL = v);
+export const changerFondCarte = v => (fondCarte = v);
+export const changerFaites = v => (faites = v);
+export const changerFavoris = v => (favoris = v);
+export const changerMesPoints = v => (mesPoints = v);
+export const changerImageSoleil3d = v => (imageSoleil3d = v);
+export function remonteeParNom(n) {
+  return REMONTEES.findIndex(l => l.n === n);
+}
+export const trouverElement = id =>
+  parId[id] ||
+  (() => {
+    const m = mesPoints.find(m => m.id === id);
+    return m && { ...m, k: 'o', own: 1 };
+  })();
+// vue 3D ouverte (objet de commande créé par monter3d, js/vue3d/vue-3d.js), ou null
+export let VUE_3D = null;
+export const changerVUE_3D = v => (VUE_3D = v);
+// idée de journée proposée en tête de l'écran « Aujourd'hui » (retirée de la liste des idées)
+export let IDEE_DU_JOUR = null;
+export const changerIDEE_DU_JOUR = v => (IDEE_DU_JOUR = v);
+// vrai quand l'appli a été ouverte par un lien de rendez-vous (voir aujourdhui/rendez-vous.js)
+export let RENDEZ_VOUS_RECU = false;
+export const changerRENDEZ_VOUS_RECU = v => (RENDEZ_VOUS_RECU = v);

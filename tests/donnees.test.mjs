@@ -5,9 +5,9 @@ import { loadConstants, readJSON } from './aide.mjs';
 
 const D = readJSON('data.json');
 const G = readJSON('graph.json');
-const C = loadConstants();
-const pisteKeys = new Set(D.pistes.filter(p => p.n).map(p => C.key(p.n)));
-const liftKeys = new Set(D.lifts.map(l => C.key(l.n)));
+const C = await loadConstants();
+const pisteKeys = new Set(D.pistes.filter(p => p.n).map(p => C.cle(p.n)));
+const liftKeys = new Set(D.lifts.map(l => C.cle(l.n)));
 
 test('data.json : pistes, remontées et points bien formés', () => {
   const ids = new Set();
@@ -55,15 +55,15 @@ test('plan officiel : chaque nom corrigé existe dans les données', () => {
   const miss = [];
   const piste = n => pisteKeys.has(n) || miss.push('piste ' + n);
   const lift = n => liftKeys.has(n) || miss.push('remontée ' + n);
-  Object.keys(C.PLAN_COL).forEach(piste);
-  C.PLAN_NAT.forEach(piste);
-  C.PLAN_HIDE.forEach(lift);
-  C.PLAN_HARD.forEach(lift);
-  Object.values(C.PLAN_BEG).flat().forEach(lift);
-  Object.values(C.PLAN_LAST).flat().forEach(lift);
-  C.LINK.forEach(lift);
-  C.SERV.forEach(([n]) => lift(n));
-  for (const [a, , , to] of C.PLAN_JOIN) {
+  Object.keys(C.PLAN_COULEUR).forEach(piste);
+  C.PLAN_NATURIDE.forEach(piste);
+  C.PLAN_CACHEES.forEach(lift);
+  C.PLAN_DIFFICILES.forEach(lift);
+  Object.values(C.PLAN_DEBUTANTS).flat().forEach(lift);
+  Object.values(C.PLAN_DERNIERES).flat().forEach(lift);
+  C.REMONTEES_LIAISON.forEach(lift);
+  C.SERVICES.forEach(([n]) => lift(n));
+  for (const [a, , , to] of C.PLAN_JONCTIONS) {
     piste(a);
     (to[0] === 'l' ? lift : piste)(to[1]);
   }
@@ -79,21 +79,21 @@ test('saison : horaires valides', () => {
     assert.match(h, /^([01]\d|2[0-3]):[0-5]\d$/);
   assert.ok(S.sejour.du <= S.sejour.au, 'le séjour finit avant de commencer');
   for (const sens of [S.trainViolet.versVal, S.trainViolet.versTignes]) {
-    const m = sens.map(C.toMin);
+    const m = sens.map(C.enMinutes);
     assert.ok(
       m.every((x, i) => x !== null && (i === 0 || x > m[i - 1])),
       'horaires du train non triés'
     );
   }
-  assert.ok(C.toMin(S.liaisons) <= C.toMin(S.fermeture), 'les liaisons ferment après les autres remontées');
+  assert.ok(C.enMinutes(S.liaisons) <= C.enMinutes(S.fermeture), 'les liaisons ferment après les autres remontées');
 });
 
 test('dépôt public : pas de logement personnel dans les réglages de saison', () => {
-  assert.equal(C.SAISON.maison, null, 'mettre maison: null dans js/00-saison.js et régler la maison dans l’appli');
+  assert.equal(C.SAISON.maison, null, 'mettre maison: null dans js/base/saison.js et régler la maison dans l’appli');
 });
 
 test('heure de Paris : juste toute l’année, y compris les nuits de changement d’heure', () => {
-  const iso = (d, h) => new Date(C.parisTime(d, h * 3600)).toISOString().slice(0, 16);
+  const iso = (d, h) => new Date(C.heureParis(d, h * 3600)).toISOString().slice(0, 16);
   assert.equal(iso('2027-01-15', 9), '2027-01-15T08:00'); // hiver : UTC+1
   assert.equal(iso('2027-07-15', 9), '2027-07-15T07:00'); // été : UTC+2
   assert.equal(iso('2027-03-28', 1), '2027-03-28T00:00'); // passage à l'heure d'été (2 h → 3 h)
@@ -104,7 +104,7 @@ test('heure de Paris : juste toute l’année, y compris les nuits de changement
   for (const d of ['2027-03-27', '2027-03-28', '2027-10-31'])
     for (let h = 0; h < 24; h++) {
       if (d === '2027-03-28' && h === 2) continue; // 2 h n'existe pas ce jour-là
-      const t = C.parisTime(d, h * 3600 + 600);
-      assert.deepEqual([C.dayOf(t), C.secOf(t)], [d, h * 3600 + 600], `${d} ${h} h 10`);
+      const t = C.heureParis(d, h * 3600 + 600);
+      assert.deepEqual([C.jourDe(t), C.secondesDe(t)], [d, h * 3600 + 600], `${d} ${h} h 10`);
     }
 });

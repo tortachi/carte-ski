@@ -1,5 +1,5 @@
 # Pose (ou déplace) l'étiquette Git « version-sejour » : la version de référence pour un retour arrière
-# pendant le séjour (voir README, section « Version du séjour »).
+# pendant le séjour (voir docs/sejour.md, section « Version du séjour »).
 #
 # Deux façons de la déclencher :
 # - modifier .github/version-sejour.txt (numéro de commit, ou « main ») puis fusionner sur main ;

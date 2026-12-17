@@ -1,0 +1,116 @@
+# Développement
+
+## Installer
+
+Il faut [Node.js](https://nodejs.org) 22 ou plus récent.
+
+```sh
+npm install                       # une seule fois : outils de test et de mise en forme
+npm run fonds                     # fonds de carte, calques de soleil et relief (13 Mo, voir donnees.md)
+npx playwright install chromium   # une seule fois : navigateur des tests
+```
+
+Les modules ne se chargent pas depuis un fichier ouvert directement (`file://`) : pour essayer l'appli sur
+son ordinateur, passer par un petit serveur, par exemple `npx serve .` ou `python3 -m http.server`, puis
+ouvrir `http://localhost:…`.
+
+## Mettre à jour l'appli
+
+```sh
+git checkout -b ma-correction     # une branche par changement
+# … modifications …
+npm run format                    # remet le code en forme (Prettier)
+npm run sw                        # régénère sw.js : indispensable, sinon les téléphones gardent l'ancienne version
+npm test                          # vérifie code, données, trajets, réglages et hors ligne
+```
+
+Puis ouvrez une pull request vers `main`. Les tests y tournent automatiquement (onglet **Actions**). Une fois
+fusionnée sur `main`, l'automatisation **Tests et publication** relance les tests et, s'ils passent, publie le
+site sur GitHub Pages (une à deux minutes) : une version qui ne passe pas les tests n'arrive jamais sur les
+téléphones.
+
+Réglage nécessaire une fois pour toutes : **Settings › Pages › Source = « GitHub Actions »**.
+
+`npm run sw` calcule une empreinte de tous les fichiers de l'appli : dès que l'un d'eux change, la version
+change, et chaque téléphone télécharge la nouvelle version à sa prochaine ouverture avec du réseau (ou
+tout de suite avec le bouton « Version … » en bas de l'onglet Séjour). Le test `hors-ligne` échoue si on a
+oublié de la régénérer. Le fonctionnement est expliqué dans [comprendre-le-code.md](comprendre-le-code.md).
+
+## Commandes
+
+| Commande                | Rôle                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------- |
+| `npm test`              | tous les tests                                                                |
+| `npm run format`        | remet le code en forme (`format:check` vérifie seulement)                     |
+| `npm run types`         | vérifie les types de `js/base` et `js/logique` (TypeScript, sans compilation) |
+| `npm run sw`            | régénère `sw.js`                                                              |
+| `npm run fonds`         | télécharge fonds, calques et relief (`-- --paquet` : fabrique leur archive)   |
+| `npm run soleil`        | refait les calques d'ombre et l'ensoleillement des pistes                     |
+| `npm run vendor`        | refait `vendor/three.js` après une mise à jour de three.js                    |
+| `npm run veille-osm`    | nouveautés OpenStreetMap depuis la dernière veille (voir donnees.md)          |
+| `npm run controle-site` | contrôle du site en ligne (voir plus bas)                                     |
+
+## Règles du code
+
+- **Français** partout : noms de variables et de fonctions, commentaires, messages.
+- **Couches sans cycle** : voir [comprendre-le-code.md](comprendre-le-code.md). Un nouveau fichier va dans
+  le dossier de son thème et dans `js/main.js`, à sa place dans l'ordre.
+- **Taille** : 400 lignes au plus par fichier de `js/` (le test `code` le vérifie) ; au-delà, découper.
+- Chaque fichier commence par un commentaire qui dit ce qu'il fait.
+
+### Sécurité
+
+`index.html` déclare une politique de sécurité (CSP). Elle n'autorise que les scripts du site (pas de
+`onclick="…"` ni de `<script>` écrit dans la page) et ne laisse contacter qu'Open-Meteo et l'IGN. Pour un
+nouveau site externe, l'ajouter dans la balise `Content-Security-Policy`, sinon il sera bloqué.
+
+Les styles aussi ne viennent que des fichiers du site : pas de `style="…"` dans le HTML ni dans les gabarits
+(le test `code` le vérifie) ; une valeur calculée se pose depuis le script (`el.style.width = …`, voir
+`largeurBarres` dans `js/base/outils.js`).
+
+Le HTML s'écrit avec le gabarit `` html`…` `` (`js/base/outils.js`) : tout ce qui est inséré par `${…}` est
+échappé, sauf un autre gabarit `html` ou un `brut('…')` (texte fixe écrit dans le code). On affecte le résultat
+directement (``el.innerHTML = html`…` ``) ; un tableau de gabarits s'insère tel quel, sans `.join('')`. Pendant
+les tests, toute chaîne brute affectée à `innerHTML` est signalée comme une erreur (`gardeHTML` dans
+`tests/aide.mjs`), et le texte affiché de chaque écran ne doit contenir ni balise ni `&lt;`.
+
+### Erreurs
+
+Chaque erreur JavaScript est signalée à l'écran et gardée (20 dernières) ; on les lit dans
+Séjour › Journal des erreurs (visible seulement s'il y en a), avec un bouton pour les copier.
+
+## Tests
+
+`npm test` lance toutes les séries de `tests/` :
+
+- `code` : relecture par ESLint, module par module ; couches et absence de cycle ; taille des fichiers ;
+  types (TypeScript) ; `js/main.js` importe tous les modules ;
+- `logique` : réseau et calcul d'itinéraire dans Node, sans navigateur ;
+- `soleil` : position du soleil, calques d'ombre et ensoleillement des pistes refaits à l'identique (à 2 % près) ;
+- `donnees` : `data.json`, `graph.json`, réglages de saison, noms du plan officiel, heure de Paris
+  (changements d'heure compris) ;
+- `appli` : l'appli dans un vrai navigateur (Chromium) : démarrage sans erreur, retour possible depuis chaque
+  remontée vers chaque village, niveaux, fermetures, heure limite, point le plus proche, dates du séjour,
+  import de sauvegarde, vue 3D ;
+- `apparence` : contrastes et accessibilité (axe-core), en clair et en sombre, rien qui déborde en largeur ;
+- `hors-ligne` : `sw.js` à jour et complet ;
+- `mise-a-jour` : la nouvelle version attend, puis s'installe au bon moment ; bouton « Version » ;
+- `fonds` : fonds présents conformes à `tools/fonds.json`, archive sûre ;
+- `vendor` : `vendor/three.js` est bien fabriqué à partir du paquet three.js déclaré ;
+- `veille-osm` : comparaison et rapport de la veille OSM, sur des données inventées.
+
+Un seul fichier : `node --test tests/logique.test.mjs`.
+
+## Contrôle du site en ligne
+
+`npm run controle-site` vérifie ce que les téléphones reçoivent vraiment de GitHub Pages : même version que le
+dépôt, tous les fichiers de `sw.js` présents (ceux du démarrage identiques au dépôt), démarrage dans Chromium
+sans erreur ni blocage de la CSP, puis redémarrage hors ligne une fois tout mis en cache. Météo et tuiles IGN en
+direct ne sont pas vérifiées. Code de sortie : 0 tout va bien, 1 problème, 2 contrôle impossible. Une tâche
+planifiée de Claude Code le lance chaque matin et ne prévient qu'en cas de problème.
+
+## Dépendances
+
+Dependabot propose chaque mois les nouvelles versions (actions GitHub, outils, three.js) par une pull request
+(`.github/dependabot.yml`). Fusionner seulement si les tests sont verts ; pour three.js, refaire
+`npm run vendor` et vérifier la vue 3D sur un téléphone.

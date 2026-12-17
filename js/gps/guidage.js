@@ -1,0 +1,200 @@
+/*
+ * Guidage GPS pas à pas le long d'un trajet.
+ */
+import { CSS_COULEUR, NOM_COULEUR } from '../base/constantes.js';
+import { ecouter } from '../base/evenements.js';
+import { $, avertir, distanceTexte, GPS_DISPONIBLE, heureTexte } from '../base/outils.js';
+import { minutesMaintenant } from '../base/temps.js';
+import { carteBougee, centrerSur, zoom } from '../carte/deplacement.js';
+import { changerGUIDAGE, GUIDAGE, MA_POSITION, REGLAGES } from '../etat.js';
+import { noeudsProches } from '../logique/reseau.js';
+import { masquerSoleil } from '../meteo/soleil-neige.js';
+import { dijkstra, reseauOuNul } from '../trajet/calcul.js';
+import { resumerTrajet } from '../trajet/etapes.js';
+import { changerDernierTrajet, coordonneesTrajet, dernierTrajet, dessinerTrajet } from '../trajet/trace.js';
+import { demarrerGps } from './suivi.js';
+/* ================= Guidage GPS ================= */
+export function demarrerGuidage(steps, opt) {
+  if (!GPS_DISPONIBLE) return;
+  demarrerGps();
+  const P = [],
+    cum = [],
+    sIdx = [];
+  let L = 0;
+  steps.forEach((st, i) => {
+    for (let j = 0; j < st.pts.length; j += 2) {
+      const x = st.pts[j],
+        y = st.pts[j + 1];
+      if (P.length) {
+        const lx = P[P.length - 2],
+          ly = P[P.length - 1];
+        L += Math.hypot(x - lx, y - ly) * 10;
+      }
+      P.push(x, y);
+      cum.push(L);
+      sIdx.push(i);
+    }
+  });
+  changerGUIDAGE({ steps, P, cum, sIdx, i: 0, off: 0, opt: opt || {}, total: steps.reduce((a, s) => a + s.sec, 0) });
+  $('#guide').classList.add('on');
+  $('#banner').classList.remove('on');
+  masquerSoleil();
+  if (MA_POSITION) suivreGuidage();
+  else {
+    $('#gTxt').textContent = 'Recherche de votre position…';
+    $('#gSub').textContent = '';
+    $('#gNext').textContent = '';
+  }
+}
+export function arreterGuidage() {
+  changerGUIDAGE(null);
+  $('#guide').classList.remove('on', 'off');
+}
+$('#gX').onclick = arreterGuidage;
+const consigne = s =>
+  s.kind === 'l'
+    ? (s.up ? 'Prenez ↑ ' : 'Descendez en ') + s.lab.replace(/^descente en /i, '')
+    : s.kind === 'bus'
+      ? s.lab
+      : 'Skiez ' + s.lab;
+export async function suivreGuidage() {
+  const g = GUIDAGE;
+  if (!g || !MA_POSITION) return;
+  const P = g.P,
+    n = P.length / 2;
+  // distance au SEGMENT i→i+1 du tracé (et non à ses points : une remontée de 1,5 km n'a que deux points)
+  const D = i => {
+      const ax = P[2 * i],
+        ay = P[2 * i + 1];
+      if (i >= n - 1) return Math.hypot(ax - MA_POSITION.x, ay - MA_POSITION.y);
+      const bx = P[2 * i + 2],
+        by = P[2 * i + 3],
+        vx = bx - ax,
+        vy = by - ay,
+        l2 = vx * vx + vy * vy;
+      const u = l2 ? Math.max(0, Math.min(1, ((MA_POSITION.x - ax) * vx + (MA_POSITION.y - ay) * vy) / l2)) : 0;
+      return Math.hypot(ax + u * vx - MA_POSITION.x, ay + u * vy - MA_POSITION.y);
+    },
+    tol = (70 + Math.min(60, MA_POSITION.acc)) / 10;
+  // Fenêtre devant soi ; on retient le PREMIER point aussi proche que le meilleur (à 30 m près) :
+  // sur une journée en boucle, le trajet repasse au même endroit et il ne faut pas sauter au passage suivant.
+  let bd = 1e9;
+  const a = Math.max(0, g.i - 30),
+    b = g.off > 1 ? n : Math.min(n, g.i + 400);
+  for (let i = a; i < b; i++) bd = Math.min(bd, D(i));
+  let best = g.i;
+  for (let i = a; i < b; i++)
+    if (D(i) <= bd + 3) {
+      best = i;
+      break;
+    }
+  // Perdu depuis plusieurs positions : on se recale sur tout le trajet, même en arrière.
+  if (bd > tol && g.off >= 2) {
+    let b2 = 1e9,
+      i2 = -1;
+    for (let i = 0; i < n; i++) {
+      const d = D(i);
+      if (d < b2) {
+        b2 = d;
+        i2 = i;
+      }
+    }
+    if (b2 <= tol) {
+      bd = b2;
+      best = i2;
+      for (let i = 0; i < n; i++)
+        if (D(i) <= b2 + 3) {
+          best = i;
+          break;
+        }
+      g.i = best;
+    }
+  }
+  const dm = bd * 10;
+  if (bd > tol) {
+    g.off++;
+  } else {
+    g.off = 0;
+    g.i = Math.max(g.i, best);
+  }
+  if (g.off >= 1) {
+    $('#guide').classList.add('off');
+    if (g.off < 2) {
+      $('#gTxt').textContent = `Hors trajet (${Math.round(dm)} m)`;
+      $('#gSub').textContent = 'Rejoignez le trait orange';
+      return;
+    }
+    if (g.opt.dst && !g.busy) {
+      g.busy = true;
+      $('#gTxt').textContent = 'Hors trajet · recalcul…';
+      let G = null,
+        R = null;
+      try {
+        G = await reseauOuNul();
+        // guidage d'un trajet à skis : le nouveau trajet reste à skis
+        if (G && MA_POSITION)
+          R = dijkstra(
+            G,
+            noeudsProches(G, MA_POSITION.x, MA_POSITION.y),
+            g.opt.dst,
+            minutesMaintenant(),
+            g.opt.maxr || REGLAGES.lvl,
+            g.opt.ski ? { noBus: true } : {}
+          );
+      } finally {
+        // même si le calcul plante, le recalcul reste possible à la position suivante
+        g.busy = false;
+      }
+      if (R && GUIDAGE === g) {
+        const S = resumerTrajet(G, R);
+        changerDernierTrajet({ G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski });
+        dessinerTrajet(coordonneesTrajet(dernierTrajet));
+        demarrerGuidage(S.steps, { ...g.opt, eta: minutesMaintenant() + R.t / 60 });
+        avertir('Nouveau trajet calculé');
+        return;
+      }
+    }
+    $('#gTxt').textContent = `Hors trajet (${Math.round(dm)} m)`;
+    $('#gSub').textContent = 'Rejoignez le trait orange';
+    return;
+  }
+  $('#guide').classList.remove('off');
+  const si = g.sIdx[g.i],
+    st = g.steps[si];
+  let endI = g.i;
+  while (endI < n - 1 && g.sIdx[endI + 1] === si) endI++;
+  const rem = Math.max(0, g.cum[endI] - g.cum[g.i]),
+    toEnd = g.cum[n - 1] - g.cum[g.i];
+  if (
+    toEnd < 40 ||
+    (g.i >= n * 0.7 && Math.hypot(P[2 * n - 2] - MA_POSITION.x, P[2 * n - 1] - MA_POSITION.y) * 10 < 50)
+  ) {
+    $('#gTxt').textContent = 'Vous êtes arrivé';
+    $('#gSub').textContent = '';
+    $('#gNext').textContent = '';
+    // une seule fois, et seulement pour ce guidage : un guidage relancé entre-temps n'est pas arrêté
+    if (!g.endT)
+      g.endT = setTimeout(() => {
+        if (GUIDAGE === g) arreterGuidage();
+      }, 6000);
+    return;
+  }
+  const remSec =
+    g.steps.slice(si + 1).reduce((a, s) => a + s.sec, 0) + st.sec * Math.min(1, rem / Math.max(1, st.L || rem || 1));
+  // pastille de l'étape : initiale de la couleur pour une piste, « Bus », ou flèche de la remontée
+  let fond = 'var(--head)',
+    ico = st.up ? '↑' : '↓';
+  if (st.kind === 'p') [fond, ico] = [CSS_COULEUR[st.c], NOM_COULEUR[st.c][0]];
+  else if (st.kind === 'bus') [fond, ico] = ['#6d8b74', 'Bus'];
+  $('#gIco').style.background = fond;
+  $('#gIco').textContent = ico;
+  $('#gTxt').textContent = consigne(st);
+  $('#gSub').textContent =
+    `${rem < 1000 ? Math.round(rem / 10) * 10 + ' m' : distanceTexte(rem)} sur cette étape · arrivée vers ${heureTexte(minutesMaintenant() + remSec / 60)}`;
+  const nx = g.steps[si + 1];
+  $('#gNext').textContent = nx ? 'Ensuite : ' + consigne(nx) : 'Ensuite : arrivée';
+  if ($('#vMap').classList.contains('on') && Date.now() - carteBougee > 15000)
+    centrerSur(MA_POSITION.x, MA_POSITION.y, Math.max(zoom, 5));
+}
+ecouter('position', () => GUIDAGE && suivreGuidage());
+ecouter('gps-arret', arreterGuidage);

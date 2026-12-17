@@ -1,0 +1,129 @@
+/*
+ * Calcul de trajet côté appli : chargement du réseau (graph.json), et appels aux calculs de js/logique/
+ * avec les données de l'appli (pistes, remontées, réglages). Heure limite pour rentrer (dernierDepart).
+ */
+import { OUVERTURE } from '../base/constantes.js';
+import { brut, enMinutes, EST_IOS, html } from '../base/outils.js';
+import { minutesMaintenant } from '../base/temps.js';
+import { segmentPrincipal } from '../carte/geometrie.js';
+import { MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
+import { plusCourtChemin, retourPossible } from '../logique/itineraire.js';
+import {
+  compacterReseau,
+  noeudProche,
+  noeudsProches,
+  noeudSurPiste,
+  noeudsVillage,
+  reparerReseau
+} from '../logique/reseau.js';
+/* ================= Itinéraire (graphe + Dijkstra) ================= */
+export let RESEAU = null,
+  chargementReseau = null;
+export function reseau() {
+  if (RESEAU) return Promise.resolve(RESEAU);
+  if (!chargementReseau)
+    chargementReseau = fetch('graph.json')
+      .then(r => {
+        if (!r.ok) throw new Error('graph');
+        return r.json();
+      })
+      .then(g => (RESEAU = compacterReseau(reparerReseau(g, PISTES, REMONTEES))))
+      .catch(e => {
+        chargementReseau = null;
+        throw e;
+      });
+  return chargementReseau;
+}
+export const reseauOuNul = () => reseau().catch(() => null);
+// Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
+export function noeudsRetour(G, lvl) {
+  G.ret = G.ret || {};
+  const kk = lvl + '|' + REGLAGES.home + '|' + !!REGLAGES.nobus;
+  return (G.ret[kk] ||= retourPossible(G, donnees(), lvl, noeudsDuLieu(G, 'home:')));
+}
+// Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
+export const niveauRetour = (G, n) => {
+  for (const l of [1, 2, 3]) if (noeudsRetour(G, l)[n]) return l;
+  return 4;
+};
+export const boutonLocaliser = (cls = 'btn ghost') =>
+  EST_IOS ? html`<a class="ibtn jcenter nodeco ${cls}" href="findmy://">Où est l'autre ? (Localiser)</a>` : '';
+export function basDePiste(G, pi) {
+  G.bot = G.bot || {};
+  if (G.bot[pi] === undefined) {
+    const s = segmentPrincipal(PISTES[pi]);
+    G.bot[pi] = noeudSurPiste(G, pi, s[s.length - 2], s[s.length - 1]);
+  }
+  return G.bot[pi];
+}
+export const RESEAU_ABSENT = brut(
+  '<div class="warn">Le calcul de trajet n\'a pas pu se charger. Reconnectez-vous une fois au réseau puis réessayez.</div>'
+);
+// Les calculs eux-mêmes sont dans js/logique/ (sans état global, testés dans Node) ; ici, on leur passe les
+// données de l'appli. opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni
+// train (par défaut, le réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet.
+const donnees = () => ({ pistes: PISTES, remontees: REMONTEES, reglages: REGLAGES });
+export const dijkstra = (G, src, dst, dep, maxr, opt) => plusCourtChemin(G, donnees(), src, dst, dep, maxr, opt);
+// Les heures limites ne dépendent que du lieu, du niveau et des réglages : gardées en mémoire, l'alerte de
+// retour (une fois par minute pendant le suivi GPS) ne refait pas ses ~20 calculs tant qu'on ne bouge pas.
+export const departsMemo = { G: null, m: new Map() };
+export function dernierDepart(G, src, dst, lvl) {
+  const H0 = enMinutes(REGLAGES.close) + 150;
+  const kk = [src, dst, lvl, REGLAGES.close, REGLAGES.link, REGLAGES.nobus, REGLAGES.pace, REGLAGES.wait].join('|');
+  if (departsMemo.G !== G) departsMemo.m.clear();
+  departsMemo.G = G;
+  let ab = departsMemo.m.get(kk);
+  // a : sans le train violet (selon le réglage pour les navettes) ; b : plan B, navettes et train permis
+  const f = opt => {
+    let lo = OUVERTURE,
+      hi = H0;
+    if (!dijkstra(G, src, dst, lo, lvl, opt)) return null;
+    if (dijkstra(G, src, dst, hi, lvl, opt)) return hi;
+    while (hi - lo > 2) {
+      const m = (lo + hi) >> 1;
+      dijkstra(G, src, dst, m, lvl, opt) ? (lo = m) : (hi = m);
+    }
+    return lo;
+  };
+  if (!ab) {
+    ab = [f({ noTrain: true }), f({ noBus: false })];
+    if (departsMemo.m.size > 50) departsMemo.m.clear();
+    departsMemo.m.set(kk, ab);
+  }
+  const [a, b] = ab;
+  if (a === null && b === null) return null;
+  const R = dijkstra(G, src, dst, a !== null ? Math.min(a, minutesMaintenant()) : OUVERTURE, lvl, { noTrain: true });
+  const free = a === H0;
+  return {
+    ski: a !== null && !free ? a - 5 : null,
+    free,
+    skiT: R ? R.t : 0,
+    bus: b !== null && b !== H0 && !free ? b - 5 : null
+  };
+}
+export function noeudsDuLieu(G, v) {
+  if (!v) return [];
+  const [t, a] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
+  if (t === 'home') return noeudsDuLieu(G, 'v:' + REGLAGES.home);
+  if (t === 'gps') return MA_POSITION ? noeudsProches(G, MA_POSITION.x, MA_POSITION.y) : [];
+  if (t === 'v') return noeudsVillage(G, REMONTEES, a);
+  if (t === 'lt' || t === 'lb') {
+    const L = G.lift[+a];
+    return L ? [L[t === 'lt' ? 1 : 0]] : [];
+  }
+  if (t === 'xy') {
+    const [x, y] = a.split(',').map(Number);
+    return noeudsProches(G, x, y);
+  }
+  if (t === 'pt' || t === 'pb') {
+    const p = parId[a];
+    if (!p || p.k !== 'p') return [];
+    const s = segmentPrincipal(p);
+    return [t === 'pt' ? noeudProche(G, s[0], s[1]) : noeudProche(G, s[s.length - 2], s[s.length - 1])];
+  }
+  if (t === 'o' || t === 'm') {
+    const o = trouverElement(a);
+    return o ? [noeudProche(G, o.x, o.y)] : [];
+  }
+  return [];
+}
