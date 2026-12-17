@@ -1,9 +1,11 @@
+// @ts-check
 /*
  * Petits outils partagés : sélecteur $, gabarit HTML sûr (html, brut, echapper), clé de recherche sans accents
  * (cle), contrôles de format (estHeure, estJour), conversions d'heures (enMinutes, heureTexte) et de distances (km, dureeTexte), message
  * bref (avertir), défilement (faireDefilerVers). Les heures sont en minutes depuis minuit (540 = 9 h).
  */
 /* ================= Outils ================= */
+/** Premier élément qui correspond au sélecteur CSS (any : chaque appelant sait ce qu'il cherche) @type {(s: string) => any} */
 export const $ = s => document.querySelector(s);
 // Affichée dans un cadre (iframe) d'un autre site, l'appli se masque et propose de s'ouvrir seule : un site
 // piège ne peut pas faire toucher ses boutons à travers un calque transparent. GitHub Pages ne permet pas
@@ -25,6 +27,7 @@ export const GPS_DISPONIBLE = EN_LIGNE_HTTPS && 'geolocation' in navigator;
 // la carte (carteSvg) et son groupe déplaçable (calqueCarte)
 export const carteSvg = typeof document !== 'undefined' ? $('#map') : null,
   calqueCarte = typeof document !== 'undefined' ? $('#vp') : null;
+/** @type {(s: unknown) => string} */
 export const echapper = s =>
   String(s ?? '').replace(
     /[&<>"']/g,
@@ -44,6 +47,7 @@ class SafeHTML {
     return this.s;
   }
 }
+/** @type {(s: unknown) => SafeHTML} */
 export const brut = s => new SafeHTML(String(s ?? ''));
 const morceauHtml = v => {
   if (v instanceof SafeHTML) return v.s;
@@ -51,14 +55,19 @@ const morceauHtml = v => {
   if (v === null || v === undefined || v === false) return '';
   return echapper(v);
 };
+/** @type {(str: TemplateStringsArray, ...vals: unknown[]) => SafeHTML} */
 export const html = (str, ...vals) => new SafeHTML(str.reduce((a, s, i) => a + morceauHtml(vals[i - 1]) + s));
+// clé de recherche : sans accents, en minuscules (« Tovière » → « toviere »)
+/** @type {(s: unknown) => string} */
 export const cle = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+/** « HH:MM » valide ? @type {(t: unknown) => boolean} */
 export const estHeure = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 // une vraie date du calendrier : « 2027-02-30 » est refusée (le navigateur la changerait en 2 mars)
+/** @type {(d: unknown) => boolean} */
 export const estJour = d => {
   if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
   const t = new Date(d + 'T12:00:00Z');
-  return !isNaN(t) && t.toISOString().slice(0, 10) === d;
+  return !isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
 };
 // iPhone ou iPad (un iPad récent se présente comme un Mac, mais il a un écran tactile)
 export const EST_IOS =
@@ -66,23 +75,35 @@ export const EST_IOS =
   (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 // Largeurs calculées (barres de progression) : data-w="42" donne 42 %. Posées par le CSSOM, que la politique de
 // sécurité permet, au lieu d'un attribut style écrit dans le HTML, qu'elle refuse (pas de 'unsafe-inline').
+/** @type {(root: ParentNode) => void} */
 export const largeurBarres = root =>
-  root.querySelectorAll('[data-w]').forEach(e => (e.style.width = Math.max(0, Math.min(100, +e.dataset.w || 0)) + '%'));
+  /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('[data-w]')).forEach(
+    e => (e.style.width = Math.max(0, Math.min(100, +e.dataset.w || 0)) + '%')
+  );
 // coupe un texte à n caractères sans casser un emoji (String.slice coupe au milieu des paires)
+/** @type {(s: unknown, n: number) => string} */
 export const couper = (s, n) => [...String(s ?? '')].slice(0, n).join('');
+// valeur lue du stockage : un tableau, sinon [] ; un objet, sinon {} ; une des valeurs permises, sinon d
+/** @type {(v: unknown) => any[]} */
 export const tableau = v => (Array.isArray(v) ? v : []);
+/** @type {(v: unknown) => Object<string, any>} */
 export const objet = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+/** @type {<T>(v: any, ok: T[], d: T) => T} */
 export const choisir = (v, ok, d) => (ok.includes(v) ? v : d);
+/** « 9:05 » → 545 (minutes depuis minuit), null si ce n'est pas une heure @type {(t: string) => number | null} */
 export const enMinutes = t => {
   const m = /^(\d{1,2}):(\d{2})/.exec(t || '');
   return m ? +m[1] * 60 + +m[2] : null;
 };
+/** 545 → « 09:05 » @type {(m: number) => string} */
 export const heureTexte = m => {
   m = Math.round(m);
   return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 };
+/** mètres → « 850 m », « 1,2 km » @type {(L: number) => string} */
 export const distanceTexte = L =>
   L >= 1000 ? (L / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(L / 10) * 10 + ' m';
+/** secondes → « 25 min », « 1 h 05 » @type {(s: number) => string} */
 export const dureeTexte = s => {
   const m = Math.round(s / 60);
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
@@ -90,6 +111,7 @@ export const dureeTexte = s => {
 
 /* ================= Message bref en bas de l'écran ================= */
 let minuterieAvis = 0;
+/** @param {string} t */
 export function avertir(t) {
   let el = $('#toast');
   if (!el) {
@@ -111,9 +133,13 @@ export function avertir(t) {
 // Fait défiler jusqu'à el seulement le panneau qui le contient : scrollIntoView décalait aussi <main>
 // (pourtant sans barre de défilement), ce qui laissait dépasser la fiche du bas et décalait la carte.
 // Une section repliée (<details>) visée par un lien est d'abord dépliée.
+/**
+ * @param {Element | null} el
+ * @param {boolean} [smooth]
+ */
 export function faireDefilerVers(el, smooth) {
   if (!el) return;
-  for (let d = el; d; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
+  for (let d = el; d; d = d.parentElement) if (d instanceof HTMLDetailsElement) d.open = true;
   let p = el.parentElement;
   while (p && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
   if (!p) return;

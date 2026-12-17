@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Réseau du calcul de trajet, sans affichage ni état global : fonctions « pures », qui ne dépendent que de
  * leurs paramètres (et des constantes fixes de js/base). Elles se testent directement dans Node
@@ -11,11 +12,56 @@
  * Types d'arêtes : 0 piste, 1 montée en remontée, 2 passage à pied, 3 descente en remontée,
  * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens).
  */
+/**
+ * Réseau brut, tel que dans graph.json.
+ * @typedef {object} ReseauBrut
+ * @property {number[]} n coordonnées des nœuds [x0, y0, x1, y1…], en unités de carte (10 m)
+ * @property {number[]} z altitude de chaque nœud, en mètres
+ * @property {number[]} e arêtes, 5 nombres chacune : départ, arrivée, type, référence, longueur (m)
+ * @property {number} [stitched] liaisons ajoutées par reparerReseau
+ * @property {number} [joins] jonctions ajoutées d'après le plan officiel
+ */
+/**
+ * Réseau compacté (compacterReseau) : les arêtes du nœud u sont les indices off[u] à off[u + 1] - 1.
+ * @typedef {object} Reseau
+ * @property {number} N nombre de nœuds
+ * @property {number[]} X coordonnées des nœuds [x0, y0, x1, y1…]
+ * @property {number[]} Z altitudes des nœuds
+ * @property {Int32Array} off début des arêtes de chaque nœud (N + 1 valeurs)
+ * @property {Int32Array} to nœud d'arrivée de chaque arête
+ * @property {Int32Array} fr nœud de départ de chaque arête
+ * @property {Int8Array} ty type de chaque arête (voir en haut du fichier)
+ * @property {Int32Array} rf référence : indice de la piste ou de la remontée, minutes de navette, sens du train
+ * @property {Float32Array} ln longueur de chaque arête, en mètres
+ * @property {[number, number][]} lift [nœud du bas, nœud du haut] de chaque remontée
+ * @property {number} [stitched] voir ReseauBrut
+ * @property {number} [joins] voir ReseauBrut
+ * @property {Grille} [grid] grille de recherche, créée au premier besoin (grilleDe)
+ * @property {Map<number, Set<number>>} [pn] nœuds de chaque piste, créés au premier besoin (noeudSurPiste)
+ * @property {{ cnt: Int32Array, ix: Int32Array }} [rin] arêtes entrantes, créées au premier besoin (retourPossible)
+ * @property {Object<string, Uint8Array>} [ret] retours possibles déjà calculés (js/trajet/calcul.js)
+ */
+/**
+ * @typedef {object} Grille
+ * @property {number} x0 coin de la grille
+ * @property {number} y0
+ * @property {number} nx nombre de cases en largeur
+ * @property {number} ny nombre de cases en hauteur
+ * @property {number[][]} cells nœuds de chaque case, ligne par ligne
+ */
+/** @typedef {import('./itineraire.js').Piste} Piste */
+/** @typedef {import('./itineraire.js').Remontee} Remontee */
 import { cle } from '../base/outils.js';
 import { PLAN_JONCTIONS, VILLAGES } from '../base/plan-officiel.js';
 
 // Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
 // sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.
+/**
+ * @param {ReseauBrut} g modifié sur place
+ * @param {Piste[]} PI
+ * @param {Remontee[]} LI
+ * @returns {ReseauBrut} g
+ */
 export function reparerReseau(g, PI, LI) {
   const N = g.z.length,
     X = g.n,
@@ -58,10 +104,7 @@ export function reparerReseau(g, PI, LI) {
       }
     return [...S];
   };
-  const pis = (n, c) =>
-    PI.map((p, i) => [p, i])
-      .filter(([p]) => p.n && cle(p.n) === n && p.c === c)
-      .map(([, i]) => i);
+  const pis = (n, c) => PI.flatMap((p, i) => (p.n && cle(p.n) === n && p.c === c ? [i] : []));
   const lEnd = (n, e) => {
     const i = LI.findIndex(l => cle(l.n) === n);
     for (let j = 0; j < E.length; j += 5) if (E[j + 2] === 1 && E[j + 3] === i) return [e === 'top' ? E[j + 1] : E[j]];
@@ -116,6 +159,10 @@ export function reparerReseau(g, PI, LI) {
   return g;
 }
 // Range les arêtes par nœud de départ dans des tableaux typés (rapides et compacts en mémoire)
+/**
+ * @param {ReseauBrut} g
+ * @returns {Reseau}
+ */
 export function compacterReseau(g) {
   const N = g.z.length,
     E = g.e,
@@ -144,6 +191,10 @@ export function compacterReseau(g) {
 // Grille de recherche des nœuds du réseau (cases de 300 m) : on ne regarde que les cases autour du point
 // au lieu des 6 000 nœuds, ce qui compte pendant le guidage GPS (appelé à chaque nouvelle position).
 const TAILLE_CASE = 30;
+/**
+ * @param {Reseau} G
+ * @returns {Grille}
+ */
 function grilleDe(G) {
   if (G.grid) return G.grid;
   let x0 = Infinity,
@@ -165,6 +216,10 @@ function grilleDe(G) {
 }
 const caseDe = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / TAILLE_CASE)));
 // Nœud le plus proche (à égalité, le plus petit numéro, comme un parcours complet)
+/**
+ * Nœud du réseau le plus proche du point (x, y).
+ * @type {(G: Reseau, x: number, y: number) => number}
+ */
 export const noeudProche = (G, x, y) => {
   const g = grilleDe(G),
     cx = caseDe(g, x, g.x0, g.nx),
@@ -198,6 +253,10 @@ export const noeudProche = (G, x, y) => {
   return Math.max(b, 0);
 };
 // Plusieurs nœuds proches (≈300 m) : la position GPS ou un point libre peut tomber sur une piste d'un autre niveau ou un bout isolé du réseau
+/**
+ * Nœuds proches du point (x, y), du plus près au plus loin.
+ * @type {(G: Reseau, x: number, y: number) => number[]}
+ */
 export const noeudsProches = (G, x, y) => {
   const g = grilleDe(G),
     b = noeudProche(G, x, y),
@@ -214,6 +273,13 @@ export const noeudsProches = (G, x, y) => {
   return c.slice(0, 10).map(v => v[1]);
 };
 // Nœud de la piste pi le plus proche de (x, y) ; à défaut, le nœud le plus proche
+/**
+ * @param {Reseau} G
+ * @param {number} pi indice de la piste
+ * @param {number} x
+ * @param {number} y
+ * @returns {number} nœud de la piste le plus proche du point (du réseau entier si la piste n'en a pas)
+ */
 export function noeudSurPiste(G, pi, x, y) {
   if (!G.pn) {
     G.pn = new Map();
@@ -238,6 +304,12 @@ export function noeudSurPiste(G, pi, x, y) {
   return b;
 }
 // Nœuds d'arrivée d'un village (identifiant de VILLAGES, ex. 'lac') : le bas de ses remontées
+/**
+ * @param {Reseau} G
+ * @param {Remontee[]} LI
+ * @param {string} village
+ * @returns {number[]}
+ */
 export function noeudsVillage(G, LI, village) {
   const v = VILLAGES.find(x => x[0] === village);
   if (!v) return [];

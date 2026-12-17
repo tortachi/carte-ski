@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { Linter } from 'eslint';
 import globals from 'globals';
@@ -163,4 +164,24 @@ test('styles : ni style="…" ni <style> écrit par le script, CSP sans unsafe-i
       });
   }
   assert.deepEqual(out, []);
+});
+
+// Types (JSDoc + // @ts-check) des couches base et logique, vérifiés par TypeScript : un paramètre mal nommé,
+// une propriété inexistante ou un appel avec le mauvais type de valeur sont signalés (npm run types).
+test('types : js/base et js/logique sans erreur de type (TypeScript, jsconfig.json)', () => {
+  const tsc = join(ROOT, 'node_modules/typescript/bin/tsc');
+  let sortie = '';
+  try {
+    execFileSync(process.execPath, [tsc, '-p', join(ROOT, 'jsconfig.json')], { encoding: 'utf8' });
+  } catch (e) {
+    sortie = e.stdout || String(e);
+  }
+  assert.equal(sortie, '');
+});
+
+test('types : chaque fichier de js/base et js/logique commence par // @ts-check', () => {
+  const sans = files
+    .filter(f => /^js\/(base|logique)\//.test(f))
+    .filter(f => !readFileSync(join(ROOT, f), 'utf8').startsWith('// @ts-check'));
+  assert.deepEqual(sans, []);
 });

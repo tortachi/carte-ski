@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Corrections des tracés OpenStreetMap d'après le plan officiel des pistes (couleurs, naturides,
  * remontées masquées, services aux gares, jonctions manquantes). corrigerAvecPlan() les applique au démarrage.
@@ -123,6 +124,10 @@ export function corrigerAvecPlan(PI, LI, PO) {
     (l.sv = l.sv || {})[e] = sv;
   });
 }
+/**
+ * Villages où l'on peut habiter : [identifiant, nom, remontées dont le bas est dans le village].
+ * @type {[string, string, string[]][]}
+ */
 export const VILLAGES = [
   ['valdaille', "Val d'Isère ou La Daille", ['Olympique', 'Solaise', 'Daille', 'Funival']],
   ['val', "Val d'Isère (village)", ['Olympique', 'Solaise']],

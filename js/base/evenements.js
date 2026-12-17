@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Événements de l'appli : un module signale qu'une chose a changé, par exemple signaler('aujourdhui') après
  * avoir modifié la journée prévue ; les écrans qui s'y sont abonnés au chargement, par exemple
@@ -27,12 +28,20 @@
 const abonnes = new Map();
 
 // f sera appelée à chaque signaler(nom, …), avec les mêmes arguments
+/**
+ * @param {string} nom
+ * @param {(...args: any[]) => void} f
+ */
 export function ecouter(nom, f) {
   if (!abonnes.has(nom)) abonnes.set(nom, []);
   abonnes.get(nom).push(f);
 }
 
 // prévient tous les abonnés de nom, dans l'ordre où ils se sont abonnés
+/**
+ * @param {string} nom
+ * @param {...any} args
+ */
 export function signaler(nom, ...args) {
   for (const f of abonnes.get(nom) || []) f(...args);
 }

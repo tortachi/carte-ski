@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Heure de la station (Europe/Paris), quel que soit le fuseau réglé sur le téléphone, et mode essai
  * (l'appli se croit un autre jour). Horaires des remontées, météo et traces GPS restent justes même si le
@@ -25,6 +26,7 @@ try {
   const s = JSON.parse(lireBrut('tvi3.sim'));
   if (s && Number.isFinite(s.off)) DECALAGE_ESSAI = s.off;
 } catch (e) {}
+/** heure du téléphone en millisecondes, décalée en mode essai @type {() => number} */
 export const maintenant = () => Date.now() + DECALAGE_ESSAI;
 // { year, month, day, hour, minute, second } à Paris pour l'instant t (millisecondes)
 const partiesParis = (t = maintenant()) => {
@@ -33,17 +35,21 @@ const partiesParis = (t = maintenant()) => {
   return o;
 };
 // jour « AAAA-MM-JJ » à Paris
+/** jour à Paris « AAAA-MM-JJ » de l'instant t (ms) @type {(t?: number) => string} */
 export const jourDe = (t = maintenant()) => {
   const o = partiesParis(t);
   return o.year + '-' + String(o.month).padStart(2, '0') + '-' + String(o.day).padStart(2, '0');
 };
 // secondes depuis minuit à Paris
+/** secondes depuis minuit à Paris @type {(t?: number) => number} */
 export const secondesDe = (t = maintenant()) => {
   const o = partiesParis(t);
   return o.hour * 3600 + o.minute * 60 + o.second;
 };
+/** @type {() => number} */
 export const minutesMaintenant = () => Math.floor(secondesDe() / 60);
 // jour « AAAA-MM-JJ » décalé de n jours (calcul sur le calendrier, sans souci de changement d'heure)
+/** @type {(d: string, n: number) => string} */
 export const ajouterJours = (d, n) => {
   const t = new Date(d + 'T12:00:00Z');
   t.setUTCDate(t.getUTCDate() + n);
@@ -57,10 +63,13 @@ const decalageParis = t => {
 // instant (millisecondes) correspondant au jour d à sec secondes après minuit, heure de Paris.
 // Le décalage est relu à l'instant trouvé : pris une seule fois, il était faux d'une heure les nuits de
 // changement d'heure (le 28 mars 2027 à 1 h, on trouvait 0 h).
+/** instant (ms) du jour d à sec secondes après minuit, heure de Paris @type {(d: string, sec: number) => number} */
 export const heureParis = (d, sec) => {
   const g = Date.parse(d + 'T00:00:00Z') + sec * 1000;
   return g - decalageParis(g - decalageParis(g));
 };
 // jour « AAAA-MM-JJ » à Paris aujourd'hui, et demain
+/** @type {() => string} */
 export const aujourdhui = () => jourDe();
+/** @type {() => string} */
 export const demain = () => ajouterJours(aujourdhui(), 1);

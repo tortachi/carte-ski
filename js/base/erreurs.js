@@ -1,3 +1,4 @@
+// @ts-check
 /* ================= Journal des erreurs =================
  * Sans cela, une erreur dans un bouton passe inaperçue : « rien ne se passe » et on ne saura jamais pourquoi.
  * Chaque erreur est signalée à l'écran et gardée (20 dernières) dans le stockage local ; on la relit dans
@@ -9,6 +10,10 @@ export let dernierAvisErreur = 0,
   erreurEnCours = false,
   erreurAffichee = () => {}; // remplacé par l'affichage du journal (js/donnees/journal.js), via surErreurNotee
 export const surErreurNotee = f => (erreurAffichee = f);
+/**
+ * @param {string} msg
+ * @param {string} [where] fichier et ligne
+ */
 export function noterErreur(msg, where) {
   // verrou : si l'affichage du journal plantait à son tour, on ne relance pas noterErreur en boucle
   if (erreurEnCours) return;

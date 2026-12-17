@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Données fixes de l'appli : projection lon/lat -> coordonnées carte (projeter ; 1 unité = 10 m),
  * villages, couleurs et niveaux des pistes, types de points, notes, points ajoutés à la main,

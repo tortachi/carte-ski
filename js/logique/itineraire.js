@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Calcul d'itinéraire (Dijkstra), sans affichage ni état global : tout ce qu'il utilise est passé en
  * paramètre, dont donnees = { pistes, remontees, reglages } (en pratique PISTES, REMONTEES et REGLAGES de js/etat.js).
@@ -7,6 +8,46 @@
  * l'heure à laquelle on y arrive (attente, ouverture et fermeture des remontées, horaires des navettes et du
  * train), du niveau (pistes trop difficiles ignorées) et du rythme du skieur.
  */
+/**
+ * Piste de data.json (seuls les champs utiles au calcul sont décrits).
+ * @typedef {object} Piste
+ * @property {string} id identifiant, ex. « p:chardons »
+ * @property {string} n nom
+ * @property {'v'|'b'|'r'|'n'|'f'} c couleur : verte, bleue, rouge, noire, naturide
+ * @property {number} L longueur en mètres
+ * @property {boolean} [nat] noire non damée d'après le plan officiel
+ */
+/**
+ * Remontée de data.json.
+ * @typedef {object} Remontee
+ * @property {string} id identifiant, ex. « l:tcd10 des boisses »
+ * @property {string} n nom
+ * @property {string} t genre : « Télésiège », « Téléski », « Tapis »…
+ * @property {number} v vitesse en m/s
+ * @property {boolean} [hide] fermée cette saison ou réservée (plan officiel)
+ * @property {'val'|'tig'} [beg] conseillée aux débutants pour rentrer de ce côté (plan officiel)
+ */
+/**
+ * Réglages du skieur (js/etat.js, enregistrés sous « tvi3.set »).
+ * @typedef {object} Reglages
+ * @property {number} lvl niveau : 1 bleues, 2 rouges, 3 noires
+ * @property {number} pace rythme : 0,65 tranquille, 1 normal, 1,4 rapide
+ * @property {number} wait attente moyenne aux remontées, en minutes
+ * @property {string} close heure de fermeture des remontées, « HH:MM »
+ * @property {string} link heure de fermeture des liaisons Val ↔ Tignes, « HH:MM »
+ * @property {boolean} [nobus] sans navette ni train
+ */
+/**
+ * @typedef {object} Donnees
+ * @property {Piste[]} pistes
+ * @property {Remontee[]} remontees
+ * @property {Reglages} reglages
+ */
+/**
+ * Trajet trouvé : durée en secondes, arêtes suivies, heure de départ (minutes), durées vers chaque nœud.
+ * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array }} Trajet
+ */
+/** @typedef {import('./reseau.js').Reseau} Reseau */
 import { FIN_NAVETTES, OUVERTURE, rangPiste, REMONTEES_LIAISON } from '../base/constantes.js';
 import { cle, enMinutes } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
@@ -19,6 +60,16 @@ export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.t
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
 // le réglage ST.nobus n'est plus modifié le temps d'un calcul.
+/**
+ * @param {Reseau} G
+ * @param {Donnees} donnees
+ * @param {number[]} src nœuds de départ
+ * @param {number[]} dst nœuds d'arrivée
+ * @param {number} dep heure de départ, en minutes depuis minuit
+ * @param {number} maxr rang de piste le plus difficile permis (voir rangPiste)
+ * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean }} [opt]
+ * @returns {any} Trajet, ou null sans trajet ; avec opt.full, les durées vers chaque nœud (Float64Array)
+ */
 export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, src, dst, dep, maxr, opt = {}) {
   const N = G.N,
     dist = new Float64Array(N).fill(Infinity),
@@ -121,6 +172,13 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
 }
 // Points d'où un retour vers les nœuds « arrivees » existe à ce niveau (remontées et navettes comprises, sans
 // tenir compte des horaires) : tableau de 0 et de 1 indexé par nœud. On remonte le réseau à l'envers.
+/**
+ * @param {Reseau} G
+ * @param {Donnees} donnees
+ * @param {number} lvl rang de piste le plus difficile permis
+ * @param {number[]} arrivees
+ * @returns {Uint8Array}
+ */
 export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST }, lvl, arrivees) {
   if (!G.rin) {
     const cnt = new Int32Array(G.N + 1);

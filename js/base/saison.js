@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Réglages de la saison : le seul fichier à revoir chaque hiver (ou pour un nouveau séjour).
  * Heures au format « HH:MM ». Les heures de fermeture et les dates du séjour sont des valeurs

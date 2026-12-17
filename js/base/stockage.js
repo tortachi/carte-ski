@@ -1,3 +1,4 @@
+// @ts-check
 /* ================= Stockage =================
  * Petites données (réglages, pistes faites, favoris…) : localStorage, synchrone mais limité à environ 5 Mo.
  * Grosses données (traces GPS jour par jour « tvi3.trk.AAAA-MM-JJ », météo « tvi3.wx ») : IndexedDB, sans
@@ -12,6 +13,7 @@ let idb = null; // base IndexedDB ouverte, ou null
 const enIdb = k => idb !== null && GROS(k);
 // une écriture IndexedDB refusée (mémoire du téléphone pleine) : prévenu par surGrosErreur
 let grosErreur = () => {};
+/** @type {(f: () => void) => void} */
 export const surGrosErreur = f => (grosErreur = f);
 const attendre = r =>
   new Promise((res, rej) => {
@@ -34,6 +36,7 @@ const idbEcrire = (k, s) => {
     tx.onerror = tx.onabort = () => rej(tx.error);
   });
 };
+/** @returns {Promise<void>} */
 export async function ouvrirStockage() {
   if (idb || typeof indexedDB === 'undefined') return;
   try {
@@ -59,6 +62,7 @@ export async function ouvrirStockage() {
   }
 }
 // texte enregistré sous la clé k, ou null
+/** @type {(k: string) => string | null} */
 export const lireBrut = k => {
   if (enIdb(k)) return gros.has(k) ? gros.get(k) : null;
   try {
@@ -68,6 +72,7 @@ export const lireBrut = k => {
   }
 };
 // enregistre le texte s ; false si la mémoire est pleine
+/** @type {(k: string, s: string | null) => void} */
 export const ecrireBrut = (k, s) => {
   if (enIdb(k)) {
     gros.set(k, s);
@@ -81,6 +86,7 @@ export const ecrireBrut = (k, s) => {
     return false;
   }
 };
+/** @type {(k: string) => void} */
 export const supprimer = k => {
   if (enIdb(k)) {
     gros.delete(k);
@@ -91,8 +97,10 @@ export const supprimer = k => {
   } catch (e) {}
 };
 // toutes les clés enregistrées (localStorage et IndexedDB)
+/** @type {() => string[]} */
 export const cles = () => [...new Set([...lsCles(), ...gros.keys()])];
 // place prise par les petites données (localStorage, limité à environ 5 Mo) et par les grosses
+/** octets occupés dans localStorage (petites) et IndexedDB (grosses) @type {() => { petites: number, grosses: number }} */
 export const placeOccupee = () => {
   let petites = 0,
     grosses = 0;
@@ -100,6 +108,7 @@ export const placeOccupee = () => {
   for (const [k, v] of gros) grosses += k.length + (v || '').length;
   return { petites, grosses };
 };
+/** valeur JSON enregistrée sous k, ou d si absente ou illisible @type {(k: string, d?: any) => any} */
 export const lire = (k, d) => {
   try {
     const v = JSON.parse(lireBrut(k));
@@ -108,4 +117,5 @@ export const lire = (k, d) => {
     return d;
   }
 };
+/** @type {(k: string, v: any) => void} */
 export const ecrire = (k, v) => ecrireBrut(k, JSON.stringify(v));
