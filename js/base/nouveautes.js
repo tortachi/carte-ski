@@ -26,7 +26,9 @@ export const NOUVEAUTES = [
       'Météo chargée en une seule fois, plus rapide avec un réseau faible.',
       'Mise à jour de l’appli plus fiable quand le réseau de montagne est lent.',
       'Vue 3D mise à jour (version récente de three.js).',
-      'L’appli est testée automatiquement avec le moteur de Safari, celui des iPhone.'
+      'L’appli est testée automatiquement avec le moteur de Safari, celui des iPhone.',
+      'Carte des pistes nettoyée : bouts de piste isolés et doublons retirés, morceaux sans nom rattachés à leur piste.',
+      'Noires, naturides et hors-piste séparés : un calque, une couleur et une consigne de sécurité chacun.'
     ]
   },
   {

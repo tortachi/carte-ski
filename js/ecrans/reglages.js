@@ -1,7 +1,7 @@
 /*
  * Écran « Séjour » : réglages (maison, rythme, attente, heures limites, dates), « Tout effacer ».
  */
-import { NOM_COULEUR, TYPES_POINTS } from '../base/constantes.js';
+import { NOM_COULEUR, NOM_GROUPE, TYPES_POINTS } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
 import { $, avertir, brut, choisir, estHeure, estJour, html, largeurBarres } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
@@ -15,12 +15,12 @@ import { afficherCarnet } from './carnet.js';
 export function afficherSejour() {
   // les chiffres du séjour (#stats) sont calculés avec le carnet, jour par jour : afficherCarnet (js/ecrans/carnet.js)
   if ($('#vMe').classList.contains('on')) afficherCarnet();
-  $('#bars').innerHTML = html`${['n', 'r', 'b', 'f'].map(c => {
+  $('#bars').innerHTML = html`${['n', 'r', 'b', 'f', 'h'].map(c => {
     const all = PISTES.filter(p => p.c === c && p.n),
       t = all.length,
       d = all.filter(p => faites.has(p.id)).length;
     return html`<div class="bar">
-      <span class="lab">${c === 'f' ? 'Naturide' : NOM_COULEUR[c] + 's'}</span
+      <span class="lab">${NOM_GROUPE[c]}</span
       ><span class="t"><i class="k-${c}" data-w="${t ? (d / t) * 100 : 0}"></i></span><span class="num">${d}/${t}</span>
     </div>`;
   })}`;

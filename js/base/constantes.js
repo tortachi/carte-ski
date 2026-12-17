@@ -37,10 +37,23 @@ export const VILLAGES_CARTE = [
   ["Col de l'Iseran", 1407, 1240],
   ['Grande Motte', 190, 1305]
 ];
-export const NOM_COULEUR = { v: 'Verte', b: 'Bleue', r: 'Rouge', n: 'Noire', f: 'Naturide' };
-export const CSS_COULEUR = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: '#555' };
-export const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 4 };
-// niveau exigé pour emprunter une piste : les naturides du plan officiel (noires non damées) comptent comme des noires
+// Trois niveaux au-dessus de la rouge, du plus sûr au moins sûr :
+//   n noire : balisée, sécurisée et surveillée par les pisteurs ;
+//   f naturide : itinéraire du plan officiel (PLAN_NATURIDE), balisé et en partie sécurisé, jamais damé ;
+//   h hors-piste : tracé OpenStreetMap seulement, ni balisé, ni sécurisé, ni surveillé.
+export const NOM_COULEUR = { v: 'Verte', b: 'Bleue', r: 'Rouge', n: 'Noire', f: 'Naturide', h: 'Hors-piste' };
+// nom d'un groupe de pistes (listes, calques, filtres)
+export const NOM_GROUPE = { v: 'Vertes', b: 'Bleues', r: 'Rouges', n: 'Noires', f: 'Naturides', h: 'Hors-piste' };
+// ce que garantit chaque niveau, affiché sur la fiche des pistes noires, naturides et hors-piste
+export const SECURITE = {
+  n: 'Piste noire : balisée, sécurisée et surveillée par les pisteurs.',
+  f: 'Naturide du plan officiel : balisée et en partie sécurisée, mais jamais damée. Vérifier son ouverture.',
+  h: 'Hors-piste (tracé OpenStreetMap) : ni balisé, ni sécurisé, ni surveillé. DVA, pelle, sonde, jamais seul, idéalement avec un guide.'
+};
+export const CSS_COULEUR = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: '#555', h: 'var(--h)' };
+export const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 3, h: 4 };
+// niveau exigé pour emprunter une piste : les naturides comptent comme des noires ; le hors-piste (4) n'est jamais
+// proposé par le calcul de trajet (niveau 3 au plus)
 export const rangPiste = p => (p.nat ? 3 : RANG_COULEUR[p.c]);
 export const TYPES_POINTS = {
   resto: ['#8a3ffc', 'R', 'Restaurant'],
@@ -61,14 +74,13 @@ export const NOTES_PISTES = {
   ok: 'Piste Coupe du monde « OK » (Oreiller-Killy), arrivée à La Daille.',
   orange: "Rouge qui part au même endroit que la OK, au-dessus de l'arrivée du Funival.",
   'epaule du charvet': "Noire à bosses, réservée aux bons skieurs. Peut fermer en cas de risque d'avalanche.",
-  'piste s': 'Noire naturide du secteur Solaise : balisée, sécurisée, non damée.',
-  foret: 'Naturide du Fornet (noire non damée, balisée et sécurisée), dans les arbres.',
+  'piste s': 'Noire naturide du secteur Solaise.',
+  foret: 'Naturide du Fornet, dans les arbres.',
   trolles: 'Ancien nom de la piste Johan Clarey.',
   sache:
     "La plus longue noire du domaine selon le plan officiel : environ 10 km et 1 200 m de dénivelé jusqu'aux Brévières. Pas toujours damée. OSM ne nomme qu'une partie du tracé.",
-  leisse: 'Naturide du glacier de la Grande Motte : balisée, sécurisée, non damée.',
-  'johan clarey': 'Noire de Tovière vers Tignes Le Lac, anciennement « Trolles ».',
-  'vallons de la sache': 'Itinéraire hors-piste : DVA, pelle, sonde et idéalement un guide.'
+  leisse: 'Naturide du glacier de la Grande Motte.',
+  'johan clarey': 'Noire de Tovière vers Tignes Le Lac, anciennement « Trolles ».'
 };
 export const NOTES_REMONTEES = {
   borsat: 'Liaison vers Tignes. Restaurant Les Marmottes au départ.',

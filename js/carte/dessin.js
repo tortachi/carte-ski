@@ -44,7 +44,7 @@ export function dessiner() {
       t: p.n,
       cls: 'lbl p' + p.c,
       id: p.id,
-      pr: { n: 55, r: 50, f: 44, b: 42, v: 38 }[p.c] + Math.min(10, p.L / 500),
+      pr: { n: 55, r: 50, f: 44, h: 40, b: 42, v: 38 }[p.c] + Math.min(10, p.L / 500),
       mz: p.L > 1500 || p.c === 'n' ? 2.2 : 4,
       dy: '-0.5em'
     });

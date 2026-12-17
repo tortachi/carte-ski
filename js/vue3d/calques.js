@@ -32,7 +32,7 @@ export function installerCalques(V) {
   sc.add(lg);
   // épaisseur des traits en unités de carte (les mêmes sur le fond général et sur la zone détaillée)
   const SW0 = 4096 / 2400 / (4096 / (X_EST - X_OUEST));
-  const COL = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111', f: '#333' };
+  const COL = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111', f: '#333', h: '#8a5a2b' };
   // dessine pistes, sélection, calque soleil et itinéraire sur une toile : V = { c, x0, z0, sx, sz } où
   // sx, sz = pixels par unité de carte et (x0, z0) le coin haut-gauche ; f = facteur d'épaisseur
   function layers(V, f) {
@@ -63,7 +63,7 @@ export function installerCalques(V) {
           cx.lineWidth = (HEURE_SOLEIL !== null ? 10 : 7) * sw;
           cx.stroke();
         } else {
-          cx.setLineDash(p.c === 'f' ? [6 * sw, 5 * sw] : []);
+          cx.setLineDash(p.c === 'f' ? [6 * sw, 5 * sw] : p.c === 'h' ? [0.1 * sw, 5 * sw] : []);
           cx.strokeStyle = COL[p.c];
           cx.lineWidth = (p.c === 'n' ? 4.5 : 4) * sw;
           cx.stroke();

@@ -42,7 +42,7 @@ export function neigeDe(p, m) {
   if (!isFinite(m)) m = 1440;
   m = Math.min(m, 1440);
   const a = (p.alt - 2000) / 1000,
-    groomed = p.c !== 'f' && p.g !== 'backcountry' && p.g !== 'mogul';
+    groomed = p.c !== 'f' && p.c !== 'h' && p.g !== 'backcountry' && p.g !== 'mogul';
   let S = 0;
   for (let t = 480; t < m; t += 30) S += soleilSur(p, t) * Math.min(30, m - t) * (1 - 0.75 * nuagesA(t));
   let sn = 0;
@@ -91,7 +91,7 @@ export function ligneNeige(p) {
     ${s > 0.5 ? 'au soleil' : "à l'ombre"}${first >= 0 ? html` · soleil de ${heureTexte(480 + first * 30)} à ${heureTexte(480 + last * 30)}` : " · à l'ombre presque toute la journée"}
   </p>`;
 }
-const pisteANiveau = p => p.n && (RANG_COULEUR[p.c] <= REGLAGES.lvl || (p.c === 'f' && REGLAGES.lvl >= 3)) && p.L > 400;
+const pisteANiveau = p => p.n && RANG_COULEUR[p.c] <= REGLAGES.lvl && p.L > 400;
 export function meilleuresPistes(m, n, excl) {
   const G = RESEAU,
     rs = G ? noeudsRetour(G, REGLAGES.lvl) : null;

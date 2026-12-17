@@ -13,7 +13,8 @@ const FILTRES_PISTES = [
   ['b', 'Bleues', 'var(--b)'],
   ['r', 'Rouges', 'var(--r)'],
   ['n', 'Noires', '#111'],
-  ['f', 'Hors-piste & naturides', '#555']
+  ['f', 'Naturides', '#555'],
+  ['h', 'Hors-piste', 'var(--h)']
 ];
 const FILTRES_AUTRES = [
   ['l', 'Remontées', 'var(--lift)'],
