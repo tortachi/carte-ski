@@ -53,7 +53,8 @@ import { renderToday, tdCard, tdSlot } from './12-aujourdhui.js';
  * (sauf traces GPS, météo et journal des erreurs) ; à l'arrêt, on la remet : rien de l'essai ne reste. */
 const SIM_KEY = 'tvi3.sim',
   SIM_BK = 'tvi3.simBk',
-  SIM_OUT = k2 => k2.startsWith('tvi3.trk.') || ['tvi3.wx', 'tvi3.err', 'tvi3.rec', SIM_KEY, SIM_BK].includes(k2);
+  SIM_OUT = k2 =>
+    k2.startsWith('tvi3.trk.') || ['tvi3.wx', 'tvi3.etatp', 'tvi3.err', 'tvi3.rec', SIM_KEY, SIM_BK].includes(k2);
 function simKeys() {
   const ks = [];
   try {
@@ -170,6 +171,7 @@ export function initSim() {
 // gardés hors des sauvegardes : propres à ce téléphone ou recalculés (mode essai, GPS déjà autorisé…)
 const BK_SKIP = new Set([
   'tvi3.wx',
+  'tvi3.etatp',
   'tvi3.todaySeen',
   'tvi3.bkT',
   'tvi3.err',

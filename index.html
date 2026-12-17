@@ -6,10 +6,11 @@
 <title>Carte Tignes – Val d'Isère</title>
 <meta name="robots" content="noindex,nofollow">
 <!-- Politique de sécurité : seuls les scripts de ce site s'exécutent (pas de script écrit dans la page, pas de
-     onclick="…"), et l'appli ne contacte que la météo (Open-Meteo) et les fonds IGN. Si un nom de point
-     contenait du code malveillant oublié par l'échappement, le navigateur refuserait de l'exécuter.
+     onclick="…"), et l'appli ne contacte que la météo (Open-Meteo), les fonds IGN et l'état des pistes
+     (raw.githubusercontent.com, branche « etat » du dépôt). Si un nom de point contenait du code malveillant
+     oublié par l'échappement, le navigateur refuserait de l'exécuter.
      Nouveau site externe à contacter ? L'ajouter ici (connect-src pour fetch, img-src pour les images). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://data.geopf.fr; connect-src 'self' https://api.open-meteo.com https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://data.geopf.fr; connect-src 'self' https://api.open-meteo.com https://data.geopf.fr https://raw.githubusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="description" content="Carte des pistes Tignes – Val d'Isère hors ligne : itinéraires, soleil et neige, météo par altitude, suivi GPS.">
 <!-- Aperçu quand on partage le lien (WhatsApp, iMessage, Messenger…) : adresses complètes obligatoires -->
 <meta property="og:type" content="website">

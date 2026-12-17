@@ -29,7 +29,7 @@ import {
 } from './01-outils.js';
 import { CN, PRJ, depDefault } from './02-constantes.js';
 import { IT, VILLAGES } from './03-plan-officiel.js';
-import { DAY, DONEAT, ME, PANEL, ST, STAY, WIDE, byId, done, fav, mine } from './04-etat.js';
+import { DAY, DONEAT, ME, PANEL, PI, ST, STAY, WIDE, byId, done, fav, mine } from './04-etat.js';
 import {
   apply,
   centerOf,
@@ -78,6 +78,7 @@ import { GEO_HELP, gpsStart, shareXY, shForget, trkDays, watchId } from './10-gp
 import { go } from './11-carnet.js';
 import { freshLine, wxCovers, wxTooOld } from './13-resume.js';
 import { backGuard, bkExport, initSim, tdBackup } from './14-donnees.js';
+import { onEtat } from './16-etat-pistes.js';
 import {
   applyGlove,
   lastShow,
@@ -620,6 +621,10 @@ export function initToday() {
   if (WIDE.matches) go('vMap');
   else if (first || RDV_IN) go('vToday');
   backGuard();
+  // nouvel état des pistes reçu : les heures limites et la dernière descente en tiennent compte
+  onEtat(() => {
+    if ($('#vToday').classList.contains('on') && PI.length) renderToday();
+  });
   // demande à iOS de ne jamais effacer les données de l'appli (pistes, points, traces)
   try {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();

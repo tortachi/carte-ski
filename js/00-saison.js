@@ -20,6 +20,9 @@ export const SAISON = {
   fermeture: '16:45',
   // Dernière navette gratuite prise en compte par le calcul de trajet
   navettes: '19:00',
+  // État des pistes du jour (bulletins Lumiplan) publié par la tâche GitHub « État des pistes » (tools/etat) ;
+  // null pour ne pas s'en servir
+  etatPistes: 'https://raw.githubusercontent.com/tortachi/carte-ski/etat/etat.json',
   // Train violet : heures de départ (horaires publiés par Val d'Isère)
   trainViolet: {
     versVal: ['08:15', '08:45', '11:00', '14:30', '16:35', '17:35', '18:30'], // Tignes 1800 → Val d'Isère

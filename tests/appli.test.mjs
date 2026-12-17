@@ -1254,3 +1254,131 @@ test('ajout d’un point : fermer la boîte sans valider quitte le mode ajout', 
   });
   assert.deepEqual(r, { on: true, after: false, lbl: '+ Mon point' });
 });
+
+/* ----- État des pistes du jour (bulletin Lumiplan, js/16-etat-pistes.js) ----- */
+// faux bulletin du jour (l'horloge des tests est le 22 mars 2027, 10 h 30) : el = [k, ids, état, horaires]
+const etatDe = (el, jour = '2027-03-22') => ({
+  t: jour + 'T07:00:00.000Z',
+  src: 'test',
+  st: { vdi: { maj: jour + 'T08:00', neige: [] }, tig: { maj: jour + 'T08:00', neige: [] } },
+  el: el.map(([k, ids, st, h]) => ({ s: 'vdi', n: ids.join(), k, st, ...(h ? { h } : {}), ids })),
+  manque: []
+});
+// remontées d'un trajet Val d'Isère → Tignes le Lac au niveau rouge, départ 11:00
+const trajetVL = () =>
+  page.evaluate(async () => {
+    const G = await graph(),
+      R = dijkstra(G, placeNodes(G, 'v:val'), placeNodes(G, 'v:lac'), 660, 2);
+    return R && { t: R.t, lifts: [...new Set(R.path.filter(j => G.ty[j] === 1).map(j => LI[G.rf[j]].id))] };
+  });
+
+test('état des pistes : une remontée fermée aujourd’hui est évitée', async () => {
+  const avant = await trajetVL();
+  assert.ok(avant.lifts.length >= 1);
+  const ferme = avant.lifts[0];
+  await page.evaluate(e => setEP(e), etatDe([['l', [ferme], 'f']]));
+  const apres = await trajetVL();
+  // l'état d'un autre jour ne compte pas
+  await page.evaluate(e => setEP(e), etatDe([['l', [ferme], 'f']], '2027-03-21'));
+  const hier = await trajetVL();
+  await page.evaluate(() => setEP(null));
+  assert.ok(!apres || !apres.lifts.includes(ferme), `${ferme} fermée mais empruntée`);
+  assert.deepEqual(hier, avant);
+});
+
+test('état des pistes : horaires du bulletin, et ouverte ou prévue = permise', async () => {
+  const avant = await trajetVL();
+  const L = avant.lifts[0];
+  const essai = async (st, h) => {
+    await page.evaluate(e => setEP(e), etatDe([['l', [L], st, h]]));
+    const r = await trajetVL();
+    await page.evaluate(() => setEP(null));
+    return r;
+  };
+  assert.deepEqual(await essai('o', ['08:30', '17:00']), avant);
+  assert.deepEqual(await essai('p'), avant);
+  // fermée depuis 10:00 au bulletin : à 11:00 on ne la prend plus
+  const r = await essai('o', ['08:30', '10:00']);
+  assert.ok(!r || !r.lifts.includes(L), `${L} prise après son heure de fermeture du bulletin`);
+  // ouvre à 13:00 : soit on l'attend (arrivée après 13:00), soit on passe ailleurs
+  const r2 = await essai('r', ['13:00', '16:30']);
+  assert.ok(!r2.lifts.includes(L) || 660 + r2.t / 60 > 780, 'remontée prise avant son ouverture');
+});
+
+test('état des pistes : piste fermée évitée, et échec expliqué', async () => {
+  const r = await page.evaluate(async e => {
+    const G = await graph(),
+      src = placeNodes(G, 'v:val'),
+      dst = placeNodes(G, 'v:lac'),
+      R = dijkstra(G, src, dst, 660, 2);
+    const pistes = [...new Set(R.path.filter(j => G.ty[j] === 0).map(j => PI[G.rf[j]].id))];
+    const p = pistes.find(id => PI.find(x => x.id === id).n);
+    setEP({ ...e, el: [{ s: 'vdi', n: 'x', k: 'p', st: 'f', ids: [p] }] });
+    const R2 = dijkstra(G, src, dst, 660, 2);
+    const prise = !!R2 && R2.path.some(j => G.ty[j] === 0 && PI[G.rf[j]].id === p);
+    const dbg = {
+      p,
+      i: PI.findIndex(x => x.id === p),
+      E: etatJour() && etatJour().piste[PI.findIndex(x => x.id === p)],
+      n: nowMin()
+    };
+    // toutes remontées fermées, sans navette ni train : aucun trajet, et l'explication cite le bulletin
+    const sans = { noBus: true, noTrain: true };
+    setEP({ ...e, el: LI.map(l => ({ s: 'vdi', n: l.n, k: 'l', st: 'f', ids: [l.id] })) });
+    const R3 = dijkstra(G, src, dst, 660, 2, sans),
+      pq = whyNot(G, src, dst, 660, 2, sans);
+    setEP(null);
+    return { prise, R3: !!R3, pq };
+  }, etatDe([]));
+  assert.equal(r.prise, false, 'piste fermée empruntée');
+  assert.equal(r.R3, false);
+  assert.match(r.pq, /ouvertes aujourd'hui.*fermé : .*bulletin des pistes de 08:00/);
+});
+
+test('état des pistes : la fiche et le résultat du trajet le disent', async () => {
+  const r = await page.evaluate(async () => {
+    const l = LI.find(x => x.n && !x.hide && x.t !== 'Tapis');
+    setEP({
+      t: 'x',
+      st: { vdi: { maj: '2027-03-22T08:40', neige: [] } },
+      el: [{ s: 'vdi', n: l.n, k: 'l', st: 'o', h: ['09:00', '16:30'], ids: [l.id] }]
+    });
+    go('vMap');
+    openSheet(l.id);
+    const fiche = $('.etatp').textContent.replace(/\s+/g, ' ').trim();
+    closeSheet();
+    go('vToday');
+    itMode('A');
+    fillPlaces();
+    $('#rFrom').value = 'v:val';
+    $('#rTo').value = 'v:lac';
+    setDep(660);
+    await routeNow();
+    const res = $('#rOut').textContent.replace(/\s+/g, ' ');
+    setEP(null);
+    return { fiche, res: /bulletin des pistes de 08:40/.test(res) };
+  });
+  assert.equal(r.fiche, "Aujourd'hui : ouverte · 09:00 – 16:30 (bulletin des pistes de 08:40)");
+  assert.equal(r.res, true);
+  assert.deepEqual(errors, []);
+});
+
+test('état des pistes : téléchargé, gardé, et ignoré le soir (on prépare demain)', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const fichier = etatDe([['l', ['l:daille'], 'f']]);
+  await p.route(/raw\.githubusercontent\.com/, r => r.fulfill({ json: fichier }));
+  const r = await p.evaluate(async () => {
+    await etatFetch(true);
+    return { t: EP && EP.t, garde: JSON.parse(localStorage.getItem('tvi3.etatp')).t, actif: !!etatJour() };
+  });
+  await p.close();
+  assert.deepEqual(r, { t: fichier.t, garde: fichier.t, actif: true });
+  assert.deepEqual(errs, []);
+  const { page: soir } = await openApp(browser, server.url, { date: '2027-03-22T19:30:00+01:00' });
+  const s = await soir.evaluate(e => {
+    setEP(e);
+    return { actif: !!etatJour(), fiche: etatFiche(LI.find(l => l.id === 'l:daille')) };
+  }, fichier);
+  await soir.close();
+  assert.deepEqual(s, { actif: false, fiche: null });
+});

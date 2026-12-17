@@ -10,7 +10,7 @@ publie le résultat sur la branche `etat` :
 `https://raw.githubusercontent.com/tortachi/carte-ski/etat/etat.json`. Le téléphone ne peut pas lire Lumiplan
 lui-même : le site n'autorise pas les autres sites à lire ses pages.
 
-L'appli n'utilise pas encore ce fichier.
+L'appli le télécharge (`js/16-etat-pistes.js`) pour le calcul de trajet et les fiches : voir le README principal.
 
 ## Utilisation
 

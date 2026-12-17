@@ -6,7 +6,8 @@
  * Types d'arêtes : 0 piste, 1 montée en remontée, 2 passage à pied, 3 descente en remontée,
  * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens).
  * dijkstra() cherche le trajet le plus rapide à partir d'une heure de départ, en tenant compte du niveau,
- * du rythme, de l'attente et des heures de fermeture (voir SAISON).
+ * du rythme, de l'attente, des heures de fermeture (voir SAISON) et de l'état des pistes du jour
+ * (js/16-etat-pistes.js : remontées et pistes fermées évitées, horaires réels des remontées).
  */
 import { SAISON } from './00-saison.js';
 import { $, GEO, IOS, dur, fmt, html, key, km, load, nowMin, raw, save, svg, toMin } from './01-outils.js';
@@ -20,6 +21,7 @@ import { sunOff } from './09-meteo-soleil.js';
 import { gpsStart, startGuide } from './10-gps.js';
 import { go } from './11-carnet.js';
 import { deadHTML, homeSum, renderToday } from './12-aujourdhui.js';
+import { etatFermes, etatHeure, etatJour, etatRetards, etatSig } from './16-etat-pistes.js';
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
 export let GR8 = null,
   grP = null;
@@ -318,7 +320,8 @@ export function nearOn(G, pi, x, y) {
   return b;
 }
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
-// réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
+// réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet ; opt.etat = false : sans l'état des
+// pistes du jour (trajet de demain, ou pour expliquer un échec). Les options passent en paramètre :
 // le réglage ST.nobus n'est plus modifié le temps d'un calcul.
 export function dijkstra(G, src, dst, dep, maxr, opt = {}) {
   const N = G.N,
@@ -364,7 +367,8 @@ export function dijkstra(G, src, dst, dep, maxr, opt = {}) {
     pace = ST.pace,
     wait = ST.wait * 60,
     cls = toMin(ST.close),
-    lk = toMin(ST.link);
+    lk = toMin(ST.link),
+    E = opt.etat === false ? null : etatJour();
   let hit = -1;
   while (h.length) {
     const [d, u] = pop();
@@ -381,14 +385,17 @@ export function dijkstra(G, src, dst, dep, maxr, opt = {}) {
       let c;
       if (t === 0 || t === 5) {
         const p = PI[r];
-        if (rkP(p) > maxr) continue;
+        if (rkP(p) > maxr || (E && E.piste[r] && E.piste[r].x)) continue;
         c = t === 0 ? L / ((SPD[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       } else if (t === 1 || t === 3) {
-        const l = LI[r];
-        if (l.hide) continue;
-        const cl = LINK.has(key(l.n)) ? lk : cls;
+        const l = LI[r],
+          e = E && E.lift[r];
+        if (l.hide || (e && e.x)) continue;
+        // horaires du bulletin s'il les donne, sinon ouverture de la saison et fermeture réglée dans Séjour
+        const op = e && e.o !== null ? e.o : OPEN,
+          cl = e && e.c !== null ? e.c : LINK.has(key(l.n)) ? lk : cls;
         let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
-        if (clock < OPEN) w += (OPEN - clock) * 60;
+        if (clock < op) w += (op - clock) * 60;
         if (clock + w / 60 > cl) continue;
         c = L / l.v + w;
       } else if (t === 4) {
@@ -424,12 +431,20 @@ export function dijkstra(G, src, dst, dep, maxr, opt = {}) {
 // Renvoie la fin d'une phrase : « <lieu> n'est pas accessible sans navette… »
 const LVP = ['', 'bleues', 'rouges', 'noires'],
   LVS = ['', 'bleue', 'rouge', 'noire'];
-export function whyNot(G, src, dst, t, maxr) {
-  if (t > OPEN && dijkstra(G, src, dst, OPEN, maxr)) return "n'est plus accessible à cette heure : remontées fermées";
-  if (ST.nobus && dijkstra(G, src, dst, Math.min(t, OPEN), maxr, { noBus: false }))
+export function whyNot(G, src, dst, t, maxr, base = {}) {
+  if (t > OPEN && dijkstra(G, src, dst, OPEN, maxr, base))
+    return "n'est plus accessible à cette heure : remontées fermées";
+  if (base.etat !== false && etatJour()) {
+    const R0 = dijkstra(G, src, dst, t, maxr, { etat: false });
+    if (R0) {
+      const f = etatFermes(G, R0.path);
+      return `n'est pas accessible avec les remontées et pistes ouvertes aujourd'hui${f.length ? ` (fermé : ${f.slice(0, 3).join(', ')}${f.length > 3 ? '…' : ''})` : ''}, d'après le bulletin des pistes de ${etatHeure()}`;
+    }
+  }
+  if (ST.nobus && dijkstra(G, src, dst, Math.min(t, OPEN), maxr, { ...base, noBus: false }))
     return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
   for (let l = maxr + 1; l <= 3; l++)
-    if (dijkstra(G, src, dst, OPEN, l))
+    if (dijkstra(G, src, dst, OPEN, l, base))
       return `n'est pas accessible en restant sur les pistes ${LVP[maxr]} : il faut passer par une ${LVS[l]} (niveau réglable dans « Aller à… »)`;
   return "n'est pas accessible depuis ce point";
 }
@@ -882,7 +897,7 @@ function routeEnds(G, out) {
   return { src, dst };
 }
 // Le trajet à skis, proposé à côté du plus rapide quand celui-ci prend la navette ou le train
-function routeAlt(G, R, S, src, dst, dep, lvl, ski) {
+function routeAlt(G, R, S, src, dst, dep, lvl, ski, base) {
   // Le plus rapide est parfois tout en navette ou en train, même en pleine journée de ski : on montre aussi
   // le trajet à skis, que la plupart des skieurs préfèrent, avec son temps, pour choisir en connaissance de cause.
   if (ski)
@@ -890,7 +905,7 @@ function routeAlt(G, R, S, src, dst, dep, lvl, ski) {
       <span>Trajet à skis, sans navette ni train.</span><button class="btn ghost" id="rFast">Le plus rapide</button>
     </div>`;
   else if (!ST.nobus && !S.ski && R.path.some(j => G.ty[j] === 4 || G.ty[j] === 6)) {
-    const R2 = dijkstra(G, src, dst, dep, lvl, { noBus: true });
+    const R2 = dijkstra(G, src, dst, dep, lvl, { ...base, noBus: true });
     if (R2)
       return html`<div class="alt">
         <span>À skis : <b>${dur(R2.t)}</b> · arrivée ${fmt(dep + R2.t / 60)}</span
@@ -908,8 +923,17 @@ function routeWarn(G, dst, lvl) {
       </div>`
     : '';
 }
+// État des pistes du jour : dit qu'il a servi, et prévient d'une remontée dont l'ouverture est retardée
+function routeEtat(G, R, base) {
+  if (base.etat === false || !etatJour()) return '';
+  const ret = etatRetards(G, R.path);
+  return html`${ret.length ? html`<div class="warn">Ouverture retardée aujourd'hui : ${ret.join(', ')}.</div>` : ''}
+    <p class="small resn0">
+      Remontées et pistes fermées aujourd'hui évitées, horaires du jour : bulletin des pistes de ${etatHeure()}.
+    </p>`;
+}
 // Résultat du calcul : durée, chiffres, étapes
-function routeHTML(G, R, S, src, dst, dep, lvl, ski) {
+function routeHTML(G, R, S, src, dst, dep, lvl, ski, base) {
   const ico = s =>
     s.kind === 'l'
       ? html`<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`
@@ -937,7 +961,7 @@ function routeHTML(G, R, S, src, dst, dep, lvl, ski) {
           : raw('<div class="small resn">Sans piste ni remontée : trajet en navette et à pied.</div>')
       }
     </div>
-    ${routeAlt(G, R, S, src, dst, dep, lvl, ski)}${routeWarn(G, dst, lvl)}
+    ${routeAlt(G, R, S, src, dst, dep, lvl, ski, base)}${routeWarn(G, dst, lvl)}${routeEtat(G, R, base)}
     <ol class="steps">
       ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<a class="inh" href="#" data-act="show" data-id="${s.id}">${s.lab}</a>` : s.lab}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`)}
     </ol>
@@ -965,12 +989,14 @@ export async function routeNow(opt) {
   const { src, dst } = E;
   const dep = toMin($('#rDep').value) ?? depDefault(),
     lvl = ST.lvl;
+  // départ demain matin (calcul fait le soir) : l'état des pistes d'aujourd'hui ne vaut pas pour demain
+  const base = dep < nowMin() - 15 && nowMin() > DEP_MAX ? { etat: false } : {};
   // calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
-  const R = dijkstra(G, src, dst, dep, lvl, ski ? { noBus: true } : {});
+  const R = dijkstra(G, src, dst, dep, lvl, ski ? { ...base, noBus: true } : base);
   if (!R) {
-    const r2 = dijkstra(G, src, dst, OPEN, lvl);
+    const r2 = dijkstra(G, src, dst, OPEN, lvl, base);
     out.innerHTML = html`<div class="warn">
-      ${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + whyNot(G, src, dst, dep, lvl) + '.'}
+      ${r2 ? 'Aucun trajet possible en partant à ' + fmt(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + whyNot(G, src, dst, dep, lvl, base) + '.'}
     </div>`;
     clearRoute();
     homeDeadline();
@@ -978,7 +1004,7 @@ export async function routeNow(opt) {
   }
   const S = summarize(G, R);
   lastRoute = { G, R, S, dst, maxr: lvl, ski };
-  out.innerHTML = routeHTML(G, R, S, src, dst, dep, lvl, ski);
+  out.innerHTML = routeHTML(G, R, S, src, dst, dep, lvl, ski, base);
   $('#rShow').onclick = () => showRoute();
   if ($('#rSki')) $('#rSki').onclick = () => routeNow({ ski: true });
   if ($('#rFast')) $('#rFast').onclick = () => routeNow();
@@ -1212,7 +1238,7 @@ export async function homeDeadline() {
 export const depMemo = { G: null, m: new Map() };
 export function latestDep(G, src, dst, lvl) {
   const H0 = toMin(ST.close) + 150;
-  const kk = [src, dst, lvl, ST.close, ST.link, ST.nobus, ST.pace, ST.wait].join('|');
+  const kk = [src, dst, lvl, ST.close, ST.link, ST.nobus, ST.pace, ST.wait, etatSig()].join('|');
   if (depMemo.G !== G) depMemo.m.clear();
   depMemo.G = G;
   let ab = depMemo.m.get(kk);

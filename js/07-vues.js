@@ -267,6 +267,7 @@ const RESET_KEEP = new Set([
   'tvi3.maisonSaison',
   'tvi3.tip3d',
   'tvi3.wx',
+  'tvi3.etatp',
   'tvi3.err'
 ]);
 function resetKeys() {

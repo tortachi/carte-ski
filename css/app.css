@@ -169,6 +169,8 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .steps li .t{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap}
 .steps li .ic2{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#fff;flex:none}
 .warn{background:#ffe7c2;color:#5a3300;border-radius:10px;padding:10px 12px;font-weight:600;font-size:15px;margin:8px 0}
+/* état du jour d'une remontée ou d'une piste (bulletin des pistes) : ouverte / fermée / prévue ou retardée */
+.etatp{border-radius:10px;padding:8px 12px;margin:8px 0;font-size:15px}.etatp small{font-weight:400}.etatp.ok{background:#d8f3e1;color:#0b4a22}.etatp.ko{background:#fbd9d9;color:#6b0f0f}.etatp.pr{background:#ffe7c2;color:#5a3300}
 .itmode{margin:0 0 12px}.itp{list-style:none;padding:0;margin:6px 0 12px}.itp li{padding:3px 0}.itp small{color:var(--mute)}.itmode button{font-size:14px;padding:0 6px}
 #bannerSub{font-weight:500;font-size:13px;opacity:.85;margin-top:2px}
 .banner #bannerSt{background:#fff;color:#111}

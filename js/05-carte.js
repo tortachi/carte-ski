@@ -21,6 +21,7 @@ import {
   avisURL
 } from './02-constantes.js';
 import { SERV_T, SIDE } from './03-plan-officiel.js';
+import { etatFiche } from './16-etat-pistes.js';
 import {
   CX,
   CY,
@@ -869,6 +870,11 @@ function profSvg(p) {
   </svg>`;
 }
 const liftClose = l => (LINK.has(key(l.n)) ? ST.link : ST.close);
+// état du jour d'après le bulletin des pistes (js/16-etat-pistes.js), s'il en parle
+const etatLigne = it => {
+  const e = etatFiche(it);
+  return e && html`<p class="etatp ${e.cls}"><b>${e.txt}</b> <small>(${e.src})</small></p>`;
+};
 /* Fiche détail : une fonction par sorte d'élément (piste, remontée, point), chacune renvoie son HTML */
 function sheetPiste(it, id) {
   const nt = NOTES[key(it.n)],
@@ -897,7 +903,7 @@ function sheetPiste(it, id) {
       De ${it.top} m à ${it.bot}
       m${it.g && GR[it.g] && ' · ' + GR[it.g]}${!it.n && " · nom absent d'OSM"}${it.s.length > 1 && ' · ' + it.s.length + ' tronçons'}
     </div>
-    ${profSvg(it)}${note}${snowLine(it)}${sheetActs(id, acts)}`;
+    ${etatLigne(it)}${profSvg(it)}${note}${snowLine(it)}${sheetActs(id, acts)}`;
 }
 function sheetLift(it, id) {
   const tr = it.L / it.v / 60;
@@ -929,9 +935,12 @@ function sheetLift(it, id) {
       <div><b>${liftClose(it)}</b>fermeture*</div>
     </div>
     <div class="meta">De ${it.bot} m à ${it.top} m${it.o && ' · ' + it.o + ' places'}</div>
+    ${etatLigne(it)}
     <p class="note">
       ${it.ap && 'Funiculaire souterrain : tracé approximatif. '}${LNOTES[key(it.n)] || ''}
-      <span class="small">*Heure indicative, réglable dans Séjour › Réglages.</span>
+      <span class="small"
+        >*${etatFiche(it)?.hor ? "Réglage de Séjour › Réglages ; le calcul de trajet suit l'horaire du bulletin ci-dessus" : 'Heure indicative, réglable dans Séjour › Réglages'}.</span
+      >
     </p>
     ${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
     <div id="liftRet"></div>

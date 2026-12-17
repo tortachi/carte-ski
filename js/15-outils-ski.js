@@ -43,6 +43,7 @@ import { WX, todayStr, wxVal } from './09-meteo-soleil.js';
 import { trkFlush } from './10-gps.js';
 import { go } from './11-carnet.js';
 import { renderToday } from './12-aujourdhui.js';
+import { etatSig } from './16-etat-pistes.js';
 /* ================= Le plus proche ================= */
 const NEAR_CATS = [
   ['wc', 'Toilettes', o => o.t === 'serv' && o.sv.includes('wc')],
@@ -139,7 +140,7 @@ export function nearGo(id) {
 export function skiHome(G, top) {
   G.sh = G.sh || {};
   // le rythme change la durée de la descente : il fait partie de la clé (sinon durée de l'ancien rythme)
-  const kk = top + '|' + ST.lvl + '|' + ST.home + '|' + ST.pace;
+  const kk = top + '|' + ST.lvl + '|' + ST.home + '|' + ST.pace + '|' + etatSig();
   if (kk in G.sh) return G.sh[kk];
   const R = dijkstra(G, [top], placeNodes(G, 'home:'), 1110, ST.lvl);
   let ok =

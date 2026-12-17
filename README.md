@@ -12,7 +12,7 @@ GitHub Pages.
 | `index.html`                  | Interface (structure des écrans)                                                                                                                                                    |
 | `css/app.css`                 | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) et de couleur (`k-r`, `pt-resto`…). Pas de `style="…"` : la CSP le refuse         |
 | `js/00-saison.js`             | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet                                                                               |
-| `js/01-…15-*.js`              | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier)                                                                                                            |
+| `js/01-…16-*.js`              | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier)                                                                                                            |
 | `js/main.js`                  | Point d'entrée : importe les modules dans l'ordre                                                                                                                                   |
 | `data.json`                   | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel)                                                                                            |
 | `graph.json`                  | Réseau utilisé pour le calcul de trajet                                                                                                                                             |
@@ -113,7 +113,12 @@ les scripts écrivent d'abord à part et comparent avec les fichiers servis.
 
 L'état des remontées et des pistes (ouverture, horaires, damage, enneigement) est relevé dans les bulletins
 Lumiplan par la tâche GitHub « État des pistes » et publié sur la branche `etat` : voir `tools/etat/README.md`.
-L'appli ne l'utilise pas encore.
+L'appli le télécharge au démarrage puis toutes les 10 minutes (`js/16-etat-pistes.js`). Tant que le bulletin
+est celui du jour et jusqu'à une heure après la fermeture, le calcul de trajet évite les remontées et pistes
+fermées, attend l'ouverture d'une remontée annoncée plus tard, et suit les horaires du bulletin à la place des
+heures de fermeture des réglages ; les fiches affichent l'état du jour. Une piste découpée dans le bulletin
+(haut, bas) reste permise si une de ses parties est ouverte. Un trajet préparé le soir pour le lendemain, ou un
+bulletin d'un autre jour, n'en tient pas compte.
 
 Les dates du séjour et les heures de fermeture ne sont que des valeurs par défaut : chacun peut les
 changer sur son téléphone dans Séjour › Réglages.
@@ -130,7 +135,7 @@ changer sur son téléphone dans Séjour › Réglages.
   Paris (changements d'heure compris) ;
 - `tests/appli.test.mjs` : l'appli dans un vrai navigateur (Chromium) : démarrage sans erreur, retour
   possible depuis chaque remontée vers chaque village, niveaux, fermetures, heure limite, recherche du
-  point le plus proche, dates du séjour, import de sauvegarde ;
+  point le plus proche, dates du séjour, import de sauvegarde, état des pistes du jour dans le trajet ;
 - `tests/apparence.test.mjs` : contrastes et accessibilité (axe-core), en clair et en sombre, et rien qui
   déborde en largeur sur un petit téléphone ;
 - `tests/hors-ligne.test.mjs` : `sw.js` à jour et complet ;
