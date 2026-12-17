@@ -193,8 +193,9 @@ export function carteHeureLimite(fold) {
   return carteJour(
     html`Rentrer à la maison <small class="small" id="tdHomeSum"></small>`,
     html`<p class="small mt0">
-        Vers <b>${home}</b> : dernières liaisons vers ${REGLAGES.link}, autres remontées vers ${REGLAGES.close} (à
-        vérifier sur place, réglables dans « Séjour »).
+        Vers <b>${home}</b> : dernières liaisons vers ${REGLAGES.link}, autres remontées vers ${REGLAGES.close} au plus
+        tard, certaines plus tôt (heure dans la fiche de chaque remontée ; à vérifier sur place, réglables dans « Séjour
+        »).
       </p>
       ${from}
       <div id="tdDead"><div id="tdDeadR">${MA_POSITION ? brut('<p class="small">Calcul…</p>') : ''}</div></div>

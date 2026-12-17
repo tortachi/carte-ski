@@ -87,8 +87,8 @@ Dijkstra : on part du nœud de départ ; à chaque étape on prend, parmi les n�
 le plus tôt (une « file de priorité », ici un tas binaire `push`/`pop`), et on regarde ses arêtes. Le premier
 nœud d'arrivée sorti de la file est atteint par le trajet le plus rapide.
 
-Particularité : le coût d'une arête dépend de **l'heure** à laquelle on y arrive. Une remontée fermée est
-impossible, une navette fait attendre son prochain passage, le train violet a des horaires fixes. La vitesse
+Particularité : le coût d'une arête dépend de **l'heure** à laquelle on y arrive. Une remontée fermée (heure de
+chaque remontée, `fermetureRemontee`) est impossible, une navette fait attendre son prochain passage, le train violet a des horaires fixes. La vitesse
 dépend du niveau de la piste et du rythme choisi (`REGLAGES.pace`), les pistes trop difficiles sont ignorées.
 
 `retourPossible` répond à « depuis quels nœuds peut-on encore rentrer au village ? » : un parcours du

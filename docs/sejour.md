@@ -3,6 +3,9 @@
 ## Chaque nouvelle saison
 
 1. Revoir `js/base/saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
+   Les heures de fermeture de chaque remontée se refont avec `npm run horaires` (voir
+   [donnees.md](donnees.md#horaires-des-remontées)) : à relancer aussi peu avant le séjour, les horaires de mars
+   étant plus tardifs que ceux de décembre.
    Le dépôt est public : n'y mettez pas votre logement (`maison: null`), réglez-le dans l'appli sur votre
    téléphone.
 2. Si le séjour change de période, changer `calquesSoleil` (milieu du séjour) dans le même fichier, puis

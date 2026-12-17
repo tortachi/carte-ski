@@ -19,9 +19,22 @@ ajoutés à la main, jusqu'à 1,6 km.
 ## Corrections sans toucher aux fichiers
 
 Au démarrage, l'appli corrige les données d'OpenStreetMap d'après le plan officiel des pistes
-(`js/base/plan-officiel.js`) : couleurs, naturides, remontées fermées, services aux gares, et **jonctions
+(`js/base/plan-officiel.js`) : noms, couleurs, naturides, remontées fermées, services aux gares, et **jonctions
 manquantes** (`PLAN_JONCTIONS`), ajoutées au réseau par `reparerReseau` (`js/logique/reseau.js`). Pour une
 liaison qui manque dans le calcul de trajet, c'est là qu'il faut l'ajouter, pas dans `graph.json`.
+
+## Horaires des remontées
+
+`npm run horaires` lit le bulletin officiel d'ouverture de Tignes et de Val d'Isère (Lumiplan,
+`bulletinv3.lumiplan.pro`, le même que les pages « ouvertures en temps réel » de tignes.net et valdisere.com) et
+réécrit l'heure de fermeture de chaque remontée dans `SAISON.fermetures` (`js/base/saison.js`, entre les
+commentaires `horaires:debut` et `horaires:fin`). Le calcul de trajet prend la plus tôt des deux heures : celle
+du bulletin, ou celle des réglages du téléphone (« liaisons » ou « fermeture »). Une remontée absente du bulletin
+ferme à l'heure des réglages. Les noms du bulletin que l'outil ne sait pas rapprocher de `data.json` sont
+listés : les ajouter à `CORRESPONDANCES` dans `tools/horaires.mjs`. `-- --verifier` compare sans rien écrire.
+
+Les horaires changent pendant l'hiver : relancer peu avant le séjour, puis `npm run format`, `npm run sw` et
+`npm test`.
 
 ## Veille OpenStreetMap
 

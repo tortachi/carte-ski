@@ -20,6 +20,9 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-17',
     points: [
+      'Plan 2026-27 : Rosset et Traversée du Rogoney en bleu, Pitots et Myrtilles en vert jusqu’aux Brévières, Signal (Iseran) en noir.',
+      'Aster, Épilobe et Œillet signalées comme naturides (noires non damées).',
+      'Chaque remontée a son heure de fermeture (Grande Motte 15 h 30, Vanoise 16 h…) : trajets et heure limite en tiennent compte.',
       'Séjour › Nouveautés : la liste des changements de l’appli, annoncée après chaque mise à jour.',
       'Premier lancement : la progression du téléchargement de la carte hors ligne s’affiche.',
       'Traces GPS et météo rangées à part : plus de place pour vos pistes faites et vos points.',

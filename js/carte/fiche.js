@@ -10,7 +10,6 @@ import {
   NOTES_PISTES,
   NOTES_REMONTEES,
   PRIX_RESTOS,
-  REMONTEES_LIAISON,
   TEXTE_PRIX,
   TYPES_DAMAGE,
   TYPES_POINTS
@@ -39,6 +38,7 @@ import {
 } from '../etat.js';
 import { arreterGps, oublierTrace } from '../gps/suivi.js';
 import { afficherTraces, exporterGpx, montrerTrace } from '../gps/traces.js';
+import { fermetureRemontee } from '../logique/itineraire.js';
 import { basculerDansJournee } from '../meteo/journee.js';
 import { ligneNeige } from '../meteo/soleil-neige.js';
 import { niveauRetour, reseauOuNul } from '../trajet/calcul.js';
@@ -99,7 +99,6 @@ function profilSvg(p) {
     </text>
   </svg>`;
 }
-const fermetureRemontee = l => (REMONTEES_LIAISON.has(cle(l.n)) ? REGLAGES.link : REGLAGES.close);
 /* Fiche détail : une fonction par sorte d'élément (piste, remontée, point), chacune renvoie son HTML */
 function fichePiste(it, id) {
   const nt = NOTES_PISTES[cle(it.n)],
@@ -157,12 +156,14 @@ function ficheRemontee(it, id) {
       <div><b>+${it.top - it.bot} m</b>montée</div>
       <div><b>${distanceTexte(it.L)}</b>longueur</div>
       <div><b>${Math.max(1, Math.round(tr))} min</b>trajet</div>
-      <div><b>${fermetureRemontee(it)}</b>fermeture*</div>
+      <div><b>${heureTexte(fermetureRemontee(it, REGLAGES))}</b>fermeture*</div>
     </div>
     <div class="meta">De ${it.bot} m à ${it.top} m${it.o && ' · ' + it.o + ' places'}</div>
     <p class="note">
       ${it.ap && 'Funiculaire souterrain : tracé approximatif. '}${NOTES_REMONTEES[cle(it.n)] || ''}
-      <span class="small">*Heure indicative, réglable dans Séjour › Réglages.</span>
+      <span class="small"
+        >*Heure du bulletin officiel, à vérifier sur place ; plafonnée par vos heures de Séjour › Réglages.</span
+      >
     </p>
     ${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
     <div id="liftRet"></div>

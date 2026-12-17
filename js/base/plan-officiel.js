@@ -6,16 +6,30 @@
 import { cle } from './outils.js';
 /* ================= Plan officiel des pistes 2026-27 =================
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
-export const PLAN_COULEUR = { 'combe folle': 'n', cugnai: 'r', 'pays desert': 'b', rabotch: 'r', rosset: 'v' };
+// Noms d'OSM remplacés par celui du plan (clé : nom d'OSM en minuscules sans accents)
+export const PLAN_NOMS = { 'route des ruines': 'Myrtilles' };
+export const PLAN_COULEUR = {
+  'combe folle': 'n',
+  cugnai: 'r',
+  'liaison myrtilles pitots': 'v',
+  myrtilles: 'v',
+  'pays desert': 'b',
+  pitots: 'v',
+  rabotch: 'r',
+  'traversee du rogoney': 'b'
+};
 export const PLAN_NATURIDE = new Set([
   '3000',
   'aiguille percee',
+  'asters',
   'campanules',
   'envers de campanules',
+  'epilobes',
   'foret',
   'golf',
   'guerlain chicherit',
   'marmottons',
+  'œillet',
   'paquerettes',
   'piste s',
   'silene',
@@ -87,9 +101,9 @@ export const NOM_SECTEUR = { val: "Val d'Isère", tig: 'Tignes' };
 // corrige pistes, remontées et points (data.json) d'après le plan officiel ; appelé par remplirEtat (js/etat.js)
 export function corrigerAvecPlan(PI, LI, PO) {
   PI.forEach(p => {
+    if (PLAN_NOMS[cle(p.n || '')]) p.n = PLAN_NOMS[cle(p.n)];
     const k = cle(p.n || '');
     if (PLAN_COULEUR[k]) p.c = PLAN_COULEUR[k];
-    else if (k === 'signal' && p.c === 'n') p.c = 'b';
     if (PLAN_NATURIDE.has(k)) {
       p.c = 'f';
       p.nat = 1;

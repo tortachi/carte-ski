@@ -52,6 +52,19 @@ import { SAISON } from '../base/saison.js';
  */
 /** @typedef {import('./reseau.js').Reseau} Reseau */
 
+/**
+ * Heure de fermeture d'une remontée, en minutes : celle du bulletin officiel (SAISON.fermetures), sans dépasser
+ * l'heure des réglages (« liaisons » pour les remontées de liaison Val d'Isère ↔ Tignes, « fermeture » sinon).
+ * @param {{ n: string }} l remontée
+ * @param {{ close: string, link: string }} reglages
+ * @returns {number}
+ */
+export function fermetureRemontee(l, reglages) {
+  const k = cle(l.n);
+  const reglage = enMinutes(REMONTEES_LIAISON.has(k) ? reglages.link : reglages.close) ?? 1440;
+  const officielle = enMinutes(SAISON.fermetures?.[k]);
+  return officielle === null ? reglage : Math.min(officielle, reglage);
+}
 // Vitesse moyenne à skis selon la couleur de la piste, en km/h (multipliée par le rythme choisi)
 export const VITESSES = { v: 15, b: 20, r: 20, n: 14, f: 10 };
 // Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
@@ -113,8 +126,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
     noTrain = noBus || !!opt.noTrain,
     pace = ST.pace,
     wait = ST.wait * 60,
-    cls = enMinutes(ST.close),
-    lk = enMinutes(ST.link);
+    fermetures = LI.map(l => fermetureRemontee(l, ST));
   let hit = -1;
   while (h.length) {
     const [d, u] = pop();
@@ -136,7 +148,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
       } else if (t === 1 || t === 3) {
         const l = LI[r];
         if (l.hide) continue;
-        const cl = REMONTEES_LIAISON.has(cle(l.n)) ? lk : cls;
+        const cl = fermetures[r];
         let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
         if (clock < OUVERTURE) w += (OUVERTURE - clock) * 60;
         if (clock + w / 60 > cl) continue;

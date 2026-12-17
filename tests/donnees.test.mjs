@@ -7,7 +7,8 @@ import { NOUVEAUTES } from '../js/base/nouveautes.js';
 const D = readJSON('data.json');
 const G = readJSON('graph.json');
 const C = await loadConstants();
-const pisteKeys = new Set(D.pistes.filter(p => p.n).map(p => C.cle(p.n)));
+// noms des pistes tels que l'appli les affiche (certains noms d'OSM sont remplacés par ceux du plan)
+const pisteKeys = new Set(D.pistes.filter(p => p.n).map(p => C.cle(C.PLAN_NOMS[C.cle(p.n)] || p.n)));
 const liftKeys = new Set(D.lifts.map(l => C.cle(l.n)));
 
 test('data.json : pistes, remontées et points bien formés', () => {
@@ -56,6 +57,7 @@ test('plan officiel : chaque nom corrigé existe dans les données', () => {
   const miss = [];
   const piste = n => pisteKeys.has(n) || miss.push('piste ' + n);
   const lift = n => liftKeys.has(n) || miss.push('remontée ' + n);
+  Object.keys(C.PLAN_NOMS).forEach(n => D.pistes.some(p => p.n && C.cle(p.n) === n) || miss.push('piste OSM ' + n));
   Object.keys(C.PLAN_COULEUR).forEach(piste);
   C.PLAN_NATURIDE.forEach(piste);
   C.PLAN_CACHEES.forEach(lift);
@@ -87,6 +89,11 @@ test('saison : horaires valides', () => {
     );
   }
   assert.ok(C.enMinutes(S.liaisons) <= C.enMinutes(S.fermeture), 'les liaisons ferment après les autres remontées');
+  // heure de chaque remontée (npm run horaires) : une remontée de data.json, une heure valide
+  for (const [n, h] of Object.entries(S.fermetures)) {
+    assert.ok(liftKeys.has(n), `fermetures : remontée ${n} absente de data.json`);
+    assert.match(h, /^([01]\d|2[0-3]):[0-5]\d$/, `fermetures : heure de ${n}`);
+  }
 });
 
 test('dépôt public : pas de logement personnel dans les réglages de saison', () => {

@@ -7,7 +7,7 @@ import { readJSON } from './aide.mjs';
 import { corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../js/base/plan-officiel.js';
 import { rangPiste } from '../js/base/constantes.js';
 import { compacterReseau, noeudProche, noeudsProches, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
-import { plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
+import { fermetureRemontee, plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
 
 // données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
 const D = readJSON('data.json');
@@ -113,6 +113,59 @@ test('trajet au niveau rouge : aucune piste noire empruntée', () => {
 test('remontées fermées : aucune montée après l’heure de fermeture', () => {
   const R = chemin(village('val'), village('lac'), 16 * 60 + 46, 3);
   assert.equal(R ? R.path.filter(j => G.ty[j] === 1).length : 0, 0);
+});
+
+test('heure de fermeture de chaque remontée : celle du bulletin, plafonnée par les réglages', () => {
+  const l = n => D.lifts.find(x => x.n === n);
+  assert.equal(fermetureRemontee(l('Grande Motte'), REGLAGES), 15 * 60 + 30); // bulletin : 15 h 30
+  assert.equal(fermetureRemontee(l('Grande Motte'), { ...REGLAGES, close: '15:00' }), 15 * 60);
+  assert.equal(fermetureRemontee(l('Tovière'), REGLAGES), 16 * 60 + 15); // liaison : réglage 16 h 15 avant 16 h 30
+  assert.equal(fermetureRemontee(l('Datcha'), REGLAGES), 16 * 60 + 45); // absente du bulletin : réglage
+  assert.equal(fermetureRemontee(l('Rogoney'), REGLAGES), 16 * 60 + 45); // 17 h 10 au bulletin, plafonnée
+});
+
+test('remontée qui ferme tôt : plus de montée après son heure, même avant l’heure des réglages', () => {
+  const i = D.lifts.findIndex(x => x.n === 'Grande Motte');
+  const [bas, haut] = G.lift[i];
+  const monte = dep => {
+    const R = chemin([bas], [haut], dep, 4);
+    return !!R && R.path.some(j => G.ty[j] === 1 && G.rf[j] === i);
+  };
+  assert.ok(monte(15 * 60), 'ouverte à 15 h');
+  assert.ok(!monte(15 * 60 + 35), 'fermée à 15 h 35 (bulletin : 15 h 30), alors que les réglages disent 16 h 45');
+});
+
+test('plan officiel 2026-27 : couleurs corrigées', () => {
+  const p = n => D.pistes.filter(x => x.n === n);
+  assert.deepEqual(
+    p('Rosset').map(x => x.c),
+    ['b']
+  );
+  assert.deepEqual(
+    p('Traversée du Rogoney').map(x => x.c),
+    ['b']
+  );
+  assert.deepEqual(
+    p('Pitots').map(x => x.c),
+    ['v']
+  );
+  assert.deepEqual(
+    p('Myrtilles').map(x => x.c),
+    ['v']
+  ); // « Route des Ruines » dans OSM
+  assert.equal(p('Route des Ruines').length, 0);
+  // deux pistes « Signal » : bleue à Tignes (Palet), noire à Val d'Isère (sous le téléski du Signal)
+  assert.deepEqual(
+    p('Signal')
+      .map(x => x.c)
+      .sort(),
+    ['b', 'n']
+  );
+  for (const n of ['Asters', 'Epilobes', 'Œillet'])
+    assert.ok(
+      p(n).every(x => x.c === 'f' && x.nat),
+      n
+    );
 });
 
 test('« sans navette ni train » : aucune navette ni train dans le trajet', () => {
