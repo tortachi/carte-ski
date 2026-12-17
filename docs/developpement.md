@@ -19,6 +19,7 @@ ouvrir `http://localhost:…`.
 ```sh
 git checkout -b ma-correction     # une branche par changement
 # … modifications …
+# changement visible pour le groupe ? une ligne dans js/base/nouveautes.js (voir plus bas)
 npm run format                    # remet le code en forme (Prettier)
 npm run sw                        # régénère sw.js : indispensable, sinon les téléphones gardent l'ancienne version
 npm test                          # vérifie code, données, trajets, réglages et hors ligne
@@ -35,6 +36,14 @@ Réglage nécessaire une fois pour toutes : **Settings › Pages › Source = «
 change, et chaque téléphone télécharge la nouvelle version à sa prochaine ouverture avec du réseau (ou
 tout de suite avec le bouton « Version … » en bas de l'onglet Séjour). Le test `hors-ligne` échoue si on a
 oublié de la régénérer. Le fonctionnement est expliqué dans [comprendre-le-code.md](comprendre-le-code.md).
+
+### Nouveautés
+
+Chaque changement visible pour les utilisateurs s'ajoute dans `js/base/nouveautes.js`, en tête de liste, à la date
+du jour (plusieurs changements du même jour vont dans la même entrée). Ces phrases sont lues par le groupe dans
+**Séjour › Nouveautés**, et chaque téléphone affiche « Appli mise à jour » une fois après avoir reçu une version
+plus récente. Écrire pour un skieur, pas pour un développeur : « la météo se charge plus vite », pas « une seule
+requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle version a apporté un problème.
 
 ## Commandes
 
