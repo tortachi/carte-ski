@@ -90,11 +90,7 @@ test('dépendances : aucun cycle entre les modules (A importe B qui importe A, d
 });
 
 test('taille : aucun fichier de js/ ne dépasse 400 lignes (le découper par thème)', () => {
-  // vue-3d.js : provisoire, découpé avec le passage à la version module de three.js
-  const longs = files
-    .filter(f => f !== 'js/vue3d/vue-3d.js')
-    .map(f => [f, readFileSync(join(ROOT, f), 'utf8').split('\n').length])
-    .filter(([f, n]) => n > 400);
+  const longs = files.map(f => [f, readFileSync(join(ROOT, f), 'utf8').split('\n').length]).filter(([f, n]) => n > 400);
   assert.deepEqual(longs, []);
 });
 
@@ -105,8 +101,7 @@ test('relecture ESLint : aucun nom inconnu, aucune variable inutilisée, aucune 
       languageOptions: {
         ecmaVersion: 2024,
         sourceType: 'module',
-        // THREE : three.js, chargé à la demande par la vue 3D (vendor/)
-        globals: { ...globals.browser, THREE: 'readonly' }
+        globals: globals.browser
       },
       rules: RULES
     });

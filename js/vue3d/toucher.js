@@ -1,0 +1,218 @@
+/*
+ * Vue 3D — Toucher la 3D : piste, remontée ou point du relief sous le doigt, fiche, boussole.
+ * Appelé une fois par init3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
+ * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
+ */
+import { CN } from '../base/constantes.js';
+import { $, html, toast } from '../base/outils.js';
+import { nearestPiste } from '../carte/geometrie.js';
+import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
+import { EX, XE, XW, ZN, ZS } from '../carte/relief.js';
+import { filt, PI } from '../etat.js';
+import { pickAt } from '../trajet/lieux.js';
+export function installerToucher(V) {
+  const { T, cam, ctl, cv, draw3, hAt, lg, on, paint, pano, panoSet, sc, v } = V;
+  Object.assign(V, { compass, onOri, select });
+  // ----- toucher la 3D : fiche de la piste, de la remontée ou du point du relief touché
+  const selM = new T.Mesh(new T.SphereGeometry(6, 16, 12), new T.MeshBasicMaterial({ color: 0xff8a00 }));
+  selM.visible = false;
+  sc.add(selM);
+  function select(s) {
+    const was = V.SEL && V.SEL.id;
+    V.SEL = s;
+    selM.visible = !!(s && s.x !== undefined);
+    if (selM.visible) selM.position.set(s.x, hAt(s.x, s.z) + 5, s.z);
+    if (was || (s && s.id)) paint();
+    else draw3();
+  }
+  // point du relief sous le doigt : on avance le long du rayon jusqu'à passer sous le terrain
+  function groundAt(px, py) {
+    const r = cv.getBoundingClientRect();
+    const d = new T.Vector3(((px - r.left) / r.width) * 2 - 1, -((py - r.top) / r.height) * 2 + 1, 0.5)
+      .unproject(cam)
+      .sub(cam.position)
+      .normalize();
+    const o = cam.position,
+      at = t => [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t],
+      under = t => {
+        const [x, y, z] = at(t);
+        return x >= XW && x <= XE && z >= ZN && z <= ZS && y <= hAt(x, z);
+      };
+    let a = 0;
+    for (let t = 2; t < 12000; t += t < 600 ? 2 : 6) {
+      if (under(t)) {
+        let b = t;
+        for (let i = 0; i < 12; i++) {
+          const m = (a + b) / 2;
+          if (under(m)) b = m;
+          else a = m;
+        }
+        const [x, , z] = at(b);
+        return { x, z, t: b };
+      }
+      a = t;
+    }
+    return null;
+  }
+  const segD = (px, py, ax, ay, bx, by) => {
+    const dx = bx - ax,
+      dy = by - ay,
+      L = dx * dx + dy * dy;
+    const u = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+    return Math.hypot(ax + u * dx - px, ay + u * dy - py);
+  };
+  const scr = p => {
+    v.copy(p).project(cam);
+    return [((v.x + 1) / 2) * cv.clientWidth, ((1 - v.y) / 2) * cv.clientHeight, v.z < 1];
+  };
+  // piste ou remontée la plus proche du doigt, en pixels à l'écran (au plus 22 px)
+  function pickFeat(px, py, g) {
+    const r = cv.getBoundingClientRect(),
+      sx = px - r.left,
+      sy = py - r.top;
+    let best = null,
+      bd = 22;
+    if (g) {
+      const upp = (2 * g.t * Math.tan((cam.fov * Math.PI) / 360)) / (cv.clientHeight || 1);
+      PI.forEach(p => {
+        if (!filt[p.c]) return;
+        p.s.forEach(s => {
+          for (let i = 2; i < s.length; i += 2) {
+            const d = segD(g.x, g.z, s[i - 2], s[i - 1], s[i], s[i + 1]) / upp;
+            if (d < bd) {
+              bd = d;
+              best = p.id;
+            }
+          }
+        });
+      });
+    }
+    if (filt.l)
+      lg.children.forEach(o => {
+        const P = o.geometry.attributes.position,
+          A = scr(new T.Vector3(P.getX(0), P.getY(0), P.getZ(0))),
+          B = scr(new T.Vector3(P.getX(1), P.getY(1), P.getZ(1)));
+        if (!A[2] || !B[2]) return;
+        const d = segD(sx, sy, A[0], A[1], B[0], B[1]) + 4; // à égalité, la piste passe avant le câble
+        if (d < bd) {
+          bd = d;
+          best = o.userData.id;
+        }
+      });
+    return best;
+  }
+  function tap3(px, py) {
+    $('#lay').classList.remove('on');
+    const g = groundAt(px, py),
+      id = pickFeat(px, py, g);
+    if (id) {
+      select({ id });
+      ouvrirFiche(id);
+      return;
+    }
+    if (!g) {
+      fermerFiche();
+      return;
+    }
+    const x = +g.x.toFixed(1),
+      z = +g.z.toFixed(1);
+    select({ x, z });
+    const alt = Math.round(((hAt(x, z) / EX) * 10) / 10) * 10,
+      np = nearestPiste(x, z);
+    $('#sheetBody').innerHTML = html`<h3><span class="bg-acc badge">Relief</span>Ici · ${alt} m</h3>
+      ${html`<div class="meta">
+        ${np.p && np.d < 600 ? html`Piste la plus proche : <b>${np.p.n || CN[np.p.c]}</b> à ${Math.round(np.d / 10) * 10} m` : 'Loin des pistes'}
+      </div>`}${html`<div class="row">
+        <button class="btn acc" data-a3="pano" data-x="${x}" data-z="${z}">Quels sommets d'ici ?</button
+        ><button class="btn ghost" data-a3="zoom" data-x="${x}" data-z="${z}">Zoomer ici</button
+        ><button class="btn ghost" data-a3="to" data-x="${x}" data-z="${z}">Y aller</button
+        ><button class="btn ghost" data-a3="from" data-x="${x}" data-z="${z}">Partir d'ici</button
+        >${np.p && np.d < 600 ? html`<button class="btn ghost" data-a3="piste" data-id="${np.p.id}">Fiche de la piste</button>` : ''}
+      </div>`}`;
+    $('#sheet').classList.add('on');
+  }
+  // vol en douceur vers un point (Zoomer ici)
+  function flyTo(x, z) {
+    const t0 = ctl.target.clone(),
+      c0 = cam.position.clone(),
+      t1 = new T.Vector3(x, hAt(x, z), z),
+      off = c0.clone().sub(t0),
+      c1 = t1.clone().add(off.multiplyScalar(Math.max(ctl.minDistance * 3, off.length() * 0.45) / off.length()));
+    const st = performance.now();
+    const step = now => {
+      const f = Math.min(1, (now - st) / 600),
+        e = f * f * (3 - 2 * f);
+      ctl.target.lerpVectors(t0, t1, e);
+      cam.position.lerpVectors(c0, c1, e);
+      ctl.update();
+      if (f < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  {
+    const P = new Map();
+    let tp = null;
+    on(cv, 'pointerdown', e => {
+      P.set(e.pointerId, 1);
+      tp = P.size === 1 && !V.PANO && !V.FLY ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
+    });
+    on(cv, 'pointermove', e => {
+      if (tp && Math.hypot(e.clientX - tp.x, e.clientY - tp.y) > 8) tp = null;
+    });
+    const up = e => {
+      P.delete(e.pointerId);
+      if (e.type === 'pointerup' && tp && performance.now() - tp.t < 450) tap3(e.clientX, e.clientY);
+      tp = null;
+    };
+    on(cv, 'pointerup', up);
+    on(cv, 'pointercancel', up);
+  }
+  on($('#sheet'), 'click', e => {
+    const b = e.target.closest('[data-a3]');
+    if (!b) return;
+    if (b.dataset.a3 === 'piste') {
+      select({ id: b.dataset.id });
+      ouvrirFiche(b.dataset.id);
+      return;
+    }
+    const x = +b.dataset.x,
+      z = +b.dataset.z,
+      a = b.dataset.a3;
+    if (a === 'pano') {
+      fermerFiche();
+      pano(x, z, `Vue depuis ce point (${Math.round(((hAt(x, z) / EX) * 10) / 10) * 10} m)`);
+    } else if (a === 'zoom') flyTo(x, z);
+    else {
+      fermerFiche();
+      pickAt(a, x, z);
+    }
+  });
+  function onOri(e) {
+    if (!V.PANO) return;
+    const h =
+      e.webkitCompassHeading !== undefined
+        ? e.webkitCompassHeading
+        : e.absolute && e.alpha !== null
+          ? 360 - e.alpha
+          : null;
+    if (h === null) return;
+    V.PANO.yaw = (h * Math.PI) / 180;
+    if (e.beta !== null) V.PANO.pit = Math.max(-0.5, Math.min(0.5, ((e.beta - 90) * Math.PI) / 180));
+    panoSet();
+  }
+  async function compass() {
+    try {
+      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
+        const r = await DeviceOrientationEvent.requestPermission();
+        if (r !== 'granted') {
+          toast('Boussole refusée');
+          return;
+        }
+      }
+      window.addEventListener('deviceorientation', onOri);
+      toast('Tenez le téléphone face aux montagnes');
+    } catch (e) {
+      toast('Boussole indisponible : faites glisser pour tourner');
+    }
+  }
+}

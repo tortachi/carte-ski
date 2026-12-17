@@ -537,6 +537,9 @@ test('carte hors ligne : un réseau qui ne répond plus ne bloque pas le bouton'
 
 test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère tout', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
+  // three.js est un module chargé à la première ouverture : une seule demande, même pour deux appuis
+  let demandes = 0;
+  p.on('request', q => q.url().endsWith('/vendor/three.js') && demandes++);
   const r = await p.evaluate(async () => {
     go('vMap');
     // une création de la vue 3D = un contexte WebGL demandé
@@ -548,7 +551,6 @@ test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère t
     };
     await Promise.all([open3d(), open3d()]);
     const ok1 = !!T3,
-      scripts = document.querySelectorAll('script[src*="three"]').length,
       labels = document.querySelectorAll('#lab3d > *').length,
       cv1 = $('#c3d');
     close3d();
@@ -556,12 +558,12 @@ test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère t
     await open3d(); // rouvrir après fermeture
     const ok2 = !!T3 && $('#v3d').classList.contains('on');
     close3d();
-    return { made, ok1, scripts, labels, after, ok2 };
+    return { made, ok1, labels, after, ok2 };
   });
   await p.close();
   assert.equal(r.made, 2, 'une création par ouverture, pas deux pour un double appui');
   assert.ok(r.ok1 && r.ok2);
-  assert.equal(r.scripts, 1, 'three.js chargé une seule fois');
+  assert.equal(demandes, 1, 'three.js demandé une seule fois au serveur');
   assert.ok(r.labels > 0);
   assert.deepEqual(r.after, { t3: null, labels: 0, newCanvas: true });
   assert.deepEqual(errs, []);
