@@ -16,9 +16,17 @@ jobs:
     uses: ./.github/workflows/fonds.yml
     permissions:
       contents: write
+  # Deux fois, une par moteur de navigateur : Chromium (Chrome, Android) et WebKit (Safari, tous les iPhone)
   tests:
     needs: fonds
+    name: tests (${{ matrix.navigateur }})
+    strategy:
+      fail-fast: false
+      matrix:
+        navigateur: [chromium, webkit]
     runs-on: ubuntu-latest
+    env:
+      NAVIGATEUR: ${{ matrix.navigateur }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -28,7 +36,7 @@ jobs:
       - run: npm ci
       - name: Fonds de carte (Release GitHub)
         run: npm run fonds
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.navigateur }}
       - name: Mise en forme du code
         run: npm run format:check
       - name: Types (couches base et logique)

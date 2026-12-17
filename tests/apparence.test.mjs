@@ -3,13 +3,12 @@
 // Ce test a été ajouté après une régression de contraste (jours passés du planning trop pâles).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
-import { serve, openApp } from './aide.mjs';
+import { lancerNavigateur, openApp, serve } from './aide.mjs';
 
 let srv, browser, page;
 before(async () => {
   srv = await serve();
-  browser = await chromium.launch();
+  browser = await lancerNavigateur();
   ({ page } = await openApp(browser, srv.url, { viewport: { width: 360, height: 740 } }));
   // quelques données, pour que le carnet, les favoris et les défis s'affichent
   await page.evaluate(() => {

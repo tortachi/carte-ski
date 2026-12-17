@@ -7,7 +7,7 @@ Il faut [Node.js](https://nodejs.org) 22 ou plus récent.
 ```sh
 npm install                       # une seule fois : outils de test et de mise en forme
 npm run fonds                     # fonds de carte, calques de soleil et relief (13 Mo, voir donnees.md)
-npx playwright install chromium   # une seule fois : navigateur des tests
+npx playwright install chromium webkit   # une seule fois : navigateurs des tests
 ```
 
 Les modules ne se chargent pas depuis un fichier ouvert directement (`file://`) : pour essayer l'appli sur
@@ -81,7 +81,12 @@ Séjour › Journal des erreurs (visible seulement s'il y en a), avec un bouton 
 
 ## Tests
 
-`npm test` lance toutes les séries de `tests/` :
+`npm test` lance toutes les séries de `tests/`. Les tests dans un navigateur tournent sous Chromium ;
+`npm run test:safari` les relance sous **WebKit**, le moteur de Safari, donc de tous les iPhone (même sur un
+iPhone, Chrome et Firefox utilisent WebKit). Sur GitHub, chaque pull request passe sous les deux, et le site n'est
+publié que si les deux sont verts. Un test qui ne passe que sous Chromium signale un vrai problème pour les iPhone.
+
+Séries :
 
 - `code` : relecture par ESLint, module par module ; couches et absence de cycle ; taille des fichiers ;
   types (TypeScript) ; `js/main.js` importe tous les modules ;

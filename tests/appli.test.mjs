@@ -1,13 +1,12 @@
-// Tests dans un vrai navigateur (Chromium via Playwright) : démarrage, calcul de trajet, réglages.
+// Tests dans un vrai navigateur (Chromium ou WebKit via Playwright, voir tests/aide.mjs) : démarrage, calcul de trajet, réglages.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
-import { serve, openApp, pret } from './aide.mjs';
+import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
 
 let server, browser, page, errors;
 before(async () => {
   server = await serve();
-  browser = await chromium.launch();
+  browser = await lancerNavigateur();
   ({ page, errors } = await openApp(browser, server.url));
 });
 after(async () => {
