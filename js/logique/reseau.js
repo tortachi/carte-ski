@@ -10,7 +10,8 @@
  * G.N nœuds, G.X coordonnées, G.Z altitudes, G.off = début des arêtes de chaque nœud, G.to = arrivée,
  * G.fr = départ, G.ty = type, G.rf = référence, G.ln = longueur.
  * Types d'arêtes : 0 piste, 1 montée en remontée, 2 passage à pied, 3 descente en remontée,
- * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens).
+ * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens),
+ * 7 descente en remontée réservée aux piétons (ajoutée par reparerReseau, utilisée seulement « à pied »).
  */
 import { cle } from '../base/outils.js';
 import { PLAN_JONCTIONS, VILLAGES } from '../base/plan-officiel.js';
@@ -152,6 +153,20 @@ export function reparerReseau(g, PI, LI) {
       if (E[j + 2] === 3) down = true;
     }
     if (up && !down) add.push(up[1], up[0], 3, i, up[2]);
+  });
+  // Remontées que les piétons peuvent aussi redescendre (forfait piéton, saison.js) : descente réservée aux
+  // piétons (type 7) quand le réseau n'a pas déjà la descente en cabine
+  LI.forEach((l, i) => {
+    if (!l.pieton || l.pieton.m) return;
+    let up = null,
+      down = false;
+    for (const T of [E, add])
+      for (let j = 0; j < T.length; j += 5) {
+        if (T[j + 3] !== i) continue;
+        if (T[j + 2] === 1) up = [T[j], T[j + 1], T[j + 4]];
+        if (T[j + 2] === 3) down = true;
+      }
+    if (up && !down) add.push(up[1], up[0], 7, i, up[2]);
   });
   g.e = E.concat(add);
   g.stitched = add.length / 5;

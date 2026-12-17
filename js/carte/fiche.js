@@ -41,7 +41,7 @@ import {
 import { arreterGps, oublierTrace } from '../gps/suivi.js';
 import { afficherTraces, exporterGpx, montrerTrace } from '../gps/traces.js';
 import { ETATS_TEXTE, heureEtatDirect } from '../logique/etat-direct.js';
-import { horairesRemontee } from '../logique/itineraire.js';
+import { horairesPieton, horairesRemontee } from '../logique/itineraire.js';
 import { basculerDansJournee } from '../meteo/journee.js';
 import { ligneNeige } from '../meteo/soleil-neige.js';
 import { niveauRetour, reseauOuNul } from '../trajet/calcul.js';
@@ -141,6 +141,17 @@ function fichePiste(it, id) {
     </div>
     ${ligneEtat(it, it.dam && ' · damée')}${profilSvg(it)}${note}${ligneNeige(it)}${boutonsFiche(id, acts)}`;
 }
+// Forfait piéton : heures de montée (et de descente) des non-skieurs, d'après tignes.net et valdisere.com
+function lignePieton(it) {
+  const pi = horairesPieton(it, REGLAGES, aujourdhui());
+  if (!pi) return html`<p class="small">Fermée aux piétons.</p>`;
+  return html`<p class="note">
+    <b>À pied</b> :
+    ${pi.descente ? 'montée et descente' : 'montée seulement'}${pi.gratuite ? ', gratuite' : ' avec un forfait piéton'}
+    · ${heureTexte(pi.premiere)} – dernière montée
+    ${heureTexte(pi.derniereMontee)}${pi.descente && ', dernière descente ' + heureTexte(pi.derniereDescente)}
+  </p>`;
+}
 function ficheRemontee(it, id) {
   const tr = it.L / it.v / 60,
     hr = horairesRemontee(it, REGLAGES);
@@ -179,7 +190,7 @@ function ficheRemontee(it, id) {
         plafonnée par vos heures de Séjour › Réglages.</span
       >
     </p>
-    ${ligneEtat(it, '')}${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
+    ${ligneEtat(it, '')}${lignePieton(it)}${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
     <div id="liftRet"></div>
     ${boutonsFiche(id, [boutonFavori(id)])}`;
 }

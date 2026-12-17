@@ -2,7 +2,8 @@
 
 ## Chaque nouvelle saison
 
-1. Revoir `js/base/saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
+1. Revoir `js/base/saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet,
+   remontées ouvertes aux piétons et leurs heures (pages « forfait piéton » de tignes.net et valdisere.com).
    Les heures d'ouverture et de fermeture de chaque remontée se refont avec `npm run horaires` (voir
    [donnees.md](donnees.md#horaires-des-remontées)) : à relancer aussi peu avant le séjour, les horaires de mars
    étant plus tardifs que ceux de décembre.

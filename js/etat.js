@@ -99,6 +99,7 @@ export function remplirEtat(D) {
   REGLAGES.pace = choisir(+REGLAGES.pace, [0.65, 1, 1.4], 1);
   REGLAGES.wait = choisir(+REGLAGES.wait, [1, 3, 6, 10], 6);
   REGLAGES.lvl = choisir(+REGLAGES.lvl, [1, 2, 3], 2);
+  REGLAGES.pied = REGLAGES.pied === true;
   if (!estHeure(REGLAGES.link)) REGLAGES.link = SAISON.liaisons;
   if (!estHeure(REGLAGES.close)) REGLAGES.close = SAISON.fermeture;
   // Dates du séjour choisies dans les réglages (sinon celles de js/base/saison.js)

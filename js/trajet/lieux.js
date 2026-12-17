@@ -124,6 +124,12 @@ export function preparerTrajet() {
       signaler('aujourdhui');
     };
   });
+  // non-skieur : trajet à pied, par les remontées ouvertes aux piétons (gardé sur le téléphone)
+  $('#rPied').checked = !!REGLAGES.pied;
+  $('#rPied').onchange = () => {
+    REGLAGES.pied = $('#rPied').checked;
+    ecrire('tvi3.set', REGLAGES);
+  };
   $('#rFrom').onchange = () => signaler('heure-limite');
 }
 /* Heure de départ du calcul de trajet. Posée au lancement, elle vieillissait avec l'appli restée ouverte

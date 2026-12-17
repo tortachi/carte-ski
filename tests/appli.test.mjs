@@ -1286,3 +1286,37 @@ test('état du jour : remontée fermée grisée sur la carte et signalée dans s
     await p.close();
   }
 });
+
+test('à pied : fiche d’une remontée et trajet par les remontées ouvertes aux piétons', async () => {
+  const r = await page.evaluate(async () => {
+    signaler('fiche', REMONTEES.find(x => x.n === 'Grande Motte').id);
+    const fiche = $('#sheetBody').innerText;
+    signaler('fiche', REMONTEES.find(x => x.n === 'TKD1 Col du Palet').id);
+    const palet = $('#sheetBody').innerText;
+    afficherEcran('vToday');
+    const home = REGLAGES.home;
+    REGLAGES.home = 'claret';
+    remplirLieux();
+    $('#rFrom').value = 'home:';
+    $('#rTo').value = 'v:lac';
+    $('#rDep').value = '10:30';
+    $('#rPied').click();
+    await calculerTrajet();
+    const pied = {
+      reglage: REGLAGES.pied,
+      note: /À pied : remontées ouvertes aux piétons/.test($('#rOut').innerText),
+      pistes: [...document.querySelectorAll('#rOut .steps li .ic2')].filter(e => /^k-/.test(e.className)).length
+    };
+    $('#rPied').click();
+    REGLAGES.home = home;
+    return { fiche, palet, pied, apres: REGLAGES.pied };
+  });
+  assert.match(
+    r.fiche,
+    /À pied : montée et descente avec un forfait piéton · 09:30 – dernière montée 15:30, dernière descente 16:15/
+  );
+  assert.match(r.palet, /Fermée aux piétons/);
+  assert.deepEqual(r.pied, { reglage: true, note: true, pistes: 0 });
+  assert.equal(r.apres, false);
+  assert.deepEqual(errors, []);
+});

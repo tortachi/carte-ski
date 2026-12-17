@@ -4,10 +4,38 @@
  * remontées masquées, services aux gares, jonctions manquantes). corrigerAvecPlan() les applique au démarrage.
  */
 import { cle } from './outils.js';
+import { SAISON } from './saison.js';
 /* ================= Plan officiel des pistes 2026-27 =================
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
 // Noms d'OSM remplacés par celui du plan (clé : nom d'OSM en minuscules sans accents)
-export const PLAN_NOMS = { 'route des ruines': 'Myrtilles' };
+export const PLAN_NOMS = { 'route des ruines': 'Myrtilles', 'retour lavachet': 'Dépôt' };
+// Tronçons sans nom dans OSM, nommés d'après le plan officiel 2026-27 et le bulletin d'ouverture (clé : leur
+// identifiant dans data.json, qui garde la forme « u:… »). Les Chartreux n'a pas de tracé à part dans OSM.
+export const PLAN_NOMS_TRONCONS = {
+  'u:137': 'Balmes', // du haut du Tichot au bas du Col du Palet, puis jusqu'à Carline
+  'u:6': 'Balmes',
+  'u:252': 'Balmes',
+  'u:158': 'Balmes',
+  'u:226': 'Bergerie', // le long du Replat, de Perce-Neige à Lys
+  'u:295': 'Bergerie',
+  'u:195': 'Buis', // le long des tapis de Tignes 1800
+  'u:219': 'Lac Ouillette', // zone débutants autour des tapis du haut de Solaise
+  'u:220': 'Lac Ouillette',
+  'u:221': 'Lac Ouillette',
+  'u:259': 'Lac Ouillette',
+  'u:260': 'Lac Ouillette'
+};
+// Nombre de places des remontées où OSM ne le donne pas (remontees-mecaniques.net)
+export const PLAN_PLACES = {
+  glacier: '6',
+  'grand pre': '4',
+  rogoney: '4',
+  village: '4',
+  borsat: '4',
+  rosset: '4',
+  montet: '2',
+  funival: '272'
+};
 export const PLAN_COULEUR = {
   'combe folle': 'n',
   cugnai: 'r',
@@ -164,6 +192,7 @@ export const NOM_SECTEUR = { val: "Val d'Isère", tig: 'Tignes' };
 // corrige pistes, remontées et points (data.json) d'après le plan officiel ; appelé par remplirEtat (js/etat.js)
 export function corrigerAvecPlan(PI, LI, PO) {
   PI.forEach(p => {
+    if (!p.n && PLAN_NOMS_TRONCONS[p.id]) p.n = PLAN_NOMS_TRONCONS[p.id];
     if (PLAN_NOMS[cle(p.n || '')]) p.n = PLAN_NOMS[cle(p.n)];
     const k = cle(p.n || '');
     if (PLAN_COULEUR[k]) p.c = PLAN_COULEUR[k];
@@ -177,6 +206,8 @@ export function corrigerAvecPlan(PI, LI, PO) {
     if (PLAN_CACHEES.has(k)) l.hide = 1;
     if (PLAN_DIFFICILES.has(k)) l.hard = 1;
     if (DUREES_REMONTEES[k]) l.v = l.L / DUREES_REMONTEES[k];
+    if (!l.o && PLAN_PLACES[k]) l.o = PLAN_PLACES[k];
+    if (SAISON.pietons?.remontees[k]) l.pieton = SAISON.pietons.remontees[k]; // forfait piéton (saison.js)
     for (const sd of ['val', 'tig']) {
       if (PLAN_DEBUTANTS[sd].includes(k)) l.beg = sd;
       if (PLAN_DERNIERES[sd].includes(k)) l.last = sd;

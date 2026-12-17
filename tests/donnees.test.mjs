@@ -8,7 +8,12 @@ const D = readJSON('data.json');
 const G = readJSON('graph.json');
 const C = await loadConstants();
 // noms des pistes tels que l'appli les affiche (certains noms d'OSM sont remplacés par ceux du plan)
-const pisteKeys = new Set(D.pistes.filter(p => p.n).map(p => C.cle(C.PLAN_NOMS[C.cle(p.n)] || p.n)));
+const pisteKeys = new Set(
+  D.pistes
+    .map(p => C.PLAN_NOMS_TRONCONS[p.id] || (p.n && (C.PLAN_NOMS[C.cle(p.n)] || p.n)))
+    .filter(Boolean)
+    .map(C.cle)
+);
 const liftKeys = new Set(D.lifts.map(l => C.cle(l.n)));
 
 test('data.json : pistes, remontées et points bien formés', () => {
@@ -64,6 +69,12 @@ test('plan officiel : chaque nom corrigé existe dans les données', () => {
   C.PLAN_DIFFICILES.forEach(lift);
   Object.values(C.PLAN_DEBUTANTS).flat().forEach(lift);
   Object.values(C.PLAN_DERNIERES).flat().forEach(lift);
+  // tronçons nommés : identifiants de data.json encore sans nom dans OSM (sinon, retirer la ligne)
+  Object.keys(C.PLAN_NOMS_TRONCONS).forEach(
+    id => D.pistes.some(p => p.id === id && !p.n) || miss.push('tronçon sans nom ' + id)
+  );
+  Object.keys(C.PLAN_PLACES).forEach(lift);
+  Object.keys(C.SAISON.pietons.remontees).forEach(lift);
   C.REMONTEES_LIAISON.forEach(lift);
   C.SERVICES.forEach(([n]) => lift(n));
   for (const [a, , , to] of C.PLAN_JONCTIONS) {

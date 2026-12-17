@@ -92,6 +92,8 @@ Particularité : le coût d'une arête dépend de **l'heure** à laquelle on y a
 devient impossible après sa fermeture (heures de chaque remontée, `horairesRemontee`) ; ce que l'état du jour
 dit fermé (`l.ferme`, `p.ferme`, posés par `appliquerEtatDirect`) est ignoré, une navette fait attendre son prochain passage, le train violet a des horaires fixes. La vitesse
 dépend du niveau de la piste et du rythme choisi (`REGLAGES.pace`), les pistes trop difficiles sont ignorées.
+À pied (`opt.pieton`, case « À pied ») : aucune piste, seulement les remontées ouvertes aux piétons
+(`horairesPieton`), en montée et, quand c'est permis, en descente.
 
 `retourPossible` répond à « depuis quels nœuds peut-on encore rentrer au village ? » : un parcours du
 graphe à l'envers, en remontant les arêtes depuis la maison (sans tenir compte des horaires). Il donne le niveau minimal pour

@@ -5,7 +5,7 @@ import { DEPART_MAX, departParDefaut, NOM_COULEUR, NOM_NIVEAU, OUVERTURE } from 
 import { ecouter, signaler } from '../base/evenements.js';
 import { $, brut, distanceTexte, dureeTexte, enMinutes, GPS_DISPONIBLE, heureTexte, html } from '../base/outils.js';
 import { ecrire } from '../base/stockage.js';
-import { minutesMaintenant } from '../base/temps.js';
+import { aujourdhui, minutesMaintenant } from '../base/temps.js';
 import { MA_POSITION, REGLAGES } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
 import { demarrerGps } from '../gps/suivi.js';
@@ -43,6 +43,7 @@ function extremitesTrajet(G, out) {
 }
 // Le trajet à skis, proposé à côté du plus rapide quand celui-ci prend la navette ou le train
 function autreTrajet(G, R, S, src, dst, dep, lvl, ski) {
+  if (REGLAGES.pied) return '';
   // Le plus rapide est parfois tout en navette ou en train, même en pleine journée de ski : on montre aussi
   // le trajet à skis, que la plupart des skieurs préfèrent, avec son temps, pour choisir en connaissance de cause.
   if (ski)
@@ -61,6 +62,7 @@ function autreTrajet(G, R, S, src, dst, dep, lvl, ski) {
 }
 // Avertissement si le retour vers la maison depuis l'arrivée dépasse le niveau choisi
 function avertissementTrajet(G, dst, lvl) {
+  if (REGLAGES.pied) return '';
   const rl = $('#rTo').value === 'home:' ? 1 : Math.min(...dst.map(n => niveauRetour(G, n)));
   return rl > lvl
     ? html`<div class="warn">
@@ -88,6 +90,12 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski) {
   return html`<div class="res">
       ${later}
       <div class="big">${dureeTexte(R.t)} · arrivée ${heureTexte(dep + R.t / 60)}</div>
+      ${
+        REGLAGES.pied &&
+        brut(
+          '<div class="small">À pied : remontées ouvertes aux piétons, avec un forfait piéton (Brévières et Bollin gratuits).</div>'
+        )
+      }
       ${
         S.ski || S.lifts
           ? html`<div class="kv">
@@ -126,8 +134,19 @@ export async function calculerTrajet(opt) {
   const { src, dst } = E;
   const dep = enMinutes($('#rDep').value) ?? departParDefaut(),
     lvl = REGLAGES.lvl;
-  // calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
-  const R = dijkstra(G, src, dst, dep, lvl, ski ? { noBus: true } : {});
+  // calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré ;
+  // à pied (non-skieur) : remontées ouvertes aux piétons seulement
+  const pieton = !!REGLAGES.pied,
+    calcul = pieton ? { pieton, jour: aujourdhui() } : ski ? { noBus: true } : {};
+  const R = dijkstra(G, src, dst, dep, lvl, calcul);
+  if (!R && pieton) {
+    const tot = dep > OUVERTURE && dijkstra(G, src, dst, OUVERTURE, lvl, calcul);
+    out.innerHTML = html`<div class="warn">
+      ${tot ? 'Aucun trajet à pied en partant à ' + heureTexte(dep) + ' : les remontées ouvertes aux piétons ferment plus tôt que pour les skieurs. Essayez plus tôt.' : "L'arrivée n'est pas accessible à pied : il faudrait une piste ou une remontée fermée aux piétons (décochez « À pied » pour le trajet à skis)."}
+    </div>`;
+    effacerTrajet();
+    return;
+  }
   if (!R) {
     const r2 = dijkstra(G, src, dst, OUVERTURE, lvl);
     out.innerHTML = html`<div class="warn">
@@ -138,7 +157,7 @@ export async function calculerTrajet(opt) {
     return;
   }
   const S = resumerTrajet(G, R);
-  changerDernierTrajet({ G, R, S, dst, maxr: lvl, ski });
+  changerDernierTrajet({ G, R, S, dst, maxr: lvl, ski, pieton });
   out.innerHTML = trajetHTML(G, R, S, src, dst, dep, lvl, ski);
   $('#rShow').onclick = () => montrerTrajet();
   if ($('#rSki')) $('#rSki').onclick = () => calculerTrajet({ ski: true });
@@ -146,7 +165,7 @@ export async function calculerTrajet(opt) {
   if (GPS_DISPONIBLE)
     $('#rGuide').onclick = () => {
       montrerTrajet();
-      demarrerGuidage(S.steps, { dst, maxr: lvl, eta: dep + R.t / 60, ski });
+      demarrerGuidage(S.steps, { dst, maxr: lvl, eta: dep + R.t / 60, ski, pieton });
     };
   signaler('heure-limite');
 }

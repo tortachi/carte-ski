@@ -38,6 +38,16 @@ sans rien écrire.
 Les horaires changent pendant l'hiver : relancer peu avant le séjour, puis `npm run format`, `npm run sw` et
 `npm test`.
 
+Les remontées ouvertes aux piétons (`SAISON.pietons`, `js/base/saison.js`) viennent des pages « forfait
+piéton » de tignes.net et valdisere.com : heures de première montée, dernière montée et dernière descente par
+période à Tignes, montée seulement pour certaines. La case « À pied » d'« Aller à… » calcule un trajet sans
+piste, par ces remontées et les navettes ; les télésièges que les piétons redescendent reçoivent dans le réseau
+une descente réservée aux piétons (arête de type 7, `reparerReseau`). À revoir chaque saison.
+
+Des tronçons sans nom dans OSM sont nommés d'après le plan et le bulletin (`PLAN_NOMS_TRONCONS`, par
+identifiant `u:…`) ; Les Chartreux n'a pas de tracé à part (il se confond avec le bas d'Henri). Le nombre de
+places manquant dans OSM est dans `PLAN_PLACES`.
+
 Les durées de trajet des remontées viennent des fiches de remontees-mecaniques.net (`DUREES_REMONTEES` dans
 `js/base/plan-officiel.js`) ; une remontée absente garde la vitesse moyenne de son type.
 

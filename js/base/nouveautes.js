@@ -22,6 +22,9 @@ export const NOUVEAUTES = [
     points: [
       'Plan 2026-27 : Rosset et Traversée du Rogoney en bleu, Pitots et Myrtilles en vert jusqu’aux Brévières, Signal (Iseran) en noir.',
       'Aster, Épilobe et Œillet signalées comme naturides (noires non damées).',
+      'Non-skieurs : case « À pied » dans Aller à… pour un trajet par les remontées ouvertes aux piétons, à leurs heures.',
+      'Fiche d’une remontée : accès piéton (montée, descente, heures, gratuite ou non).',
+      'Balmes, Bergerie, Buis, Dépôt et Lac Ouillette nommées sur la carte ; places des télésièges manquants ajoutées.',
       'Pistes et remontées fermées aujourd’hui grisées sur la carte et évitées par les trajets (bulletin officiel, avec du réseau).',
       'Fiche d’une piste ou d’une remontée : état du jour (ouverte, fermée, damée) et heure du bulletin.',
       'Chaque remontée a ses heures (Grande Motte 9 h 30 – 15 h 30, Vanoise 9 h 45 – 16 h…) : trajets et heure limite en tiennent compte.',

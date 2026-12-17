@@ -33,12 +33,13 @@ export function resumerTrajet(G, R) {
       ski += L;
       desc += Math.max(0, G.Z[a] - G.Z[b]);
       st.c = p.c;
-    } else if (t === 1 || t === 3) {
+    } else if (t === 1 || t === 3 || t === 7) {
       const l = REMONTEES[r];
       kind = 'l';
       ref = l.id + t;
+      // 7 : descente des piétons (forfait piéton), toujours permise ; 3 : descente d'un skieur, pas toujours
       lab =
-        (t === 3 ? 'Descente en ' : '') + l.t.toLowerCase() + ' ' + l.n + (t === 3 ? ' (si autorisée ce jour-là)' : '');
+        (t !== 1 ? 'Descente en ' : '') + l.t.toLowerCase() + ' ' + l.n + (t === 3 ? ' (si autorisée ce jour-là)' : '');
       sec = L / l.v;
       lifts++;
     } else if (t === 4) {

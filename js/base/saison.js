@@ -102,6 +102,88 @@ export const SAISON = {
   // horaires:fin
   // Dernière navette gratuite prise en compte par le calcul de trajet
   navettes: '19:00',
+  // Remontées ouvertes aux piétons (forfait piéton), d'après tignes.net et valdisere.com, hiver 2026-27.
+  // Clé : nom de la remontée en minuscules sans accents. h : [première montée, dernière montée, dernière descente]
+  // pour chaque période (sans h : heures de la remontée) ; m : à la montée seulement ; g : gratuite.
+  pietons: {
+    periodes: [
+      ['2026-11-21', '2027-02-05'],
+      ['2027-02-06', '2027-05-02']
+    ],
+    remontees: {
+      // Tignes
+      'perce-neige': {
+        h: [
+          ['09:00', '15:00', '16:30'],
+          ['09:00', '15:30', '17:00']
+        ]
+      },
+      'grande motte': {
+        h: [
+          ['09:30', '15:00', '15:30'],
+          ['09:30', '15:30', '16:15']
+        ]
+      },
+      'tsd6 chaudannes': {
+        h: [
+          ['09:00', '15:30', '16:30'],
+          ['09:00', '16:00', '17:00']
+        ]
+      },
+      'tsd6 aiguille rouge': {
+        h: [
+          ['09:05', '16:00', '16:15'],
+          ['09:05', '16:30', '16:45']
+        ]
+      },
+      'tcd10 des boisses': {
+        h: [
+          ['09:00', '15:30', '16:30'],
+          ['09:00', '16:00', '17:00']
+        ]
+      },
+      'tcd8 des brevieres': {
+        h: [
+          ['09:00', '16:40', '16:40'],
+          ['09:00', '17:10', '17:10']
+        ],
+        g: 1
+      },
+      toviere: {
+        h: [
+          ['09:00', '15:30', '16:30'],
+          ['09:00', '16:00', '17:00']
+        ]
+      },
+      'tsd6 bollin': {
+        h: [
+          ['09:00', '16:40', '16:40'],
+          ['09:00', '17:10', '17:10']
+        ],
+        g: 1
+      },
+      'tsd6 tichot': {
+        h: [
+          ['09:00', '15:30', '16:30'],
+          ['09:00', '16:00', '17:00']
+        ]
+      },
+      // Val d'Isère
+      olympique: {},
+      'bellevarde express': {},
+      solaise: {},
+      pim: {},
+      pam: {},
+      poum: {},
+      'manchet express': { m: 1 },
+      fornet: {},
+      "vallon de l'iseran": {},
+      cascade: {},
+      cema: { m: 1 },
+      daille: {},
+      funival: {}
+    }
+  },
   // Train violet : heures de départ (horaires publiés par Val d'Isère)
   trainViolet: {
     versVal: ['08:15', '08:45', '11:00', '14:30', '16:35', '17:35', '18:30'], // Tignes 1800 → Val d'Isère

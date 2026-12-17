@@ -7,7 +7,13 @@ import { readJSON } from './aide.mjs';
 import { corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../js/base/plan-officiel.js';
 import { rangPiste } from '../js/base/constantes.js';
 import { compacterReseau, noeudProche, noeudsProches, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
-import { fermetureRemontee, horairesRemontee, plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
+import {
+  fermetureRemontee,
+  horairesPieton,
+  horairesRemontee,
+  plusCourtChemin,
+  retourPossible
+} from '../js/logique/itineraire.js';
 import { appliquerEtatDirect, heureEtatDirect } from '../js/logique/etat-direct.js';
 
 // données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
@@ -196,6 +202,52 @@ test('état du jour : remontée et piste fermées évitées, état d’un autre 
   } finally {
     appliquerEtatDirect(null, D.pistes, D.lifts, '');
   }
+});
+
+test('à pied : remontées ouvertes aux piétons seulement, à leurs heures, montée et descente', () => {
+  const l = n => D.lifts.find(x => x.n === n);
+  const i = n => D.lifts.indexOf(l(n));
+  const pied = (src, dst, dep, jour = '2026-12-17') => chemin(src, dst, dep, 3, {}, { pieton: true, jour });
+  const remontees = R => R.path.filter(j => [1, 3, 7].includes(G.ty[j])).map(j => D.lifts[G.rf[j]].n);
+  // décembre : Grande Motte, dernière montée piétons 15 h (15 h 30 pour les skieurs) ; en mars 15 h 30
+  assert.deepEqual(horairesPieton(l('Grande Motte'), REGLAGES, '2026-12-17'), {
+    descente: true,
+    gratuite: false,
+    premiere: 570,
+    derniereMontee: 900,
+    derniereDescente: 930
+  });
+  assert.equal(horairesPieton(l('Grande Motte'), REGLAGES, '2027-03-22').derniereMontee, 930);
+  assert.equal(horairesPieton(l('TSD6 Tichot'), REGLAGES, '2026-12-17').descente, true);
+  assert.equal(horairesPieton(l('Céma'), REGLAGES, '2026-12-17').descente, false);
+  assert.equal(horairesPieton(l('TCD8 des Brévières'), REGLAGES, '2026-12-17').gratuite, true);
+  assert.equal(horairesPieton(l('TKD1 Col du Palet'), REGLAGES, '2026-12-17'), null);
+  // Val Claret → haut de la Grande Motte par le funiculaire puis le téléphérique, sans piste
+  const R = pied(village('claret'), [G.lift[i('Grande Motte')][1]], 600);
+  assert.ok(R, 'trajet à pied vers le haut de la Grande Motte');
+  assert.ok(
+    R.path.every(j => G.ty[j] !== 0 && G.ty[j] !== 5),
+    'aucune piste'
+  );
+  assert.deepEqual(remontees(R), ['Perce-Neige', 'Grande Motte']);
+  assert.equal(pied(village('claret'), [G.lift[i('Grande Motte')][1]], 14 * 60 + 50), null, 'trop tard en décembre');
+  // redescente à pied : haut des Chaudannes → Le Lavachet, par le télésiège (descente réservée aux piétons)
+  const D2 = pied([G.lift[i('TSD6 Chaudannes')][1]], village('lavachet'), 600);
+  assert.ok(D2 && D2.path.some(j => G.ty[j] === 7 && G.rf[j] === i('TSD6 Chaudannes')), 'descente du télésiège');
+  // remontée fermée aux piétons : le haut du Col du Palet n'est pas accessible à pied
+  assert.equal(pied(village('claret'), [G.lift[i('TKD1 Col du Palet')][1]], 600), null);
+  // un skieur ne prend jamais la descente réservée aux piétons
+  const S = chemin([G.lift[i('TSD6 Chaudannes')][1]], village('lavachet'), 600, 3);
+  assert.ok(S && S.path.every(j => G.ty[j] !== 7));
+});
+
+test('plan officiel 2026-27 : pistes nommées et places des remontées', () => {
+  const noms = n => D.pistes.filter(p => p.n === n).map(p => p.id);
+  assert.deepEqual(noms('Balmes'), ['u:6', 'u:137', 'u:158', 'u:252']);
+  assert.deepEqual(noms('Buis'), ['u:195']);
+  assert.ok(noms('Bergerie').length === 2 && noms('Lac Ouillette').length === 5 && noms('Dépôt').length === 1);
+  assert.equal(D.lifts.find(l => l.n === 'Funival').o, '272');
+  assert.equal(D.lifts.find(l => l.n === 'Glacier').o, '6');
 });
 
 test('plan officiel 2026-27 : couleurs corrigées', () => {

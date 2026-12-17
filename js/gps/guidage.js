@@ -4,7 +4,7 @@
 import { CSS_COULEUR, NOM_COULEUR } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
 import { $, avertir, distanceTexte, GPS_DISPONIBLE, heureTexte } from '../base/outils.js';
-import { minutesMaintenant } from '../base/temps.js';
+import { aujourdhui, minutesMaintenant } from '../base/temps.js';
 import { carteBougee, centrerSur, zoom } from '../carte/deplacement.js';
 import { changerGUIDAGE, GUIDAGE, MA_POSITION, REGLAGES } from '../etat.js';
 import { noeudsProches } from '../logique/reseau.js';
@@ -131,7 +131,7 @@ export async function suivreGuidage() {
         R = null;
       try {
         G = await reseauOuNul();
-        // guidage d'un trajet à skis : le nouveau trajet reste à skis
+        // guidage d'un trajet à skis (ou à pied) : le nouveau trajet reste à skis (ou à pied)
         if (G && MA_POSITION)
           R = dijkstra(
             G,
@@ -139,7 +139,7 @@ export async function suivreGuidage() {
             g.opt.dst,
             minutesMaintenant(),
             g.opt.maxr || REGLAGES.lvl,
-            g.opt.ski ? { noBus: true } : {}
+            g.opt.pieton ? { pieton: true, jour: aujourdhui() } : g.opt.ski ? { noBus: true } : {}
           );
       } finally {
         // même si le calcul plante, le recalcul reste possible à la position suivante
@@ -147,7 +147,7 @@ export async function suivreGuidage() {
       }
       if (R && GUIDAGE === g) {
         const S = resumerTrajet(G, R);
-        changerDernierTrajet({ G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski });
+        changerDernierTrajet({ G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski, pieton: g.opt.pieton });
         dessinerTrajet(coordonneesTrajet(dernierTrajet));
         demarrerGuidage(S.steps, { ...g.opt, eta: minutesMaintenant() + R.t / 60 });
         avertir('Nouveau trajet calculé');
