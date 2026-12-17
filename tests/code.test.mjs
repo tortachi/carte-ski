@@ -72,6 +72,34 @@ test('relecture ESLint : aucun nom inconnu, aucune variable inutilisée, aucune 
   assert.deepEqual(out, [], '\n' + out.join('\n'));
 });
 
+// Règle maison : une condition « a ? b : c ? d : e ? f : g » (trois niveaux ou plus) se lit mal ; l'écrire
+// avec des if/return, ou une table de correspondance.
+const ternaires = {
+  meta: { type: 'suggestion' },
+  create: ctx => {
+    const prof = n => (n.type === 'ConditionalExpression' ? 1 + Math.max(prof(n.consequent), prof(n.alternate)) : 0);
+    return {
+      ConditionalExpression(n) {
+        if (n.parent.type === 'ConditionalExpression' && n !== n.parent.test) return; // compté par le parent
+        if (prof(n) >= 3)
+          ctx.report({ node: n, message: `condition ternaire à ${prof(n)} niveaux : utiliser if/return` });
+      }
+    };
+  }
+};
+test('lisibilité : pas de condition ternaire à trois niveaux ou plus', () => {
+  const out = [];
+  for (const f of [...files, 'js/main.js']) {
+    const msgs = new Linter().verify(readFileSync(join(ROOT, f), 'utf8'), {
+      languageOptions: { ecmaVersion: 2024, sourceType: 'module' },
+      plugins: { maison: { rules: { ternaires } } },
+      rules: { 'maison/ternaires': 'error' }
+    });
+    out.push(...msgs.map(m => `${f}:${m.line}  ${m.message}`));
+  }
+  assert.deepEqual(out, [], '\n' + out.join('\n'));
+});
+
 test('relecture ESLint du service worker (sw.js, généré depuis tools/sw-body.js)', () => {
   const msgs = new Linter().verify(readFileSync(join(ROOT, 'sw.js'), 'utf8'), {
     languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: { ...globals.serviceworker } },

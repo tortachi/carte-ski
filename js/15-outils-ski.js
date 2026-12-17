@@ -4,21 +4,22 @@
  */
 import {
   $,
-  HOSTED,
   addDays,
   barW,
   dur,
   fmt,
+  HOSTED,
   html,
   km,
   load,
   nowMin,
   obj,
+  ouvrirStockage,
   raw,
   save,
   svg,
-  toMin,
   toast,
+  toMin,
   vp
 } from './01-outils.js';
 import { IT } from './03-plan-officiel.js';
@@ -40,7 +41,7 @@ import {
   summarize
 } from './06-trajet.js';
 import { itMode, showIt } from './07-vues.js';
-import { WX, todayStr, wxVal } from './09-meteo-soleil.js';
+import { chargerMeteo, ciel, todayStr, WX, wxVal } from './09-meteo-soleil.js';
 import { trkFlush } from './10-gps.js';
 import { go } from './11-carnet.js';
 import { renderToday } from './12-aujourdhui.js';
@@ -373,16 +374,7 @@ export function makePlan() {
 }
 function wxShort(w) {
   if (!w) return '';
-  const sky =
-    w.vis < 2000
-      ? 'jour blanc'
-      : w.cloud < 25
-        ? 'grand beau'
-        : w.cloud < 55
-          ? 'soleil et nuages'
-          : w.cloud < 85
-            ? 'nuageux'
-            : 'couvert';
+  const sky = w.vis < 2000 ? 'jour blanc' : ciel(w.cloud, ['grand beau', 'soleil et nuages', 'nuageux', 'couvert']);
   return `${sky} · ${Math.round(w.t)}° à 2 800 m · rafales ${Math.round(w.gust)} km/h${w.night >= 3 ? ' · ' + Math.round(w.night) + ' cm la nuit' : ''}`;
 }
 export function renderPlan() {
@@ -643,12 +635,14 @@ verShow();
 
 /* ================= Démarrage ================= */
 // Lancé en dernier : tous les modules sont chargés.
-fetch('data.json')
-  .then(r => {
-    if (!r.ok) throw 0;
-    return r.json();
-  })
-  .then(D => {
+// data.json et le stockage (IndexedDB : traces GPS, météo) sont lus en même temps
+const lireDonnees = fetch('data.json').then(r => {
+  if (!r.ok) throw 0;
+  return r.json();
+});
+Promise.all([lireDonnees, ouvrirStockage()])
+  .then(([D]) => {
+    chargerMeteo();
     try {
       init(D);
     } catch (e) {

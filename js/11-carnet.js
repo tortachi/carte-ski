@@ -1,7 +1,7 @@
 /*
  * Écran « Séjour » : carnet et défis, liste d'affaires, mode éco, et navigation entre les onglets.
  */
-import { $, barW, dur, html, key, km, load, obj, raw, save, showIn, toast } from './01-outils.js';
+import { $, barW, dur, html, key, km, lireBrut, load, obj, raw, save, showIn, toast } from './01-outils.js';
 import { DONEAT, PANEL, PANELS, PI, ST, WIDE, X0, byId, done, loadDoneAt, setDONEAT, setPANEL } from './04-etat.js';
 import { apply, closeSheet, hLoaded, midOf, setPickMode } from './05-carte.js';
 import { gpsStart, renderSos, renderTrk, setWatchId, trkDays, trkLoad, trkNote, trkStats, watchId } from './10-gps.js';
@@ -101,13 +101,7 @@ export async function renderCarnet() {
 }
 export let BADGES_OK = [],
   BILAN = null;
-const trkHas = d => {
-  try {
-    return localStorage.getItem('tvi3.trk.' + d) !== null;
-  } catch (e) {
-    return false;
-  }
-};
+const trkHas = d => lireBrut('tvi3.trk.' + d) !== null;
 document.addEventListener('click', e => {
   if (e.target.closest('#shareOpen')) {
     $('#dlgShare').classList.add('on');

@@ -271,7 +271,7 @@ test('rappel de sauvegarde : affiché sans sauvegarde récente, masqué juste ap
 test('« Tout effacer » efface aussi dates, traces et anciennes données, mais garde les réglages', async () => {
   await page.evaluate(() => {
     localStorage.setItem('tvi3.doneAt', '{"p:chardons":"2027-03-21"}');
-    localStorage.setItem('tvi3.trk.2027-03-21', '[[36000,1,2,5]]');
+    ecrireBrut('tvi3.trk.2027-03-21', '[[36000,1,2,5]]');
     localStorage.setItem('tvi2.done', '["p:chardons"]');
     localStorage.setItem('tvi3.done', '["p:chardons"]');
     document.getElementById('reset').click();
@@ -282,7 +282,7 @@ test('« Tout effacer » efface aussi dates, traces et anciennes données, mais 
   ]);
   await page.waitForFunction(() => typeof PI !== 'undefined' && PI.length);
   const r = await page.evaluate(() => ({
-    keys: Object.keys(localStorage).filter(k => /doneAt|trk|tvi2/.test(k)),
+    keys: cles().filter(k => /doneAt|trk|tvi2/.test(k)),
     stored: localStorage.getItem('tvi3.done'),
     set: !!localStorage.getItem('tvi3.set'),
     done: done.size
@@ -406,10 +406,10 @@ test('suivi GPS : la trace est écrite par lots, sans perdre de point', async ()
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const r = await p.evaluate(() => {
     const key = 'tvi3.trk.' + todayStr();
-    localStorage.removeItem(key);
+    supprimer(key);
     REC = true;
     const pts = PI[0].s[0];
-    const stored = () => JSON.parse(localStorage.getItem(key) || '[]').length;
+    const stored = () => JSON.parse(lireBrut(key) || '[]').length;
     const seen = [];
     let n = 0;
     for (let i = 0; i + 1 < pts.length && n < 8; i += 2, n++) {
@@ -422,7 +422,7 @@ test('suivi GPS : la trace est écrite par lots, sans perdre de point', async ()
     const after = stored();
     REC = false;
     trkForget();
-    localStorage.removeItem(key);
+    supprimer(key);
     return { seen, shown, after, n };
   });
   await p.close();
@@ -466,15 +466,100 @@ test('place mémoire : affichée dans Séjour › Sauvegarde, en alerte au-delà
   const r = await p.evaluate(() => {
     go('vMe');
     const normal = document.getElementById('bkMem').textContent;
-    localStorage.setItem('tvi3.trk.2027-03-20', 'x'.repeat(4.2e6));
+    localStorage.setItem('tvi3.essai', 'x'.repeat(4.2e6));
     bkMemShow();
     const full = document.getElementById('bkMem').textContent;
-    localStorage.removeItem('tvi3.trk.2027-03-20');
+    localStorage.removeItem('tvi3.essai');
     return { normal, full };
   });
   await p.close();
   assert.match(r.normal, /Mo sur environ 5 Mo \(\d+ %\)\.$/);
   assert.match(r.full, /Presque plein/);
+});
+
+test('stockage : traces GPS et météo dans IndexedDB, déplacées depuis localStorage, gardées au redémarrage', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  // une ancienne version avait rangé une trace dans localStorage
+  await p.evaluate(() => localStorage.setItem('tvi3.trk.2027-03-19', '[[36000,1,2,5]]'));
+  await p.reload();
+  await p.waitForFunction(() => typeof PI !== 'undefined' && PI.length);
+  const r = await p.evaluate(async () => {
+    const lu = (k, v) =>
+      new Promise(res => {
+        const o = indexedDB.open('carte-ski', 1);
+        o.onsuccess = () => {
+          const q = o.result.transaction('kv').objectStore('kv').get(k);
+          q.onsuccess = () => res(q.result ?? v);
+        };
+      });
+    save('tvi3.trk.2027-03-18', [[1, 2, 3, 4]]);
+    await new Promise(res => setTimeout(res, 100));
+    return {
+      ls: localStorage.getItem('tvi3.trk.2027-03-19'),
+      idb: await lu('tvi3.trk.2027-03-19', null),
+      jours: trkDays(),
+      ecrit: await lu('tvi3.trk.2027-03-18', null)
+    };
+  });
+  await p.reload();
+  await p.waitForFunction(() => typeof PI !== 'undefined' && PI.length);
+  const apres = await p.evaluate(() => load('tvi3.trk.2027-03-18', null));
+  await p.close();
+  assert.equal(r.ls, null, 'plus dans localStorage');
+  assert.equal(r.idb, '[[36000,1,2,5]]', 'déplacée dans IndexedDB');
+  assert.deepEqual(r.jours, ['2027-03-19', '2027-03-18']);
+  assert.equal(r.ecrit, '[[1,2,3,4]]');
+  assert.deepEqual(apres, [[1, 2, 3, 4]], 'relue au démarrage suivant');
+  assert.deepEqual(errs, []);
+});
+
+test('météo : une seule requête Open-Meteo pour les trois altitudes, libellés des codes WMO', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const urls = [];
+  await p.route(/api\.open-meteo\.com/, r => {
+    urls.push(r.request().url());
+    const h = { time: ['2027-03-22T10:00'] };
+    for (const k of [
+      'temperature_2m',
+      'wind_speed_10m',
+      'wind_gusts_10m',
+      'cloud_cover',
+      'visibility',
+      'freezing_level_height',
+      'snowfall',
+      'weather_code'
+    ])
+      h[k] = [1];
+    r.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify([1, 2, 3].map(() => ({ hourly: h })))
+    });
+  });
+  const r = await p.evaluate(async () => {
+    setWX(null);
+    await fetchWx(true);
+    return { n: WX && WX.d.length, codes: [null, 0, 1, 2, 3, 45, 51, 61, 71, 80, 85, 95].map(WMO) };
+  });
+  await p.close();
+  assert.equal(urls.length, 1);
+  assert.match(urls[0], /latitude=[\d.]+,[\d.]+,[\d.]+&longitude=[\d.]+,[\d.]+,[\d.]+&elevation=1850,2827,3456/);
+  assert.equal(r.n, 3);
+  assert.deepEqual(r.codes, [
+    '',
+    'Grand soleil',
+    'Peu nuageux',
+    'Nuageux',
+    'Couvert',
+    'Brouillard',
+    'Bruine',
+    'Pluie',
+    'Neige',
+    'Averses',
+    'Averses de neige',
+    'Orage'
+  ]);
+  assert.deepEqual(errs, []);
 });
 
 test('sécurité : la page déclare une CSP stricte pour les scripts', async () => {

@@ -49,32 +49,125 @@ class SafeHTML {
   }
 }
 export const raw = s => new SafeHTML(String(s ?? ''));
-const htmlPart = v =>
-  v instanceof SafeHTML
-    ? v.s
-    : Array.isArray(v)
-      ? v.map(htmlPart).join('')
-      : v === null || v === undefined || v === false
-        ? ''
-        : esc(v);
+const htmlPart = v => {
+  if (v instanceof SafeHTML) return v.s;
+  if (Array.isArray(v)) return v.map(htmlPart).join('');
+  if (v === null || v === undefined || v === false) return '';
+  return esc(v);
+};
 export const html = (str, ...vals) => new SafeHTML(str.reduce((a, s, i) => a + htmlPart(vals[i - 1]) + s));
 export const key = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
-export const load = (k, d) => {
+/* ================= Stockage =================
+ * Petites données (réglages, pistes faites, favoris…) : localStorage, synchrone mais limité à environ 5 Mo.
+ * Grosses données (traces GPS jour par jour « tvi3.trk.AAAA-MM-JJ », météo « tvi3.wx ») : IndexedDB, sans
+ * cette limite. IndexedDB ne répond qu'en différé : ses données sont lues une fois au démarrage
+ * (ouvrirStockage, avant init) et gardées en mémoire ; ensuite, lire est immédiat et chaque écriture part
+ * aussitôt vers IndexedDB. Le reste de l'appli ne voit pas la différence : load/save, lireBrut/ecrireBrut,
+ * supprimer et cles marchent pour les deux. Sans IndexedDB (navigateur ancien, mode privé), tout reste dans
+ * localStorage, comme avant. */
+const GROS = k => k.startsWith('tvi3.trk.') || k === 'tvi3.wx';
+const gros = new Map(); // clé → texte JSON (copie en mémoire de IndexedDB)
+let idb = null; // base IndexedDB ouverte, ou null
+const enIdb = k => idb !== null && GROS(k);
+// une écriture IndexedDB refusée (mémoire du téléphone pleine) : prévenu par onGrosErreur
+let grosErreur = () => {};
+export const onGrosErreur = f => (grosErreur = f);
+const attendre = r =>
+  new Promise((res, rej) => {
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+const lsCles = () => {
+  const out = [];
   try {
-    const v = JSON.parse(localStorage.getItem(k));
-    return v ?? d;
+    for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i));
+  } catch (e) {}
+  return out;
+};
+const idbEcrire = (k, s) => {
+  const tx = idb.transaction('kv', 'readwrite');
+  if (s === null) tx.objectStore('kv').delete(k);
+  else tx.objectStore('kv').put(s, k);
+  return new Promise((res, rej) => {
+    tx.oncomplete = res;
+    tx.onerror = tx.onabort = () => rej(tx.error);
+  });
+};
+export async function ouvrirStockage() {
+  if (idb || typeof indexedDB === 'undefined') return;
+  try {
+    const o = indexedDB.open('carte-ski', 1);
+    o.onupgradeneeded = () => o.result.createObjectStore('kv');
+    const base = await attendre(o);
+    const st = base.transaction('kv').objectStore('kv');
+    const [ks, vs] = await Promise.all([attendre(st.getAllKeys()), attendre(st.getAll())]);
+    idb = base;
+    ks.forEach((k, i) => gros.set(k, vs[i]));
+    // grosses données d'une version précédente, encore dans localStorage : déplacées une fois pour toutes
+    for (const k of lsCles())
+      if (GROS(k)) {
+        const v = localStorage.getItem(k);
+        if (!gros.has(k)) {
+          await idbEcrire(k, v);
+          gros.set(k, v);
+        }
+        localStorage.removeItem(k);
+      }
   } catch (e) {
-    return d;
+    idb = null; // IndexedDB refusé : on reste sur localStorage
+  }
+}
+// texte enregistré sous la clé k, ou null
+export const lireBrut = k => {
+  if (enIdb(k)) return gros.has(k) ? gros.get(k) : null;
+  try {
+    return localStorage.getItem(k);
+  } catch (e) {
+    return null;
   }
 };
-export const save = (k, v) => {
+// enregistre le texte s ; false si la mémoire est pleine
+export const ecrireBrut = (k, s) => {
+  if (enIdb(k)) {
+    gros.set(k, s);
+    idbEcrire(k, s).catch(() => grosErreur());
+    return true;
+  }
   try {
-    localStorage.setItem(k, JSON.stringify(v));
+    localStorage.setItem(k, s);
     return true;
   } catch (e) {
     return false;
   }
 };
+export const supprimer = k => {
+  if (enIdb(k)) {
+    gros.delete(k);
+    idbEcrire(k, null).catch(() => {});
+  }
+  try {
+    localStorage.removeItem(k);
+  } catch (e) {}
+};
+// toutes les clés enregistrées (localStorage et IndexedDB)
+export const cles = () => [...new Set([...lsCles(), ...gros.keys()])];
+// place prise par les petites données (localStorage, limité à environ 5 Mo) et par les grosses
+export const placeOccupee = () => {
+  let petites = 0,
+    grosses = 0;
+  for (const k of lsCles()) petites += k.length + (lireBrut(k) || '').length;
+  for (const [k, v] of gros) grosses += k.length + (v || '').length;
+  return { petites, grosses };
+};
+export const load = (k, d) => {
+  try {
+    const v = JSON.parse(lireBrut(k));
+    return v ?? d;
+  } catch (e) {
+    return d;
+  }
+};
+export const save = (k, v) => ecrireBrut(k, JSON.stringify(v));
 export const isHM = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 // une vraie date du calendrier : « 2027-02-30 » est refusée (le navigateur la changerait en 2 mars)
 export const isDay = d => {
@@ -121,7 +214,7 @@ const PARIS = new Intl.DateTimeFormat('en-GB', {
  * dernière sauvegarde…) restent comptés en vrai temps. */
 export let SIM = 0;
 try {
-  const s = JSON.parse(localStorage.getItem('tvi3.sim'));
+  const s = JSON.parse(lireBrut('tvi3.sim'));
   if (s && Number.isFinite(s.off)) SIM = s.off;
 } catch (e) {}
 export const nowT = () => Date.now() + SIM;

@@ -1,7 +1,23 @@
 /*
  * Onglet Trajet (« Idées de journées »), recherche de pistes et lieux, statistiques « Mon séjour ».
  */
-import { $, barW, html, isDay, isHM, key, km, pick, raw, save, showIn, svg, toast } from './01-outils.js';
+import {
+  $,
+  barW,
+  cles,
+  html,
+  isDay,
+  isHM,
+  key,
+  km,
+  pick,
+  raw,
+  save,
+  showIn,
+  supprimer,
+  svg,
+  toast
+} from './01-outils.js';
 import { CN, GR, PT } from './02-constantes.js';
 import { IT, VILLAGES } from './03-plan-officiel.js';
 import { DAY, LI, PI, PO, ST, STAY, WIDE, done, fav, mine, setPANEL, setStay } from './04-etat.js';
@@ -271,12 +287,7 @@ const RESET_KEEP = new Set([
 ]);
 function resetKeys() {
   const ks = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k2 = localStorage.key(i);
-      if (k2 && (k2.startsWith('tvi2.') || (k2.startsWith('tvi3.') && !RESET_KEEP.has(k2)))) ks.push(k2);
-    }
-  } catch (e) {}
+  for (const k2 of cles()) if (k2.startsWith('tvi2.') || (k2.startsWith('tvi3.') && !RESET_KEEP.has(k2))) ks.push(k2);
   return ks;
 }
 $('#fReset').addEventListener('submit', e => {
@@ -284,11 +295,7 @@ $('#fReset').addEventListener('submit', e => {
   // la trace GPS gardée en mémoire ne doit pas être réécrite juste avant le rechargement
   setREC(false);
   trkForget();
-  resetKeys().forEach(k2 => {
-    try {
-      localStorage.removeItem(k2);
-    } catch (e) {}
-  });
+  resetKeys().forEach(supprimer);
   $('#dlgReset').classList.remove('on');
   toast('Données effacées, rechargement…');
   setTimeout(() => location.reload(), 600);

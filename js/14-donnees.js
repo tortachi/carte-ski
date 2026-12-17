@@ -4,26 +4,31 @@
  */
 import {
   $,
-  ERR_KEY,
-  SIM,
-  TZ,
   addDays,
   arr,
+  cles,
   cut,
   dayOf,
+  ecrireBrut,
+  ERR_KEY,
   fmt,
   html,
   isDay,
+  lireBrut,
   load,
   nowMin,
   nowT,
   obj,
   onErrLog,
   parisTime,
+  placeOccupee,
   save,
   showIn,
+  SIM,
+  supprimer,
+  toast,
   toMin,
-  toast
+  TZ
 } from './01-outils.js';
 import {
   DAY,
@@ -55,12 +60,7 @@ const SIM_KEY = 'tvi3.sim',
   SIM_OUT = k2 => k2.startsWith('tvi3.trk.') || ['tvi3.wx', 'tvi3.err', 'tvi3.rec', SIM_KEY, SIM_BK].includes(k2);
 function simKeys() {
   const ks = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k2 = localStorage.key(i);
-      if (k2 && k2.startsWith('tvi3.') && !SIM_OUT(k2)) ks.push(k2);
-    }
-  } catch (e) {}
+  for (const k2 of cles()) if (k2.startsWith('tvi3.') && !SIM_OUT(k2)) ks.push(k2);
   return ks;
 }
 // d = « AAAA-MM-JJ », m = minutes depuis minuit, heure de la station
@@ -73,7 +73,7 @@ export function simStart(d, m) {
   // la copie n'est faite qu'au premier lancement : changer de jour pendant l'essai garde l'état d'avant l'essai
   if (!SIM) {
     const bk = {};
-    simKeys().forEach(k2 => (bk[k2] = localStorage.getItem(k2)));
+    simKeys().forEach(k2 => (bk[k2] = lireBrut(k2)));
     if (!save(SIM_BK, bk)) {
       toast("Mémoire pleine : impossible de lancer l'essai");
       return;
@@ -85,14 +85,14 @@ export function simStart(d, m) {
 }
 export function simStop(quiet) {
   const bk = obj(load(SIM_BK, null));
-  if (localStorage.getItem(SIM_BK) !== null) {
+  if (lireBrut(SIM_BK) !== null) {
     simKeys().forEach(k2 => {
-      if (!(k2 in bk)) localStorage.removeItem(k2);
+      if (!(k2 in bk)) supprimer(k2);
     });
-    for (const [k2, v] of Object.entries(bk)) if (typeof v === 'string') localStorage.setItem(k2, v);
+    for (const [k2, v] of Object.entries(bk)) if (typeof v === 'string') ecrireBrut(k2, v);
   }
-  localStorage.removeItem(SIM_BK);
-  localStorage.removeItem(SIM_KEY);
+  supprimer(SIM_BK);
+  supprimer(SIM_KEY);
   save('tvi3.todaySeen', '');
   if (!quiet) toast('Essai terminé : tout est comme avant');
   setTimeout(() => location.reload(), quiet ? 0 : 600);
@@ -174,12 +174,7 @@ const BK_SKIP = new Set([
 ]);
 export function bkKeys() {
   const ks = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k2 = localStorage.key(i);
-      if (k2 && k2.startsWith('tvi3.') && !BK_SKIP.has(k2)) ks.push(k2);
-    }
-  } catch (e) {}
+  for (const k2 of cles()) if (k2.startsWith('tvi3.') && !BK_SKIP.has(k2)) ks.push(k2);
   return ks.sort();
 }
 function bkSummary(data) {
@@ -210,7 +205,7 @@ export async function bkExport(btn) {
   const data = {};
   bkKeys().forEach(k2 => {
     try {
-      data[k2] = localStorage.getItem(k2);
+      data[k2] = lireBrut(k2);
     } catch (e) {}
   });
   const blob = new Blob([JSON.stringify({ app: 'carte-ski', v: 1, date: new Date().toISOString(), data })], {
@@ -302,21 +297,8 @@ export function bkApply(mode) {
       return d;
     }
   };
-  const cur = k2 => {
-    try {
-      return localStorage.getItem(k2);
-    } catch (e) {
-      return null;
-    }
-  };
-  const put = (k2, v) => {
-    try {
-      localStorage.setItem(k2, typeof v === 'string' ? v : JSON.stringify(v));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  };
+  const cur = lireBrut;
+  const put = (k2, v) => ecrireBrut(k2, typeof v === 'string' ? v : JSON.stringify(v));
   trkFlush(); // trace GPS en cours : écrite maintenant, pour qu'elle soit fusionnée avec celle du fichier
   // copie de l'état actuel : si la mémoire sature pendant l'import, on remet tout comme avant
   const snap = {};
@@ -327,9 +309,7 @@ export function bkApply(mode) {
   let ok = true;
   if (mode === 'replace') {
     bkKeys().forEach(k2 => {
-      try {
-        localStorage.removeItem(k2);
-      } catch (e) {}
+      supprimer(k2);
     });
     for (const [k2, v] of Object.entries(data)) ok = put(k2, v) && ok;
   } else
@@ -361,9 +341,7 @@ export function bkApply(mode) {
   bkPend = null;
   if (!ok) {
     bkKeys().forEach(k2 => {
-      try {
-        localStorage.removeItem(k2);
-      } catch (e) {}
+      supprimer(k2);
     });
     for (const [k2, v] of Object.entries(snap)) put(k2, v);
     toast("Mémoire du téléphone pleine : import annulé, vos données n'ont pas changé");
@@ -507,32 +485,22 @@ onErrLog(errRender);
 errRender();
 
 /* ================= Place prise par les données =================
- * Safari garde environ 5 millions de caractères dans le stockage local ; une journée GPS en prend environ
- * 100 000. Au-delà, plus rien ne s'enregistre : on prévient dès 80 %. (navigator.storage.estimate()
- * compterait aussi la carte hors ligne, qui est rangée à part et n'a pas cette limite.) */
+ * Safari garde environ 5 millions de caractères dans le stockage local (petites données : réglages, pistes
+ * faites, points…) ; au-delà, plus rien ne s'enregistre : on prévient dès 80 %. Les traces GPS et la météo
+ * sont dans IndexedDB (voir « Stockage » dans js/01-outils.js), qui n'a pas cette limite : affichées à part. */
 const MEM_MAX = 5e6;
-function memUsed() {
-  let n = 0;
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k2 = localStorage.key(i);
-      n += k2.length + (localStorage.getItem(k2) || '').length;
-    }
-  } catch (e) {
-    return null;
-  }
-  return n;
-}
 export function bkMemShow() {
-  const o = $('#bkMem'),
-    n = memUsed();
-  if (!o || n === null) return;
-  const pc = Math.min(100, Math.round((n / MEM_MAX) * 100)),
+  const o = $('#bkMem');
+  if (!o) return;
+  const { petites, grosses } = placeOccupee(),
+    mo = n => (n / 1e6).toFixed(1).replace('.', ',') + ' Mo';
+  const pc = Math.min(100, Math.round((petites / MEM_MAX) * 100)),
     full = pc >= 80;
   o.hidden = false;
   o.textContent =
-    `Place occupée par vos données : ${(n / 1e6).toFixed(1).replace('.', ',')} Mo sur environ 5 Mo (${pc} %)` +
-    (full ? '. Presque plein : exportez, puis supprimez une ancienne journée GPS.' : '.');
+    `Place occupée par vos données : ${mo(petites)} sur environ 5 Mo (${pc} %)` +
+    (grosses ? `, plus ${mo(grosses)} de traces GPS et de météo, sans cette limite` : '') +
+    (full ? '. Presque plein : exportez, puis effacez des pistes faites ou des points perso.' : '.');
   o.style.color = full ? 'var(--r)' : '';
   o.style.fontWeight = full ? '700' : '';
 }

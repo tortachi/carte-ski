@@ -100,7 +100,7 @@ export function loadConstants() {
     .map(f => readFileSync(join(ROOT, 'js', f + '.js'), 'utf8'))
     .join('\n')
     .replace(/^import .*$/gm, '')
-    .replace(/^export (?=const|let|function|class)/gm, '');
+    .replace(/^export (?=const|let|function|class|async function)/gm, '');
   const names = [
     'SAISON',
     'PLAN_COL',

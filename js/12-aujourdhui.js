@@ -57,9 +57,7 @@ import {
 } from './06-trajet.js';
 import { itMode, itP, renderIt } from './07-vues.js';
 import {
-  WMO,
-  WX,
-  WXP,
+  ciel,
   condHTML,
   ctMin,
   fetchWx,
@@ -69,8 +67,11 @@ import {
   sunOn,
   todayStr,
   unPRJ,
+  WMO,
+  WX,
   wxAlerts,
   wxHoursHTML,
+  WXP,
   wxVal
 } from './09-meteo-soleil.js';
 import { GEO_HELP, gpsStart, shareXY, trkDays, watchId } from './10-gps.js';
@@ -120,14 +121,12 @@ function tdHead() {
   const before = dDiff(t, STAY.from),
     day = dDiff(STAY.from, t) + 1,
     len = dDiff(STAY.from, STAY.to) + 1;
-  const sub =
-    before > 1
-      ? `J-${before} avant le séjour. La veille du départ, ouvrez la carte une fois en wifi pour la dernière version.`
-      : before === 1
-        ? 'Départ demain : ouvrez la carte en wifi ce soir pour tout mettre à jour.'
-        : day <= len
-          ? `Jour ${day} sur ${len} du séjour.`
-          : 'Séjour terminé : le carnet reste dans « Séjour ».';
+  let sub;
+  if (before > 1)
+    sub = `J-${before} avant le séjour. La veille du départ, ouvrez la carte une fois en wifi pour la dernière version.`;
+  else if (before === 1) sub = 'Départ demain : ouvrez la carte en wifi ce soir pour tout mettre à jour.';
+  else if (day <= len) sub = `Jour ${day} sur ${len} du séjour.`;
+  else sub = 'Séjour terminé : le carnet reste dans « Séjour ».';
   return html`<h2 class="tdh">${lbl}</h2>
     <p class="lead">${sub}</p>`;
 }
@@ -313,15 +312,11 @@ async function tdDeadCalc() {
 export function homeSum(D) {
   const el = $('#tdHomeSum');
   if (!el) return;
-  el.textContent = !D
-    ? ''
-    : D.free
-      ? '· à skis, sans remontée'
-      : D.ski !== null
-        ? '· partir avant ' + fmt(D.ski)
-        : D.bus !== null
-          ? '· train violet avant ' + fmt(D.bus)
-          : '· retour difficile';
+  if (!D) el.textContent = '';
+  else if (D.free) el.textContent = '· à skis, sans remontée';
+  else if (D.ski !== null) el.textContent = '· partir avant ' + fmt(D.ski);
+  else if (D.bus !== null) el.textContent = '· train violet avant ' + fmt(D.bus);
+  else el.textContent = '· retour difficile';
 }
 function tdIdeaPick() {
   const ok = IT.filter(t => t.lvl === 'r' || ST.lvl >= 3);
@@ -423,7 +418,9 @@ function tdWxLine() {
 // Ordre des cartes selon le moment de la journée (toutes repliées, l'utilisateur ouvre ce qu'il veut)
 export function tdSlot(m = nowMin()) {
   const cl = toMin(ST.close) || 1020;
-  return m < 660 ? 'am' : m < 840 ? 'day' : m <= cl + 10 ? 'pm' : 'eve';
+  if (m < 660) return 'am';
+  if (m < 840) return 'day';
+  return m <= cl + 10 ? 'pm' : 'eve';
 }
 // Trois cartes, chacune une seule fois : Où skier, Météo (avec demain), Rentrer à la maison
 const TD_ORDER = {
@@ -455,7 +452,7 @@ export function renderToday() {
     // le soir, la météo de demain ; sinon la journée prévue, ou à défaut « Aller à… ».
     const t = todayStr(),
       out = t < STAY.from || t > STAY.to,
-      first = out ? null : slot === 'pm' ? 'tdHome' : slot === 'eve' ? 'tdWx' : DAY.list.length ? 'tdDay' : 'tdGo';
+      first = out ? null : { pm: 'tdHome', eve: 'tdWx' }[slot] || (DAY.list.length ? 'tdDay' : 'tdGo');
     $('#tdGo').open = first === 'tdGo';
     if (first && first !== 'tdGo' && $('#' + first)) $('#' + first).open = true;
     if (first === 'tdDay') {
@@ -874,7 +871,7 @@ function wxTomorrowHTML() {
     cm = cl.reduce((a, b) => a + b, 0) / (cl.length || 1);
   const gm = Math.max(0, ...[9, 11, 13, 15].map(h => wxVal(2, 'wind_gusts_10m', h * 60, d) || 0)),
     c13 = v('weather_code', 13);
-  const sky = cm < 25 ? 'Grand beau' : cm < 55 ? 'Soleil et nuages' : cm < 85 ? 'Plutôt nuageux' : 'Couvert';
+  const sky = ciel(cm, ['Grand beau', 'Soleil et nuages', 'Plutôt nuageux', 'Couvert']);
   const tips = [];
   if (night >= 10)
     tips.push(
@@ -911,6 +908,13 @@ const readyRow = (id, ok, t, sub, btn) =>
       ><small>${sub}</small>${!ok && btn ? btn : ''}
     </div>
   </li>`;
+// état de la sauvegarde dans « Prêt à partir ? »
+function bkTxt(has, bkOk, t) {
+  if (!has) return "Rien à sauvegarder pour l'instant.";
+  if (bkOk) return 'Faite cette semaine.';
+  if (t) return `Dernière il y a ${Math.floor((Date.now() - t) / 864e5)} jours.`;
+  return "Aucune pour l'instant : vos favoris et votre planning ne sont que sur ce téléphone.";
+}
 export function tdReady() {
   if (!readyOn()) return '';
   const inst = isInstalled() || load('tvi3.instOk', false),
@@ -960,13 +964,7 @@ export function tdReady() {
       'rdyBk',
       bkOk,
       'Sauvegarde',
-      !has
-        ? "Rien à sauvegarder pour l'instant."
-        : bkOk
-          ? 'Faite cette semaine.'
-          : t
-            ? `Dernière il y a ${Math.floor((Date.now() - t) / 864e5)} jours.`
-            : "Aucune pour l'instant : vos favoris et votre planning ne sont que sur ce téléphone.",
+      bkTxt(has, bkOk, t),
       raw('<button class="btn ghost" data-tact="bk">Exporter mes données</button>')
     ),
     html`<li class="rdy info">

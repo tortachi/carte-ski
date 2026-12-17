@@ -2,7 +2,7 @@
  * Carte 2D en SVG : dessin des pistes, remontées et points, fonds IGN par tuiles,
  * zoom et déplacement au doigt, étiquettes sans chevauchement, calques, fiche détail d'un élément.
  */
-import { $, HOSTED, barW, fmt, html, key, km, nowMin, raw, save, svg, toast, vp } from './01-outils.js';
+import { $, barW, fmt, HOSTED, html, key, km, nowMin, raw, save, supprimer, svg, toast, vp } from './01-outils.js';
 import {
   BB,
   CC,
@@ -375,6 +375,13 @@ export async function offState() {
     have = (await c.keys()).length;
   return { have, tot, mo: Math.round(tot * 0.03), ok: have >= tot * 0.95, pc: Math.round((have / tot) * 100) };
 }
+// texte du bouton de la carte détaillée hors ligne
+function offLabel(ok, have, pc, mo) {
+  if (offBusy) return 'Téléchargement…';
+  if (ok) return 'Mettre à jour';
+  if (have) return `Reprendre (${pc} %)`;
+  return `Télécharger (${mo} Mo)`;
+}
 export async function renderOff() {
   const b = $('#layOff');
   if (!HOSTED || !('caches' in window)) {
@@ -386,8 +393,7 @@ export async function renderOff() {
   b.innerHTML = html`<h4>Carte détaillée hors ligne ${ok && html`<span class="small">✓ prête</span>`}</h4>
     <p class="small">Plan détaillé le long des pistes, sans réseau. À faire en wifi.</p>
     <div class="row nowrap">
-      <button class="btn ${ok ? 'ghost' : 'acc'} f1" id="offDl">
-        ${offBusy ? 'Téléchargement…' : ok ? 'Mettre à jour' : have ? `Reprendre (${pc} %)` : `Télécharger (${mo} Mo)`}</button
+      <button class="btn ${ok ? 'ghost' : 'acc'} f1" id="offDl">${offLabel(ok, have, pc, mo)}</button
       >${have > 0 && !offBusy && html`<button class="btn ghost" id="offRm">Effacer</button>`}
     </div>
     <div class="offbar" ${have && !ok ? '' : raw(' hidden')} id="offBar"><i data-w="${pc}"></i></div>
@@ -1052,9 +1058,7 @@ document.addEventListener('click', e => {
     return;
   } else if (a === 'trkdel') {
     trkForget(id);
-    try {
-      localStorage.removeItem('tvi3.trk.' + id);
-    } catch (e) {}
+    supprimer('tvi3.trk.' + id);
     renderTrk();
     renderCarnet();
     $('#gTrk').innerHTML = '';

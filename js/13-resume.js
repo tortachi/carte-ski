@@ -286,13 +286,10 @@ document.addEventListener('click', e => {
 // même sans réseau ; on indique simplement de quand elle date et, au-delà d'un seuil, qu'elle est peut-être dépassée.
 function ageTxt(t) {
   const m = Math.round((Date.now() - t) / 60000);
-  return m < 1
-    ? "à l'instant"
-    : m < 60
-      ? `il y a ${m} min`
-      : m < 1440
-        ? `il y a ${Math.round(m / 60)} h`
-        : `il y a ${Math.round(m / 1440)} j`;
+  if (m < 1) return "à l'instant";
+  if (m < 60) return `il y a ${m} min`;
+  if (m < 1440) return `il y a ${Math.round(m / 60)} h`;
+  return `il y a ${Math.round(m / 1440)} j`;
 }
 // « de 16 h 35 » le jour même, « du vendredi 11 à 17 h 05 » sinon
 function whenTxt(t) {

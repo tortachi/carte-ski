@@ -4,26 +4,28 @@
  */
 import {
   $,
-  GEO,
-  HOSTED,
-  IOS,
-  SIM,
   arr,
+  cles,
   cut,
   dur,
   fmt,
+  GEO,
+  HOSTED,
   html,
+  IOS,
   isDay,
   isHM,
   km,
   load,
   nowMin,
   obj,
+  onGrosErreur,
   parisTime,
   pick,
   raw,
   save,
   secOf,
+  SIM,
   toast
 } from './01-outils.js';
 import { CC, CN, PRJ } from './02-constantes.js';
@@ -178,13 +180,18 @@ const TRK_EVERY = 15000; // au pire 15 s de points perdus si iOS ferme l'appli b
 // « enregistrement en cours aujourd'hui » : gardé pour reprendre si Safari recharge l'appli (arrière-plan,
 // manque de mémoire, mise à jour). Contient le jour, pour ne jamais reprendre l'enregistrement de la veille.
 const REC_KEY = 'tvi3.rec';
+const memPleine = () => {
+  if (!trkFlush.warned) {
+    trkFlush.warned = 1;
+    toast('Mémoire du téléphone pleine : supprimez une ancienne journée GPS dans Séjour');
+  }
+};
+// écriture dans IndexedDB refusée plus tard (elle se fait en différé) : même avertissement
+onGrosErreur(memPleine);
 export function trkFlush() {
   if (!trkMem || !trkDirty) return true;
   if (!save(trkKey(trkMem.d), trkMem.a)) {
-    if (!trkFlush.warned) {
-      trkFlush.warned = 1;
-      toast('Mémoire du téléphone pleine : supprimez une ancienne journée GPS dans Séjour');
-    }
+    memPleine();
     return false;
   }
   trkDirty = false;
@@ -400,12 +407,7 @@ async function renderTrkLive() {
 }
 export function trkDays() {
   const out = [];
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k2 = localStorage.key(i);
-      if (k2 && k2.startsWith('tvi3.trk.') && isDay(k2.slice(9))) out.push(k2.slice(9));
-    }
-  } catch (e) {}
+  for (const k2 of cles()) if (k2.startsWith('tvi3.trk.') && isDay(k2.slice(9))) out.push(k2.slice(9));
   return out.sort().reverse();
 }
 export async function renderTrk() {
@@ -716,8 +718,13 @@ async function guideTick() {
   }
   const remSec =
     g.steps.slice(si + 1).reduce((a, s) => a + s.sec, 0) + st.sec * Math.min(1, rem / Math.max(1, st.L || rem || 1));
-  $('#gIco').style.background = st.kind === 'p' ? CC[st.c] : st.kind === 'bus' ? '#6d8b74' : 'var(--head)';
-  $('#gIco').textContent = st.kind === 'p' ? CN[st.c][0] : st.kind === 'bus' ? 'Bus' : st.up ? '↑' : '↓';
+  // pastille de l'étape : initiale de la couleur pour une piste, « Bus », ou flèche de la remontée
+  let fond = 'var(--head)',
+    ico = st.up ? '↑' : '↓';
+  if (st.kind === 'p') [fond, ico] = [CC[st.c], CN[st.c][0]];
+  else if (st.kind === 'bus') [fond, ico] = ['#6d8b74', 'Bus'];
+  $('#gIco').style.background = fond;
+  $('#gIco').textContent = ico;
   $('#gTxt').textContent = verb(st);
   $('#gSub').textContent =
     `${rem < 1000 ? Math.round(rem / 10) * 10 + ' m' : km(rem)} sur cette étape · arrivée vers ${fmt(nowMin() + remSec / 60)}`;

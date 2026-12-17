@@ -1080,16 +1080,20 @@ const stepKm = s => {
   return L * 10;
 };
 // [couleur, texte, classe de couleur] de la pastille d'une étape
-const stepIco = s =>
-  s.kind === 'l'
-    ? ['var(--head)', s.up ? '↑' : '↓', 'bg-head']
-    : s.kind === 'bus'
-      ? ['#6d8b74', 'Bus', 'bg-bus']
-      : s.kind === 'R'
-        ? ['#8a3ffc', 'R', 'bg-resto']
-        : s.kind === 'H'
-          ? ['var(--head)', '⌂', 'bg-head']
-          : [CC[s.c] || '#888', '', CC[s.c] ? 'k-' + s.c : 'k-x'];
+const stepIco = s => {
+  if (s.kind === 'l') return ['var(--head)', s.up ? '↑' : '↓', 'bg-head'];
+  if (s.kind === 'bus') return ['#6d8b74', 'Bus', 'bg-bus'];
+  if (s.kind === 'R') return ['#8a3ffc', 'R', 'bg-resto'];
+  if (s.kind === 'H') return ['var(--head)', '⌂', 'bg-head'];
+  return [CC[s.c] || '#888', '', CC[s.c] ? 'k-' + s.c : 'k-x'];
+};
+// petite ligne sous le nom d'une étape : couleur et longueur d'une piste, longueur d'une remontée, ou précision
+const stepSub = (s, kmv) => {
+  if (s.kind === 'p' && s.c) return html`<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>`;
+  if (s.kind === 'l' && kmv) return html`<small>${km(kmv)}</small>`;
+  if (s.sub) return html`<small>${s.sub}</small>`;
+  return '';
+};
 export function routeView(o) {
   ROUTEV = o;
   const marks = [...(o.marks || [])];
@@ -1114,9 +1118,7 @@ export function routeView(o) {
       const kmv = s.kind === 'p' || s.kind === 'l' ? stepKm(s) : 0;
       const sec = s.sec || 0;
       return html`<li data-st="${i}" tabindex="0" role="button">
-        <span class="n ${cls}">${o.num ? i + 1 : t || ''}</span
-        ><span
-          >${s.lab}${s.kind === 'p' && s.c ? html`<small>${CN[s.c]}${kmv ? ' · ' + km(kmv) : ''}</small>` : s.kind === 'l' && kmv ? html`<small>${km(kmv)}</small>` : s.sub ? html`<small>${s.sub}</small>` : ''}</span
+        <span class="n ${cls}">${o.num ? i + 1 : t || ''}</span><span>${s.lab}${stepSub(s, kmv)}</span
         ><span class="t">${s.h ? s.h : sec ? Math.max(1, Math.round(sec / 60)) + ' min' : ''}</span>
       </li>`;
     })}

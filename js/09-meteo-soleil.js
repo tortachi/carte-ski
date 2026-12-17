@@ -78,33 +78,44 @@ const wxOK = w =>
         'weather_code'
       ].every(k2 => Array.isArray(h[k2]))
   );
-export let WX = load('tvi3.wx', null),
+export let WX = null,
   wxBusy = false;
-if (!wxOK(WX)) WX = null;
-export const WMO = c =>
-  c === null || c === undefined
-    ? ''
-    : c === 0
-      ? 'Grand soleil'
-      : c <= 1
-        ? 'Peu nuageux'
-        : c === 2
-          ? 'Nuageux'
-          : c === 3
-            ? 'Couvert'
-            : c <= 48
-              ? 'Brouillard'
-              : c <= 57
-                ? 'Bruine'
-                : c <= 67
-                  ? 'Pluie'
-                  : c <= 77
-                    ? 'Neige'
-                    : c <= 82
-                      ? 'Averses'
-                      : c <= 86
-                        ? 'Averses de neige'
-                        : 'Orage';
+// météo gardée de la dernière fois : relue au démarrage, une fois le stockage ouvert (js/15-outils-ski.js)
+export function chargerMeteo() {
+  WX = load('tvi3.wx', null);
+  if (!wxOK(WX)) WX = null;
+}
+chargerMeteo();
+// Codes météo WMO d'Open-Meteo : chaque libellé vaut pour les codes jusqu'à « max » (tableau trié)
+const WMO_LIB = [
+  [0, 'Grand soleil'],
+  [1, 'Peu nuageux'],
+  [2, 'Nuageux'],
+  [3, 'Couvert'],
+  [48, 'Brouillard'],
+  [57, 'Bruine'],
+  [67, 'Pluie'],
+  [77, 'Neige'],
+  [82, 'Averses'],
+  [86, 'Averses de neige']
+];
+export const WMO = c => {
+  if (c === null || c === undefined) return '';
+  const l = WMO_LIB.find(([max]) => c <= max);
+  return l ? l[1] : 'Orage';
+};
+// Couverture nuageuse (%) en mots : mots[0] sous 25 %, mots[1] sous 55 %, mots[2] sous 85 %, sinon mots[3]
+export const ciel = (c, mots) => {
+  if (c < 25) return mots[0];
+  if (c < 55) return mots[1];
+  return c < 85 ? mots[2] : mots[3];
+};
+// version courte de la bande heure par heure (seuils historiques : soleil < 25 %, nuages < 70 %)
+const cielCourt = c => {
+  if (c === null) return '—';
+  if (c < 25) return 'soleil';
+  return c < 70 ? 'nuages' : 'couvert';
+};
 export async function fetchWx(manual) {
   if (!HOSTED || wxBusy) return;
   wxBusy = true;
@@ -113,17 +124,16 @@ export async function fetchWx(manual) {
   const ab = new AbortController(),
     to = setTimeout(() => ab.abort(), 12000);
   try {
-    const res = await Promise.all(
-      WXP.map(p =>
-        fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${p[1]}&longitude=${p[2]}&elevation=${p[3]}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility,freezing_level_height,snowfall,weather_code&timezone=Europe%2FParis&forecast_days=7`,
-          { signal: ab.signal }
-        ).then(r => {
-          if (!r.ok) throw 0;
-          return r.json();
-        })
-      )
+    // les trois altitudes en une seule requête : Open-Meteo accepte des listes de coordonnées et renvoie un
+    // tableau de prévisions, dans le même ordre
+    const col = n => WXP.map(p => p[n]).join(',');
+    const r = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${col(1)}&longitude=${col(2)}&elevation=${col(3)}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility,freezing_level_height,snowfall,weather_code&timezone=Europe%2FParis&forecast_days=7`,
+      { signal: ab.signal }
     );
+    if (!r.ok) throw 0;
+    const res = await r.json();
+    if (!Array.isArray(res)) throw 0;
     const nw = { t: Date.now(), d: res.map(r => r && r.hourly) };
     if (!wxOK(nw)) throw 0;
     WX = nw;
@@ -185,8 +195,7 @@ export function wxHoursHTML() {
       return T === null
         ? ''
         : html`<div>
-            <b>${hh} h</b
-            >${Math.round(T)}°<br />${C === null ? '—' : C < 25 ? 'soleil' : C < 70 ? 'nuages' : 'couvert'}<br />${W === null ? '—' : Math.round(W) + ' km/h'}
+            <b>${hh} h</b>${Math.round(T)}°<br />${cielCourt(C)}<br />${W === null ? '—' : Math.round(W) + ' km/h'}
           </div>`;
     })
     .filter(Boolean);

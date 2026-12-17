@@ -3,7 +3,7 @@
  * La 3D est créée à l'ouverture et entièrement libérée à la fermeture (close3d) : elle occupe plus de
  * 100 Mo, et sur iPhone une appli trop gourmande est rechargée par Safari, ce qui coupe le suivi GPS.
  */
-import { $, HOSTED, html, load, nowMin, parisTime, save, svg, toast, vp } from './01-outils.js';
+import { $, HOSTED, html, load, nowMin, parisTime, save, supprimer, svg, toast, vp } from './01-outils.js';
 import { BB, CN, KX, KY, PRJ, PT, VIL } from './02-constantes.js';
 import { LI, ME, PI, PO, ST, SUNM, bgMode, byId, filt, mine, sunImg3 } from './04-etat.js';
 import {
@@ -61,11 +61,11 @@ const Q3_KEY = 'tvi3.q3',
   Q3_RUN = 'tvi3.q3run';
 if (load(Q3_RUN, 0)) {
   save(Q3_KEY, 'low');
-  localStorage.removeItem(Q3_RUN);
+  supprimer(Q3_RUN);
 }
 document.addEventListener('visibilitychange', () => {
   // en arrière-plan, iOS peut fermer l'appli sans que la 3D y soit pour quelque chose
-  if (document.hidden) localStorage.removeItem(Q3_RUN);
+  if (document.hidden) supprimer(Q3_RUN);
   else if (T3) save(Q3_RUN, 1);
 });
 // Position du soleil à Val d'Isère : [azimut depuis le nord vers l'est, hauteur], en degrés.
@@ -157,7 +157,7 @@ export function close3d() {
     T3.dispose();
     T3 = null;
   }
-  localStorage.removeItem(Q3_RUN);
+  supprimer(Q3_RUN);
   closeSheet();
   $('#v3d').classList.remove('on');
 }
@@ -328,17 +328,13 @@ export function init3d(H, img) {
     tex.needsUpdate = true;
     $('#fly3d').hidden = !flyOk();
     lg.visible = !!filt.l;
-    lg.children.forEach(o =>
-      o.material.color.set(
-        SEL && SEL.id === o.userData.id
-          ? 0xff8a00
-          : hl && !on.has(o.userData.id)
-            ? 0xbbbbbb
-            : mode3 === 'ortho'
-              ? 0xffffff
-              : 0x222222
-      )
-    );
+    // remontée touchée en orange, les autres en gris si une sélection est en cours, sinon selon le fond
+    const liftColor = id => {
+      if (SEL && SEL.id === id) return 0xff8a00;
+      if (hl && !on.has(id)) return 0xbbbbbb;
+      return mode3 === 'ortho' ? 0xffffff : 0x222222;
+    };
+    lg.children.forEach(o => o.material.color.set(liftColor(o.userData.id)));
     draw3();
   }
   const LB = [
