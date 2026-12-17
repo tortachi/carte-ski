@@ -1,7 +1,7 @@
 /*
  * « Ma journée sur mesure » : liste des pistes à faire, déjeuner, et ses boutons.
  */
-import { NOM_COULEUR } from '../base/constantes.js';
+import { NOM_COULEUR, NOM_GROUPE } from '../base/constantes.js';
 import { signaler } from '../base/evenements.js';
 import { $, avertir, brut, html } from '../base/outils.js';
 import { ecrire } from '../base/stockage.js';
@@ -50,7 +50,7 @@ export function afficherJournee() {
   $('#dDep').value = JOURNEE.dep;
   $('#dAdd').innerHTML = html`${brut('<option value="">Ajouter une piste…</option>')}${['n', 'r', 'b', 'f', 'v'].map(
     c =>
-      html`<optgroup label="${NOM_COULEUR[c]}${c === 'f' ? '' : 's'}">
+      html`<optgroup label="${NOM_GROUPE[c]}">
         ${PISTES.filter(p => p.n && p.c === c && p.L > 300)
           .sort((a, b) => a.n.localeCompare(b.n, 'fr'))
           .map(p => html`<option value="${p.id}">${p.n} · ${p.dz} m D-</option>`)}

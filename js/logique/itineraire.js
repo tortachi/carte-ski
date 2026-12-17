@@ -16,7 +16,7 @@ import { SAISON } from '../base/saison.js';
  * @typedef {object} Piste
  * @property {string} id identifiant, ex. « p:chardons »
  * @property {string} n nom
- * @property {'v'|'b'|'r'|'n'|'f'} c couleur : verte, bleue, rouge, noire, naturide
+ * @property {'v'|'b'|'r'|'n'|'f'|'h'} c couleur : verte, bleue, rouge, noire, naturide, hors-piste
  * @property {number} L longueur en mètres
  * @property {boolean} [nat] noire non damée d'après le plan officiel
  */
@@ -56,7 +56,7 @@ import { SAISON } from '../base/saison.js';
 /** @typedef {import('./reseau.js').Reseau} Reseau */
 
 // Vitesse moyenne à skis selon la couleur de la piste, en km/h (multipliée par le rythme choisi)
-export const VITESSES = { v: 15, b: 20, r: 20, n: 14, f: 10 };
+export const VITESSES = { v: 15, b: 20, r: 20, n: 14, f: 10, h: 10 };
 // Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
 export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.trainViolet.versTignes.map(enMinutes)];
 

@@ -15,6 +15,7 @@ export const PLAN_NATURIDE = new Set([
   'foret',
   'golf',
   'guerlain chicherit',
+  'leisse',
   'marmottons',
   'paquerettes',
   'piste s',

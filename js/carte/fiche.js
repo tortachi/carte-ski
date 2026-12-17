@@ -9,6 +9,7 @@ import {
   NOM_NIVEAU,
   NOTES_PISTES,
   NOTES_REMONTEES,
+  SECURITE,
   PRIX_RESTOS,
   REMONTEES_LIAISON,
   TEXTE_PRIX,
@@ -103,10 +104,8 @@ const fermetureRemontee = l => (REMONTEES_LIAISON.has(cle(l.n)) ? REGLAGES.link 
 /* Fiche détail : une fonction par sorte d'élément (piste, remontée, point), chacune renvoie son HTML */
 function fichePiste(it, id) {
   const nt = NOTES_PISTES[cle(it.n)],
-    note = nt
-      ? html`<p class="note">${nt}</p>`
-      : it.c === 'f' &&
-        html`<p class="note">Itinéraire balisé non damé ou hors-piste : vérifier les conditions et l'équipement.</p>`;
+    sec = SECURITE[it.c],
+    note = html`${nt ? html`<p class="note">${nt}</p>` : ''}${sec ? html`<p class="note sec-${it.c}">${sec}</p>` : ''}`;
   const acts = [
     html`<button class="btn ghost" data-act="done" data-id="${id}" aria-pressed="${faites.has(id)}">
       ${faites.has(id) ? '✓ Faite' : 'Marquer faite'}

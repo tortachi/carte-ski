@@ -8,7 +8,7 @@ import { afficherCarnet, BADGES_OBTENUS, statsDesJours } from '../ecrans/carnet.
 import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CARTE_Y, PISTES, REMONTEES } from '../etat.js';
 import { lireTrace } from '../gps/suivi.js';
 /* ================= Résumé du séjour (image à partager) ================= */
-const COULEURS_RESUME = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111111', f: '#555555' };
+const COULEURS_RESUME = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111111', f: '#555555', h: '#8a5a2b' };
 const COULEURS_JOURS = ['#ff8a00', '#8a3ffc', '#00a3a3', '#e6197a', '#2e7d32', '#1f6fd1', '#c0392b', '#795548'];
 async function dessinerResume() {
   const days = await statsDesJours(),

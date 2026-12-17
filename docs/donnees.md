@@ -44,6 +44,12 @@ l'utilise pas.
 Limites : ni pistes de fond ni sentiers piétons dans les données, hors `SENTIERS_PIETONS`. À refaire chaque
 saison, les listes changent.
 
+Au-delà de la rouge, trois niveaux (`SECURITE`, `js/base/constantes.js`) : **noire** (`n`, balisée, sécurisée,
+surveillée), **naturide** (`f`, itinéraire du plan officiel listé dans `PLAN_NATURIDE`, balisé et en partie
+sécurisé, jamais damé) et **hors-piste** (`h`, tracé OSM « freeride » seulement, rien de sécurisé). Dans
+`data.json`, les tracés freeride d'OSM sont notés `h` ; ils deviennent `f` au démarrage s'ils sont dans
+`PLAN_NATURIDE`. Le calcul de trajet ne passe jamais par le hors-piste.
+
 ## Veille OpenStreetMap
 
 `npm run veille-osm` compare les pistes et remontées d'OSM avec la photo prise à la veille précédente
