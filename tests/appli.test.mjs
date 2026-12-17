@@ -1070,7 +1070,7 @@ test('fiche piste : « Y aller » en premier, au plus 4 boutons visibles, le res
     $('#sheetBody [data-act=fav]').click(); // la fiche se redessine : « Plus… » reste ouvert
     const apres = { ouvert: !!$('#sheetBody .plus[open]'), fav: $('#sheetBody [data-act=fav]').textContent.trim() };
     $('#sheetBody [data-act=fav]').click();
-    closeSheet();
+    fermerFiche();
     return { avant, apres };
   });
   assert.equal(r.avant[0], 'Y aller');
@@ -1180,7 +1180,7 @@ test('restaurants : lien vers les avis, et prix indicatif seulement s’il est r
     openSheet(o.id);
     const prix = $('#sheetBody .meta').textContent;
     RESTO_PRIX[k] = avant;
-    closeSheet();
+    fermerFiche();
     return { inconnus, sansPrix, valeurs, lien, prix0, prix };
   });
   assert.deepEqual(r.inconnus, [], 'nom de RESTO_PRIX introuvable dans les restaurants');

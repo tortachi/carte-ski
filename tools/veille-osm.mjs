@@ -16,8 +16,8 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BB, PRJ } from '../js/02-constantes.js';
-import { key } from '../js/01-outils.js';
+import { BB, PRJ } from '../js/base/constantes.js';
+import { key } from '../js/base/outils.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REF = join(ROOT, 'tools', 'osm', 'reference.json');

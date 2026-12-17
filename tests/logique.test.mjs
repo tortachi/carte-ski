@@ -4,12 +4,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readJSON } from './aide.mjs';
-import { planFix, PLAN_JOIN, VILLAGES } from '../js/03-plan-officiel.js';
-import { rkP } from '../js/02-constantes.js';
+import { planFix, PLAN_JOIN, VILLAGES } from '../js/base/plan-officiel.js';
+import { rkP } from '../js/base/constantes.js';
 import { compacterReseau, near, nearK, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
 import { plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
 
-// données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/04-etat.js)
+// données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
 const D = readJSON('data.json');
 planFix(D.pistes, D.lifts, D.pois);
 const G = compacterReseau(reparerReseau(readJSON('graph.json'), D.pistes, D.lifts));

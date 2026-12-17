@@ -89,7 +89,7 @@ test('saison : horaires valides', () => {
 });
 
 test('dépôt public : pas de logement personnel dans les réglages de saison', () => {
-  assert.equal(C.SAISON.maison, null, 'mettre maison: null dans js/00-saison.js et régler la maison dans l’appli');
+  assert.equal(C.SAISON.maison, null, 'mettre maison: null dans js/base/saison.js et régler la maison dans l’appli');
 });
 
 test('heure de Paris : juste toute l’année, y compris les nuits de changement d’heure', () => {

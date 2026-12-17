@@ -1,0 +1,185 @@
+/*
+ * Météo Open-Meteo à trois altitudes : téléchargement, cache, valeurs heure par heure, alertes.
+ */
+import { signaler } from '../base/evenements.js';
+import { $, HOSTED, html, raw, toast } from '../base/outils.js';
+import { load, save } from '../base/stockage.js';
+import { todayStr } from '../base/temps.js';
+
+/* ================= Météo (Open-Meteo, version installée) ================= */
+export const WXP = [
+  ['Village · 1850 m', 45.4486, 6.979, 1850],
+  ['Bellevarde · 2830 m', 45.4452, 6.9511, 2827],
+  ['Grande Motte · 3450 m', 45.4136, 6.8746, 3456]
+];
+const wxOK = w =>
+  !!w &&
+  isFinite(w.t) &&
+  Array.isArray(w.d) &&
+  w.d.length === 3 &&
+  w.d.every(
+    h =>
+      h &&
+      Array.isArray(h.time) &&
+      [
+        'temperature_2m',
+        'wind_speed_10m',
+        'wind_gusts_10m',
+        'cloud_cover',
+        'visibility',
+        'freezing_level_height',
+        'snowfall',
+        'weather_code'
+      ].every(k2 => Array.isArray(h[k2]))
+  );
+export let WX = null,
+  wxBusy = false;
+// météo gardée de la dernière fois : relue au démarrage, une fois le stockage ouvert (js/demarrage.js)
+export function chargerMeteo() {
+  WX = load('tvi3.wx', null);
+  if (!wxOK(WX)) WX = null;
+}
+chargerMeteo();
+// Codes météo WMO d'Open-Meteo : chaque libellé vaut pour les codes jusqu'à « max » (tableau trié)
+const WMO_LIB = [
+  [0, 'Grand soleil'],
+  [1, 'Peu nuageux'],
+  [2, 'Nuageux'],
+  [3, 'Couvert'],
+  [48, 'Brouillard'],
+  [57, 'Bruine'],
+  [67, 'Pluie'],
+  [77, 'Neige'],
+  [82, 'Averses'],
+  [86, 'Averses de neige']
+];
+export const WMO = c => {
+  if (c === null || c === undefined) return '';
+  const l = WMO_LIB.find(([max]) => c <= max);
+  return l ? l[1] : 'Orage';
+};
+// Couverture nuageuse (%) en mots : mots[0] sous 25 %, mots[1] sous 55 %, mots[2] sous 85 %, sinon mots[3]
+export const ciel = (c, mots) => {
+  if (c < 25) return mots[0];
+  if (c < 55) return mots[1];
+  return c < 85 ? mots[2] : mots[3];
+};
+// version courte de la bande heure par heure (seuils historiques : soleil < 25 %, nuages < 70 %)
+const cielCourt = c => {
+  if (c === null) return '—';
+  if (c < 25) return 'soleil';
+  return c < 70 ? 'nuages' : 'couvert';
+};
+export async function fetchWx(manual) {
+  if (!HOSTED || wxBusy) return;
+  wxBusy = true;
+  wxBtn('…');
+  // en montagne, le réseau peut « pendre » sans jamais répondre : on abandonne au bout de 12 s
+  const ab = new AbortController(),
+    to = setTimeout(() => ab.abort(), 12000);
+  try {
+    // les trois altitudes en une seule requête : Open-Meteo accepte des listes de coordonnées et renvoie un
+    // tableau de prévisions, dans le même ordre
+    const col = n => WXP.map(p => p[n]).join(',');
+    const r = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${col(1)}&longitude=${col(2)}&elevation=${col(3)}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility,freezing_level_height,snowfall,weather_code&timezone=Europe%2FParis&forecast_days=7`,
+      { signal: ab.signal }
+    );
+    if (!r.ok) throw 0;
+    const res = await r.json();
+    if (!Array.isArray(res)) throw 0;
+    const nw = { t: Date.now(), d: res.map(r => r && r.hourly) };
+    if (!wxOK(nw)) throw 0;
+    WX = nw;
+    save('tvi3.wx', WX);
+  } catch (e) {
+    if (manual === true)
+      toast(
+        !navigator.onLine
+          ? 'Pas de réseau : météo en cache'
+          : ab.signal.aborted
+            ? 'Réseau trop lent : météo en cache'
+            : 'Météo indisponible pour le moment'
+      );
+  } finally {
+    clearTimeout(to);
+    wxBusy = false;
+  }
+  wxBtn('Actualiser');
+  renderWx();
+}
+// bouton « Actualiser » de la carte Météo (absent quand la carte n'est pas affichée)
+const wxBtn = t => {
+  const b = $('#wxR');
+  if (b) b.textContent = t;
+};
+const wxIdx = (h, day, hour) => {
+  if (!h._ix) {
+    h._ix = new Map();
+    h.time.forEach((t, i) => h._ix.set(t, i));
+  }
+  const i = h._ix.get(day + 'T' + String(hour).padStart(2, '0') + ':00');
+  return i === undefined ? -1 : i;
+};
+export function wxVal(i, v, m, day) {
+  if (!WX) return null;
+  const h = WX.d[i];
+  if (!h) return null;
+  const k = wxIdx(h, day || todayStr(), Math.floor(m / 60));
+  const r = k < 0 ? null : h[v][k];
+  return typeof r === 'number' && isFinite(r) ? r : null;
+}
+// La météo s'affiche dans une seule carte de l'écran « Aujourd'hui » (tdWx, js/12-aujourdhui.js) : on la redessine.
+export function renderWx() {
+  signaler('aujourdhui');
+}
+// Bande heure par heure à Bellevarde, isotherme et neige du jour : partie dépliable de la carte Météo
+export function wxHoursHTML() {
+  const fl = [...Array(24).keys()].map(hh => wxVal(1, 'freezing_level_height', hh * 60)).filter(v => v !== null);
+  let sn = 0;
+  for (let hh = 0; hh < 24; hh++) {
+    const v = wxVal(1, 'snowfall', hh * 60);
+    if (v) sn += v;
+  }
+  const hrs = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17]
+    .map(hh => {
+      const T = wxVal(1, 'temperature_2m', hh * 60),
+        W = wxVal(1, 'wind_gusts_10m', hh * 60),
+        C = wxVal(1, 'cloud_cover', hh * 60);
+      return T === null
+        ? ''
+        : html`<div>
+            <b>${hh} h</b>${Math.round(T)}°<br />${cielCourt(C)}<br />${W === null ? '—' : Math.round(W) + ' km/h'}
+          </div>`;
+    })
+    .filter(Boolean);
+  return html`<div class="hr">
+      ${hrs.length ? hrs : raw('<p class="small">Pas de prévision pour aujourd\'hui.</p>')}
+    </div>
+    ${fl.length ? html`<p class="small">Isotherme 0 °C : ${Math.round(Math.min(...fl))} à ${Math.round(Math.max(...fl))} m · neige sur 24 h : ${sn.toFixed(0)} cm · rafales en km/h</p>` : ''}`;
+}
+
+export function wxAlerts() {
+  if (!WX) return [];
+  let sn = 0;
+  for (let hh = 0; hh < 24; hh++) {
+    const v = wxVal(1, 'snowfall', hh * 60);
+    if (v) sn += v;
+  }
+  const gmax = Math.max(0, ...[9, 10, 11, 12, 13, 14, 15, 16].map(hh => wxVal(2, 'wind_gusts_10m', hh * 60) || 0)),
+    vmin = Math.min(1e5, ...[9, 10, 11, 12, 13, 14, 15, 16].map(hh => wxVal(1, 'visibility', hh * 60) ?? 1e5));
+  const al = [];
+  if (gmax >= 70)
+    al.push(
+      `Rafales jusqu'à ${Math.round(gmax)} km/h en altitude : les remontées exposées (Grande Motte, Pissaillas, Aiguille Percée) risquent de fermer.`
+    );
+  if (vmin < 1500)
+    al.push('Visibilité faible : privilégiez les pistes en forêt (Forêt au Fornet, La Daille, Les Brévières).');
+  if (sn >= 10)
+    al.push(
+      `${Math.round(sn)} cm de neige prévus sur 24 h à Bellevarde : poudreuse demain matin, prudence hors-piste.`
+    );
+  return al;
+}
+
+export const setWX = v => (WX = v); // pour les tests

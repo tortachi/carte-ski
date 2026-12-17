@@ -8,7 +8,7 @@
 // suite. Sinon la page ouverte, qui tourne avec l'ancien code, recevrait les fichiers de la nouvelle version
 // qu'elle charge plus tard (three.js, vue 3D, calques) alors que l'ancien cache serait déjà effacé. C'est la
 // page qui envoie 'skip' à un moment sûr (démarrage, passage en arrière-plan, bouton « Version ») puis se
-// recharge aussitôt (voir la section « Mise à jour » de js/15-outils-ski.js).
+// recharge aussitôt (voir la section « Mise à jour » de js/appli/mise-a-jour.js).
 //
 // SKIP_MSG marque les caches dont la page sait envoyer 'skip' : face à une version plus ancienne qui ne le
 // sait pas, on prend la main tout de suite, comme avant, sinon la nouvelle version n'arriverait jamais.

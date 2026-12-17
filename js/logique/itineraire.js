@@ -1,15 +1,15 @@
 /*
  * Calcul d'itinéraire (Dijkstra), sans affichage ni état global : tout ce qu'il utilise est passé en
- * paramètre, dont donnees = { pistes, remontees, reglages } (en pratique PI, LI et ST de js/04-etat.js).
+ * paramètre, dont donnees = { pistes, remontees, reglages } (en pratique PI, LI et ST de js/etat.js).
  * Il se teste directement dans Node (tests/logique.test.mjs). Le réseau G vient de js/logique/reseau.js.
  *
  * Dijkstra cherche le trajet le plus rapide à partir d'une heure de départ : le coût d'une arête dépend de
  * l'heure à laquelle on y arrive (attente, ouverture et fermeture des remontées, horaires des navettes et du
  * train), du niveau (pistes trop difficiles ignorées) et du rythme du skieur.
  */
-import { SAISON } from '../00-saison.js';
-import { key, toMin } from '../01-outils.js';
-import { BUS_END, LINK, OPEN, rkP } from '../02-constantes.js';
+import { BUS_END, LINK, OPEN, rkP } from '../base/constantes.js';
+import { key, toMin } from '../base/outils.js';
+import { SAISON } from '../base/saison.js';
 
 // Vitesse moyenne à skis selon la couleur de la piste, en km/h (multipliée par le rythme choisi)
 export const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };

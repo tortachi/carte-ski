@@ -3,7 +3,7 @@
 // Dependabot propose ses mises à jour ; le test « vendor » vérifie que vendor/ est bien la copie du paquet.
 //   node tools/vendor.mjs   (ou npm run vendor) après avoir changé la version de three
 // Attention : three.min.js et examples/js/ n'existent plus à partir de la version 0.160 ; y passer demande
-// de charger three en module dans js/08-vue-3d.js et de revérifier le rendu de la vue 3D.
+// de charger three en module dans js/vue3d/ et de revérifier le rendu de la vue 3D.
 import { copyFileSync } from 'node:fs';
 import { join } from 'node:path';
 const ROOT = new URL('..', import.meta.url).pathname;

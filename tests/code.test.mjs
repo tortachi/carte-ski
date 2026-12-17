@@ -3,14 +3,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { Linter } from 'eslint';
 import globals from 'globals';
 import { ROOT } from './aide.mjs';
 
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const main = readFileSync(join(ROOT, 'js/main.js'), 'utf8');
-const numerotes = [...main.matchAll(/^import '\.\/(\d\d-[^']+\.js)';$/gm)].map(m => 'js/' + m[1]);
+const charges = [...main.matchAll(/^import '\.\/([^']+\.js)';$/gm)].map(m => 'js/' + m[1]);
 // tous les fichiers de js/, sous-dossiers compris (ex. js/logique/), relus par ESLint
 const tous = dir =>
   readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
@@ -41,13 +41,11 @@ const RULES = {
   'valid-typeof': 'error'
 };
 
-test('index.html charge js/main.js, qui importe tous les modules de js/ dans l’ordre des numéros', () => {
+test('index.html charge js/main.js, qui importe chaque module de js/ une fois, le démarrage en dernier', () => {
   assert.match(html, /<script type="module" src="js\/main\.js"><\/script>/);
   assert.doesNotMatch(html, /<script src="js\//, 'script classique : passer par un import dans js/main.js');
-  const all = readdirSync(join(ROOT, 'js'))
-    .filter(f => /^\d\d-.*\.js$/.test(f))
-    .map(f => 'js/' + f);
-  assert.deepEqual(numerotes, all.sort());
+  assert.deepEqual([...charges].sort(), [...files].sort());
+  assert.equal(charges.at(-1), 'js/demarrage.js');
 });
 
 test('js/logique/ : aucun accès à la page ni à l’état de l’appli (fonctions pures, testées dans Node)', () => {
@@ -55,22 +53,49 @@ test('js/logique/ : aucun accès à la page ni à l’état de l’appli (foncti
     const src = readFileSync(join(ROOT, f), 'utf8');
     const imp = [...src.matchAll(/^import .* from '([^']+)'/gm)].map(m => m[1]);
     assert.ok(
-      imp.every(m => /^\.\.\/0[0-3]-|^\.\//.test(m)),
-      `${f} importe ${imp.join(', ')} : seulement js/00 à 03 ou js/logique`
+      imp.every(m => /^\.\.\/base\/|^\.\//.test(m)),
+      `${f} importe ${imp.join(', ')} : seulement js/base ou js/logique`
     );
     assert.doesNotMatch(src, /\b(document|window|localStorage|navigator)\b/, f);
   }
 });
 
-test('modules : au chargement, la couche de base (00 à 02) n’importe aucun fichier suivant', () => {
-  // sinon l'ordre de chargement changerait, et un module lirait une valeur pas encore définie
-  for (const f of numerotes.slice(0, 3)) {
-    const imp = [...readFileSync(join(ROOT, f), 'utf8').matchAll(/^import .* from '\.\/(\d\d)-/gm)].map(m => m[1]);
-    assert.ok(
-      imp.every(n => n < f.slice(3, 5)),
-      `${f} importe ${imp.join(', ')}`
-    );
-  }
+// Imports de chaque fichier de js/ (chemins depuis la racine)
+const importsDe = f =>
+  [...readFileSync(join(ROOT, f), 'utf8').matchAll(/^import [^;]*? from '([^']+)';/gms)].map(m =>
+    join(dirname(f), m[1])
+  );
+
+test('couches : js/base n’importe que js/base, et ni js/base ni js/logique n’importent l’état ou les écrans', () => {
+  for (const f of files.filter(f => f.startsWith('js/base/')))
+    for (const i of importsDe(f)) assert.ok(i.startsWith('js/base/'), `${f} importe ${i}`);
+  for (const f of files.filter(f => f.startsWith('js/logique/')))
+    for (const i of importsDe(f)) assert.ok(/^js\/(base|logique)\//.test(i), `${f} importe ${i}`);
+});
+
+test('dépendances : aucun cycle entre les modules (A importe B qui importe A, directement ou non)', () => {
+  // parcours en profondeur : un module rencontré alors qu'il est encore « en cours » ferme un cycle
+  const etat = new Map(),
+    cycles = [];
+  const visite = (f, pile) => {
+    etat.set(f, 'en cours');
+    for (const i of importsDe(f)) {
+      if (etat.get(i) === 'en cours') cycles.push([...pile.slice(pile.indexOf(i)), f, i].join(' → '));
+      else if (!etat.has(i)) visite(i, [...pile, f]);
+    }
+    etat.set(f, 'fini');
+  };
+  for (const f of files) if (!etat.has(f)) visite(f, []);
+  assert.deepEqual(cycles, [], '\n' + cycles.slice(0, 10).join('\n'));
+});
+
+test('taille : aucun fichier de js/ ne dépasse 400 lignes (le découper par thème)', () => {
+  // vue-3d.js : provisoire, découpé avec le passage à la version module de three.js
+  const longs = files
+    .filter(f => f !== 'js/vue3d/vue-3d.js')
+    .map(f => [f, readFileSync(join(ROOT, f), 'utf8').split('\n').length])
+    .filter(([f, n]) => n > 400);
+  assert.deepEqual(longs, []);
 });
 
 test('relecture ESLint : aucun nom inconnu, aucune variable inutilisée, aucune erreur classique', () => {
@@ -129,7 +154,7 @@ test('relecture ESLint du service worker (sw.js, généré depuis tools/sw-body.
 
 // Politique de sécurité sans 'unsafe-inline' pour les styles : un style="…" écrit dans le HTML ou dans un
 // gabarit serait refusé par le navigateur (élément sans mise en forme). Utiliser une classe de css/app.css,
-// ou, pour une valeur calculée, le CSSOM (el.style.x = …, voir barW dans js/01-outils.js).
+// ou, pour une valeur calculée, le CSSOM (el.style.x = …, voir barW dans js/base/outils.js).
 test('styles : ni style="…" ni <style> écrit par le script, CSP sans unsafe-inline', () => {
   const csp = /Content-Security-Policy" content="([^"]+)"/.exec(html)[1];
   assert.doesNotMatch(csp, /unsafe-inline/);

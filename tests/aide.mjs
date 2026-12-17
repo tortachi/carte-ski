@@ -39,7 +39,7 @@ export function serve({ rewrite } = {}) {
   });
 }
 
-// Garde-fou du gabarit html`…` (js/01-outils.js) : chaque innerHTML, outerHTML ou insertAdjacentHTML de l'appli
+// Garde-fou du gabarit html`…` (js/base/outils.js) : chaque innerHTML, outerHTML ou insertAdjacentHTML de l'appli
 // doit recevoir un gabarit html`…` ou raw(…), jamais une chaîne assemblée à la main (où un esc() oublié laisserait
 // passer du HTML). Une chaîne vide reste permise (vider un élément). Signalé comme une erreur JavaScript.
 export function gardeHTML() {
@@ -139,7 +139,7 @@ export async function openApp(
 // ils ne touchent pas à la page au chargement.
 export async function loadConstants() {
   const mods = await Promise.all(
-    ['00-saison', '01-outils', '02-constantes', '03-plan-officiel'].map(f => import(`../js/${f}.js`))
+    ['saison', 'outils', 'temps', 'constantes', 'plan-officiel'].map(f => import(`../js/base/${f}.js`))
   );
   return Object.assign({}, ...mods);
 }
