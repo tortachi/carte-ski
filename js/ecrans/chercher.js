@@ -1,7 +1,7 @@
 /*
  * Écran « Chercher » : liste des pistes, remontées et points.
  */
-import { NOM_COULEUR, TYPES_DAMAGE } from '../base/constantes.js';
+import { NOM_COULEUR, NOM_GROUPE, TYPES_DAMAGE } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
 import { $, brut, cle, distanceTexte, html } from '../base/outils.js';
 import { faites, favoris, PISTES, POINTS, REMONTEES } from '../etat.js';
@@ -34,12 +34,12 @@ export function afficherListe() {
   const srt = so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => b[so] - a[so];
   const h = [];
   if (so === 'n') {
-    for (const c of ['n', 'r', 'f', 'b', 'v']) {
+    for (const c of ['n', 'r', 'f', 'h', 'b', 'v']) {
       const ps = PISTES.filter(p => p.n && p.c === c && m(p.n)).sort(srt);
       if (ps.length)
         h.push(
           html`<div class="grp">
-            <h3><span class="k-${c} dot"></span>${NOM_COULEUR[c]}${c === 'f' ? '' : 's'} (${ps.length})</h3>
+            <h3><span class="k-${c} dot"></span>${NOM_GROUPE[c]} (${ps.length})</h3>
             ${ps.map(prow)}
           </div>`
         );

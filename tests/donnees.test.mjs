@@ -15,7 +15,7 @@ test('data.json : pistes, remontées et points bien formés', () => {
   for (const p of D.pistes) {
     assert.ok(!ids.has(p.id), `identifiant en double : ${p.id}`);
     ids.add(p.id);
-    assert.ok(['v', 'b', 'r', 'n', 'f'].includes(p.c), `couleur inconnue pour ${p.id}`);
+    assert.ok(['v', 'b', 'r', 'n', 'f', 'h'].includes(p.c), `couleur inconnue pour ${p.id}`);
     assert.ok(Array.isArray(p.s) && p.s.length, `tracé vide : ${p.id}`);
     for (const s of p.s)
       assert.ok(s.length >= 4 && s.length % 2 === 0 && s.every(Number.isFinite), `tracé abîmé : ${p.id}`);
