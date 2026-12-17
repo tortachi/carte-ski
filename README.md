@@ -19,7 +19,7 @@ GitHub Pages.
 | `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D                                                                                                           |
 | `sw.js`                       | Service worker (hors ligne). **Généré** par `tools/build-sw.mjs`, ne pas modifier à la main                                                                                 |
 | `tools/`                      | Générateur de `sw.js` ; fabrication de `vendor/three.js` (`npm run vendor`)                                                                                                 |
-| `vendor/`                     | three.js (vue 3D) : module fabriqué par esbuild à partir du paquet npm `three` figé dans `package.json`, vérifié par le test `vendor`                                                              |
+| `vendor/`                     | three.js (vue 3D) : module fabriqué par esbuild à partir du paquet npm `three` figé dans `package.json`, vérifié par le test `vendor`                                       |
 | `tests/`                      | Tests automatiques                                                                                                                                                          |
 
 Les fichiers de `js/` sont des modules ES, chargés par `js/main.js` (seul script de `index.html`). Chacun
