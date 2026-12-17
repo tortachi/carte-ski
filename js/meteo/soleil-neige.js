@@ -5,6 +5,7 @@
 import { CADRE_GEO, projeter, RANG_COULEUR } from '../base/constantes.js';
 import { signaler } from '../base/evenements.js';
 import { $, brut, calqueCarte, carteSvg, enMinutes, heureTexte, html } from '../base/outils.js';
+import { SAISON } from '../base/saison.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { orientationTexte } from '../carte/relief.js';
 import {
@@ -17,6 +18,7 @@ import {
   REGLAGES,
   VUE_3D
 } from '../etat.js';
+import { positionSoleil } from '../logique/soleil.js';
 import { basDePiste, noeudsRetour, RESEAU } from '../trajet/calcul.js';
 import { valeurMeteo } from './meteo.js';
 /* ================= Soleil & neige ================= */
@@ -204,8 +206,9 @@ export function afficherSoleil(m) {
       c.style.strokeWidth = '';
     }
   });
-  const sl = POSITIONS_SOLEIL[i];
-  $('#sunTxt').textContent = sl ? `soleil à ${Math.round(sl[2])}° au-dessus de l'horizon` : '';
+  // le calque montre l'ombre au jour SAISON.calquesSoleil : hauteur du soleil ce jour-là
+  const [, hauteur] = positionSoleil(SAISON.calquesSoleil, m);
+  $('#sunTxt').textContent = `soleil à ${Math.round(hauteur)}° au-dessus de l'horizon`;
   changerImageSoleil3d(new Image());
   imageSoleil3d.onload = () => {
     if (VUE_3D) VUE_3D.paint();
@@ -223,29 +226,6 @@ export function masquerSoleil() {
   });
   if (VUE_3D) VUE_3D.paint();
 }
-const POSITIONS_SOLEIL = [
-  [480, 104.1, 14.8],
-  [510, 109.9, 19.8],
-  [540, 116.1, 24.7],
-  [570, 122.8, 29.3],
-  [600, 130, 33.5],
-  [630, 138, 37.3],
-  [660, 146.7, 40.5],
-  [690, 156.1, 43.1],
-  [720, 166.3, 44.8],
-  [750, 176.9, 45.5],
-  [780, 187.6, 45.4],
-  [810, 198, 44.2],
-  [840, 207.9, 42.1],
-  [870, 217.1, 39.3],
-  [900, 225.5, 35.9],
-  [930, 233.2, 31.9],
-  [960, 240.2, 27.5],
-  [990, 246.6, 22.8],
-  [1020, 252.7, 17.9],
-  [1050, 258.4, 12.8],
-  [1080, 263.9, 7.6]
-];
 $('#sunR').addEventListener('input', e => afficherSoleil(480 + 30 * +e.target.value));
 $('#sunX').onclick = masquerSoleil;
 

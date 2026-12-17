@@ -14,6 +14,7 @@ import './base/constantes.js';
 import './base/plan-officiel.js';
 import './logique/reseau.js';
 import './logique/itineraire.js';
+import './logique/soleil.js';
 import './etat.js';
 import './carte/geometrie.js';
 import './carte/relief.js';

@@ -12,6 +12,9 @@ export const SAISON = {
   maison: null,
   // Dates du séjour proposées par défaut (premier et dernier jour de ski)
   sejour: { du: '2027-03-20', au: '2027-03-27' },
+  // Jour pour lequel sont calculés les calques d'ombre (sun/) : le milieu du séjour. Après l'avoir changé,
+  // refaire les calques avec « npm run soleil » (l'ombre d'une montagne change avec la hauteur du soleil).
+  calquesSoleil: '2027-03-23',
   // Ouverture des remontées : avant cette heure, le calcul de trajet attend l'ouverture
   ouverture: '08:45',
   // Après cette heure (ou avant l'ouverture), le départ proposé par défaut est 9:00

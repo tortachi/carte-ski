@@ -12,6 +12,8 @@
  * Types d'arêtes : 0 piste, 1 montée en remontée, 2 passage à pied, 3 descente en remontée,
  * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens).
  */
+import { cle } from '../base/outils.js';
+import { PLAN_JONCTIONS, VILLAGES } from '../base/plan-officiel.js';
 /**
  * Réseau brut, tel que dans graph.json.
  * @typedef {object} ReseauBrut
@@ -51,8 +53,6 @@
  */
 /** @typedef {import('./itineraire.js').Piste} Piste */
 /** @typedef {import('./itineraire.js').Remontee} Remontee */
-import { cle } from '../base/outils.js';
-import { PLAN_JONCTIONS, VILLAGES } from '../base/plan-officiel.js';
 
 // Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
 // sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.

@@ -8,6 +8,9 @@
  * l'heure à laquelle on y arrive (attente, ouverture et fermeture des remontées, horaires des navettes et du
  * train), du niveau (pistes trop difficiles ignorées) et du rythme du skieur.
  */
+import { FIN_NAVETTES, OUVERTURE, rangPiste, REMONTEES_LIAISON } from '../base/constantes.js';
+import { cle, enMinutes } from '../base/outils.js';
+import { SAISON } from '../base/saison.js';
 /**
  * Piste de data.json (seuls les champs utiles au calcul sont décrits).
  * @typedef {object} Piste
@@ -48,9 +51,6 @@
  * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array }} Trajet
  */
 /** @typedef {import('./reseau.js').Reseau} Reseau */
-import { FIN_NAVETTES, OUVERTURE, rangPiste, REMONTEES_LIAISON } from '../base/constantes.js';
-import { cle, enMinutes } from '../base/outils.js';
-import { SAISON } from '../base/saison.js';
 
 // Vitesse moyenne à skis selon la couleur de la piste, en km/h (multipliée par le rythme choisi)
 export const VITESSES = { v: 15, b: 20, r: 20, n: 14, f: 10 };

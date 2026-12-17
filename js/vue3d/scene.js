@@ -8,7 +8,8 @@ import { lire } from '../base/stockage.js';
 import { aujourdhui, minutesMaintenant } from '../base/temps.js';
 import { EXAGERATION, HAUTEUR_RELIEF, LARGEUR_RELIEF, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { HEURE_SOLEIL } from '../etat.js';
-import { CLE_QUALITE_3D, positionSoleil } from './commun.js';
+import { positionSoleil } from '../logique/soleil.js';
+import { CLE_QUALITE_3D } from './commun.js';
 export function installerScene(V) {
   const { H, T } = V;
   Object.assign(V, { sunLight });
