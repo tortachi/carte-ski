@@ -1,0 +1,47 @@
+# État des pistes : lit les bulletins Lumiplan de Val d'Isère et de Tignes (remontées, pistes, horaires,
+# enneigement), les rapproche de la carte (tools/etat) et publie etat.json sur la branche « etat ».
+# L'appli pourra le lire à l'adresse :
+#   https://raw.githubusercontent.com/tortachi/carte-ski/etat/etat.json
+# (le téléphone ne peut pas lire Lumiplan directement : le site n'autorise pas les autres sites à lire ses pages).
+#
+# La branche « etat » ne contient que ce fichier, remplacé à chaque passage (un seul commit) : l'historique de
+# main n'est pas encombré et GitHub Pages ne se republie pas.
+#
+# Quand : toutes les 20 minutes de 7 h à 18 h (heure de Paris, en hiver), de décembre à avril. GitHub peut
+# retarder les tâches programmées de plusieurs minutes aux heures chargées. À la main : onglet Actions ›
+# « État des pistes » › Run workflow.
+# Attention : sur un dépôt public sans activité pendant 60 jours, GitHub suspend les tâches programmées ; il
+# suffit alors de la relancer une fois depuis l'onglet Actions.
+name: État des pistes
+on:
+  schedule:
+    - cron: '*/20 6-16 * 12,1-4 *' # heures en UTC : 7 h – 17 h 40 à Paris l'hiver
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: etat-pistes
+  cancel-in-progress: false
+jobs:
+  etat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      # aucune dépendance à installer : le script n'utilise que Node
+      - name: Lire les bulletins et rapprocher de la carte
+        run: node tools/etat/lumiplan.mjs --sortie "$RUNNER_TEMP/pub/etat.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Publier sur la branche etat
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/pub"
+          git init -q -b etat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add etat.json
+          git commit -q -m "État des pistes $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" etat

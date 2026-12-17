@@ -7,20 +7,20 @@ GitHub Pages.
 
 ## Contenu du dépôt
 
-| Chemin                        | Rôle                                                                                                                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                  | Interface (structure des écrans)                                                                                                                                            |
-| `css/app.css`                 | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) et de couleur (`k-r`, `pt-resto`…). Pas de `style="…"` : la CSP le refuse |
-| `js/00-saison.js`             | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet                                                                       |
-| `js/01-…15-*.js`              | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier)                                                                                                    |
-| `js/main.js`                  | Point d'entrée : importe les modules dans l'ordre                                                                                                                           |
-| `data.json`                   | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel)                                                                                    |
-| `graph.json`                  | Réseau utilisé pour le calcul de trajet                                                                                                                                     |
-| `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D                                                                                                           |
-| `sw.js`                       | Service worker (hors ligne). **Généré** par `tools/build-sw.mjs`, ne pas modifier à la main                                                                                 |
-| `tools/`                      | Générateur de `sw.js` ; copie de three.js dans `vendor/` (`npm run vendor`) ; scripts de génération des données dans `tools/donnees/`                                       |
-| `vendor/`                     | three.js (vue 3D) : copie exacte du paquet npm `three` figé dans `package.json`, vérifiée par le test `vendor`                                                              |
-| `tests/`                      | Tests automatiques                                                                                                                                                          |
+| Chemin                        | Rôle                                                                                                                                                                                |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                  | Interface (structure des écrans)                                                                                                                                                    |
+| `css/app.css`                 | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) et de couleur (`k-r`, `pt-resto`…). Pas de `style="…"` : la CSP le refuse         |
+| `js/00-saison.js`             | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet                                                                               |
+| `js/01-…15-*.js`              | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier)                                                                                                            |
+| `js/main.js`                  | Point d'entrée : importe les modules dans l'ordre                                                                                                                                   |
+| `data.json`                   | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel)                                                                                            |
+| `graph.json`                  | Réseau utilisé pour le calcul de trajet                                                                                                                                             |
+| `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D                                                                                                                   |
+| `sw.js`                       | Service worker (hors ligne). **Généré** par `tools/build-sw.mjs`, ne pas modifier à la main                                                                                         |
+| `tools/`                      | Générateur de `sw.js` ; copie de three.js dans `vendor/` (`npm run vendor`) ; scripts de génération des données dans `tools/donnees/` ; état des pistes Lumiplan dans `tools/etat/` |
+| `vendor/`                     | three.js (vue 3D) : copie exacte du paquet npm `three` figé dans `package.json`, vérifiée par le test `vendor`                                                                      |
+| `tests/`                      | Tests automatiques                                                                                                                                                                  |
 
 Les fichiers de `js/` sont des modules ES, chargés par `js/main.js` (seul script de `index.html`). Chacun
 importe explicitement ce qu'il utilise des autres. Au chargement, un module ne lit que la couche de base
@@ -111,12 +111,16 @@ Pistes, remontées et réseau de trajet ne changent pas d'une saison à l'autre 
 mettre à jour depuis OpenStreetMap (nouvelle remontée, piste tracée autrement), voir `tools/donnees/README.md` :
 les scripts écrivent d'abord à part et comparent avec les fichiers servis.
 
+L'état des remontées et des pistes (ouverture, horaires, damage, enneigement) est relevé dans les bulletins
+Lumiplan par la tâche GitHub « État des pistes » et publié sur la branche `etat` : voir `tools/etat/README.md`.
+L'appli ne l'utilise pas encore.
+
 Les dates du séjour et les heures de fermeture ne sont que des valeurs par défaut : chacun peut les
 changer sur son téléphone dans Séjour › Réglages.
 
 ## Tests
 
-`npm test` lance huit séries :
+`npm test` lance neuf séries :
 
 - `tests/code.test.mjs` : relecture automatique du code par ESLint (nom de variable mal tapé ou supprimé,
   import oublié, variable inutilisée, erreurs classiques), module par module ; `sw.js` est relu à part. Il
@@ -133,6 +137,7 @@ changer sur son téléphone dans Séjour › Réglages.
 - `tests/vendor.test.mjs` : `vendor/` est bien la copie du paquet three.js déclaré ;
 - `tests/generateurs.test.mjs` : les scripts de `tools/donnees/` reproduisent `graph.json`, `relief.png` et
   les calques d'ombre, et gardent les identifiants de `data.json` ;
+- `tests/etat.test.mjs` : lecture des bulletins Lumiplan et rapprochement de leurs noms avec la carte ;
 - `tests/mise-a-jour.test.mjs` : mise à jour de l'appli dans le navigateur (la nouvelle version attend, puis
   s'installe au bon moment ; bouton « Version » ; passage depuis une version d'avant ce mécanisme).
 

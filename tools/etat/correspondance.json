@@ -1,0 +1,41 @@
+{
+  "_lisezmoi": "Noms du bulletin Lumiplan → identifiants de data.json, quand la règle automatique de tools/etat/lumiplan.mjs ne suffit pas (nom écrit autrement, couleur différente sur la carte). Liste vide : sans équivalent sur la carte, ou rapprochement trop incertain (voir README). Vérifié sur les bulletins du 17 décembre 2026.",
+  "vdi": {
+    "TSD FONTAINE FROIDE": ["l:ts fontaine"],
+    "TC VALLON": ["l:vallon de l'iseran"],
+    "TK SIGNAL": ["l:signal 1", "l:signal 2"],
+    "TK SAVONETTE": ["l:savonnette 1", "l:savonnette 2"],
+    "TAPIS PIM PAM": ["l:pim", "l:pam"],
+    "TK MONTETS": [],
+    "FACE": ["p:face de bellevarde"],
+    "PISAILLAS": ["p:pissaillas"],
+    "TRAV.DES ARSES": ["p:traversee des arses"],
+    "TR DU LAISINANT": ["p:traversee du laisinant"],
+    "PLAN MILLET": ["p:plan milet"],
+    "VILLAGE": ["p:village-i", "p:village-ii"],
+    "L": ["p:piste l"],
+    "PAYS DESERT": ["p:pays desert"],
+    "TRAVERSEE DU ROGONEY": ["p:traversee du rogoney"],
+    "CUGNAI": ["p:cugnai"],
+    "STADE OLYMPIQUE": [],
+    "LAC OUILLETTE": [],
+    "ZONE TRANQUILLE DE MADELEINE": []
+  },
+  "tig": {
+    "FUNICULAIRE": ["l:perce-neige"],
+    "TAPIS DU CLARET": ["l:val claret"],
+    "TK PAREI": ["l:tke grande parei"],
+    "TAPIS BALME 1 & 2": [],
+    "BOIU /ANIMAUX SUPER HEROS": ["p:boiu"],
+    "G.CHICHERIT": ["p:guerlain chicherit"],
+    "RABOTCH": ["p:rabotch"],
+    "COMBE FOLLE": ["p:combe folle"],
+    "PITOTS": ["p:pitots"],
+    "DEPOT": [],
+    "CHARTREUX": [],
+    "BALMES": [],
+    "BUIS": [],
+    "MYRTILLES": [],
+    "BERGERIE": []
+  }
+}

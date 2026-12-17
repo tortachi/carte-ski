@@ -20,3 +20,6 @@ Thumbs.db
 
 # Sorties des générateurs de données (tools/donnees), à comparer avant de remplacer les fichiers servis
 tools/donnees/sortie/
+
+# Sortie de tools/etat (l'état publié est sur la branche « etat »)
+tools/etat/sortie/
