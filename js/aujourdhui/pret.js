@@ -10,7 +10,7 @@ import { faites, favoris, JOURNEE, mesPoints, REGLAGES, SEJOUR } from '../etat.j
 import { AIDE_GPS } from '../gps/suivi.js';
 import { joursAvecTrace } from '../gps/traces.js';
 import { METEO } from '../meteo/meteo.js';
-import { ligneFraicheur } from '../resume/fraicheur.js';
+import { texteFraicheur } from '../resume/fraicheur.js';
 import { ecartJours } from './cartes.js';
 /* ================= Prêt à partir ? (la semaine avant le séjour) =================
  * Ce qui doit être fait à la maison, en wifi : sur les pistes le réseau manque souvent. */
@@ -81,9 +81,7 @@ export function cartePret() {
       'rdyWx',
       wxOk,
       'Météo récente',
-      wxOk
-        ? ligneFraicheur(METEO.t, 720, 'Prévision').replace(/<[^>]+>/g, '')
-        : 'À actualiser cette semaine, une fois en wifi.',
+      wxOk ? texteFraicheur(METEO.t, 720, 'Prévision') : 'À actualiser cette semaine, une fois en wifi.',
       brut('<button class="btn ghost" data-tact="wx">Actualiser la météo</button>')
     ),
     lignePret(
