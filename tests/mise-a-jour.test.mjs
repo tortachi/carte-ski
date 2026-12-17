@@ -15,7 +15,7 @@ before(async () => {
     rewrite: (p, body) => {
       if (p !== '/sw.js') return body;
       let s = String(body).replace(/ski-[0-9a-f]{10}/g, 'ski-' + ver);
-      if (legacy) s = s.replace("await c.put(SKIP_MSG,new Response('1'));", '');
+      if (legacy) s = s.replace("await cache.put(SKIP_MSG, new Response('1'));", '');
       return Buffer.from(s);
     }
   });
@@ -48,6 +48,18 @@ const nouvelleVersion = async (page, v) => {
     await r.update();
   });
 };
+
+test('premier lancement : un bandeau montre le téléchargement de la carte hors ligne jusqu’au bout', async () => {
+  ver = 'aaaaaaaaaa';
+  legacy = false;
+  const { page, errors } = await openApp(browser, server.url);
+  await page.waitForFunction(() => /Carte prête/.test(document.querySelector('#dlTxt')?.textContent || ''), null, {
+    timeout: 60000
+  });
+  assert.equal(await page.$eval('#dlP', e => e.style.width), '100%');
+  assert.deepEqual(errors, []);
+  await page.close();
+});
 
 test('nouvelle version : attend pendant que la page tourne, puis s’installe au retour au premier plan', async () => {
   ver = 'aaaaaaaaaa';

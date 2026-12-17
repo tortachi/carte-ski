@@ -6,8 +6,8 @@
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",
     "sw": "node tools/build-sw.mjs",
-    "format": "prettier --write \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\"",
-    "format:check": "prettier --check \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\"",
+    "format": "prettier --write \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/*.js\"",
+    "format:check": "prettier --check \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/*.js\"",
     "vendor": "node tools/vendor.mjs",
     "veille-osm": "node tools/veille-osm.mjs",
     "controle-site": "node tools/controle-site.mjs"

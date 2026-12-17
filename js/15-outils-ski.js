@@ -6,6 +6,7 @@ import {
   $,
   HOSTED,
   addDays,
+  barW,
   dur,
   fmt,
   html,
@@ -489,9 +490,39 @@ if (SW) {
     .catch(() => {});
   document.addEventListener('visibilitychange', () => swApply());
 }
+/* Progression du téléchargement de la carte hors ligne (premier lancement, environ 14 Mo).
+ * Le service worker envoie { type: 'sw-progres', fait, total } pendant son installation (tools/sw-body.js).
+ * Au premier lancement seulement (aucune version installée), un bandeau prévient (Wi-Fi conseillé) et montre
+ * le pourcentage, puis confirme que la carte marche hors ligne. Une mise à jour, elle, reste discrète. */
+const premierLancement = SW && !SW.controller;
+function dlBar(fait, total) {
+  let el = $('#dlBar');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'dlBar';
+    el.className = 'dlbar';
+    el.setAttribute('role', 'status');
+    el.innerHTML = html`<span id="dlTxt"></span><i class="dlp"><b id="dlP" data-w="0"></b></i>`;
+    document.body.appendChild(el);
+  }
+  const pc = Math.floor((100 * fait) / total);
+  if (fait >= total) {
+    $('#dlTxt').textContent = 'Carte prête : elle marche maintenant sans réseau.';
+    setTimeout(() => el.remove(), 4000);
+  } else $('#dlTxt').textContent = `Téléchargement de la carte hors ligne : ${pc} % (Wi-Fi conseillé, environ 14 Mo)`;
+  $('#dlP').dataset.w = pc;
+  barW(el);
+}
+if (SW && premierLancement)
+  SW.addEventListener('message', e => {
+    const d = e.data;
+    if (d && d.type === 'sw-progres' && d.total > 0) dlBar(d.fait, d.total);
+  });
+
 // appelé une fois l'appli affichée : le premier téléchargement (14 Mo) ne ralentit pas le démarrage
 export function swRegister() {
   if (!SW) return;
+  if (premierLancement) dlBar(0, 1);
   SW.register('sw.js')
     .then(r => {
       swReg = r;

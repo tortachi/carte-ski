@@ -32,19 +32,21 @@ const CORE = sorted([
 // Fonds de carte et calques de soleil : téléchargés un par un, une erreur n'empêche pas l'installation.
 const REST = sorted([...walk('fond').filter(f => f.endsWith('.webp')), ...walk('sun').filter(f => f.endsWith('.png'))]);
 
-const hash = createHash('sha256');
-for (const f of [...CORE, ...REST]) {
-  hash.update(f + '\0');
-  hash.update(readFileSync(join(ROOT, f)));
-}
-const version = hash.digest('hex').slice(0, 10);
-
 // Partie fixe du service worker (sans sa ligne de commentaire d'en-tête)
 const BODY = readFileSync(new URL('./sw-body.js', import.meta.url), 'utf8')
   .split('\n')
   .filter(l => !l.startsWith('// Partie fixe'))
   .join('\n')
   .trim();
+
+// l'empreinte couvre aussi le code du service worker : le modifier change la version
+const hash = createHash('sha256');
+hash.update(BODY);
+for (const f of [...CORE, ...REST]) {
+  hash.update(f + '\0');
+  hash.update(readFileSync(join(ROOT, f)));
+}
+const version = hash.digest('hex').slice(0, 10);
 
 const sw = `// Service worker : carte utilisable hors-ligne. Version ${version}
 // Fichier généré par tools/build-sw.mjs : ne pas modifier à la main.
