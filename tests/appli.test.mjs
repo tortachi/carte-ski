@@ -40,6 +40,40 @@ test('chaque onglet s’affiche sans erreur', async () => {
   assert.deepEqual(errors, []);
 });
 
+test('Chercher : le menu « Afficher » ne garde qu’une couleur de piste ou un type de remontée', async () => {
+  const r = await page.evaluate(() => {
+    $('#srchBtn').click();
+    $('#q').value = '';
+    const voir = v => {
+      $('#kind').value = v;
+      $('#kind').dispatchEvent(new Event('change'));
+      return {
+        titres: [...document.querySelectorAll('#list .grp h3')].map(h => h.textContent.trim()),
+        ids: [...document.querySelectorAll('#list [data-act="show"]')].map(b => b.dataset.id)
+      };
+    };
+    const rouges = voir('p:r'),
+      tsieges = voir('l:Télésiège'),
+      tout = voir('');
+    afficherEcran('vMap');
+    return {
+      options: [...$('#kind').options].map(o => o.value),
+      rouges,
+      tsieges,
+      tout,
+      nbRouges: PISTES.filter(p => p.n && p.c === 'r').length,
+      tsiegesOk: tsieges.ids.every(id => REMONTEES.find(l => l.id === id)?.t === 'Télésiège')
+    };
+  });
+  assert.ok(r.options.includes('p:h') && r.options.includes('l:Télécabine'));
+  assert.deepEqual(r.rouges.titres, [`Rouges (${r.nbRouges})`]);
+  assert.equal(r.rouges.ids.length, r.nbRouges);
+  assert.equal(r.tsieges.titres.length, 1);
+  assert.match(r.tsieges.titres[0], /^Télésièges \(\d+\)$/);
+  assert.ok(r.tsieges.ids.length > 10 && r.tsiegesOk);
+  assert.ok(r.tout.titres.length >= 6);
+});
+
 test('itinéraires « Idées de journées » : toutes les pistes citées existent', async () => {
   const miss = await page.evaluate(() =>
     IDEES.filter(it => pistesIdee(it).length !== it.p.length).map(
@@ -972,10 +1006,18 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
       };
     METEO = { t: Date.now(), d: [h, h, h] };
     const now = $('#tdWx') ? (afficherEcran('vToday'), afficherAujourdhui(), $('#tdWx').textContent) : '',
-      heures = String(meteoHeuresHTML());
+      actualiser = !!$('#tdWx #wxR'),
+      heures = String(meteoHeuresHTML()),
+      pret = texteFraicheur(Date.now(), 720, 'Prévision');
     METEO = null;
-    return { now, heures };
+    return { now, actualiser, heures, pret };
   });
+  // le bas de la carte (fraîcheur de la prévision, bouton Actualiser) est du HTML, pas du texte affiché tel quel
+  assert.doesNotMatch(r.now, /<p|<button/);
+  assert.equal(r.actualiser, true);
+  assert.match(r.now, /Prévision Open-Meteo de \d\d h \d\d \(à l'instant\)/);
+  // « Prêt à partir ? » (avant le séjour) : la même ligne, en texte simple
+  assert.match(r.pret, /^Prévision de \d\d h \d\d \(à l'instant\)$/);
   assert.match(r.now, /rafales —/);
   assert.doesNotMatch(r.now, /0 km\/h/);
   assert.doesNotMatch(r.heures, /soleil|0 km\/h/);

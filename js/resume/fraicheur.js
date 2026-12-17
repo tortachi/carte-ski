@@ -22,12 +22,14 @@ function texteQuand(t) {
         ' à ' +
         hm;
 }
+// « Prévision de 16 h 35 (il y a 18 min) », en texte simple ; au-delà de okMin minutes, signalée comme dépassée
+export function texteFraicheur(t, okMin, src) {
+  const old = (Date.now() - t) / 60000 > okMin;
+  return `${old ? '⚠ ' : ''}${src} ${texteQuand(t)} (${texteAge(t)})${old ? (navigator.onLine ? ' : peut-être dépassée, touchez Actualiser' : ' : peut-être dépassée, pas de réseau pour la mettre à jour') : ''}`;
+}
 export function ligneFraicheur(t, okMin, src) {
   const old = (Date.now() - t) / 60000 > okMin;
-  return html`<p class="small fresh${old ? ' old' : ''}">
-    ${old ? '⚠ ' : ''}${src} ${texteQuand(t)}
-    (${texteAge(t)})${old ? (navigator.onLine ? ' : peut-être dépassée, touchez Actualiser' : ' : peut-être dépassée, pas de réseau pour la mettre à jour') : ''}
-  </p>`;
+  return html`<p class="small fresh${old ? ' old' : ''}">${texteFraicheur(t, okMin, src)}</p>`;
 }
 // La météo couvre-t-elle encore aujourd'hui ? (prévision sur 3 jours)
 export const meteoCouvre = () =>
