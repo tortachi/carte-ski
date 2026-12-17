@@ -1247,3 +1247,42 @@ test('nouveautés : listées dans Séjour, annoncées une seule fois après une 
   assert.doesNotMatch((await p.evaluate(() => document.getElementById('toast')?.textContent)) || '', /Nouveautés/);
   await p.close();
 });
+
+test('état du jour : remontée fermée grisée sur la carte et signalée dans sa fiche ; état d’un autre jour ignoré', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  try {
+    const etat = jour => ({
+      v: 1,
+      lu: '2027-03-22T07:50:00Z',
+      maj: { tignes: `${jour} 08:45`, 'val-d-isere': `${jour} 08:40` },
+      r: { 'grande motte': ['f', '09:30', '15:30', 'tignes'], toviere: ['o', '08:45', '16:30', 'tignes'] },
+      p: {}
+    });
+    let jour = '2027-03-22';
+    await p.route(/raw\.githubusercontent\.com\/.*\/etat\.json$/, r =>
+      r.fulfill({ contentType: 'application/json', body: JSON.stringify(etat(jour)) })
+    );
+    await p.evaluate(() => telechargerEtat());
+    const lu = () =>
+      p.evaluate(() => {
+        const l = REMONTEES.find(x => x.n === 'Grande Motte');
+        return {
+          ferme: !!l.ferme,
+          grise: document.querySelector(`#map g[data-id="${l.id}"]`).classList.contains('ferme')
+        };
+      });
+    assert.deepEqual(await lu(), { ferme: true, grise: true });
+    await p.evaluate(() => signaler('fiche', REMONTEES.find(x => x.n === 'Grande Motte').id));
+    assert.match(
+      await p.evaluate(() => document.getElementById('sheet').innerText),
+      /Aujourd'hui : fermée · bulletin de 08 h 40/
+    );
+    // un bulletin de la veille ne compte pas
+    jour = '2027-03-21';
+    await p.evaluate(() => telechargerEtat());
+    assert.deepEqual(await lu(), { ferme: false, grise: false });
+    assert.deepEqual(errs, []);
+  } finally {
+    await p.close();
+  }
+});

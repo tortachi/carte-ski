@@ -67,6 +67,11 @@ export const dijkstra = (G, src, dst, dep, maxr, opt) => plusCourtChemin(G, donn
 // Les heures limites ne dépendent que du lieu, du niveau et des réglages : gardées en mémoire, l'alerte de
 // retour (une fois par minute pendant le suivi GPS) ne refait pas ses ~20 calculs tant qu'on ne bouge pas.
 export const departsMemo = { G: null, m: new Map() };
+// l'état du jour a changé (pistes ou remontées fermées) : heures limites et retours possibles à refaire
+export function oublierCalculs() {
+  departsMemo.m.clear();
+  if (RESEAU) RESEAU.ret = {};
+}
 export function dernierDepart(G, src, dst, lvl) {
   const H0 = enMinutes(REGLAGES.close) + 150;
   const kk = [src, dst, lvl, REGLAGES.close, REGLAGES.link, REGLAGES.nobus, REGLAGES.pace, REGLAGES.wait].join('|');

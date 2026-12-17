@@ -33,15 +33,19 @@ import {
   JOURNEE,
   MA_POSITION,
   mesPoints,
+  PISTES,
   REGLAGES,
+  REMONTEES,
   trouverElement
 } from '../etat.js';
 import { arreterGps, oublierTrace } from '../gps/suivi.js';
 import { afficherTraces, exporterGpx, montrerTrace } from '../gps/traces.js';
-import { fermetureRemontee } from '../logique/itineraire.js';
+import { ETATS_TEXTE, heureEtatDirect } from '../logique/etat-direct.js';
+import { horairesRemontee } from '../logique/itineraire.js';
 import { basculerDansJournee } from '../meteo/journee.js';
 import { ligneNeige } from '../meteo/soleil-neige.js';
 import { niveauRetour, reseauOuNul } from '../trajet/calcul.js';
+import { ETAT_DIRECT } from '../trajet/etat-direct.js';
 import { choisirLieuDepuis } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
 import { dessinerFaites } from './dessin.js';
@@ -99,6 +103,14 @@ function profilSvg(p) {
     </text>
   </svg>`;
 }
+// État du jour (bulletin officiel recopié par la tâche « État en direct ») : rien quand le téléphone ne l'a pas
+function ligneEtat(it, extra) {
+  if (!it.etat) return '';
+  const h = heureEtatDirect(ETAT_DIRECT, aujourdhui());
+  return html`<div class="${it.ferme ? 'warn' : 'note'}">
+    <b>Aujourd'hui : ${ETATS_TEXTE[it.etat] || it.etat}</b>${extra}${h && ' · bulletin de ' + h.replace(':', ' h ')}
+  </div>`;
+}
 /* Fiche détail : une fonction par sorte d'élément (piste, remontée, point), chacune renvoie son HTML */
 function fichePiste(it, id) {
   const nt = NOTES_PISTES[cle(it.n)],
@@ -127,10 +139,11 @@ function fichePiste(it, id) {
       De ${it.top} m à ${it.bot}
       m${it.g && TYPES_DAMAGE[it.g] && ' · ' + TYPES_DAMAGE[it.g]}${!it.n && " · nom absent d'OSM"}${it.s.length > 1 && ' · ' + it.s.length + ' tronçons'}
     </div>
-    ${profilSvg(it)}${note}${ligneNeige(it)}${boutonsFiche(id, acts)}`;
+    ${ligneEtat(it, it.dam && ' · damée')}${profilSvg(it)}${note}${ligneNeige(it)}${boutonsFiche(id, acts)}`;
 }
 function ficheRemontee(it, id) {
-  const tr = it.L / it.v / 60;
+  const tr = it.L / it.v / 60,
+    hr = horairesRemontee(it, REGLAGES);
   const warns = [
     it.hard && 'Téléski difficile (bons skieurs)',
     it.last && 'Dernière remontée de retour vers ' + NOM_SECTEUR[it.last] + ' : ne la ratez pas',
@@ -156,16 +169,17 @@ function ficheRemontee(it, id) {
       <div><b>+${it.top - it.bot} m</b>montée</div>
       <div><b>${distanceTexte(it.L)}</b>longueur</div>
       <div><b>${Math.max(1, Math.round(tr))} min</b>trajet</div>
-      <div><b>${heureTexte(fermetureRemontee(it, REGLAGES))}</b>fermeture*</div>
+      <div><b>${heureTexte(hr.ouverture)}–${heureTexte(hr.fermeture)}</b>horaires*</div>
     </div>
     <div class="meta">De ${it.bot} m à ${it.top} m${it.o && ' · ' + it.o + ' places'}</div>
     <p class="note">
       ${it.ap && 'Funiculaire souterrain : tracé approximatif. '}${NOTES_REMONTEES[cle(it.n)] || ''}
       <span class="small"
-        >*Heure du bulletin officiel, à vérifier sur place ; plafonnée par vos heures de Séjour › Réglages.</span
+        >*${it.hd ? 'Heures du jour' : 'Heures habituelles'} du bulletin officiel, à vérifier sur place ; fermeture
+        plafonnée par vos heures de Séjour › Réglages.</span
       >
     </p>
-    ${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
+    ${ligneEtat(it, '')}${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
     <div id="liftRet"></div>
     ${boutonsFiche(id, [boutonFavori(id)])}`;
 }
@@ -192,8 +206,11 @@ function fichePoint(it, id) {
     ${boutonsFiche(id, [it.own ? html`<button class="btn ghost" data-act="del" data-id="${id}">Supprimer</button>` : boutonFavori(id)])}`;
 }
 export function ecrireFiche(id) {
-  const it = trouverElement(id);
-  if (!it) return;
+  const el = trouverElement(id);
+  if (!el) return;
+  // parId garde une copie : l'état du jour est posé sur la piste ou la remontée elle-même
+  const vif = el.k === 'p' ? PISTES[el.i] : el.k === 'l' ? REMONTEES[el.i] : null;
+  const it = vif ? { ...el, etat: vif.etat, hd: vif.hd, ferme: vif.ferme, dam: vif.dam } : el;
   $('#lay').classList.remove('on');
   surligner(id, it.k !== 'o');
   const h = it.k === 'p' ? fichePiste(it, id) : it.k === 'l' ? ficheRemontee(it, id) : fichePoint(it, id);

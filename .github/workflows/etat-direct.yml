@@ -1,0 +1,56 @@
+# État en direct : toutes les 15 minutes pendant la saison, recopie le bulletin officiel d'ouverture
+# (Lumiplan, Tignes et Val d'Isère : pistes et remontées ouvertes ou fermées, damées, heures du jour) dans
+# etat.json, seul fichier de la branche « etat-direct ». L'appli le lit à l'adresse
+# https://raw.githubusercontent.com/tortachi/carte-ski/etat-direct/etat.json (le bulletin lui-même ne se laisse
+# pas lire depuis une page web). Voir js/trajet/etat-direct.js et docs/donnees.md.
+# GitHub met en pause les tâches planifiées d'un dépôt sans activité depuis 60 jours : la relancer depuis
+# l'onglet Actions (« Enable workflow ») avant le séjour.
+name: État en direct
+on:
+  schedule:
+    # heures UTC : 5 h – 17 h 45, soit 6 h – 18 h 45 à Tignes en hiver ; de décembre à avril
+    - cron: '*/15 5-17 * 12,1,2,3,4 *'
+  workflow_dispatch:
+permissions:
+  contents: write # pousser la branche etat-direct
+concurrency:
+  group: etat-direct
+  cancel-in-progress: false
+jobs:
+  etat:
+    if: github.repository == 'tortachi/carte-ski'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Lecture du bulletin
+        id: lecture
+        run: |
+          if node tools/horaires.mjs --etat "$RUNNER_TEMP/etat.json"; then
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          else
+            # site du bulletin injoignable un moment : l'appli garde le dernier état, on réessaie dans 15 min
+            echo "::warning::Bulletin illisible, état non mis à jour."
+          fi
+      - name: Publication sur la branche etat-direct
+        if: steps.lecture.outputs.ok == '1'
+        run: |
+          # rien à publier si le bulletin n'a pas changé (heure de lecture « lu » mise à part)
+          if git fetch -q --depth=1 origin etat-direct && git show FETCH_HEAD:etat.json > "$RUNNER_TEMP/avant.json"; then
+            if node -e "const f=p=>{const e=JSON.parse(require('fs').readFileSync(p));delete e.lu;return JSON.stringify(e)};process.exit(f(process.argv[1])===f(process.argv[2])?0:1)" "$RUNNER_TEMP/avant.json" "$RUNNER_TEMP/etat.json"; then
+              echo "Bulletin inchangé." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          # une seule version, sans historique : la branche ne grossit pas
+          git checkout -q --orphan etat-direct
+          git rm -rq --cached .
+          cp "$RUNNER_TEMP/etat.json" etat.json
+          git add etat.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -qm "État du $(node -p "Object.values(require('./etat.json').maj).join(' / ')")"
+          git push -qf origin etat-direct
+          echo "État publié." >> "$GITHUB_STEP_SUMMARY"

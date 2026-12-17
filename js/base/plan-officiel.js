@@ -97,6 +97,69 @@ export const PLAN_JONCTIONS = [
   ['vallon', 'b', 'bot', ['l', 'fornet', 'top']],
   ['lac/parc a moutons', 'b', 'bot', ['l', 'solaise', 'top']]
 ];
+// Durée réelle du trajet de chaque remontée, en secondes (fiches de remontees-mecaniques.net, relevées le
+// 17/12/2026) : corrigerAvecPlan en tire la vitesse l.v, pour que trajets et heures limites tombent juste. Une
+// remontée absente garde la vitesse moyenne de son type, déjà dans data.json.
+export const DUREES_REMONTEES = {
+  // Tignes
+  'perce-neige': 291,
+  'tcd10 des boisses': 221,
+  'tcd8 des brevieres': 150,
+  'combe folle': 328,
+  'tkd1 chardonnet': 230,
+  'tkd1 col du palet': 361,
+  'tke grande parei': 65,
+  lavachet: 107,
+  'grande motte': 170,
+  vanoise: 264,
+  lanches: 510,
+  'aiguille percee': 175,
+  'tsd6 bollin': 124,
+  fresse: 377,
+  'tsd6 aiguille rouge': 210,
+  palafour: 264,
+  'tsd6 chaudannes': 238,
+  merles: 262,
+  tufs: 305,
+  'tsd6 grattalu': 264,
+  'tsd6 marais': 393,
+  paquis: 322,
+  'tsd6 tichot': 241,
+  panoramic: 177,
+  almes: 273,
+  'grand huit': 371,
+  rosset: 204,
+  // Val d'Isère
+  olympique: 286,
+  solaise: 390,
+  "vallon de l'iseran": 386,
+  3000: 197,
+  'pays desert': 138,
+  'signal 1': 180,
+  'signal 2': 180,
+  legettaz: 122,
+  slalom: 143,
+  'snow park': 143,
+  montet: 274,
+  lanche: 108,
+  fornet: 103,
+  'bellevarde express': 262,
+  borsat: 415,
+  cascade: 329,
+  datcha: 173,
+  'loyes express': 341,
+  'manchet express': 389,
+  'ts fontaine': 216,
+  leissieres: 215,
+  glacier: 356,
+  laisinant: 371,
+  'marmottes express': 221,
+  'mont blanc': 443,
+  cema: 235,
+  cugnai: 348,
+  'grand pre': 377,
+  village: 185
+};
 export const NOM_SECTEUR = { val: "Val d'Isère", tig: 'Tignes' };
 // corrige pistes, remontées et points (data.json) d'après le plan officiel ; appelé par remplirEtat (js/etat.js)
 export function corrigerAvecPlan(PI, LI, PO) {
@@ -113,6 +176,7 @@ export function corrigerAvecPlan(PI, LI, PO) {
     const k = cle(l.n);
     if (PLAN_CACHEES.has(k)) l.hide = 1;
     if (PLAN_DIFFICILES.has(k)) l.hard = 1;
+    if (DUREES_REMONTEES[k]) l.v = l.L / DUREES_REMONTEES[k];
     for (const sd of ['val', 'tig']) {
       if (PLAN_DEBUTANTS[sd].includes(k)) l.beg = sd;
       if (PLAN_DERNIERES[sd].includes(k)) l.last = sd;

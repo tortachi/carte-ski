@@ -81,6 +81,8 @@ main{flex:1;position:relative;overflow:hidden}
 #map .hit{stroke:transparent;stroke-width:20;cursor:pointer}
 #map .lf{stroke:var(--lift);stroke-width:2.2;stroke-dasharray:6 3}
 #map .lf.ap{stroke-dasharray:2 4}
+/* fermé aujourd'hui (état du jour) */
+#map .ferme{opacity:.35}#map .ferme .pz,#map .ferme .lf{stroke:var(--mute)}
 #map .dn{stroke:#fff;stroke-width:1.4;stroke-dasharray:1 5}
 #map .rt0{stroke:#fff;stroke-width:11}
 #map .rt1{stroke:var(--route);stroke-width:6}

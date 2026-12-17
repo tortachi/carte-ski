@@ -57,7 +57,7 @@ requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle versio
 | `npm run soleil`        | refait les calques d'ombre et l'ensoleillement des pistes                     |
 | `npm run vendor`        | refait `vendor/three.js` après une mise à jour de three.js                    |
 | `npm run veille-osm`    | nouveautés OpenStreetMap depuis la dernière veille (voir donnees.md)          |
-| `npm run horaires`      | heures de fermeture des remontées d'après le bulletin officiel (donnees.md)   |
+| `npm run horaires`      | heures d'ouverture et fermeture des remontées, bulletin officiel (donnees.md) |
 | `npm run controle-site` | contrôle du site en ligne (voir plus bas)                                     |
 
 ## Règles du code
@@ -113,7 +113,8 @@ Séries :
 - `fonds` : fonds présents conformes à `tools/fonds.json`, archive sûre ;
 - `vendor` : `vendor/three.js` est bien fabriqué à partir du paquet three.js déclaré ;
 - `veille-osm` : comparaison et rapport de la veille OSM, sur des données inventées ;
-- `horaires` : lecture du bulletin d'ouverture et réécriture de `saison.js`, sur un bulletin inventé.
+- `horaires` : lecture du bulletin d'ouverture, réécriture de `saison.js` et fichier d'état du jour, sur un
+  bulletin inventé.
 
 Un seul fichier : `node --test tests/logique.test.mjs`.
 

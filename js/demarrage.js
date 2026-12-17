@@ -21,6 +21,7 @@ import { changerJOURNEE, JOURNEE, parId, remplirEtat } from './etat.js';
 import { lirePointPartage } from './gps/partage.js';
 import { reprendreEnregistrement } from './gps/suivi.js';
 import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/meteo.js';
+import { preparerEtatDirect } from './trajet/etat-direct.js';
 import { preparerTrajet } from './trajet/lieux.js';
 export function echecDemarrage(code) {
   const l = $('#loading');
@@ -48,6 +49,7 @@ export function demarrer(D) {
   centrerSur(720, 790, carteSvg.clientWidth < 700 ? 2.3 : 1.3);
   preparerAujourdhui();
   annoncerNouveautes();
+  preparerEtatDirect(); // état du jour des pistes et remontées : js/trajet/etat-direct.js
 }
 /* ================= Démarrage des extras ================= */
 export function preparerReste() {

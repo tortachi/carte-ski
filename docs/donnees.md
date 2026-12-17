@@ -27,14 +27,39 @@ liaison qui manque dans le calcul de trajet, c'est là qu'il faut l'ajouter, pas
 
 `npm run horaires` lit le bulletin officiel d'ouverture de Tignes et de Val d'Isère (Lumiplan,
 `bulletinv3.lumiplan.pro`, le même que les pages « ouvertures en temps réel » de tignes.net et valdisere.com) et
-réécrit l'heure de fermeture de chaque remontée dans `SAISON.fermetures` (`js/base/saison.js`, entre les
-commentaires `horaires:debut` et `horaires:fin`). Le calcul de trajet prend la plus tôt des deux heures : celle
-du bulletin, ou celle des réglages du téléphone (« liaisons » ou « fermeture »). Une remontée absente du bulletin
-ferme à l'heure des réglages. Les noms du bulletin que l'outil ne sait pas rapprocher de `data.json` sont
-listés : les ajouter à `CORRESPONDANCES` dans `tools/horaires.mjs`. `-- --verifier` compare sans rien écrire.
+réécrit les heures d'ouverture et de fermeture de chaque remontée dans `SAISON.horaires` (`js/base/saison.js`,
+entre les commentaires `horaires:debut` et `horaires:fin`). Le calcul de trajet attend l'ouverture de chaque
+remontée et prend, pour la fermeture, la plus tôt des deux heures : celle du bulletin, ou celle des réglages du
+téléphone (« liaisons » ou « fermeture »). Une remontée absente du bulletin suit « ouverture » et les réglages.
+Les noms du bulletin que l'outil ne sait pas rapprocher de `data.json` sont listés : les ajouter à
+`CORRESPONDANCES` (remontées) ou `NOMS_PISTES` (pistes) dans `tools/horaires.mjs`. `-- --verifier` compare
+sans rien écrire.
 
 Les horaires changent pendant l'hiver : relancer peu avant le séjour, puis `npm run format`, `npm run sw` et
 `npm test`.
+
+Les durées de trajet des remontées viennent des fiches de remontees-mecaniques.net (`DUREES_REMONTEES` dans
+`js/base/plan-officiel.js`) ; une remontée absente garde la vitesse moyenne de son type.
+
+## État en direct
+
+Le jour même, l'appli sait quelles pistes et remontées sont ouvertes, fermées ou arrêtées, lesquelles sont
+damées, et les heures du jour. Le bulletin ne se laisse pas lire depuis une page web (pas d'en-tête CORS) : la
+tâche GitHub « État en direct » (`.github/workflows/etat-direct.yml`) lance `node tools/horaires.mjs --etat`
+toutes les 15 minutes, de 6 h à 19 h environ, de décembre à avril, et publie `etat.json` seul sur la branche
+`etat-direct` (une seule version, sans historique). L'appli le lit sur `raw.githubusercontent.com` dès qu'elle
+a du réseau (`js/trajet/etat-direct.js`), le garde pour la journée, grise sur la carte ce qui est fermé et le
+retire des trajets (`js/logique/etat-direct.js`). Sans réseau ou sans fichier du jour, elle fait comme avant.
+
+Format : `{ v: 1, lu, maj: { station: 'AAAA-MM-JJ HH:MM' }, r: { clé de remontée: [état, ouverture, fermeture,
+station] }, p: { id de piste: [état, damée 0/1, station] } }`, états `o` ouverte, `f` fermée, `p` prévue, `r`
+retardée, `s` arrêtée, `h` hors période. Seules comptent les stations dont le bulletin date du jour ; les pistes
+d'une station seulement une fois l'une d'elles ouverte (avant l'ouverture, le bulletin les dit toutes fermées).
+
+GitHub met en pause les tâches planifiées d'un dépôt sans activité depuis 60 jours : avant le séjour, vérifier
+dans l'onglet Actions que « État en direct » est active (sinon « Enable workflow »), et la lancer une fois à la
+main (« Run workflow »). Les pistes du bulletin absentes de l'appli (sans nom dans OSM) sont listées dans le
+journal de la tâche.
 
 ## Veille OpenStreetMap
 

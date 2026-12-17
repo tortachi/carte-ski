@@ -10,7 +10,8 @@ qui charge `js/main.js`, qui importe tous les modules de `js/` dans l'ordre. `js
 dernier, lit `data.json` et le stockage du téléphone, remplit l'état (`js/etat.js`), puis dessine les écrans.
 
 Les seuls échanges réseau sont : les fichiers du site (GitHub Pages), la météo (Open-Meteo), les tuiles IGN en
-direct quand on zoome. Tout le reste (calcul de trajet, soleil, GPS) se fait sur le téléphone.
+direct quand on zoome, l'état du jour des pistes et remontées (`etat.json` sur raw.githubusercontent.com, voir
+[donnees.md](donnees.md#état-en-direct)). Tout le reste (calcul de trajet, soleil, GPS) se fait sur le téléphone.
 
 ## Couches
 
@@ -19,7 +20,7 @@ Les dossiers de `js/` forment des couches. Une couche n'importe que les couches 
 | Couche            | Contenu                                                                          |
 | ----------------- | -------------------------------------------------------------------------------- |
 | `base/`           | saison, outils, événements, stockage, heure de Paris, constantes, plan officiel  |
-| `logique/`        | calculs « purs » : réseau, itinéraire (Dijkstra), soleil. Testés sans navigateur |
+| `logique/`        | calculs « purs » : réseau, itinéraire, soleil, état du jour. Testés sans navigateur |
 | `etat.js`         | état global : pistes, remontées, points, réglages, position GPS                  |
 | `carte/`          | carte 2D : dessin, déplacement, fonds, fiche                                     |
 | `trajet/`, `gps/` | calcul de trajet côté appli, suivi et guidage GPS                                |
@@ -87,8 +88,9 @@ Dijkstra : on part du nœud de départ ; à chaque étape on prend, parmi les n�
 le plus tôt (une « file de priorité », ici un tas binaire `push`/`pop`), et on regarde ses arêtes. Le premier
 nœud d'arrivée sorti de la file est atteint par le trajet le plus rapide.
 
-Particularité : le coût d'une arête dépend de **l'heure** à laquelle on y arrive. Une remontée fermée (heure de
-chaque remontée, `fermetureRemontee`) est impossible, une navette fait attendre son prochain passage, le train violet a des horaires fixes. La vitesse
+Particularité : le coût d'une arête dépend de **l'heure** à laquelle on y arrive. Une remontée attend son ouverture et
+devient impossible après sa fermeture (heures de chaque remontée, `horairesRemontee`) ; ce que l'état du jour
+dit fermé (`l.ferme`, `p.ferme`, posés par `appliquerEtatDirect`) est ignoré, une navette fait attendre son prochain passage, le train violet a des horaires fixes. La vitesse
 dépend du niveau de la piste et du rythme choisi (`REGLAGES.pace`), les pistes trop difficiles sont ignorées.
 
 `retourPossible` répond à « depuis quels nœuds peut-on encore rentrer au village ? » : un parcours du

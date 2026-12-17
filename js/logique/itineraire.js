@@ -19,6 +19,7 @@ import { SAISON } from '../base/saison.js';
  * @property {'v'|'b'|'r'|'n'|'f'} c couleur : verte, bleue, rouge, noire, naturide
  * @property {number} L longueur en mètres
  * @property {boolean} [nat] noire non damée d'après le plan officiel
+ * @property {boolean} [ferme] fermée aujourd'hui (état du jour, etat-direct.js)
  */
 /**
  * Remontée de data.json.
@@ -29,6 +30,8 @@ import { SAISON } from '../base/saison.js';
  * @property {number} v vitesse en m/s
  * @property {boolean} [hide] fermée cette saison ou réservée (plan officiel)
  * @property {'val'|'tig'} [beg] conseillée aux débutants pour rentrer de ce côté (plan officiel)
+ * @property {boolean} [ferme] fermée aujourd'hui (état du jour, etat-direct.js)
+ * @property {string[]} [hd] heures d'ouverture et de fermeture du jour, « HH:MM » (état du jour)
  */
 /**
  * Réglages du skieur (js/etat.js, enregistrés sous « tvi3.set »).
@@ -53,26 +56,33 @@ import { SAISON } from '../base/saison.js';
 /** @typedef {import('./reseau.js').Reseau} Reseau */
 
 /**
- * Heure de fermeture d'une remontée, en minutes : celle du bulletin officiel (SAISON.fermetures), sans dépasser
- * l'heure des réglages (« liaisons » pour les remontées de liaison Val d'Isère ↔ Tignes, « fermeture » sinon).
- * @param {{ n: string }} l remontée
+ * Heures d'une remontée aujourd'hui, en minutes : celles de l'état du jour (l.hd, voir etat-direct.js) quand le
+ * téléphone l'a reçu, sinon celles du bulletin officiel (SAISON.horaires), sinon « ouverture » ; la fermeture ne
+ * dépasse jamais l'heure des réglages (« liaisons » pour les remontées de liaison Val d'Isère ↔ Tignes,
+ * « fermeture » sinon).
+ * @param {{ n: string, hd?: string[] }} l remontée
  * @param {{ close: string, link: string }} reglages
- * @returns {number}
+ * @returns {{ ouverture: number, fermeture: number }}
  */
-export function fermetureRemontee(l, reglages) {
+export function horairesRemontee(l, reglages) {
   const k = cle(l.n);
   const reglage = enMinutes(REMONTEES_LIAISON.has(k) ? reglages.link : reglages.close) ?? 1440;
-  const officielle = enMinutes(SAISON.fermetures?.[k]);
-  return officielle === null ? reglage : Math.min(officielle, reglage);
+  const h = l.hd ?? SAISON.horaires?.[k];
+  const ouv = enMinutes(h?.[0]),
+    ferm = enMinutes(h?.[1]);
+  return { ouverture: ouv ?? OUVERTURE, fermeture: ferm === null ? reglage : Math.min(ferm, reglage) };
 }
+/** Heure de fermeture d'une remontée, en minutes (voir horairesRemontee) */
+export const fermetureRemontee = (l, reglages) => horairesRemontee(l, reglages).fermeture;
 // Vitesse moyenne à skis selon la couleur de la piste, en km/h (multipliée par le rythme choisi)
 export const VITESSES = { v: 15, b: 20, r: 20, n: 14, f: 10 };
 // Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
 export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.trainViolet.versTignes.map(enMinutes)];
 
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
-// réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
-// le réglage ST.nobus n'est plus modifié le temps d'un calcul.
+// réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet ; opt.sansEtat : sans tenir compte
+// des pistes et remontées fermées aujourd'hui (état du jour). Les options passent en paramètre : le réglage
+// ST.nobus n'est plus modifié le temps d'un calcul.
 /**
  * @param {Reseau} G
  * @param {Donnees} donnees
@@ -80,7 +90,7 @@ export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.t
  * @param {number[]} dst nœuds d'arrivée
  * @param {number} dep heure de départ, en minutes depuis minuit
  * @param {number} maxr rang de piste le plus difficile permis (voir rangPiste)
- * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean }} [opt]
+ * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansEtat?: boolean }} [opt]
  * @returns {any} Trajet, ou null sans trajet ; avec opt.full, les durées vers chaque nœud (Float64Array)
  */
 export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, src, dst, dep, maxr, opt = {}) {
@@ -126,7 +136,8 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
     noTrain = noBus || !!opt.noTrain,
     pace = ST.pace,
     wait = ST.wait * 60,
-    fermetures = LI.map(l => fermetureRemontee(l, ST));
+    etat = !opt.sansEtat,
+    horaires = LI.map(l => horairesRemontee(l, ST));
   let hit = -1;
   while (h.length) {
     const [d, u] = pop();
@@ -143,15 +154,15 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
       let c;
       if (t === 0 || t === 5) {
         const p = PI[r];
-        if (rangPiste(p) > maxr) continue;
+        if (rangPiste(p) > maxr || (etat && p.ferme)) continue;
         c = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       } else if (t === 1 || t === 3) {
         const l = LI[r];
-        if (l.hide) continue;
-        const cl = fermetures[r];
+        if (l.hide || (etat && l.ferme)) continue;
+        const { ouverture, fermeture } = horaires[r];
         let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
-        if (clock < OUVERTURE) w += (OUVERTURE - clock) * 60;
-        if (clock + w / 60 > cl) continue;
+        if (clock < ouverture) w += (ouverture - clock) * 60;
+        if (clock + w / 60 > fermeture) continue;
         c = L / l.v + w;
       } else if (t === 4) {
         if (noBus || clock > FIN_NAVETTES) continue;
@@ -183,7 +194,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
   return { t: dist[hit], path, dep, dist };
 }
 // Points d'où un retour vers les nœuds « arrivees » existe à ce niveau (remontées et navettes comprises, sans
-// tenir compte des horaires) : tableau de 0 et de 1 indexé par nœud. On remonte le réseau à l'envers.
+// tenir compte des horaires, mais sans ce qui est fermé aujourd'hui) : tableau de 0 et de 1 indexé par nœud. On remonte le réseau à l'envers.
 /**
  * @param {Reseau} G
  * @param {Donnees} donnees
@@ -209,8 +220,8 @@ export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST }, l
     for (let a = G.rin.cnt[v]; a < G.rin.cnt[v + 1]; a++) {
       const j = G.rin.ix[a],
         t = G.ty[j];
-      if ((t === 0 || t === 5) && rangPiste(PI[G.rf[j]]) > lvl) continue;
-      if ((t === 1 || t === 3) && LI[G.rf[j]].hide) continue;
+      if ((t === 0 || t === 5) && (rangPiste(PI[G.rf[j]]) > lvl || PI[G.rf[j]].ferme)) continue;
+      if ((t === 1 || t === 3) && (LI[G.rf[j]].hide || LI[G.rf[j]].ferme)) continue;
       if ((t === 4 || t === 6) && ST.nobus) continue;
       const u = G.fr[j];
       if (!ok[u]) {

@@ -24,14 +24,14 @@ export function dessiner() {
   const ps = [...PISTES].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDRE_COULEURS[a.c] - ORDRE_COULEURS[b.c]);
   const pist = ps.map(p => {
     const d = cheminSvg(p.s);
-    return html`<g class="piste p${p.c}" data-id="${p.id}"
+    return html`<g class="piste p${p.c}${p.ferme ? ' ferme' : ''}" data-id="${p.id}"
       ><path class="case" d="${d}" /><path class="pz" d="${d}" /><path class="hit" d="${d}"
     /></g>`;
   });
   const lifts = REMONTEES.map(l => {
     if (l.hide) return '';
     const d = cheminSvg([l.s]);
-    return html`<g class="lift" data-id="${l.id}"
+    return html`<g class="lift${l.ferme ? ' ferme' : ''}" data-id="${l.id}"
       ><path class="lf${l.ap ? ' ap' : ''}" d="${d}" /><path class="hit" d="${d}"
     /></g>`;
   });
@@ -104,6 +104,13 @@ function groupePoint(o, cls) {
       >${pk ? html`<path d="M0-7L7 5H-7Z" fill="${c}" stroke="var(--snow)" stroke-width="1.5" /><circle r="12" fill="transparent" />` : html`<circle r="${t.length > 1 ? 10 : 8.5}" fill="${c}" /><text text-anchor="middle" y="3.5">${t}</text>`}</g
     ></g
   >`;
+}
+// pistes et remontées fermées aujourd'hui (état du jour, js/trajet/etat-direct.js) : grisées sur la carte
+export function marquerFermes() {
+  for (const e of [...PISTES, ...REMONTEES]) {
+    const g = carteSvg.querySelector(`g[data-id="${CSS.escape(e.id)}"]`);
+    if (g) g.classList.toggle('ferme', !!e.ferme);
+  }
 }
 export function dessinerPoints() {
   $('#gPoi').innerHTML = html`${POINTS.filter(

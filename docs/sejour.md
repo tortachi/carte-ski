@@ -3,9 +3,11 @@
 ## Chaque nouvelle saison
 
 1. Revoir `js/base/saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
-   Les heures de fermeture de chaque remontée se refont avec `npm run horaires` (voir
+   Les heures d'ouverture et de fermeture de chaque remontée se refont avec `npm run horaires` (voir
    [donnees.md](donnees.md#horaires-des-remontées)) : à relancer aussi peu avant le séjour, les horaires de mars
    étant plus tardifs que ceux de décembre.
+   Vérifier aussi, dans l'onglet Actions du dépôt, que la tâche « État en direct » est active (GitHub la met
+   en pause après 60 jours sans activité) : voir [donnees.md](donnees.md#état-en-direct).
    Le dépôt est public : n'y mettez pas votre logement (`maison: null`), réglez-le dans l'appli sur votre
    téléphone.
 2. Si le séjour change de période, changer `calquesSoleil` (milieu du séjour) dans le même fichier, puis
@@ -59,6 +61,8 @@ Les données restent sur le téléphone : pensez à l'export (Séjour › Sauveg
 
 - Suivi GPS : l'écran doit rester allumé (limite de Safari sur iPhone). Prévoir une batterie externe.
 - Météo : Open-Meteo, actualisée quand vous avez du réseau ; sinon la dernière prévision reste affichée.
+- Pistes et remontées fermées aujourd'hui : d'après le bulletin officiel, quand le téléphone a du réseau ;
+  grisées sur la carte et évitées par les trajets. Sans réseau, la carte montre tout ouvert.
 - Appli personnelle et non officielle. Mentions (sécurité, confidentialité, hébergeur) : Séjour › À propos.
 - Aperçu des liens partagés : `icons/og.jpg` (1200×630) et balises `og:` de `index.html`.
 

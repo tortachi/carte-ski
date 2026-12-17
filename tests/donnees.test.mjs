@@ -89,10 +89,18 @@ test('saison : horaires valides', () => {
     );
   }
   assert.ok(C.enMinutes(S.liaisons) <= C.enMinutes(S.fermeture), 'les liaisons ferment après les autres remontées');
-  // heure de chaque remontée (npm run horaires) : une remontée de data.json, une heure valide
-  for (const [n, h] of Object.entries(S.fermetures)) {
-    assert.ok(liftKeys.has(n), `fermetures : remontée ${n} absente de data.json`);
-    assert.match(h, /^([01]\d|2[0-3]):[0-5]\d$/, `fermetures : heure de ${n}`);
+  // heures de chaque remontée (npm run horaires) : une remontée de data.json, des heures valides
+  for (const [n, h] of Object.entries(S.horaires)) {
+    assert.ok(liftKeys.has(n), `horaires : remontée ${n} absente de data.json`);
+    assert.ok(Array.isArray(h) && h.length === 2, `horaires : ${n} sans [ouverture, fermeture]`);
+    for (const x of h) assert.match(x, /^([01]\d|2[0-3]):[0-5]\d$/, `horaires : heure de ${n}`);
+    assert.ok(C.enMinutes(h[0]) < C.enMinutes(h[1]), `horaires : ${n} ferme avant d'ouvrir`);
+  }
+  // durées réelles des remontées : une remontée de data.json, une vitesse plausible (0,5 à 13 m/s)
+  for (const [n, s] of Object.entries(C.DUREES_REMONTEES)) {
+    const l = D.lifts.find(l => C.cle(l.n) === n);
+    assert.ok(l, `DUREES_REMONTEES : remontée ${n} absente de data.json`);
+    assert.ok(l.L / s > 0.5 && l.L / s < 13, `DUREES_REMONTEES : vitesse de ${n} (${(l.L / s).toFixed(1)} m/s)`);
   }
 });
 

@@ -9,6 +9,8 @@ const NIVEAU_PLURIEL = ['', 'bleues', 'rouges', 'noires'],
 export function raisonSansTrajet(G, src, dst, t, maxr) {
   if (t > OUVERTURE && dijkstra(G, src, dst, OUVERTURE, maxr))
     return "n'est plus accessible à cette heure : remontées fermées";
+  if (dijkstra(G, src, dst, Math.min(t, OUVERTURE), maxr, { sansEtat: true }))
+    return "n'est pas accessible aujourd'hui : piste ou remontée fermée (bulletin d'ouverture du jour)";
   if (REGLAGES.nobus && dijkstra(G, src, dst, Math.min(t, OUVERTURE), maxr, { noBus: false }))
     return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
   for (let l = maxr + 1; l <= 3; l++)

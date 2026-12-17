@@ -7,7 +7,8 @@ import { readJSON } from './aide.mjs';
 import { corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../js/base/plan-officiel.js';
 import { rangPiste } from '../js/base/constantes.js';
 import { compacterReseau, noeudProche, noeudsProches, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
-import { fermetureRemontee, plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
+import { fermetureRemontee, horairesRemontee, plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
+import { appliquerEtatDirect, heureEtatDirect } from '../js/logique/etat-direct.js';
 
 // données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
 const D = readJSON('data.json');
@@ -133,6 +134,68 @@ test('remontée qui ferme tôt : plus de montée après son heure, même avant l
   };
   assert.ok(monte(15 * 60), 'ouverte à 15 h');
   assert.ok(!monte(15 * 60 + 35), 'fermée à 15 h 35 (bulletin : 15 h 30), alors que les réglages disent 16 h 45');
+});
+
+test('heure d’ouverture de chaque remontée : attente jusqu’à l’ouverture de la Grande Motte (9 h 30)', () => {
+  const l = n => D.lifts.find(x => x.n === n);
+  assert.deepEqual(horairesRemontee(l('Grande Motte'), REGLAGES), { ouverture: 9 * 60 + 30, fermeture: 15 * 60 + 30 });
+  // heures du jour (état en direct) avant celles de la saison, fermeture toujours plafonnée par les réglages
+  assert.deepEqual(horairesRemontee({ ...l('Grande Motte'), hd: ['10:00', '17:30'] }, REGLAGES), {
+    ouverture: 600,
+    fermeture: 16 * 60 + 45
+  });
+  const i = D.lifts.findIndex(x => x.n === 'Grande Motte');
+  const [bas, haut] = G.lift[i];
+  const R = chemin([bas], [haut], 9 * 60, 4);
+  assert.ok(R && R.t >= 30 * 60, `arrivée en haut après 9 h 30 (trajet de ${Math.round(R?.t / 60)} min depuis 9 h)`);
+});
+
+test('durées réelles des remontées : la Grande Motte monte en 2 min 50', () => {
+  const l = D.lifts.find(x => x.n === 'Grande Motte');
+  assert.equal(Math.round(l.L / l.v), 170);
+});
+
+test('état du jour : remontée et piste fermées évitées, état d’un autre jour ignoré', () => {
+  const i = D.lifts.findIndex(x => x.n === 'Grande Motte');
+  const [bas, haut] = G.lift[i];
+  const monte = opt => {
+    const R = chemin([bas], [haut], 10 * 60, 4, {}, opt);
+    return !!R && R.path.some(j => G.ty[j] === 1 && G.rf[j] === i);
+  };
+  const henri = D.pistes.find(p => p.n === 'Henri');
+  const E = {
+    v: 1,
+    lu: '2026-12-17T08:00:00Z',
+    maj: { tignes: '2026-12-17 08:45', 'val-d-isere': '2026-12-16 17:00' },
+    r: {
+      'grande motte': ['f', '09:30', '15:30', 'tignes'],
+      toviere: ['o', '08:45', '16:30', 'tignes'],
+      solaise: ['f', '09:00', '16:30', 'val-d-isere']
+    },
+    p: { [henri.id]: ['f', 0, 'tignes'], 'p:autre': ['o', 1, 'tignes'] }
+  };
+  try {
+    const bilan = appliquerEtatDirect(E, D.pistes, D.lifts, '2026-12-17');
+    assert.deepEqual(bilan.stations, ['tignes']);
+    const l = n => D.lifts.find(x => x.n === n);
+    assert.equal(l('Grande Motte').ferme, true);
+    assert.equal(l('Tovière').ferme, false);
+    assert.equal(horairesRemontee(l('Tovière'), REGLAGES).ouverture, 8 * 60 + 45);
+    assert.equal(l('Solaise').etat, undefined, 'bulletin de Val d’Isère de la veille : ignoré');
+    assert.equal(henri.ferme, true);
+    assert.ok(!monte(), 'Grande Motte fermée : pas de montée');
+    assert.ok(monte({ sansEtat: true }), 'sans l’état du jour : montée possible');
+    assert.equal(heureEtatDirect(E, '2026-12-17'), '08:45');
+    // pistes : rien tant qu'aucune n'est ouverte dans la station (le bulletin du matin les dit toutes fermées)
+    appliquerEtatDirect({ ...E, p: { [henri.id]: ['f', 0, 'tignes'] } }, D.pistes, D.lifts, '2026-12-17');
+    assert.equal(henri.ferme, undefined);
+    // le lendemain, plus rien ne compte
+    appliquerEtatDirect(E, D.pistes, D.lifts, '2026-12-18');
+    assert.equal(l('Grande Motte').ferme, undefined);
+    assert.ok(monte());
+  } finally {
+    appliquerEtatDirect(null, D.pistes, D.lifts, '');
+  }
 });
 
 test('plan officiel 2026-27 : couleurs corrigées', () => {
