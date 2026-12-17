@@ -29,7 +29,7 @@ import { SAISON } from '../base/saison.js';
  * @property {number} v vitesse en m/s
  * @property {boolean} [hide] fermée cette saison ou réservée (plan officiel)
  * @property {'val'|'tig'} [beg] conseillée aux débutants pour rentrer de ce côté (plan officiel)
- * @property {{ fond: boolean, pieton: boolean, note: string }} [acc] accès en ski de fond et à pied (Tignes seulement)
+ * @property {{ fond: boolean, pieton: boolean, note: string, montee: boolean }} [acc] accès en ski de fond et à pied ; montee : à pied, en montée seulement
  * @property {boolean} [descP] redescente ajoutée pour les piétons (reparerReseau), pas pour les skieurs
  */
 /**
@@ -61,7 +61,8 @@ export const VITESSES = { v: 15, b: 20, r: 20, n: 14, f: 10 };
 export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.trainViolet.versTignes.map(enMinutes)];
 
 // Remontée utilisable dans ce mode : t = 1 montée, 3 descente. À skis, tout sauf les redescentes ajoutées pour
-// les piétons ; en ski de fond ou à pied, seulement les remontées permises par le tableau d'accès de Tignes.
+// les piétons ; en ski de fond ou à pied, seulement les remontées permises (ACCES_REMONTEES), et à pied pas
+// de descente sur celles ouvertes en montée seulement.
 /**
  * @param {Remontee} l
  * @param {string | undefined} mode
@@ -70,7 +71,7 @@ export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.t
 export function remonteePermise(l, mode, t) {
   if (l.hide) return false;
   if (!mode || mode === 'ski') return !(t === 3 && l.descP);
-  return !!(l.acc && l.acc[mode]);
+  return !!(l.acc && l.acc[mode] && !(t === 3 && mode === 'pieton' && l.acc.montee));
 }
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
@@ -166,7 +167,8 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
         const nx = TRAIN_VIOLET[r].find(x => x >= clock + 1);
         if (nx === undefined) continue;
         c = (nx - clock) * 60 + 600;
-      } else c = L / 1.2;
+      } else if (t === 7 && ski) continue;
+      else c = L / 1.2;
       const nd = d + c,
         v = G.to[j];
       if (nd < dist[v]) {
@@ -218,6 +220,7 @@ export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST }, l
       if ((t === 0 || t === 5) && (mode !== 'ski' || rangPiste(PI[G.rf[j]]) > lvl)) continue;
       if ((t === 1 || t === 3) && !remonteePermise(LI[G.rf[j]], mode, t)) continue;
       if ((t === 4 || t === 6) && ST.nobus) continue;
+      if (t === 7 && mode === 'ski') continue;
       const u = G.fr[j];
       if (!ok[u]) {
         ok[u] = 1;

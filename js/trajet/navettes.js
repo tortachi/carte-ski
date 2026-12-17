@@ -13,8 +13,8 @@ export function raisonSansTrajet(G, src, dst, t, maxr) {
     return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
   if (REGLAGES.mode && REGLAGES.mode !== 'ski')
     return REGLAGES.mode === 'pieton'
-      ? "n'est pas accessible à pied : seules les remontées de Tignes permises aux piétons sont utilisées (mode réglable dans « Aller à… »)"
-      : "n'est pas accessible en ski de fond : seules les remontées de Tignes permises au ski de fond sont utilisées (mode réglable dans « Aller à… »)";
+      ? "n'est pas accessible à pied : seules les remontées ouvertes aux piétons sont utilisées (mode réglable dans « Aller à… »)"
+      : "n'est pas accessible en ski de fond : seules les remontées ouvertes au ski de fond sont utilisées (mode réglable dans « Aller à… »)";
   for (let l = maxr + 1; l <= 3; l++)
     if (dijkstra(G, src, dst, OUVERTURE, l))
       return `n'est pas accessible en restant sur les pistes ${NIVEAU_PLURIEL[maxr]} : il faut passer par une ${NIVEAU_SINGULIER[l]} (niveau réglable dans « Aller à… »)`;

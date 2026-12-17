@@ -75,12 +75,12 @@ function avertissementTrajet(G, dst, lvl) {
 }
 // Résultat du calcul : durée, chiffres, étapes
 function trajetHTML(G, R, S, src, dst, dep, lvl, ski) {
-  const ico = s =>
-    s.kind === 'l'
-      ? html`<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`
-      : s.kind === 'bus'
-        ? brut('<span class="bg-bus ic2">Bus</span>')
-        : html`<span class="k-${s.c} ic2">${NOM_COULEUR[s.c][0]}</span>`;
+  const ico = s => {
+    if (s.kind === 'l') return html`<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`;
+    if (s.kind === 'bus') return brut('<span class="bg-bus ic2">Bus</span>');
+    if (s.kind === 'w') return brut('<span class="bg-bus ic2" aria-label="À pied">⟶</span>');
+    return html`<span class="k-${s.c} ic2">${NOM_COULEUR[s.c][0]}</span>`;
+  };
   // départ affiché quand ce n'est pas « maintenant » (le soir, le calcul part à 9:00 : sans cela on lisait
   // « arrivée 09:48 » sans comprendre)
   const later =

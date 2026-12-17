@@ -10,10 +10,11 @@
  * G.N nœuds, G.X coordonnées, G.Z altitudes, G.off = début des arêtes de chaque nœud, G.to = arrivée,
  * G.fr = départ, G.ty = type, G.rf = référence, G.ln = longueur.
  * Types d'arêtes : 0 piste, 1 montée en remontée, 2 passage à pied, 3 descente en remontée,
- * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens).
+ * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens),
+ * 7 sentier piéton (SENTIERS_PIETONS : jamais à skis).
  */
 import { cle } from '../base/outils.js';
-import { PLAN_JONCTIONS, VILLAGES } from '../base/plan-officiel.js';
+import { PLAN_JONCTIONS, SENTIERS_PIETONS, VILLAGES } from '../base/plan-officiel.js';
 /**
  * Réseau brut, tel que dans graph.json.
  * @typedef {object} ReseauBrut
@@ -141,10 +142,17 @@ export function reparerReseau(g, PI, LI) {
     const cands = to[0] === 'l' ? lEnd(to[1], to[2]) : pis(to[1], to[2]).flatMap(i => nodesOf(0, i));
     joins += link(u, cands);
   }
+  // Sentiers piétons d'hiver entre deux gares (plan-officiel.js), à pied ou en ski de fond seulement
+  for (const [a, ea, b, eb] of SENTIERS_PIETONS) {
+    const u = lEnd(a, ea)[0],
+      v = lEnd(b, eb)[0];
+    if (u === undefined || v === undefined) continue;
+    add.push(u, v, 7, 0, Math.max(1, Math.hypot(X[2 * u] - X[2 * v], X[2 * u + 1] - X[2 * v + 1]) * 10));
+  }
   // Remontées conseillées aux débutants pour rentrer, et remontées permises aux piétons (sauf tapis et téléskis) :
   // la redescente doit exister dans le réseau. Celle des piétons (descP) n'est pas proposée aux skieurs.
   LI.forEach((l, i) => {
-    const pieton = !!(l.acc && l.acc.pieton) && l.t !== 'Tapis' && l.t !== 'Téléski';
+    const pieton = !!(l.acc && l.acc.pieton && !l.acc.montee) && l.t !== 'Tapis' && l.t !== 'Téléski';
     if (!l.beg && !pieton) return;
     let up = null,
       down = false;

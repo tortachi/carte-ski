@@ -25,16 +25,24 @@ liaison qui manque dans le calcul de trajet, c'est là qu'il faut l'ajouter, pas
 
 ### Accès des piétons et du ski de fond
 
-`ACCES_REMONTEES` (`js/base/plan-officiel.js`) recopie le tableau « Conditions d'accès aux appareils » de
-Tignes (hiver 2026-27, [PDF](https://public.tignes.net/TIGNES.NET/RM/ACCES_RM_TIGNES_HIVER.pdf)) : pour chaque
-remontée, ski de fond permis, piéton permis, précision (« accès libre » = sans forfait). Il sert au réglage
-« Mode » d'« Aller à… » : à pied ou en ski de fond, le calcul de trajet laisse de côté toutes les pistes et
-n'emprunte que ces remontées, plus les passages à pied et les navettes. Les télésièges permis aux piétons
-reçoivent une redescente (`descP`, ajoutée par `reparerReseau`), que le mode ski n'utilise pas.
+`ACCES_REMONTEES` (`js/base/plan-officiel.js`) dit, pour chaque remontée : ski de fond permis, piéton permis,
+précision (« accès libre » = sans forfait, « forfait piéton »), piétons en montée seulement. Sources, hiver
+2026-27 :
 
-Limites : Val d'Isère publie son propre tableau, pas encore recopié (ses remontées sont « non renseignées » et
-ne servent pas dans ces modes) ; il n'y a ni pistes de fond ni sentiers piétons dans les données. À refaire
-chaque saison, le document change.
+- Tignes : tableau « Conditions d'accès aux appareils »
+  ([PDF](https://public.tignes.net/TIGNES.NET/RM/ACCES_RM_TIGNES_HIVER.pdf)) ;
+- Val d'Isère : page [Balades à pied](https://www.valdisere.com/val-disere-en-hiver/balades-a-pied-balades-en-raquettes/)
+  (pas de tableau : les remontées citées pour les piétons ; pour le ski de fond, seulement Solaise).
+
+Une remontée absente de la liste est tenue pour interdite aux piétons et au ski de fond. Le réglage « Mode »
+d'« Aller à… » s'en sert : à pied ou en ski de fond, le calcul de trajet laisse de côté toutes les pistes et
+n'emprunte que ces remontées, les passages à pied, les navettes et les `SENTIERS_PIETONS` (sentiers d'hiver
+entre deux gares, arêtes de type 7, jamais à skis). Les télésièges ouverts aux piétons reçoivent une
+redescente (`descP`, ajoutée par `reparerReseau`), sauf ceux « en montée seulement » ; le mode ski ne
+l'utilise pas.
+
+Limites : ni pistes de fond ni sentiers piétons dans les données, hors `SENTIERS_PIETONS`. À refaire chaque
+saison, les listes changent.
 
 ## Veille OpenStreetMap
 

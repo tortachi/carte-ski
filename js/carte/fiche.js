@@ -130,9 +130,9 @@ function fichePiste(it, id) {
     </div>
     ${profilSvg(it)}${note}${ligneNeige(it)}${boutonsFiche(id, acts)}`;
 }
-// Piétons et ski de fond, d'après le document de Tignes (ACCES_REMONTEES) ; Val d'Isère : non renseigné
+// Piétons et ski de fond, d'après les listes de Tignes et de Val d'Isère (ACCES_REMONTEES) ; absente : interdite
 function accesRemontee(it) {
-  if (!it.acc) return 'Piéton, ski de fond : non renseigné';
+  if (!it.acc) return 'Piéton : non · Ski de fond : non';
   const oui = b => (b ? 'oui' : 'non');
   return `Piéton : ${oui(it.acc.pieton)}${it.acc.pieton && it.acc.note ? ' (' + it.acc.note + ')' : ''} · Ski de fond : ${oui(it.acc.fond)}`;
 }

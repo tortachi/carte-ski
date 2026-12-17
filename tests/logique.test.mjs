@@ -174,6 +174,30 @@ test('à skis : les redescentes ajoutées pour les piétons ne servent jamais', 
   );
 });
 
+test('à pied côté Val d’Isère : Solaise et Olympique ; Céma en montée seulement ; Bellevarde Express jamais', () => {
+  const R = chemin(village('val'), [sommet('Solaise')], 540, 3, { mode: 'pieton' });
+  assert.ok(R);
+  assert.equal(pistesDe(R).length, 0);
+  assert.ok(chemin(village('val'), [sommet('Olympique')], 540, 3, { mode: 'pieton' }));
+  assert.equal(chemin(village('val'), [sommet('Bellevarde Express')], 540, 3, { mode: 'pieton' }), null);
+  // tour de l'Iseran : sentier du haut du Vallon au pied de Cascade, retour par Céma (jamais en descente)
+  const tour = chemin([sommet('Cascade')], village('fornet'), 600, 3, { mode: 'pieton' });
+  assert.ok(tour);
+  assert.ok(!tour.path.some(j => G.ty[j] === 3 && D.lifts[G.rf[j]].n === 'Céma'));
+  assert.ok(
+    chemin([sommet("Vallon de l'Iseran")], [sommet('Cascade')], 600, 3, { mode: 'pieton' }).path.some(
+      j => G.ty[j] === 7
+    )
+  );
+});
+
+test('à skis : les sentiers piétons (type 7) ne servent jamais', () => {
+  const R = chemin([sommet("Vallon de l'Iseran")], village('fornet'), 540, 3);
+  assert.ok(R);
+  assert.ok(!R.path.some(j => G.ty[j] === 7));
+  assert.equal(G.ty.filter(t => t === 7).length, 2, 'un sentier piéton n’a pas trouvé ses gares');
+});
+
 test('retourPossible à pied : on rentre du sommet de la Tovière, pas de celui des Merles', () => {
   const ok = retourPossible(G, donnees({ mode: 'pieton' }), 3, village('lac'));
   assert.equal(ok[sommet('Tovière')], 1);
