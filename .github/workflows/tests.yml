@@ -25,6 +25,8 @@ jobs:
       matrix:
         navigateur: [chromium, webkit]
     runs-on: ubuntu-latest
+    # d'habitude 2 minutes : au-delà, quelque chose est bloqué (sans limite, GitHub attend jusqu'à 6 heures)
+    timeout-minutes: 20
     env:
       NAVIGATEUR: ${{ matrix.navigateur }}
     steps:
@@ -36,7 +38,14 @@ jobs:
       - run: npm ci
       - name: Fonds de carte (Release GitHub)
         run: npm run fonds
-      - run: npx playwright install --with-deps ${{ matrix.navigateur }}
+      # le téléchargement des paquets Ubuntu peut rester bloqué : 8 minutes au plus par essai, 3 essais
+      - name: Navigateur de test
+        run: |
+          for essai in 1 2 3; do
+            timeout 8m npx playwright install --with-deps ${{ matrix.navigateur }} && exit 0
+            echo "::warning::Installation du navigateur interrompue (essai $essai), nouvel essai"
+          done
+          exit 1
       - name: Mise en forme du code
         run: npm run format:check
       - name: Types (couches base et logique)
@@ -47,6 +56,7 @@ jobs:
     needs: tests
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       pages: write
       id-token: write

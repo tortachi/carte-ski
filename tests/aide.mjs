@@ -28,10 +28,14 @@ const MIME = {
 };
 
 // rewrite(chemin, contenu) : permet à un test de servir une autre version d'un fichier (ex. sw.js)
+// Les chemins qui commencent par /sans-reponse/ ne reçoivent jamais de réponse (serveur qui ne répond plus) ;
+// sansReponse() dit combien de ces requêtes sont arrivées.
 export function serve({ rewrite } = {}) {
+  let muettes = 0;
   return new Promise(resolve => {
     const srv = createServer(async (q, r) => {
       let p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
+      if (p.startsWith('/sans-reponse/')) return void muettes++;
       if (p.endsWith('/')) p += 'index.html';
       try {
         let body = await readFile(join(ROOT, p));
@@ -43,7 +47,11 @@ export function serve({ rewrite } = {}) {
         r.end();
       }
     }).listen(0, '127.0.0.1', () =>
-      resolve({ url: `http://127.0.0.1:${srv.address().port}/`, close: () => srv.close() })
+      resolve({
+        url: `http://127.0.0.1:${srv.address().port}/`,
+        close: () => srv.close(),
+        sansReponse: () => muettes
+      })
     );
   });
 }
@@ -136,7 +144,10 @@ export async function openApp(
   });
   await page.addInitScript(gardeHTML);
   await page.addInitScript(exposer, MODULES);
-  await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  // sur tout le contexte, pas seulement la page : les requêtes du service worker (tuiles IGN) sont coupées aussi.
+  // Avant, elles partaient vers le vrai serveur de l'IGN ; quand il tardait, la mise à jour de l'appli attendait
+  // la fin de la requête et le test « nouvelle version » échouait au hasard.
+  await page.context().route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await page.clock.setFixedTime(new Date(date));
   await page.goto(url);
   await pret(page);

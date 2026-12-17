@@ -24,6 +24,10 @@ const SKIP_MSG = 'sw-skip-msg';
 const TUILES_IGN = 'https://data.geopf.fr/wmts';
 const CACHE_TUILES = 'tvi-tiles-rt';
 const MAX_TUILES = 2500;
+// Une tuile qui ne répond pas est abandonnée au bout de 10 s (la carte garde le fond hors ligne). Sans cette
+// limite, une requête bloquée par un réseau de montagne retenait aussi la mise à jour de l'appli : Chromium
+// n'active pas la nouvelle version tant que l'ancienne a une requête en cours.
+const DELAI_TUILE = 10000;
 
 // Progression du premier téléchargement, envoyée aux pages ouvertes : { type: 'sw-progres', fait, total }.
 // L'appli l'affiche (« Carte hors ligne : 40 % ») ; sans page ouverte, le message est simplement perdu.
@@ -83,7 +87,7 @@ let tuilesAjoutees = 0;
 async function tuile(url) {
   const enCache = await caches.match(url);
   if (enCache) return enCache;
-  const res = await fetch(url, { mode: 'cors' });
+  const res = await fetch(url, { mode: 'cors', signal: AbortSignal.timeout(DELAI_TUILE) });
   if (res.ok) {
     const cache = await caches.open(CACHE_TUILES);
     await cache.put(url, res.clone());
