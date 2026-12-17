@@ -1,15 +1,15 @@
 /*
  * Vue 3D — Toucher la 3D : piste, remontée ou point du relief sous le doigt, fiche, boussole.
- * Appelé une fois par init3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
+ * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
  * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
  */
-import { CN } from '../base/constantes.js';
-import { $, html, toast } from '../base/outils.js';
-import { nearestPiste } from '../carte/geometrie.js';
+import { NOM_COULEUR } from '../base/constantes.js';
+import { $, avertir, html } from '../base/outils.js';
+import { pisteLaPlusProche } from '../carte/geometrie.js';
 import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
-import { EX, XE, XW, ZN, ZS } from '../carte/relief.js';
-import { filt, PI } from '../etat.js';
-import { pickAt } from '../trajet/lieux.js';
+import { EXAGERATION, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
+import { filtres, PISTES } from '../etat.js';
+import { choisirSurCarte } from '../trajet/lieux.js';
 export function installerToucher(V) {
   const { T, cam, ctl, cv, draw3, hAt, lg, on, paint, pano, panoSet, sc, v } = V;
   Object.assign(V, { compass, onOri, select });
@@ -36,7 +36,7 @@ export function installerToucher(V) {
       at = t => [o.x + d.x * t, o.y + d.y * t, o.z + d.z * t],
       under = t => {
         const [x, y, z] = at(t);
-        return x >= XW && x <= XE && z >= ZN && z <= ZS && y <= hAt(x, z);
+        return x >= X_OUEST && x <= X_EST && z >= Z_NORD && z <= Z_SUD && y <= hAt(x, z);
       };
     let a = 0;
     for (let t = 2; t < 12000; t += t < 600 ? 2 : 6) {
@@ -74,8 +74,8 @@ export function installerToucher(V) {
       bd = 22;
     if (g) {
       const upp = (2 * g.t * Math.tan((cam.fov * Math.PI) / 360)) / (cv.clientHeight || 1);
-      PI.forEach(p => {
-        if (!filt[p.c]) return;
+      PISTES.forEach(p => {
+        if (!filtres[p.c]) return;
         p.s.forEach(s => {
           for (let i = 2; i < s.length; i += 2) {
             const d = segD(g.x, g.z, s[i - 2], s[i - 1], s[i], s[i + 1]) / upp;
@@ -87,7 +87,7 @@ export function installerToucher(V) {
         });
       });
     }
-    if (filt.l)
+    if (filtres.l)
       lg.children.forEach(o => {
         const P = o.geometry.attributes.position,
           A = scr(new T.Vector3(P.getX(0), P.getY(0), P.getZ(0))),
@@ -117,11 +117,11 @@ export function installerToucher(V) {
     const x = +g.x.toFixed(1),
       z = +g.z.toFixed(1);
     select({ x, z });
-    const alt = Math.round(((hAt(x, z) / EX) * 10) / 10) * 10,
-      np = nearestPiste(x, z);
+    const alt = Math.round(((hAt(x, z) / EXAGERATION) * 10) / 10) * 10,
+      np = pisteLaPlusProche(x, z);
     $('#sheetBody').innerHTML = html`<h3><span class="bg-acc badge">Relief</span>Ici · ${alt} m</h3>
       ${html`<div class="meta">
-        ${np.p && np.d < 600 ? html`Piste la plus proche : <b>${np.p.n || CN[np.p.c]}</b> à ${Math.round(np.d / 10) * 10} m` : 'Loin des pistes'}
+        ${np.p && np.d < 600 ? html`Piste la plus proche : <b>${np.p.n || NOM_COULEUR[np.p.c]}</b> à ${Math.round(np.d / 10) * 10} m` : 'Loin des pistes'}
       </div>`}${html`<div class="row">
         <button class="btn acc" data-a3="pano" data-x="${x}" data-z="${z}">Quels sommets d'ici ?</button
         ><button class="btn ghost" data-a3="zoom" data-x="${x}" data-z="${z}">Zoomer ici</button
@@ -180,11 +180,11 @@ export function installerToucher(V) {
       a = b.dataset.a3;
     if (a === 'pano') {
       fermerFiche();
-      pano(x, z, `Vue depuis ce point (${Math.round(((hAt(x, z) / EX) * 10) / 10) * 10} m)`);
+      pano(x, z, `Vue depuis ce point (${Math.round(((hAt(x, z) / EXAGERATION) * 10) / 10) * 10} m)`);
     } else if (a === 'zoom') flyTo(x, z);
     else {
       fermerFiche();
-      pickAt(a, x, z);
+      choisirSurCarte(a, x, z);
     }
   });
   function onOri(e) {
@@ -205,14 +205,14 @@ export function installerToucher(V) {
       if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
         const r = await DeviceOrientationEvent.requestPermission();
         if (r !== 'granted') {
-          toast('Boussole refusée');
+          avertir('Boussole refusée');
           return;
         }
       }
       window.addEventListener('deviceorientation', onOri);
-      toast('Tenez le téléphone face aux montagnes');
+      avertir('Tenez le téléphone face aux montagnes');
     } catch (e) {
-      toast('Boussole indisponible : faites glisser pour tourner');
+      avertir('Boussole indisponible : faites glisser pour tourner');
     }
   }
 }

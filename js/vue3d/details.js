@@ -1,14 +1,36 @@
 /*
  * Vue 3D — Zoom : tuiles IGN plus détaillées plaquées sur le relief autour du centre de la vue.
- * Appelé une fois par init3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
+ * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
  * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
  */
-import { KX, KY, PRJ } from '../base/constantes.js';
-import { HOSTED } from '../base/outils.js';
-import { HD, HDL, HL0, HLA, HX, HY, la2t, lo2t, PRJf, t2la, t2lo, wURL } from '../carte/fonds.js';
-import { EX, GH, GW, loadImg, XE, XW, ZN, ZS } from '../carte/relief.js';
-import { ST, T3 } from '../etat.js';
-import { mode3 } from './commun.js';
+import { METRES_PAR_LAT, METRES_PAR_LON, projeter } from '../base/constantes.js';
+import { EN_LIGNE_HTTPS } from '../base/outils.js';
+import {
+  LAT_DETAIL,
+  latVersTuile,
+  LON_DETAIL,
+  lonVersTuile,
+  NB_TUILES_DETAIL_X,
+  NB_TUILES_DETAIL_Y,
+  PAS_LAT_DETAIL,
+  PAS_LON_DETAIL,
+  projeterExact,
+  tuileVersLat,
+  tuileVersLon,
+  urlTuileIgn
+} from '../carte/fonds.js';
+import {
+  chargerImage,
+  EXAGERATION,
+  HAUTEUR_RELIEF,
+  LARGEUR_RELIEF,
+  X_EST,
+  X_OUEST,
+  Z_NORD,
+  Z_SUD
+} from '../carte/relief.js';
+import { REGLAGES, VUE_3D } from '../etat.js';
+import { fond3d } from './commun.js';
 export function installerDetails(V) {
   const { H, R, T, cam, ctl, draw3, img, layers, phone, sc, size } = V;
   Object.assign(V, { detail, moving });
@@ -17,8 +39,8 @@ export function installerDetails(V) {
   //  1. zone moyenne : plan ou photo IGN détaillés fournis avec l'appli (fond/*_h*.webp, 2,3 m par pixel, hors ligne) ;
   //  2. zone proche, de près seulement : tuiles IGN très détaillées (environ 0,85 m par pixel), chargées en ligne
   //     comme sur la carte 2D et gardées en cache par le service worker ; sans elles, la zone 1 reste visible.
-  const cellX = (XE - XW) / (GW - 1),
-    cellZ = (ZS - ZN) / (GH - 1);
+  const cellX = (X_EST - X_OUEST) / (LARGEUR_RELIEF - 1),
+    cellZ = (Z_SUD - Z_NORD) / (HAUTEUR_RELIEF - 1);
   // bords fondus (petit masque agrandi) : pas de cassure nette entre une zone détaillée et le reste
   const dmask = document.createElement('canvas');
   dmask.width = dmask.height = 64;
@@ -35,20 +57,20 @@ export function installerDetails(V) {
   const DT = new Map(); // tuiles déjà chargées (fournies avec l'appli et en ligne)
   V.dDead = false;
   const dTile = (i, j) => {
-    const kk = mode3 + i + '_' + j;
+    const kk = fond3d + i + '_' + j;
     if (!DT.has(kk))
       DT.set(
         kk,
-        loadImg(`fond/${mode3}_h${i}_${j}.webp`).catch(() => null)
+        chargerImage(`fond/${fond3d}_h${i}_${j}.webp`).catch(() => null)
       );
     return DT.get(kk);
   };
   const hiTiles = (x0, z0, x1, z1) => {
     const need = [];
-    for (let i = 0; i < HX; i++)
-      for (let j = 0; j < HY; j++) {
-        const [a, b] = PRJ(HL0 + i * HD, HLA - j * HDL),
-          [c, d] = PRJ(HL0 + (i + 1) * HD, HLA - (j + 1) * HDL);
+    for (let i = 0; i < NB_TUILES_DETAIL_X; i++)
+      for (let j = 0; j < NB_TUILES_DETAIL_Y; j++) {
+        const [a, b] = projeter(LON_DETAIL + i * PAS_LON_DETAIL, LAT_DETAIL - j * PAS_LAT_DETAIL),
+          [c, d] = projeter(LON_DETAIL + (i + 1) * PAS_LON_DETAIL, LAT_DETAIL - (j + 1) * PAS_LAT_DETAIL);
         if (c > x0 && a < x1 && d > z0 && b < z1) need.push({ a, b, c, d, p: dTile(i, j) });
       }
     return need;
@@ -67,23 +89,23 @@ export function installerDetails(V) {
             DT.delete(kk); // réessayée plus tard (réseau revenu)
             ok(null);
           };
-          i.src = wURL(L, WZ, x, y);
+          i.src = urlTuileIgn(L, WZ, x, y);
         })
       );
     return DT.get(kk);
   };
   const wTiles = (x0, z0, x1, z1) => {
-    const L = mode3 === 'ortho' ? 'ortho' : 'plan',
-      tx0 = lo2t(x0 / KX + 6.85, WZ),
-      tx1 = lo2t(x1 / KX + 6.85, WZ),
-      ty0 = la2t(45.53 - z0 / KY, WZ),
-      ty1 = la2t(45.53 - z1 / KY, WZ),
+    const L = fond3d === 'ortho' ? 'ortho' : 'plan',
+      tx0 = lonVersTuile(x0 / METRES_PAR_LON + 6.85, WZ),
+      tx1 = lonVersTuile(x1 / METRES_PAR_LON + 6.85, WZ),
+      ty0 = latVersTuile(45.53 - z0 / METRES_PAR_LAT, WZ),
+      ty1 = latVersTuile(45.53 - z1 / METRES_PAR_LAT, WZ),
       need = [];
     if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 100) return need;
     for (let x = tx0; x <= tx1; x++)
       for (let y = ty0; y <= ty1; y++) {
-        const [a, b] = PRJf(t2lo(x, WZ), t2la(y, WZ)),
-          [c, d] = PRJf(t2lo(x + 1, WZ), t2la(y + 1, WZ));
+        const [a, b] = projeterExact(tuileVersLon(x, WZ), tuileVersLat(y, WZ)),
+          [c, d] = projeterExact(tuileVersLon(x + 1, WZ), tuileVersLat(y + 1, WZ));
         need.push({ a, b, c, d, p: wTile(L, x, y), w: 1 });
       }
     return need;
@@ -141,10 +163,10 @@ export function installerDetails(V) {
     async function dBuild(x, z) {
       dBusy = true;
       dWant = false;
-      const c0 = Math.max(0, Math.min(GW - 1 - DNX, Math.round((x - XW) / cellX - DNX / 2))),
-        r0 = Math.max(0, Math.min(GH - 1 - DNZ, Math.round((z - ZN) / cellZ - DNZ / 2))),
-        x0 = XW + c0 * cellX,
-        z0 = ZN + r0 * cellZ,
+      const c0 = Math.max(0, Math.min(LARGEUR_RELIEF - 1 - DNX, Math.round((x - X_OUEST) / cellX - DNX / 2))),
+        r0 = Math.max(0, Math.min(HAUTEUR_RELIEF - 1 - DNZ, Math.round((z - Z_NORD) / cellZ - DNZ / 2))),
+        x0 = X_OUEST + c0 * cellX,
+        z0 = Z_NORD + r0 * cellZ,
         x1 = x0 + DNX * cellX,
         z1 = z0 + DNZ * cellZ,
         sx = DPX / (x1 - x0),
@@ -159,17 +181,17 @@ export function installerDetails(V) {
         hide();
         return;
       }
-      const im = T3 ? T3.img : img;
+      const im = VUE_3D ? VUE_3D.img : img;
       dcx.globalCompositeOperation = 'source-over';
       dcx.globalAlpha = 1;
       dcx.clearRect(0, 0, DPX, DPX);
       // fond général d'abord (au cas où une tuile manque), puis les tuiles détaillées
       dcx.drawImage(
         im,
-        ((x0 - XW) / (XE - XW)) * im.width,
-        ((z0 - ZN) / (ZS - ZN)) * im.height,
-        ((x1 - x0) / (XE - XW)) * im.width,
-        ((z1 - z0) / (ZS - ZN)) * im.height,
+        ((x0 - X_OUEST) / (X_EST - X_OUEST)) * im.width,
+        ((z0 - Z_NORD) / (Z_SUD - Z_NORD)) * im.height,
+        ((x1 - x0) / (X_EST - X_OUEST)) * im.width,
+        ((z1 - z0) / (Z_SUD - Z_NORD)) * im.height,
         0,
         0,
         DPX,
@@ -186,7 +208,7 @@ export function installerDetails(V) {
       for (let i = 0; i < P.count; i++) {
         const col = i % (DNX + 1),
           row = (i / (DNX + 1)) | 0;
-        P.setY(i, (H[(r0 + row) * GW + c0 + col] / 100) * EX + 0.05 * o.off);
+        P.setY(i, (H[(r0 + row) * LARGEUR_RELIEF + c0 + col] / 100) * EXAGERATION + 0.05 * o.off);
       }
       P.needsUpdate = true;
       dgeo.computeVertexNormals();
@@ -226,7 +248,7 @@ export function installerDetails(V) {
       off: 2,
       lw: 0.45,
       // pas pendant le survol (trop de chargements) ni en mode économie
-      ok: () => HOSTED && !V.FLY && !(ST && ST.eco),
+      ok: () => EN_LIGNE_HTTPS && !V.FLY && !(REGLAGES && REGLAGES.eco),
       src: (x0, z0, x1, z1) => {
         const w = wTiles(x0, z0, x1, z1),
           keep = new Set(w.map(t => t.p));

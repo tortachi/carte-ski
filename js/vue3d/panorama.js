@@ -1,12 +1,12 @@
 /*
  * Vue 3D — Panorama « Quel est ce sommet ? » : la caméra se place au point touché et nomme les sommets.
- * Appelé une fois par init3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
+ * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
  * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
  */
-import { PRJ } from '../base/constantes.js';
+import { projeter } from '../base/constantes.js';
 import { $ } from '../base/outils.js';
-import { ASP, EX, XE, XW, ZN, ZS } from '../carte/relief.js';
-import { PO } from '../etat.js';
+import { EXAGERATION, orientationTexte, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
+import { POINTS } from '../etat.js';
 export function installerPanorama(V) {
   const { LB, T, cam, ctl, cv, draw3, hAt, on } = V;
   Object.assign(V, { pano, panoOff, panoSet });
@@ -16,7 +16,7 @@ export function installerPanorama(V) {
     ['Mont Blanc', 6.8652, 45.8326, 4808],
     ['Grande Casse', 6.8274, 45.4047, 3855]
   ].map(([n, lo, la, e]) => {
-    const [x, y] = PRJ(lo, la);
+    const [x, y] = projeter(lo, la);
     return { n, x, y, e, far: 1 };
   });
   function panoSet() {
@@ -28,23 +28,31 @@ export function installerPanorama(V) {
     cam.position.copy(V.PANO.eye);
     cam.lookAt(V.PANO.eye.clone().add(d));
     const deg = ((V.PANO.yaw * 180) / Math.PI + 360) % 360;
-    $('#panoTxt').textContent = `${V.PANO.lbl} · regard vers ${ASP(deg)} (${Math.round(deg)}°)`;
+    $('#panoTxt').textContent = `${V.PANO.lbl} · regard vers ${orientationTexte(deg)} (${Math.round(deg)}°)`;
     draw3();
   }
   function pano(x, y, lbl) {
     const z0 = hAt(x, y);
-    V.PANO = { eye: new T.Vector3(x, z0 + 0.25 + (3 * EX) / 10, y), yaw: V.PANO ? V.PANO.yaw : 0, pit: 0, lbl };
+    V.PANO = {
+      eye: new T.Vector3(x, z0 + 0.25 + (3 * EXAGERATION) / 10, y),
+      yaw: V.PANO ? V.PANO.yaw : 0,
+      pit: 0,
+      lbl
+    };
     ctl.enabled = false;
     cam.fov = 55;
     cam.updateProjectionMatrix();
     // sommets visibles (ligne de vue sur le relief IGN)
-    const pk = [...PO.filter(o => o.t === 'pic' && o.n && o.e).map(o => ({ n: o.n, x: o.x, y: o.y, e: +o.e })), ...FAR];
+    const pk = [
+      ...POINTS.filter(o => o.t === 'pic' && o.n && o.e).map(o => ({ n: o.n, x: o.x, y: o.y, e: +o.e })),
+      ...FAR
+    ];
     const ez = V.PANO.eye.y;
     V.PANO.lb = pk
       .map(p => {
         const d = Math.hypot(p.x - x, p.y - y);
         if (d < 20) return null;
-        const pz = (p.e / 10) * EX;
+        const pz = (p.e / 10) * EXAGERATION;
         let vis = true;
         if (!p.far) {
           const n = Math.ceil(d / 4);
@@ -56,14 +64,14 @@ export function installerPanorama(V) {
             }
           }
         } else {
-          const drop = ((d * 10) ** 2 / (2 * 6371000) / 10) * EX;
+          const drop = ((d * 10) ** 2 / (2 * 6371000) / 10) * EXAGERATION;
           const ang = (pz - drop - ez) / d;
           const ux = (p.x - x) / d,
             uy = (p.y - y) / d;
           for (let t = 8; ; t += 4) {
             const qx = x + ux * t,
               qy = y + uy * t;
-            if (qx < XW || qx > XE || qy < ZN || qy > ZS) break;
+            if (qx < X_OUEST || qx > X_EST || qy < Z_NORD || qy > Z_SUD) break;
             if ((hAt(qx, qy) - ez) / t > ang) {
               vis = false;
               break;

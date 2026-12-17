@@ -3,225 +3,235 @@
  * point perso.
  */
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, HOSTED, svg, vp } from '../base/outils.js';
-import { CX, CY, mine, persist, VH, VW, WIDE, X0 } from '../etat.js';
+import { $, calqueCarte, carteSvg, EN_LIGNE_HTTPS } from '../base/outils.js';
+import {
+  CARTE_HAUTEUR,
+  CARTE_LARGEUR,
+  CARTE_X,
+  CENTRE_X,
+  CENTRE_Y,
+  enregistrerChoix,
+  GRAND_ECRAN,
+  mesPoints
+} from '../etat.js';
 import { fermerFiche, ouvrirFiche } from './panneau.js';
 /* ================= Zoom, déplacement, étiquettes ================= */
-export let k = 1,
-  tx = 0,
-  ty = 0,
-  raf = 0,
-  dtm = 0;
-export const unit = () => Math.max(VW / (svg.clientWidth || 1), VH / (svg.clientHeight || 1));
-export function scaleIcons() {
-  const s = `scale(${(unit() / k).toFixed(4)})`;
-  vp.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', s));
+export let zoom = 1,
+  decalX = 0,
+  decalY = 0,
+  imageDemandee = 0,
+  minuterieDeplacement = 0;
+export const unite = () =>
+  Math.max(CARTE_LARGEUR / (carteSvg.clientWidth || 1), CARTE_HAUTEUR / (carteSvg.clientHeight || 1));
+export function ajusterIcones() {
+  const s = `scale(${(unite() / zoom).toFixed(4)})`;
+  calqueCarte.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', s));
 }
 // Taille des étiquettes selon le zoom : variables CSS posées sur la carte (CSSOM, permis par la CSP ; une
 // feuille <style> écrite par le script serait refusée sans 'unsafe-inline'). Règles dans css/app.css (.lbl).
-export function sizeText() {
-  const u = unit() / k;
-  const f = svg.classList.contains('photo') ? 1.6 : 1;
-  svg.style.setProperty('--lf', (12 * u).toFixed(3) + 'px');
-  svg.style.setProperty('--ls', (3.5 * u * f).toFixed(3) + 'px');
-  svg.style.setProperty('--lfv', (17 * u).toFixed(3) + 'px');
-  svg.style.setProperty('--lsv', (4 * u * f).toFixed(3) + 'px');
+export function ajusterTextes() {
+  const u = unite() / zoom;
+  const f = carteSvg.classList.contains('photo') ? 1.6 : 1;
+  carteSvg.style.setProperty('--lf', (12 * u).toFixed(3) + 'px');
+  carteSvg.style.setProperty('--ls', (3.5 * u * f).toFixed(3) + 'px');
+  carteSvg.style.setProperty('--lfv', (17 * u).toFixed(3) + 'px');
+  carteSvg.style.setProperty('--lsv', (4 * u * f).toFixed(3) + 'px');
 }
-export const apply = () => {
-  vp.setAttribute('transform', `translate(${tx} ${ty}) scale(${k})`);
-  if (!raf)
-    raf = requestAnimationFrame(() => {
-      raf = 0;
-      svg.classList.toggle('k3', k >= 3.2 && k < 7);
-      svg.classList.toggle('k4', k >= 7);
-      scaleIcons();
-      sizeText();
+export const appliquerVue = () => {
+  calqueCarte.setAttribute('transform', `translate(${decalX} ${decalY}) scale(${zoom})`);
+  if (!imageDemandee)
+    imageDemandee = requestAnimationFrame(() => {
+      imageDemandee = 0;
+      carteSvg.classList.toggle('k3', zoom >= 3.2 && zoom < 7);
+      carteSvg.classList.toggle('k4', zoom >= 7);
+      ajusterIcones();
+      ajusterTextes();
     });
-  clearTimeout(dtm);
-  dtm = setTimeout(() => {
+  clearTimeout(minuterieDeplacement);
+  minuterieDeplacement = setTimeout(() => {
     signaler('carte-bougee');
   }, 120);
 };
-export const toSvg = (cx, cy) => {
-  const pt = svg.createSVGPoint();
+export const versSvg = (cx, cy) => {
+  const pt = carteSvg.createSVGPoint();
   pt.x = cx;
   pt.y = cy;
-  return pt.matrixTransform(svg.getScreenCTM().inverse());
+  return pt.matrixTransform(carteSvg.getScreenCTM().inverse());
 };
-export let userMoved = 0;
-const zoomAt = (px, py, f) => {
-  const nk = Math.min(HOSTED ? 40 : 14, Math.max(0.8, k * f));
-  tx = px - ((px - tx) * nk) / k;
-  ty = py - ((py - ty) * nk) / k;
-  k = nk;
-  apply();
+export let carteBougee = 0;
+const zoomerEn = (px, py, f) => {
+  const nk = Math.min(EN_LIGNE_HTTPS ? 40 : 14, Math.max(0.8, zoom * f));
+  decalX = px - ((px - decalX) * nk) / zoom;
+  decalY = py - ((py - decalY) * nk) / zoom;
+  zoom = nk;
+  appliquerVue();
 };
-const fit = () => {
-  k = 1;
-  tx = 0;
-  ty = 0;
-  apply();
+const toutVoir = () => {
+  zoom = 1;
+  decalX = 0;
+  decalY = 0;
+  appliquerVue();
 };
-export const focusOn = (x, y, z = 4.5) => {
-  k = z;
-  tx = CX - x * k;
-  ty = CY - y * k;
-  apply();
+export const centrerSur = (x, y, z = 4.5) => {
+  zoom = z;
+  decalX = CENTRE_X - x * zoom;
+  decalY = CENTRE_Y - y * zoom;
+  appliquerVue();
 };
-export function fitBox(a, b, c, d) {
-  const z = Math.min(9, 0.8 * Math.min(VW / Math.max(c - a, 30), VH / Math.max(d - b, 30)));
-  focusOn((a + c) / 2, (b + d) / 2, z);
+export function cadrer(a, b, c, d) {
+  const z = Math.min(9, 0.8 * Math.min(CARTE_LARGEUR / Math.max(c - a, 30), CARTE_HAUTEUR / Math.max(d - b, 30)));
+  centrerSur((a + c) / 2, (b + d) / 2, z);
 }
-const ptrs = new Map();
-export let start = null,
-  downT = null,
-  moved = 0,
-  pinch = null;
-svg.addEventListener('pointerdown', e => {
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 1) {
-    start = { x: e.clientX, y: e.clientY, tx, ty };
-    downT = e.target;
-    moved = 0;
-  } else if (ptrs.size === 2) {
-    const [a, b] = [...ptrs.values()];
-    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), k };
+const doigts = new Map();
+export let debutGeste = null,
+  cibleAppui = null,
+  deplacementGeste = 0,
+  pincement = null;
+carteSvg.addEventListener('pointerdown', e => {
+  doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (doigts.size === 1) {
+    debutGeste = { x: e.clientX, y: e.clientY, tx: decalX, ty: decalY };
+    cibleAppui = e.target;
+    deplacementGeste = 0;
+  } else if (doigts.size === 2) {
+    const [a, b] = [...doigts.values()];
+    pincement = { d: Math.hypot(a.x - b.x, a.y - b.y), k: zoom };
   }
 });
 window.addEventListener('pointermove', e => {
-  if (!ptrs.has(e.pointerId)) return;
-  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-  if (ptrs.size === 2 && pinch) {
-    const [a, b] = [...ptrs.values()];
+  if (!doigts.has(e.pointerId)) return;
+  doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (doigts.size === 2 && pincement) {
+    const [a, b] = [...doigts.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
-    const m = toSvg((a.x + b.x) / 2, (a.y + b.y) / 2);
-    zoomAt(m.x, m.y, (pinch.k * d) / pinch.d / k);
-    moved = 99;
-    userMoved = Date.now();
-  } else if (ptrs.size === 1 && start) {
-    moved = Math.max(moved, Math.hypot(e.clientX - start.x, e.clientY - start.y));
-    if (moved > 6) {
-      userMoved = Date.now();
-      const p0 = toSvg(start.x, start.y),
-        p1 = toSvg(e.clientX, e.clientY);
-      tx = start.tx + p1.x - p0.x;
-      ty = start.ty + p1.y - p0.y;
-      apply();
+    const m = versSvg((a.x + b.x) / 2, (a.y + b.y) / 2);
+    zoomerEn(m.x, m.y, (pincement.k * d) / pincement.d / zoom);
+    deplacementGeste = 99;
+    carteBougee = Date.now();
+  } else if (doigts.size === 1 && debutGeste) {
+    deplacementGeste = Math.max(deplacementGeste, Math.hypot(e.clientX - debutGeste.x, e.clientY - debutGeste.y));
+    if (deplacementGeste > 6) {
+      carteBougee = Date.now();
+      const p0 = versSvg(debutGeste.x, debutGeste.y),
+        p1 = versSvg(e.clientX, e.clientY);
+      decalX = debutGeste.tx + p1.x - p0.x;
+      decalY = debutGeste.ty + p1.y - p0.y;
+      appliquerVue();
     }
   }
 });
-const up = e => {
-  if (!ptrs.has(e.pointerId)) return;
-  ptrs.delete(e.pointerId);
-  if (ptrs.size < 2) pinch = null;
-  if (ptrs.size === 0) {
-    if (moved <= 6 && start) tap(e);
-    start = null;
+const relacher = e => {
+  if (!doigts.has(e.pointerId)) return;
+  doigts.delete(e.pointerId);
+  if (doigts.size < 2) pincement = null;
+  if (doigts.size === 0) {
+    if (deplacementGeste <= 6 && debutGeste) toucher(e);
+    debutGeste = null;
   } else {
-    const r = [...ptrs.values()][0];
-    start = { x: r.x, y: r.y, tx, ty };
-    moved = 99;
+    const r = [...doigts.values()][0];
+    debutGeste = { x: r.x, y: r.y, tx: decalX, ty: decalY };
+    deplacementGeste = 99;
   }
 };
-window.addEventListener('pointerup', up);
+window.addEventListener('pointerup', relacher);
 window.addEventListener('pointercancel', e => {
-  ptrs.delete(e.pointerId);
-  start = null;
-  pinch = null;
+  doigts.delete(e.pointerId);
+  debutGeste = null;
+  pincement = null;
 });
-svg.addEventListener(
+carteSvg.addEventListener(
   'wheel',
   e => {
     e.preventDefault();
-    const p = toSvg(e.clientX, e.clientY);
-    zoomAt(p.x, p.y, e.deltaY < 0 ? 1.2 : 1 / 1.2);
+    const p = versSvg(e.clientX, e.clientY);
+    zoomerEn(p.x, p.y, e.deltaY < 0 ? 1.2 : 1 / 1.2);
   },
   { passive: false }
 );
-export const zc = () => {
-  const r = svg.getBoundingClientRect();
-  return toSvg(r.left + r.width / 2, r.top + r.height / 2);
+export const centreVue = () => {
+  const r = carteSvg.getBoundingClientRect();
+  return versSvg(r.left + r.width / 2, r.top + r.height / 2);
 };
 $('#zin').onclick = () => {
-  const c = zc();
-  zoomAt(c.x, c.y, 1.6);
+  const c = centreVue();
+  zoomerEn(c.x, c.y, 1.6);
 };
 $('#zout').onclick = () => {
-  const c = zc();
-  zoomAt(c.x, c.y, 1 / 1.6);
+  const c = centreVue();
+  zoomerEn(c.x, c.y, 1 / 1.6);
 };
-$('#zfit').onclick = fit;
+$('#zfit').onclick = toutVoir;
 new ResizeObserver(() => {
-  if (X0 !== undefined) apply();
-}).observe(svg);
+  if (CARTE_X !== undefined) appliquerVue();
+}).observe(carteSvg);
 
-export let addMode = false,
-  pending = null,
-  pickMode = null;
-function worldOf(e) {
-  const p = toSvg(e.clientX, e.clientY);
-  return { x: +((p.x - tx) / k).toFixed(1), y: +((p.y - ty) / k).toFixed(1) };
+export let modeAjout = false,
+  pointEnAttente = null,
+  modeChoix = null;
+function pointCarte(e) {
+  const p = versSvg(e.clientX, e.clientY);
+  return { x: +((p.x - decalX) / zoom).toFixed(1), y: +((p.y - decalY) / zoom).toFixed(1) };
 }
-export function tap(e) {
-  if (pickMode) {
-    const w = worldOf(e);
-    signaler('lieu-choisi', pickMode, w.x, w.y);
+export function toucher(e) {
+  if (modeChoix) {
+    const w = pointCarte(e);
+    signaler('lieu-choisi', modeChoix, w.x, w.y);
     return;
   }
-  if (addMode) {
-    pending = worldOf(e);
+  if (modeAjout) {
+    pointEnAttente = pointCarte(e);
     $('#pName').value = '';
     $('#dlgAdd').classList.add('on');
     $('#pName').focus();
     return;
   }
   $('#lay').classList.remove('on');
-  if (downT && downT.closest && downT.closest('#gMe')) {
+  if (cibleAppui && cibleAppui.closest && cibleAppui.closest('#gMe')) {
     ouvrirFiche('me');
     return;
   }
-  const g = downT && downT.closest && downT.closest('[data-id]');
+  const g = cibleAppui && cibleAppui.closest && cibleAppui.closest('[data-id]');
   if (g) ouvrirFiche(g.dataset.id);
   else fermerFiche();
 }
-const setAdd = v => {
-  addMode = v;
+const changerModeAjout = v => {
+  modeAjout = v;
   $('#addBtn').setAttribute('aria-pressed', v);
   $('#addBtn').textContent = v ? 'Touchez la carte…' : '+ Mon point';
 };
 $('#addBtn').onclick = () => {
-  setAdd(!addMode);
+  changerModeAjout(!modeAjout);
   fermerFiche();
 };
 $('#fAdd').addEventListener('submit', e => {
   e.preventDefault();
   const n = $('#pName').value.trim();
-  if (!n || !pending) return;
-  mine.push({
+  if (!n || !pointEnAttente) return;
+  mesPoints.push({
     id: 'm' + Date.now(),
     n,
     t: $('#pType').value,
-    x: pending.x,
-    y: pending.y,
+    x: pointEnAttente.x,
+    y: pointEnAttente.y,
     own: 1,
     ts: new Date().toLocaleDateString('fr-FR')
   });
-  persist();
+  enregistrerChoix();
   signaler('mes-points');
   $('#dlgAdd').classList.remove('on');
-  setAdd(false);
+  changerModeAjout(false);
 });
 $('#pCancel').onclick = () => $('#dlgAdd').classList.remove('on');
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
-export const setPickMode = v => (pickMode = v);
-export const setTy = v => (ty = v);
+export const changerModeChoix = v => (modeChoix = v);
+export const changerDecalY = v => (decalY = v);
 // en quittant la carte (téléphone) : fin du choix d'un lieu ; en y revenant : recadrer
 ecouter('ecran', (pv, v) => {
-  const wide = WIDE.matches;
+  const wide = GRAND_ECRAN.matches;
   if (v !== 'vMap' && !wide) {
-    pickMode = null;
+    modeChoix = null;
     $('#pickhint').classList.remove('on');
   }
-  if ((v === 'vMap' || wide) && X0 !== undefined) apply();
+  if ((v === 'vMap' || wide) && CARTE_X !== undefined) appliquerVue();
 });

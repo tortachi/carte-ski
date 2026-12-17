@@ -1,20 +1,20 @@
 /*
  * Calcul d'itinéraire (Dijkstra), sans affichage ni état global : tout ce qu'il utilise est passé en
- * paramètre, dont donnees = { pistes, remontees, reglages } (en pratique PI, LI et ST de js/etat.js).
+ * paramètre, dont donnees = { pistes, remontees, reglages } (en pratique PISTES, REMONTEES et REGLAGES de js/etat.js).
  * Il se teste directement dans Node (tests/logique.test.mjs). Le réseau G vient de js/logique/reseau.js.
  *
  * Dijkstra cherche le trajet le plus rapide à partir d'une heure de départ : le coût d'une arête dépend de
  * l'heure à laquelle on y arrive (attente, ouverture et fermeture des remontées, horaires des navettes et du
  * train), du niveau (pistes trop difficiles ignorées) et du rythme du skieur.
  */
-import { BUS_END, LINK, OPEN, rkP } from '../base/constantes.js';
-import { key, toMin } from '../base/outils.js';
+import { FIN_NAVETTES, OUVERTURE, rangPiste, REMONTEES_LIAISON } from '../base/constantes.js';
+import { cle, enMinutes } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
 
 // Vitesse moyenne à skis selon la couleur de la piste, en km/h (multipliée par le rythme choisi)
-export const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };
+export const VITESSES = { v: 15, b: 20, r: 20, n: 14, f: 10 };
 // Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
-export const TRAIN = [SAISON.trainViolet.versVal.map(toMin), SAISON.trainViolet.versTignes.map(toMin)];
+export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.trainViolet.versTignes.map(enMinutes)];
 
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
@@ -62,8 +62,8 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
     noTrain = noBus || !!opt.noTrain,
     pace = ST.pace,
     wait = ST.wait * 60,
-    cls = toMin(ST.close),
-    lk = toMin(ST.link);
+    cls = enMinutes(ST.close),
+    lk = enMinutes(ST.link);
   let hit = -1;
   while (h.length) {
     const [d, u] = pop();
@@ -80,22 +80,22 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
       let c;
       if (t === 0 || t === 5) {
         const p = PI[r];
-        if (rkP(p) > maxr) continue;
-        c = t === 0 ? L / ((SPD[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
+        if (rangPiste(p) > maxr) continue;
+        c = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       } else if (t === 1 || t === 3) {
         const l = LI[r];
         if (l.hide) continue;
-        const cl = LINK.has(key(l.n)) ? lk : cls;
+        const cl = REMONTEES_LIAISON.has(cle(l.n)) ? lk : cls;
         let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
-        if (clock < OPEN) w += (OPEN - clock) * 60;
+        if (clock < OUVERTURE) w += (OUVERTURE - clock) * 60;
         if (clock + w / 60 > cl) continue;
         c = L / l.v + w;
       } else if (t === 4) {
-        if (noBus || clock > BUS_END) continue;
+        if (noBus || clock > FIN_NAVETTES) continue;
         c = r * 60 + 300;
       } else if (t === 6) {
         if (noTrain) continue;
-        const nx = TRAIN[r].find(x => x >= clock + 1);
+        const nx = TRAIN_VIOLET[r].find(x => x >= clock + 1);
         if (nx === undefined) continue;
         c = (nx - clock) * 60 + 600;
       } else c = L / 1.2;
@@ -139,7 +139,7 @@ export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST }, l
     for (let a = G.rin.cnt[v]; a < G.rin.cnt[v + 1]; a++) {
       const j = G.rin.ix[a],
         t = G.ty[j];
-      if ((t === 0 || t === 5) && rkP(PI[G.rf[j]]) > lvl) continue;
+      if ((t === 0 || t === 5) && rangPiste(PI[G.rf[j]]) > lvl) continue;
       if ((t === 1 || t === 3) && LI[G.rf[j]].hide) continue;
       if ((t === 4 || t === 6) && ST.nobus) continue;
       const u = G.fr[j];

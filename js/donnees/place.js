@@ -5,13 +5,13 @@
 import { $ } from '../base/outils.js';
 import { placeOccupee } from '../base/stockage.js';
 import { quandEcran } from '../ecrans/navigation.js';
-const MEM_MAX = 5e6;
-export function bkMemShow() {
+const PLACE_MAX = 5e6;
+export function afficherPlace() {
   const o = $('#bkMem');
   if (!o) return;
   const { petites, grosses } = placeOccupee(),
     mo = n => (n / 1e6).toFixed(1).replace('.', ',') + ' Mo';
-  const pc = Math.min(100, Math.round((petites / MEM_MAX) * 100)),
+  const pc = Math.min(100, Math.round((petites / PLACE_MAX) * 100)),
     full = pc >= 80;
   o.hidden = false;
   o.textContent =
@@ -21,4 +21,4 @@ export function bkMemShow() {
   o.style.color = full ? 'var(--r)' : '';
   o.style.fontWeight = full ? '700' : '';
 }
-quandEcran('vMe', bkMemShow);
+quandEcran('vMe', afficherPlace);

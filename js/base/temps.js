@@ -5,9 +5,9 @@
  */
 import { lireBrut } from './stockage.js';
 /* ---- Heure de la station (Europe/Paris), quel que soit le fuseau réglé sur le téléphone ---- */
-export const TZ = 'Europe/Paris';
-const PARIS = new Intl.DateTimeFormat('en-GB', {
-  timeZone: TZ,
+export const FUSEAU = 'Europe/Paris';
+const FORMAT_PARIS = new Intl.DateTimeFormat('en-GB', {
+  timeZone: FUSEAU,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
@@ -17,50 +17,50 @@ const PARIS = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23'
 });
 /* Mode essai (Séjour › Mode essai) : l'appli se croit à un autre jour, pour l'essayer avant le séjour.
- * SIM = décalage en millisecondes ajouté à l'horloge du téléphone ; l'heure avance ensuite normalement.
+ * DECALAGE_ESSAI = décalage en millisecondes ajouté à l'horloge du téléphone ; l'heure avance ensuite normalement.
  * Seules la date et l'heure « de la station » sont décalées : les délais (météo vieille d'une heure,
  * dernière sauvegarde…) restent comptés en vrai temps. */
-export let SIM = 0;
+export let DECALAGE_ESSAI = 0;
 try {
   const s = JSON.parse(lireBrut('tvi3.sim'));
-  if (s && Number.isFinite(s.off)) SIM = s.off;
+  if (s && Number.isFinite(s.off)) DECALAGE_ESSAI = s.off;
 } catch (e) {}
-export const nowT = () => Date.now() + SIM;
+export const maintenant = () => Date.now() + DECALAGE_ESSAI;
 // { year, month, day, hour, minute, second } à Paris pour l'instant t (millisecondes)
-const parisParts = (t = nowT()) => {
+const partiesParis = (t = maintenant()) => {
   const o = {};
-  for (const p of PARIS.formatToParts(t)) if (p.type !== 'literal') o[p.type] = +p.value;
+  for (const p of FORMAT_PARIS.formatToParts(t)) if (p.type !== 'literal') o[p.type] = +p.value;
   return o;
 };
 // jour « AAAA-MM-JJ » à Paris
-export const dayOf = (t = nowT()) => {
-  const o = parisParts(t);
+export const jourDe = (t = maintenant()) => {
+  const o = partiesParis(t);
   return o.year + '-' + String(o.month).padStart(2, '0') + '-' + String(o.day).padStart(2, '0');
 };
 // secondes depuis minuit à Paris
-export const secOf = (t = nowT()) => {
-  const o = parisParts(t);
+export const secondesDe = (t = maintenant()) => {
+  const o = partiesParis(t);
   return o.hour * 3600 + o.minute * 60 + o.second;
 };
-export const nowMin = () => Math.floor(secOf() / 60);
+export const minutesMaintenant = () => Math.floor(secondesDe() / 60);
 // jour « AAAA-MM-JJ » décalé de n jours (calcul sur le calendrier, sans souci de changement d'heure)
-export const addDays = (d, n) => {
+export const ajouterJours = (d, n) => {
   const t = new Date(d + 'T12:00:00Z');
   t.setUTCDate(t.getUTCDate() + n);
   return t.toISOString().slice(0, 10);
 };
 // décalage de l'heure de Paris sur l'heure universelle à l'instant t (millisecondes : 1 h l'hiver, 2 h l'été)
-const parisOff = t => {
-  const o = parisParts(t);
+const decalageParis = t => {
+  const o = partiesParis(t);
   return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second) - Math.floor(t / 1000) * 1000;
 };
 // instant (millisecondes) correspondant au jour d à sec secondes après minuit, heure de Paris.
 // Le décalage est relu à l'instant trouvé : pris une seule fois, il était faux d'une heure les nuits de
 // changement d'heure (le 28 mars 2027 à 1 h, on trouvait 0 h).
-export const parisTime = (d, sec) => {
+export const heureParis = (d, sec) => {
   const g = Date.parse(d + 'T00:00:00Z') + sec * 1000;
-  return g - parisOff(g - parisOff(g));
+  return g - decalageParis(g - decalageParis(g));
 };
 // jour « AAAA-MM-JJ » à Paris aujourd'hui, et demain
-export const todayStr = () => dayOf();
-export const tomorrowStr = () => addDays(todayStr(), 1);
+export const aujourdhui = () => jourDe();
+export const demain = () => ajouterJours(aujourdhui(), 1);

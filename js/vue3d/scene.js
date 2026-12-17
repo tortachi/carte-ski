@@ -1,14 +1,14 @@
 /*
  * Vue 3D — Scène 3D : moteur de rendu, ciel, relief, lumière du soleil, altitude d'un point (hAt).
- * Appelé une fois par init3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
+ * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
  * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
  */
 import { $ } from '../base/outils.js';
-import { load } from '../base/stockage.js';
-import { nowMin, todayStr } from '../base/temps.js';
-import { EX, GH, GW, XE, XW, ZN, ZS } from '../carte/relief.js';
-import { SUNM } from '../etat.js';
-import { Q3_KEY, sunAzEl } from './commun.js';
+import { lire } from '../base/stockage.js';
+import { aujourdhui, minutesMaintenant } from '../base/temps.js';
+import { EXAGERATION, HAUTEUR_RELIEF, LARGEUR_RELIEF, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
+import { HEURE_SOLEIL } from '../etat.js';
+import { CLE_QUALITE_3D, positionSoleil } from './commun.js';
 export function installerScene(V) {
   const { H, T } = V;
   Object.assign(V, { sunLight });
@@ -41,18 +41,21 @@ export function installerScene(V) {
   sc.background = new T.CanvasTexture(sky);
   sc.fog = new T.Fog(new T.Color(hz), 2600, 5200);
   const cam = new T.PerspectiveCamera(45, 1, 2, 20000);
-  const geo = new T.PlaneGeometry(XE - XW, ZS - ZN, GW - 1, GH - 1);
+  const geo = new T.PlaneGeometry(X_EST - X_OUEST, Z_SUD - Z_NORD, LARGEUR_RELIEF - 1, HAUTEUR_RELIEF - 1);
   geo.rotateX(-Math.PI / 2);
-  geo.translate((XW + XE) / 2, 0, (ZN + ZS) / 2);
+  geo.translate((X_OUEST + X_EST) / 2, 0, (Z_NORD + Z_SUD) / 2);
   const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, (H[i] / 100) * EX);
+  for (let i = 0; i < pos.count; i++) pos.setY(i, (H[i] / 100) * EXAGERATION);
   geo.computeVertexNormals();
   // fond de 3072 px sur téléphone (environ 70 Mo avec sa copie) au lieu de 4096 : net sans trop de mémoire ;
   // si la 3D a fait planter l'appli la fois précédente (Q3_LOW), on revient à 2048 (environ 30 Mo)
   const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
-  const maxT = Math.min(phone ? (load(Q3_KEY, '') === 'low' ? 2048 : 3072) : 4096, R.capabilities.maxTextureSize);
+  const maxT = Math.min(
+    phone ? (lire(CLE_QUALITE_3D, '') === 'low' ? 2048 : 3072) : 4096,
+    R.capabilities.maxTextureSize
+  );
   const TW = maxT,
-    TH = Math.round((maxT * (ZS - ZN)) / (XE - XW));
+    TH = Math.round((maxT * (Z_SUD - Z_NORD)) / (X_EST - X_OUEST));
   const tc = document.createElement('canvas');
   tc.width = TW;
   tc.height = TH;
@@ -66,21 +69,21 @@ export function installerScene(V) {
   sc.add(sun);
   // lumière placée comme le vrai soleil, à l'heure du calque soleil s'il est affiché, sinon maintenant
   function sunLight() {
-    const m = SUNM !== null ? SUNM : Math.min(Math.max(nowMin(), 540), 1020),
-      [az, el] = sunAzEl(todayStr(), m);
+    const m = HEURE_SOLEIL !== null ? HEURE_SOLEIL : Math.min(Math.max(minutesMaintenant(), 540), 1020),
+      [az, el] = positionSoleil(aujourdhui(), m);
     const h = Math.max(el, 8) * (Math.PI / 180),
       a = az * (Math.PI / 180);
     sun.position.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
   }
   sunLight();
   const hAt = (x, z) => {
-    const c = Math.max(0, Math.min(GW - 1.001, ((x - XW) / (XE - XW)) * (GW - 1))),
-      r = Math.max(0, Math.min(GH - 1.001, ((z - ZN) / (ZS - ZN)) * (GH - 1)));
+    const c = Math.max(0, Math.min(LARGEUR_RELIEF - 1.001, ((x - X_OUEST) / (X_EST - X_OUEST)) * (LARGEUR_RELIEF - 1))),
+      r = Math.max(0, Math.min(HAUTEUR_RELIEF - 1.001, ((z - Z_NORD) / (Z_SUD - Z_NORD)) * (HAUTEUR_RELIEF - 1)));
     const c0 = c | 0,
       r0 = r | 0,
       fc = c - c0,
       fr = r - r0,
-      g = (a, b) => (H[b * GW + a] / 100) * EX;
+      g = (a, b) => (H[b * LARGEUR_RELIEF + a] / 100) * EXAGERATION;
     return (
       g(c0, r0) * (1 - fc) * (1 - fr) +
       g(c0 + 1, r0) * fc * (1 - fr) +

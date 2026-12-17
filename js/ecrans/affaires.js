@@ -1,15 +1,15 @@
 /*
  * Liste d'affaires, mode éco et mode gants.
  */
-import { $, html, obj, raw, toast } from '../base/outils.js';
-import { load, save } from '../base/stockage.js';
-import { hLoaded } from '../carte/fonds.js';
-import { loadDoneAt, setDONEAT, ST } from '../etat.js';
-import { gpsStart, setWatchId, watchId } from '../gps/suivi.js';
-import { trkNote } from '../gps/traces.js';
+import { $, avertir, brut, html, objet } from '../base/outils.js';
+import { ecrire, lire } from '../base/stockage.js';
+import { detailsCharges } from '../carte/fonds.js';
+import { changerFAITES_LE, lireFaitesLe, REGLAGES } from '../etat.js';
+import { changerSuiviGps, demarrerGps, suiviGps } from '../gps/suivi.js';
+import { noteEnregistrement } from '../gps/traces.js';
 import { quandEcran } from './navigation.js';
 /* ================= Liste d'affaires, mode éco ================= */
-const PACK = [
+const AFFAIRES = [
   'Casque',
   'Masque et lunettes de soleil',
   'Crème solaire indice 50 et stick lèvres',
@@ -23,70 +23,71 @@ const PACK = [
   "Pièce d'identité, carte bancaire",
   'DVA, pelle, sonde (hors-piste uniquement)'
 ];
-export function renderPack() {
-  const P = obj(load('tvi3.pack', {}));
+export function afficherAffaires() {
+  const P = objet(lire('tvi3.pack', {}));
   const packN = () => {
-    const n = PACK.filter((t, i) => P[i]).length;
-    $('#packN').textContent = `(${n}/${PACK.length})`;
+    const n = AFFAIRES.filter((t, i) => P[i]).length;
+    $('#packN').textContent = `(${n}/${AFFAIRES.length})`;
   };
   packN();
-  $('#pack').innerHTML = html`${PACK.map(
+  $('#pack').innerHTML = html`${AFFAIRES.map(
     (t, i) =>
       html`<label class="my4 fw500 chk"><input type="checkbox" data-pk="${i}" ${P[i] ? 'checked' : ''} /> ${t}</label>`
-  )}${raw('<button class="btn ghost mt6" id="packR">Tout décocher</button>')}`;
+  )}${brut('<button class="btn ghost mt6" id="packR">Tout décocher</button>')}`;
   $('#pack').onchange = e => {
     const i = e.target.dataset.pk;
     if (i === undefined) return;
-    const P2 = obj(load('tvi3.pack', {}));
+    const P2 = objet(lire('tvi3.pack', {}));
     P2[i] = e.target.checked;
-    save('tvi3.pack', P2);
+    ecrire('tvi3.pack', P2);
     Object.assign(P, P2);
     packN();
   };
   $('#packR').onclick = () => {
-    save('tvi3.pack', {});
-    renderPack();
+    ecrire('tvi3.pack', {});
+    afficherAffaires();
   };
 }
-function applyEco() {
-  const on = !!ST.eco;
+function appliquerEconomie() {
+  const on = !!REGLAGES.eco;
   if (on) document.documentElement.dataset.theme = 'dark';
-  else if (document.documentElement.dataset.theme === 'dark' && ECO_SET) delete document.documentElement.dataset.theme;
-  ECO_SET = on;
+  else if (document.documentElement.dataset.theme === 'dark' && ECONOMIE_REGLEE)
+    delete document.documentElement.dataset.theme;
+  ECONOMIE_REGLEE = on;
   $('#b3d').hidden = on;
   $('#sEco').checked = on;
-  trkNote();
+  noteEnregistrement();
   if (on) {
     $('#gHi2') && ($('#gHi2').innerHTML = '');
-    hLoaded.clear();
+    detailsCharges.clear();
   }
-  if (watchId !== null) {
-    navigator.geolocation.clearWatch(watchId);
-    setWatchId(null);
-    gpsStart();
+  if (suiviGps !== null) {
+    navigator.geolocation.clearWatch(suiviGps);
+    changerSuiviGps(null);
+    demarrerGps();
   }
 }
-let ECO_SET = false;
+let ECONOMIE_REGLEE = false;
 $('#sGlove').onchange = e => {
-  ST.glove = e.target.checked;
-  save('tvi3.set', ST);
-  applyGlove();
+  REGLAGES.glove = e.target.checked;
+  ecrire('tvi3.set', REGLAGES);
+  appliquerGants();
 };
 $('#sEco').onchange = e => {
-  ST.eco = e.target.checked;
-  save('tvi3.set', ST);
-  applyEco();
-  toast(ST.eco ? 'Mode économie activé' : 'Mode économie désactivé');
+  REGLAGES.eco = e.target.checked;
+  ecrire('tvi3.set', REGLAGES);
+  appliquerEconomie();
+  avertir(REGLAGES.eco ? 'Mode économie activé' : 'Mode économie désactivé');
 };
-export function initExtras2() {
-  setDONEAT(loadDoneAt());
-  renderPack();
-  applyEco();
+export function preparerAffaires() {
+  changerFAITES_LE(lireFaitesLe());
+  afficherAffaires();
+  appliquerEconomie();
 }
 
 /* ================= Mode gants ================= */
-export function applyGlove() {
-  document.body.classList.toggle('gloves', !!ST.glove);
-  $('#sGlove').checked = !!ST.glove;
+export function appliquerGants() {
+  document.body.classList.toggle('gloves', !!REGLAGES.glove);
+  $('#sGlove').checked = !!REGLAGES.glove;
 }
-quandEcran('vMe', renderPack);
+quandEcran('vMe', afficherAffaires);

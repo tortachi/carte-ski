@@ -17,14 +17,17 @@ after(async () => {
 
 test("l'appli démarre sans erreur et affiche la carte", async () => {
   assert.deepEqual(errors, []);
-  const n = await page.evaluate(() => ({ pistes: document.querySelectorAll('#gP .piste').length, lifts: LI.length }));
+  const n = await page.evaluate(() => ({
+    pistes: document.querySelectorAll('#gP .piste').length,
+    lifts: REMONTEES.length
+  }));
   assert.ok(n.pistes > 250, `${n.pistes} pistes dessinées`);
   assert.ok(n.lifts > 50);
 });
 
 test('chaque onglet s’affiche sans erreur', async () => {
   for (const v of ['vToday', 'vMe', 'vMap']) {
-    await page.evaluate(v => go(v), v);
+    await page.evaluate(v => afficherEcran(v), v);
     assert.ok(await page.evaluate(v => document.getElementById(v).classList.contains('on'), v), v);
     // du HTML échappé deux fois se verrait en texte : « <b>… » ou « &lt; »
     const txt = await page.evaluate(v => {
@@ -39,8 +42,8 @@ test('chaque onglet s’affiche sans erreur', async () => {
 
 test('itinéraires « Idées de journées » : toutes les pistes citées existent', async () => {
   const miss = await page.evaluate(() =>
-    IT.filter(it => itP(it).length !== it.p.length).map(
-      it => `${it.id} : ${itP(it).length} pistes trouvées sur ${it.p.length}`
+    IDEES.filter(it => pistesIdee(it).length !== it.p.length).map(
+      it => `${it.id} : ${pistesIdee(it).length} pistes trouvées sur ${it.p.length}`
     )
   );
   assert.deepEqual(miss, []);
@@ -48,10 +51,10 @@ test('itinéraires « Idées de journées » : toutes les pistes citées existen
 
 test('trajet : durée cohérente avec le détail des étapes, et pistes du bon niveau', async () => {
   const r = await page.evaluate(async () => {
-    const G = await graph();
-    const R = dijkstra(G, placeNodes(G, 'v:val'), placeNodes(G, 'v:lac'), 540, 2);
-    const S = summarize(G, R);
-    const tooHard = R.path.filter(j => (G.ty[j] === 0 || G.ty[j] === 5) && rkP(PI[G.rf[j]]) > 2).length;
+    const G = await reseau();
+    const R = dijkstra(G, noeudsDuLieu(G, 'v:val'), noeudsDuLieu(G, 'v:lac'), 540, 2);
+    const S = resumerTrajet(G, R);
+    const tooHard = R.path.filter(j => (G.ty[j] === 0 || G.ty[j] === 5) && rangPiste(PISTES[G.rf[j]]) > 2).length;
     return { t: R.t, sum: S.steps.reduce((a, s) => a + s.sec, 0), lifts: S.lifts, tooHard };
   });
   assert.ok(r.t > 20 * 60 && r.t < 3 * 3600, `durée ${r.t} s`);
@@ -62,11 +65,11 @@ test('trajet : durée cohérente avec le détail des étapes, et pistes du bon n
 
 test('heure limite de retour : on peut encore partir à l’heure trouvée, plus 3 minutes après', async () => {
   const r = await page.evaluate(async () => {
-    const G = await graph();
-    const src = [G.lift[LI.findIndex(l => l.n === 'Grande Motte')][1]],
-      dst = placeNodes(G, 'v:daille');
-    const D = latestDep(G, src, dst, 3);
-    const last = D.ski + 5; // latestDep garde 5 min de marge
+    const G = await reseau();
+    const src = [G.lift[REMONTEES.findIndex(l => l.n === 'Grande Motte')][1]],
+      dst = noeudsDuLieu(G, 'v:daille');
+    const D = dernierDepart(G, src, dst, 3);
+    const last = D.ski + 5; // dernierDepart garde 5 min de marge
     return {
       D,
       okAt: !!dijkstra(G, src, dst, last, 3, { noTrain: true }),
@@ -79,15 +82,15 @@ test('heure limite de retour : on peut encore partir à l’heure trouvée, plus
 });
 
 test('réglages : les dates du séjour se changent et sont gardées', async () => {
-  await page.evaluate(() => go('vMe'));
+  await page.evaluate(() => afficherEcran('vMe'));
   await page.fill('#sFrom', '2027-02-27');
   await page.fill('#sTo', '2027-03-06');
   await page.locator('#sTo').dispatchEvent('change');
   const r = await page.evaluate(() => ({
-    stay: { ...STAY },
+    stay: { ...SEJOUR },
     saved: JSON.parse(localStorage.getItem('tvi3.set')),
     label: document.getElementById('stayLbl').textContent,
-    days: stayDays().length
+    days: joursSejour().length
   }));
   assert.deepEqual(r.stay, { from: '2027-02-27', to: '2027-03-06' });
   assert.equal(r.saved.from, '2027-02-27');
@@ -96,20 +99,20 @@ test('réglages : les dates du séjour se changent et sont gardées', async () =
   // un dernier jour avant le premier est refusé
   await page.fill('#sTo', '2027-02-01');
   await page.locator('#sTo').dispatchEvent('change');
-  assert.equal(await page.evaluate(() => STAY.to), '2027-03-06');
+  assert.equal(await page.evaluate(() => SEJOUR.to), '2027-03-06');
   assert.deepEqual(errors, []);
 });
 
 test('sauvegarde : un fichier étranger est refusé, une vraie sauvegarde est reconnue', async () => {
   const r = await page.evaluate(async () => {
     const f = (o, n = 's.json') => new File([JSON.stringify(o)], n, { type: 'application/json' });
-    await bkPick(f({ hello: 1 }));
+    await choisirSauvegarde(f({ hello: 1 }));
     const refused = !document.getElementById('dlgBk').classList.contains('on');
-    await bkPick(
+    await choisirSauvegarde(
       f({ app: 'carte-ski', v: 1, data: { 'tvi3.done': '["p:chardons"]', 'autre.cle': '1', 'tvi3.x<y': '1' } })
     );
     const opened = document.getElementById('dlgBk').classList.contains('on');
-    const kept = Object.keys(bkPend || {});
+    const kept = Object.keys(sauvegardeEnAttente || {});
     document.getElementById('bkCancel').click();
     return { refused, opened, kept };
   });
@@ -121,7 +124,7 @@ test('sauvegarde : un fichier étranger est refusé, une vraie sauvegarde est re
 test('emojis : un nom coupé à 40 caractères ne casse jamais un emoji', async () => {
   const r = await page.evaluate(() => {
     const s = 'a'.repeat(39) + '🎿🎿';
-    return { cut: cut(s, 40), bad: /[\uD800-\uDBFF]$/.test(cut(s, 40)) };
+    return { cut: couper(s, 40), bad: /[\uD800-\uDBFF]$/.test(couper(s, 40)) };
   });
   assert.equal(r.cut, 'a'.repeat(39) + '🎿');
   assert.equal(r.bad, false);
@@ -139,9 +142,9 @@ test('sauvegarde : si la mémoire sature pendant un import « Remplacer », rien
       if (armed && k === 'tvi3.fav') throw new DOMException('plein', 'QuotaExceededError');
       return real.call(this, k, v);
     };
-    bkPend = { 'tvi3.done': '["p:autre"]', 'tvi3.fav': '["p:x"]' };
+    sauvegardeEnAttente = { 'tvi3.done': '["p:autre"]', 'tvi3.fav': '["p:x"]' };
     try {
-      bkApply('replace');
+      appliquerSauvegarde('replace');
     } finally {
       armed = false;
       Storage.prototype.setItem = real;
@@ -154,13 +157,13 @@ test('sauvegarde : si la mémoire sature pendant un import « Remplacer », rien
 
 test('bouton retour : ferme la fiche, puis revient à la carte au lieu de quitter', async () => {
   await page.evaluate(() => {
-    go('vMap');
-    openSheet('p:chardons');
+    afficherEcran('vMap');
+    ecrireFiche('p:chardons');
   });
   await page.goBack();
   await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => document.getElementById('sheet').classList.contains('on')), false);
-  await page.evaluate(() => go('vToday'));
+  await page.evaluate(() => afficherEcran('vToday'));
   await page.goBack();
   await page.waitForTimeout(150);
   assert.equal(await page.evaluate(() => document.getElementById('vMap').classList.contains('on')), true);
@@ -170,12 +173,12 @@ test('bouton retour : ferme la fiche, puis revient à la carte au lieu de quitte
 
 test('rappel de sauvegarde : affiché sans sauvegarde récente, masqué juste après un export', async () => {
   const r = await page.evaluate(() => {
-    done.add('p:chardons');
+    faites.add('p:chardons');
     localStorage.removeItem('tvi3.bkT');
-    const before = tdBackup() !== '';
+    const before = carteSauvegarde() !== '';
     localStorage.setItem('tvi3.bkT', String(Date.now()));
-    const after = tdBackup() !== '';
-    done.delete('p:chardons');
+    const after = carteSauvegarde() !== '';
+    faites.delete('p:chardons');
     localStorage.removeItem('tvi3.bkT');
     return { before, after };
   });
@@ -196,12 +199,12 @@ test('« Tout effacer » efface aussi dates, traces et anciennes données, mais 
     page.waitForEvent('load'),
     page.evaluate(() => document.querySelector('#fReset button[type=submit]').click())
   ]);
-  await page.waitForFunction(() => typeof PI !== 'undefined' && PI.length);
+  await page.waitForFunction(() => typeof PISTES !== 'undefined' && PISTES.length);
   const r = await page.evaluate(() => ({
     keys: cles().filter(k => /doneAt|trk|tvi2/.test(k)),
     stored: localStorage.getItem('tvi3.done'),
     set: !!localStorage.getItem('tvi3.set'),
-    done: done.size
+    done: faites.size
   }));
   assert.deepEqual(r.keys, []);
   assert.ok(r.set, 'réglages gardés');
@@ -212,7 +215,7 @@ test('« Tout effacer » efface aussi dates, traces et anciennes données, mais 
 
 test('dates : un jour qui n’existe pas est refusé', async () => {
   const r = await page.evaluate(() =>
-    ['2027-02-28', '2028-02-29', '2027-02-29', '2027-02-30', '2027-04-31', '2027-13-01', '27-03-01'].map(isDay)
+    ['2027-02-28', '2028-02-29', '2027-02-29', '2027-02-30', '2027-04-31', '2027-13-01', '27-03-01'].map(estJour)
   );
   assert.deepEqual(r, [true, true, false, false, false, false, false]);
 });
@@ -220,16 +223,16 @@ test('dates : un jour qui n’existe pas est refusé', async () => {
 test('fuseau horaire : un téléphone réglé sur New York affiche quand même l’heure de la station', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url, { timezoneId: 'America/New_York' });
   const r = await p.evaluate(() => ({
-    now: nowMin(),
-    today: todayStr(),
-    tomorrow: tomorrowStr(),
+    now: minutesMaintenant(),
+    today: aujourdhui(),
+    tomorrow: demain(),
     // 10:30 à Paris le 22 mars (heure d'hiver, UTC+1) et le 1er juillet (heure d'été, UTC+2)
-    winter: new Date(parisTime('2027-03-22', 37800)).toISOString(),
-    summer: new Date(parisTime('2027-07-01', 37800)).toISOString(),
+    winter: new Date(heureParis('2027-03-22', 37800)).toISOString(),
+    summer: new Date(heureParis('2027-07-01', 37800)).toISOString(),
     days: (() => {
-      STAY.from = '2027-03-27';
-      STAY.to = '2027-03-29'; // passage à l'heure d'été le 28 mars
-      return stayDays();
+      SEJOUR.from = '2027-03-27';
+      SEJOUR.to = '2027-03-29'; // passage à l'heure d'été le 28 mars
+      return joursSejour();
     })()
   }));
   await p.close();
@@ -257,13 +260,13 @@ test('journal des erreurs : une erreur dans un bouton est signalée et gardée',
   });
   await p.waitForTimeout(100);
   const r = await p.evaluate(() => {
-    go('vMe');
+    afficherEcran('vMe');
     return {
       log: JSON.parse(localStorage.getItem('tvi3.err')).map(e => e.m),
       shown: !document.getElementById('sErr').hidden,
       items: document.querySelectorAll('#errList li').length,
       toast: document.getElementById('toast').textContent,
-      exported: bkKeys().includes('tvi3.err')
+      exported: clesSauvegarde().includes('tvi3.err')
     };
   });
   await p.close();
@@ -278,8 +281,8 @@ test('journal des erreurs : une erreur dans un bouton est signalée et gardée',
 test('rendez-vous reçu par lien : on demande avant de remplacer celui qu’on a déjà', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const ll = await p.evaluate(() => {
-    const [x, y] = centerOf(byId[LI[0].id]);
-    const [lo, la] = unPRJ(x, y);
+    const [x, y] = centreDe(parId[REMONTEES[0].id]);
+    const [lo, la] = deprojeter(x, y);
     localStorage.setItem(
       'tvi3.rdv',
       JSON.stringify({ id: 'mien', n: 'Mon rendez-vous', x, y, t: '15:00', d: '2027-03-23' })
@@ -321,23 +324,23 @@ test('rendez-vous reçu par lien : on demande avant de remplacer celui qu’on a
 test('suivi GPS : la trace est écrite par lots, sans perdre de point', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const r = await p.evaluate(() => {
-    const key = 'tvi3.trk.' + todayStr();
+    const key = 'tvi3.trk.' + aujourdhui();
     supprimer(key);
-    REC = true;
-    const pts = PI[0].s[0];
+    ENREGISTREMENT = true;
+    const pts = PISTES[0].s[0];
     const stored = () => JSON.parse(lireBrut(key) || '[]').length;
     const seen = [];
     let n = 0;
     for (let i = 0; i + 1 < pts.length && n < 8; i += 2, n++) {
-      const [lo, la] = unPRJ(pts[i] + n * 5, pts[i + 1] + n * 5);
-      recPoint({ timestamp: Date.now(), coords: { latitude: la, longitude: lo, accuracy: 5 } });
+      const [lo, la] = deprojeter(pts[i] + n * 5, pts[i + 1] + n * 5);
+      ajouterPoint({ timestamp: Date.now(), coords: { latitude: la, longitude: lo, accuracy: 5 } });
       seen.push(stored());
     }
-    const shown = trkLoad(todayStr()).length;
+    const shown = lireTrace(aujourdhui()).length;
     window.dispatchEvent(new Event('pagehide')); // l'appli passe en arrière-plan ou se ferme
     const after = stored();
-    REC = false;
-    trkForget();
+    ENREGISTREMENT = false;
+    oublierTrace();
     supprimer(key);
     return { seen, shown, after, n };
   });
@@ -354,7 +357,7 @@ test('suivi GPS : la trace est écrite par lots, sans perdre de point', async ()
 
 test('accessibilité : listes en vrais boutons, focus gardé dans les fenêtres puis rendu', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
-  await p.evaluate(() => go('vMe'));
+  await p.evaluate(() => afficherEcran('vMe'));
   const divs = await p.evaluate(() => document.querySelectorAll('div.nm, span.chip[data-act]').length);
   assert.equal(divs, 0, 'plus aucun élément cliquable inaccessible au clavier');
   await p.focus('#reset');
@@ -367,12 +370,12 @@ test('accessibilité : listes en vrais boutons, focus gardé dans les fenêtres 
   await p.keyboard.press('Escape');
   await p.waitForTimeout(50);
   assert.equal(await p.evaluate(() => document.activeElement.id), 'reset', 'le focus revient au bouton');
-  const toast = await p.evaluate(() => {
-    toast('x');
+  const avis = await p.evaluate(() => {
+    avertir('x');
     const t = document.getElementById('toast');
     return [t.getAttribute('role'), t.getAttribute('aria-live')];
   });
-  assert.deepEqual(toast, ['status', 'polite']);
+  assert.deepEqual(avis, ['status', 'polite']);
   await p.close();
   assert.deepEqual(errs, []);
 });
@@ -380,10 +383,10 @@ test('accessibilité : listes en vrais boutons, focus gardé dans les fenêtres 
 test('place mémoire : affichée dans Séjour › Sauvegarde, en alerte au-delà de 80 %', async () => {
   const { page: p } = await openApp(browser, server.url);
   const r = await p.evaluate(() => {
-    go('vMe');
+    afficherEcran('vMe');
     const normal = document.getElementById('bkMem').textContent;
     localStorage.setItem('tvi3.essai', 'x'.repeat(4.2e6));
-    bkMemShow();
+    afficherPlace();
     const full = document.getElementById('bkMem').textContent;
     localStorage.removeItem('tvi3.essai');
     return { normal, full };
@@ -398,7 +401,7 @@ test('stockage : traces GPS et météo dans IndexedDB, déplacées depuis localS
   // une ancienne version avait rangé une trace dans localStorage
   await p.evaluate(() => localStorage.setItem('tvi3.trk.2027-03-19', '[[36000,1,2,5]]'));
   await p.reload();
-  await p.waitForFunction(() => typeof PI !== 'undefined' && PI.length);
+  await p.waitForFunction(() => typeof PISTES !== 'undefined' && PISTES.length);
   const r = await p.evaluate(async () => {
     const lu = (k, v) =>
       new Promise(res => {
@@ -408,18 +411,18 @@ test('stockage : traces GPS et météo dans IndexedDB, déplacées depuis localS
           q.onsuccess = () => res(q.result ?? v);
         };
       });
-    save('tvi3.trk.2027-03-18', [[1, 2, 3, 4]]);
+    ecrire('tvi3.trk.2027-03-18', [[1, 2, 3, 4]]);
     await new Promise(res => setTimeout(res, 100));
     return {
       ls: localStorage.getItem('tvi3.trk.2027-03-19'),
       idb: await lu('tvi3.trk.2027-03-19', null),
-      jours: trkDays(),
+      jours: joursAvecTrace(),
       ecrit: await lu('tvi3.trk.2027-03-18', null)
     };
   });
   await p.reload();
-  await p.waitForFunction(() => typeof PI !== 'undefined' && PI.length);
-  const apres = await p.evaluate(() => load('tvi3.trk.2027-03-18', null));
+  await p.waitForFunction(() => typeof PISTES !== 'undefined' && PISTES.length);
+  const apres = await p.evaluate(() => lire('tvi3.trk.2027-03-18', null));
   await p.close();
   assert.equal(r.ls, null, 'plus dans localStorage');
   assert.equal(r.idb, '[[36000,1,2,5]]', 'déplacée dans IndexedDB');
@@ -453,9 +456,9 @@ test('météo : une seule requête Open-Meteo pour les trois altitudes, libellé
     });
   });
   const r = await p.evaluate(async () => {
-    setWX(null);
-    await fetchWx(true);
-    return { n: WX && WX.d.length, codes: [null, 0, 1, 2, 3, 45, 51, 61, 71, 80, 85, 95].map(WMO) };
+    changerMETEO(null);
+    await telechargerMeteo(true);
+    return { n: METEO && METEO.d.length, codes: [null, 0, 1, 2, 3, 45, 51, 61, 71, 80, 85, 95].map(libelleTemps) };
   });
   await p.close();
   assert.equal(urls.length, 1);
@@ -497,23 +500,27 @@ test('suivi GPS : l’enregistrement reprend tout seul si Safari recharge l’ap
     await pret(p);
   };
   // enregistrement démarré, puis page rechargée (arrière-plan, manque de mémoire, mise à jour…)
-  await p.evaluate(() => recStart());
+  await p.evaluate(() => demarrerEnregistrement());
   await reload();
-  let s = await p.evaluate(() => ({ rec: REC, btn: $('#trkB').textContent, toast: $('#toast')?.textContent }));
+  let s = await p.evaluate(() => ({
+    rec: ENREGISTREMENT,
+    btn: $('#trkB').textContent,
+    toast: $('#toast')?.textContent
+  }));
   assert.equal(s.rec, true, 'enregistrement repris');
   assert.equal(s.btn, 'Arrêter');
   assert.match(s.toast, /repris/);
   // arrêté volontairement : pas de reprise
-  await p.evaluate(() => recStop());
+  await p.evaluate(() => arreterEnregistrement());
   await reload();
-  assert.equal(await p.evaluate(() => REC), false);
+  assert.equal(await p.evaluate(() => ENREGISTREMENT), false);
   // enregistrement oublié la veille : on ne le reprend pas aujourd'hui
   await p.evaluate(() => localStorage.setItem('tvi3.rec', JSON.stringify('2027-03-21')));
   await reload();
-  s = await p.evaluate(() => ({ rec: REC, flag: localStorage.getItem('tvi3.rec') }));
+  s = await p.evaluate(() => ({ rec: ENREGISTREMENT, flag: localStorage.getItem('tvi3.rec') }));
   assert.equal(s.rec, false);
   assert.equal(s.flag, '""');
-  assert.equal(await p.evaluate(() => bkKeys().includes('tvi3.rec')), false, 'pas dans les sauvegardes');
+  assert.equal(await p.evaluate(() => clesSauvegarde().includes('tvi3.rec')), false, 'pas dans les sauvegardes');
   await p.close();
   assert.deepEqual(errs, []);
 });
@@ -523,10 +530,10 @@ test('carte hors ligne : un réseau qui ne répond plus ne bloque pas le bouton'
   await p.unroute(/^https?:\/\/(?!127\.0\.0\.1)/);
   await p.route(/data\.geopf\.fr/, () => {}); // aucune réponse, jamais
   const r = await p.evaluate(async () => {
-    OFF_TIMEOUT = 300;
+    DELAI_TUILE = 300;
     const t = performance.now();
-    await offDl(['66000/47000', '66001/47000', '66002/47000']);
-    return { busy: offBusy, ms: performance.now() - t, toast: $('#toast').textContent };
+    await telechargerHorsLigne(['66000/47000', '66001/47000', '66002/47000']);
+    return { busy: horsLigneEnCours, ms: performance.now() - t, toast: $('#toast').textContent };
   });
   await p.close();
   assert.equal(r.busy, false, 'bouton libéré');
@@ -541,7 +548,7 @@ test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère t
   let demandes = 0;
   p.on('request', q => q.url().endsWith('/vendor/three.js') && demandes++);
   const r = await p.evaluate(async () => {
-    go('vMap');
+    afficherEcran('vMap');
     // une création de la vue 3D = un contexte WebGL demandé
     let made = 0;
     const real = HTMLCanvasElement.prototype.getContext;
@@ -549,15 +556,15 @@ test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère t
       if (/webgl/.test(t)) made++;
       return real.call(this, t, ...a);
     };
-    await Promise.all([open3d(), open3d()]);
-    const ok1 = !!T3,
+    await Promise.all([ouvrir3d(), ouvrir3d()]);
+    const ok1 = !!VUE_3D,
       labels = document.querySelectorAll('#lab3d > *').length,
       cv1 = $('#c3d');
-    close3d();
-    const after = { t3: T3, labels: document.querySelectorAll('#lab3d > *').length, newCanvas: $('#c3d') !== cv1 };
-    await open3d(); // rouvrir après fermeture
-    const ok2 = !!T3 && $('#v3d').classList.contains('on');
-    close3d();
+    fermer3d();
+    const after = { t3: VUE_3D, labels: document.querySelectorAll('#lab3d > *').length, newCanvas: $('#c3d') !== cv1 };
+    await ouvrir3d(); // rouvrir après fermeture
+    const ok2 = !!VUE_3D && $('#v3d').classList.contains('on');
+    fermer3d();
     return { made, ok1, labels, after, ok2 };
   });
   await p.close();
@@ -573,12 +580,12 @@ test('journal des erreurs : pas de boucle si l’affichage du journal plante', a
   const { page: p } = await openApp(browser, server.url);
   const r = await p.evaluate(() => {
     let calls = 0;
-    onErrLog(() => {
+    surErreurNotee(() => {
       calls++;
       throw new Error('affichage cassé');
     });
-    logErr('première');
-    return { calls, busy: errBusy, n: JSON.parse(localStorage.getItem('tvi3.err')).length };
+    noterErreur('première');
+    return { calls, busy: erreurEnCours, n: JSON.parse(localStorage.getItem('tvi3.err')).length };
   });
   await p.close();
   assert.deepEqual(r, { calls: 1, busy: false, n: 1 });
@@ -588,13 +595,13 @@ test('image du séjour : un échec est signalé au lieu de partager un fichier v
   const { page: p } = await openApp(browser, server.url);
   const r = await p.evaluate(async () => {
     // une journée de ski à résumer
-    done.add(PI[0].id);
-    DONEAT[PI[0].id] = todayStr();
+    faites.add(PISTES[0].id);
+    FAITES_LE[PISTES[0].id] = aujourdhui();
     HTMLCanvasElement.prototype.toBlob = cb => cb(null);
     let shared = false;
     navigator.share = async () => (shared = true);
     navigator.canShare = () => true;
-    await shareResume();
+    await partagerResume();
     return { shared, toast: $('#toast').textContent };
   });
   await p.close();
@@ -604,7 +611,7 @@ test('image du séjour : un échec est signalé au lieu de partager un fichier v
 
 test('accessibilité : barre d’onglets en navigation, onglet courant annoncé', async () => {
   const r = await page.evaluate(() => {
-    go('vToday');
+    afficherEcran('vToday');
     return {
       onglets: document.querySelectorAll('#tabs button').length,
       roles: document.querySelectorAll('#tabs [role]').length,
@@ -617,13 +624,13 @@ test('accessibilité : barre d’onglets en navigation, onglet courant annoncé'
 
 test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’office', async () => {
   const r = await page.evaluate(() => {
-    go('vToday');
+    afficherEcran('vToday');
     const n = q => document.querySelectorAll(q).length;
     return {
       aller: n('#tdGo'),
       mine: n('#tdDay'),
       // « Aller à… » est ouvert d'office pendant le séjour seulement (un test précédent a changé les dates)
-      ouvert: $('#tdGo').open === (todayStr() >= STAY.from && todayStr() <= STAY.to),
+      ouvert: $('#tdGo').open === (aujourdhui() >= SEJOUR.from && aujourdhui() <= SEJOUR.to),
       best: n('#tdBest'),
       wx: n('#tdWx'),
       heure: n('#cT'),
@@ -649,11 +656,11 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
 
 test('Aujourd’hui : « Itinéraire vers la maison » remplit « Aller à… »', async () => {
   const r = await page.evaluate(() => {
-    go('vToday');
-    tdFromV = '';
+    afficherEcran('vToday');
+    departHeureLimite = '';
     $('[data-tact=homego]').click();
     const sansDepart = /D'où partez-vous/.test($('#rOut').textContent);
-    tdFromV = 'v:lac';
+    departHeureLimite = 'v:lac';
     $('[data-tact=homego]').click();
     return { sansDepart, de: $('#rFrom').value, a: $('#rTo').value, ouvert: $('#tdGo').open };
   });
@@ -664,19 +671,19 @@ test('Aujourd’hui : « Itinéraire vers la maison » remplit « Aller à… »
 
 test('navettes : tracé le long des routes, arrêts traversés, option « sans navette »', async () => {
   const r = await page.evaluate(async () => {
-    const G = await graph(),
-      net = busNet(G),
+    const G = await reseau(),
+      net = reseauNavettes(G),
       run = (a, b, dep) => {
-        const R = dijkstra(G, placeNodes(G, a), placeNodes(G, b), dep, 3);
-        return R && summarize(G, R).steps;
+        const R = dijkstra(G, noeudsDuLieu(G, a), noeudsDuLieu(G, b), dep, 3);
+        return R && resumerTrajet(G, R).steps;
       };
     // Daille → Fornet : navette directe du réseau, qui passe par Val d'Isère
     const S = run('v:daille', 'v:fornet', 600),
       bus = S && S.find(s => s.kind === 'bus');
-    ST.nobus = true;
+    REGLAGES.nobus = true;
     const S2 = run('v:daille', 'v:fornet', 600);
     const tr = run('v:1800', 'v:daille', 1000);
-    ST.nobus = false;
+    REGLAGES.nobus = false;
     return {
       lignes: net.geo.size,
       lab: bus && bus.lab,
@@ -693,8 +700,8 @@ test('navettes : tracé le long des routes, arrêts traversés, option « sans n
 
 test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', async () => {
   const r = await page.evaluate(async () => {
-    go('vToday');
-    itMode('J');
+    afficherEcran('vToday');
+    modeIdees('J');
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)));
     return {
       repliables: ['#tdHome', '#tdBest', '#tdWx'].map(q => $(q) && $(q).tagName),
@@ -707,11 +714,11 @@ test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', 
 
 test('itinéraire : une piste découpée dans OSM n’apparaît qu’une fois', async () => {
   const r = await page.evaluate(async () => {
-    const G = await graph();
-    ST.nobus = true;
-    const R = dijkstra(G, placeNodes(G, 'v:valdaille'), placeNodes(G, 'v:lac'), 753, 2);
-    ST.nobus = false;
-    const S = summarize(G, R).steps;
+    const G = await reseau();
+    REGLAGES.nobus = true;
+    const R = dijkstra(G, noeudsDuLieu(G, 'v:valdaille'), noeudsDuLieu(G, 'v:lac'), 753, 2);
+    REGLAGES.nobus = false;
+    const S = resumerTrajet(G, R).steps;
     return {
       doublons: S.filter((s, i) => i && s.kind === 'p' && S[i - 1].kind === 'p' && s.lab === S[i - 1].lab).map(
         s => s.lab
@@ -725,21 +732,32 @@ test('itinéraire : une piste découpée dans OSM n’apparaît qu’une fois', 
 
 test('Ma journée : explique pourquoi une piste est inaccessible (navette, niveau)', async () => {
   const r = await page.evaluate(async () => {
-    const st = { ...ST },
-      day = { ...DAY, list: [...DAY.list] };
-    Object.assign(ST, { lvl: 1, nobus: true, home: 'aqua' });
-    Object.assign(DAY, { list: [PI.find(p => p.n === 'Aiguille Pers').id], from: 'home:', dep: '09:00', lunch: '' });
-    renderDay();
-    await optimizeDay();
+    const st = { ...REGLAGES },
+      day = { ...JOURNEE, list: [...JOURNEE.list] };
+    Object.assign(REGLAGES, { lvl: 1, nobus: true, home: 'aqua' });
+    Object.assign(JOURNEE, {
+      list: [PISTES.find(p => p.n === 'Aiguille Pers').id],
+      from: 'home:',
+      dep: '09:00',
+      lunch: ''
+    });
+    afficherJournee();
+    await optimiserJournee();
     const a = $('#dOut').textContent;
-    ST.nobus = false;
-    const G = await graph(),
-      top = PI.find(p => p.n === 'Aiguille Pers'),
-      s = mainSeg(top);
-    const b = whyNot(G, placeNodes(G, 'v:daille'), [nearOn(G, PI.indexOf(top), s[0], s[1])], 540, 1);
-    Object.assign(ST, st);
-    Object.assign(DAY, day);
-    renderDay();
+    REGLAGES.nobus = false;
+    const G = await reseau(),
+      top = PISTES.find(p => p.n === 'Aiguille Pers'),
+      s = segmentPrincipal(top);
+    const b = raisonSansTrajet(
+      G,
+      noeudsDuLieu(G, 'v:daille'),
+      [noeudSurPiste(G, PISTES.indexOf(top), s[0], s[1])],
+      540,
+      1
+    );
+    Object.assign(REGLAGES, st);
+    Object.assign(JOURNEE, day);
+    afficherJournee();
     return { a, b };
   });
   assert.match(r.a, /Aiguille Pers n'est pas accessible sans navette/);
@@ -748,7 +766,7 @@ test('Ma journée : explique pourquoi une piste est inaccessible (navette, nivea
 });
 
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
-  await page.evaluate(() => go('vMe'));
+  await page.evaluate(() => afficherEcran('vMe'));
   await page.waitForSelector('#stats .stat');
   const r = await page.evaluate(() => {
     return {
@@ -763,7 +781,7 @@ test('Prêt à partir : affiché la semaine avant le séjour seulement', async (
   const vu = async date => {
     const { page: p, errors: errs } = await openApp(browser, server.url, { date });
     const r = await p.evaluate(() => {
-      go('vToday');
+      afficherEcran('vToday');
       return { liste: !!$('#tdReady'), install: /Installer la carte/.test($('#tdTop').textContent) };
     });
     assert.deepEqual(errs, []);
@@ -778,24 +796,29 @@ test('Prêt à partir : affiché la semaine avant le séjour seulement', async (
 test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme avant', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url, { date: '2026-12-16T21:00:00+01:00' });
   const avant = await p.evaluate(() => {
-    done.add(PI[0].id);
-    persist();
+    faites.add(PISTES[0].id);
+    enregistrerChoix();
     return localStorage.getItem('tvi3.done');
   });
   // l'essai recharge l'appli : on attend la nouvelle page, pas l'ancienne
-  await Promise.all([p.waitForEvent('load'), p.evaluate(() => simStart('2027-03-21', 960))]);
+  await Promise.all([p.waitForEvent('load'), p.evaluate(() => demarrerEssai('2027-03-21', 960))]);
   await pret(p);
   const pendant = await p.evaluate(() => {
-    done.add(PI[1].id);
-    persist();
+    faites.add(PISTES[1].id);
+    enregistrerChoix();
     $('#trkB').click(); // pas d'enregistrement GPS pendant l'essai
-    return { jour: todayStr(), heure: fmt(nowMin()), bandeau: !$('#simB').hidden, rec: REC };
+    return {
+      jour: aujourdhui(),
+      heure: heureTexte(minutesMaintenant()),
+      bandeau: !$('#simB').hidden,
+      rec: ENREGISTREMENT
+    };
   });
   assert.deepEqual(pendant, { jour: '2027-03-21', heure: '16:00', bandeau: true, rec: false });
-  await Promise.all([p.waitForEvent('load'), p.evaluate(() => simStop(true))]);
+  await Promise.all([p.waitForEvent('load'), p.evaluate(() => arreterEssai(true))]);
   await pret(p);
   const apres = await p.evaluate(() => ({
-    jour: todayStr(),
+    jour: aujourdhui(),
     done: localStorage.getItem('tvi3.done'),
     copie: localStorage.getItem('tvi3.simBk'),
     bandeau: !$('#simB').hidden
@@ -807,7 +830,7 @@ test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme 
 
 test('alerte de retour : reste affichée jusqu’à « J’ai vu »', async () => {
   const r = await page.evaluate(async () => {
-    retAlert(14, 'Retour : partir avant 16:24');
+    alerteRetour(14, 'Retour : partir avant 16:24');
     await new Promise(f => setTimeout(f, 4000));
     const vue = !$('#retAlert').hidden;
     $('#retAOk').click();
@@ -847,7 +870,7 @@ test('maison : celle proposée par une ancienne version est gardée sur le tél�
   });
   await p.reload();
   await pret(p);
-  const r = await p.evaluate(() => [ST.home, JSON.parse(localStorage.getItem('tvi3.set')).home]);
+  const r = await p.evaluate(() => [REGLAGES.home, JSON.parse(localStorage.getItem('tvi3.set')).home]);
   assert.deepEqual(r, ['aqua', 'aqua']);
   await p.close();
 });
@@ -855,25 +878,25 @@ test('maison : celle proposée par une ancienne version est gardée sur le tél�
 test('survol 3D : suit l’itinéraire de la journée, s’arrête au doigt, rend la main', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const r = await p.evaluate(async () => {
-    DAY.list = PI.filter(x => ['Coupe du Monde', 'Double M'].includes(x.n)).map(x => x.id);
-    go('vIt');
-    itMode('J');
-    await optimizeDay();
+    JOURNEE.list = PISTES.filter(x => ['Coupe du Monde', 'Double M'].includes(x.n)).map(x => x.id);
+    afficherEcran('vIt');
+    modeIdees('J');
+    await optimiserJournee();
     $('#dShow').click();
     const bouton = !$('#bannerFly').hidden;
-    await open3d();
+    await ouvrir3d();
     const c0 = $('#c3d');
-    T3.fly();
+    VUE_3D.fly();
     await new Promise(f => setTimeout(f, 2500));
     const vol = $('#flybar').classList.contains('on') && $('#flyTxt').textContent.length > 0;
     const vitesses = [1, 2, 3].map(() => ($('#flyS').click(), $('#flyS').textContent)).join(' ');
     c0.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
     const arret = !$('#flybar').classList.contains('on');
-    close3d();
+    fermer3d();
     $('#bannerX').click(); // itinéraire fermé : plus de bouton de survol en 3D
-    await open3d();
+    await ouvrir3d();
     const sansItineraire = $('#fly3d').hidden;
-    close3d();
+    fermer3d();
     return { bouton, vol, vitesses, arret, sansItineraire };
   });
   await p.close();
@@ -884,8 +907,8 @@ test('survol 3D : suit l’itinéraire de la journée, s’arrête au doigt, ren
 test('3D : si l’appli s’est arrêtée net 3D ouverte, la 3D suivante est plus légère', async () => {
   const { page: p } = await openApp(browser, server.url);
   await p.evaluate(async () => {
-    go('vMap');
-    await open3d(); // ouverte : drapeau posé ; on « plante » en rechargeant sans fermer
+    afficherEcran('vMap');
+    await ouvrir3d(); // ouverte : drapeau posé ; on « plante » en rechargeant sans fermer
   });
   assert.equal(await p.evaluate(() => localStorage.getItem('tvi3.q3run')), '1');
   // un arrêt brutal (mémoire saturée) ne prévient pas : le drapeau reste. Un rechargement normal l'efface,
@@ -893,7 +916,7 @@ test('3D : si l’appli s’est arrêtée net 3D ouverte, la 3D suivante est plu
   await p.addInitScript(() => localStorage.setItem('tvi3.q3run', '1'));
   await p.reload();
   await pret(p);
-  const r = await p.evaluate(() => [load('tvi3.q3', ''), localStorage.getItem('tvi3.q3run')]);
+  const r = await p.evaluate(() => [lire('tvi3.q3', ''), localStorage.getItem('tvi3.q3run')]);
   assert.deepEqual(r, ['low', null]);
   await p.close();
 });
@@ -916,14 +939,14 @@ test('GPS : écran allumé pendant l’enregistrement, rendu à « Arrêter », 
     const retour = () => document.dispatchEvent(new Event('visibilitychange')); // retour au premier plan
     const pendant = [];
     for (let i = 0; i < 3; i++) {
-      REC = true;
-      await wakeOn();
+      ENREGISTREMENT = true;
+      await garderEcranAllume();
       retour();
       retour();
       await new Promise(r => setTimeout(r, 20));
       pendant.push(actifs);
-      REC = false;
-      wakeOff();
+      ENREGISTREMENT = false;
+      liberEcran();
     }
     return { pendant, apres: actifs };
   });
@@ -933,7 +956,7 @@ test('GPS : écran allumé pendant l’enregistrement, rendu à « Arrêter », 
 
 test('météo : une valeur manquante dans la prévision s’affiche « — », pas « 0 km/h » ni « soleil »', async () => {
   const r = await page.evaluate(() => {
-    const d = todayStr(),
+    const d = aujourdhui(),
       time = [...Array(24).keys()].map(h => d + 'T' + String(h).padStart(2, '0') + ':00'),
       col = v => time.map(() => v),
       h = {
@@ -947,10 +970,10 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
         snowfall: col(0),
         weather_code: col(0)
       };
-    WX = { t: Date.now(), d: [h, h, h] };
-    const now = $('#tdWx') ? (go('vToday'), renderToday(), $('#tdWx').textContent) : '',
-      heures = String(wxHoursHTML());
-    WX = null;
+    METEO = { t: Date.now(), d: [h, h, h] };
+    const now = $('#tdWx') ? (afficherEcran('vToday'), afficherAujourdhui(), $('#tdWx').textContent) : '',
+      heures = String(meteoHeuresHTML());
+    METEO = null;
     return { now, heures };
   });
   assert.match(r.now, /rafales —/);
@@ -961,11 +984,11 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
 
 test('SOS : position et piste proche affichées ; une position ancienne est signalée, SMS compris', async () => {
   const r = await page.evaluate(async () => {
-    const p = PI.find(x => x.n && x.c === 'r'),
+    const p = PISTES.find(x => x.n && x.c === 'r'),
       [x, y] = [p.s[0][0], p.s[0][1]],
       lire = async t => {
-        ME = { x, y, acc: 8, t };
-        await renderSos();
+        MA_POSITION = { x, y, acc: 8, t };
+        await afficherSos();
         const o = $('#sosPos');
         return {
           piste: o.textContent.includes(p.n),
@@ -975,8 +998,8 @@ test('SOS : position et piste proche affichées ; une position ancienne est sign
       };
     const frais = await lire(Date.now() - 20000),
       ancien = await lire(Date.now() - 5 * 60000);
-    ME = null;
-    drawMe();
+    MA_POSITION = null;
+    dessinerPosition();
     return { frais, ancien };
   });
   assert.equal(r.frais.piste, true);
@@ -990,7 +1013,7 @@ test('Aujourd’hui : la carte utile au moment de la journée s’ouvre d’elle
   const ouvert = async date => {
     const { page: p } = await openApp(browser, server.url, { date });
     const r = await p.evaluate(() => {
-      go('vToday');
+      afficherEcran('vToday');
       return ['tdGo', 'tdDay', 'tdHome', 'tdWx'].filter(id => $('#' + id) && $('#' + id).open);
     });
     await p.close();
@@ -1004,26 +1027,26 @@ test('Aujourd’hui : la carte utile au moment de la journée s’ouvre d’elle
 
 test('trajet tout en navette en pleine journée : le trajet à skis est proposé à côté', async () => {
   const r = await page.evaluate(async () => {
-    go('vToday');
-    const nb = ST.nobus,
-      home = ST.home;
-    ST.nobus = false;
-    ST.home = 'valdaille';
-    fillPlaces();
+    afficherEcran('vToday');
+    const nb = REGLAGES.nobus,
+      home = REGLAGES.home;
+    REGLAGES.nobus = false;
+    REGLAGES.home = 'valdaille';
+    remplirLieux();
     $('#rFrom').value = 'home:';
     $('#rTo').value = 'v:lac';
     $('#rDep').value = '10:30';
-    await routeNow();
+    await calculerTrajet();
     const rapide = { ski: !!$('#rSki'), texte: $('#rOut .alt') ? $('#rOut .alt').textContent : '' };
     $('#rSki').click();
     await new Promise(res => setTimeout(res, 50));
     const aSkis = {
       retour: !!$('#rFast'),
       navette: [...document.querySelectorAll('#rOut .steps li')].some(li => /Navette|Train/.test(li.textContent)),
-      reglage: ST.nobus
+      reglage: REGLAGES.nobus
     };
-    ST.nobus = nb;
-    ST.home = home;
+    REGLAGES.nobus = nb;
+    REGLAGES.home = home;
     return { rapide, aSkis };
   });
   assert.equal(r.rapide.ski, true);
@@ -1034,12 +1057,12 @@ test('trajet tout en navette en pleine journée : le trajet à skis est proposé
 test('trajet : pas de destination imposée, la dernière est retenue ; « Choisir sur la carte » est dans la liste', async () => {
   const { page: p } = await openApp(browser, server.url);
   const avant = await p.evaluate(async () => {
-    go('vToday');
+    afficherEcran('vToday');
     const vide = $('#rTo').value;
-    await routeNow();
+    await calculerTrajet();
     const msg = $('#rOut').textContent;
     $('#rTo').value = 'v:lac';
-    await routeNow();
+    await calculerTrajet();
     return { vide, msg };
   });
   assert.equal(avant.vide, '');
@@ -1061,8 +1084,8 @@ test('trajet : pas de destination imposée, la dernière est retenue ; « Choisi
 
 test('fiche piste : « Y aller » en premier, au plus 4 boutons visibles, le reste sous « Plus… »', async () => {
   const r = await page.evaluate(() => {
-    const p = PI.find(x => x.n);
-    openSheet(p.id);
+    const p = PISTES.find(x => x.n);
+    ecrireFiche(p.id);
     const vis = () =>
       [...document.querySelectorAll('#sheetBody button, #sheetBody summary')]
         .filter(b => b.checkVisibility())
@@ -1083,22 +1106,22 @@ test('fiche piste : « Y aller » en premier, au plus 4 boutons visibles, le res
 
 test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf si on l’a choisie ; le soir, départ affiché', async () => {
   const r = await page.evaluate(async () => {
-    go('vToday');
+    afficherEcran('vToday');
     $('#rFrom').value = 'home:';
     $('#rTo').value = 'v:lac';
     // appli ouverte à 9:00 puis laissée 20 min en arrière-plan : l'heure posée au lancement est vieillie
     $('#rDep').value = '09:00';
     $('#rDep').dataset.at = Date.now() - 20 * 60000;
     $('#rDep').dataset.manual = '';
-    await routeNow();
+    await calculerTrajet();
     const auto = $('#rDep').value;
     // heure choisie à la main : gardée
     $('#rDep').value = '14:00';
     $('#rDep').dispatchEvent(new Event('input'));
-    await routeNow();
+    await calculerTrajet();
     const main = { dep: $('#rDep').value, aff: $('#rOut .res').textContent.replace(/\s+/g, ' ').trim() };
     $('#rNow').click();
-    return { auto, main, now: fmt(nowMin()) };
+    return { auto, main, now: heureTexte(minutesMaintenant()) };
   });
   assert.equal(r.auto, r.now);
   assert.equal(r.main.dep, '14:00');
@@ -1106,9 +1129,9 @@ test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf
 
   const { page: p } = await openApp(browser, server.url, { date: '2027-03-22T16:50:00+01:00' });
   const soir = await p.evaluate(async () => {
-    go('vToday');
+    afficherEcran('vToday');
     $('#rTo').value = 'v:lac';
-    await routeNow();
+    await calculerTrajet();
     return $('#rOut .res').textContent.replace(/\s+/g, ' ').trim();
   });
   await p.close();
@@ -1117,14 +1140,14 @@ test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf
 
 test('dernière descente : changer de rythme change sa durée (résultat gardé en mémoire par rythme)', async () => {
   const r = await page.evaluate(async () => {
-    const G = await graph(),
-      pace = ST.pace,
-      top = G.lift[LI.findIndex(l => l.n === 'Olympique')][1];
-    ST.pace = 1;
-    const a = skiHome(G, top).R.t;
-    ST.pace = 0.65;
-    const b = skiHome(G, top).R.t;
-    ST.pace = pace;
+    const G = await reseau(),
+      pace = REGLAGES.pace,
+      top = G.lift[REMONTEES.findIndex(l => l.n === 'Olympique')][1];
+    REGLAGES.pace = 1;
+    const a = retourSkis(G, top).R.t;
+    REGLAGES.pace = 0.65;
+    const b = retourSkis(G, top).R.t;
+    REGLAGES.pace = pace;
     return { a, b };
   });
   assert.ok(r.b > r.a * 1.3, `rythme calme : ${r.b} s, rythme moyen : ${r.a} s`);
@@ -1145,21 +1168,21 @@ test('affichée dans le cadre d’un autre site, l’appli se masque et propose 
 
 test('alerte de retour : heures limites gardées en mémoire par lieu et réglages', async () => {
   const r = await page.evaluate(async () => {
-    const G = await graph(),
-      src = nearK(G, 1003, 906),
-      dst = placeNodes(G, 'v:lac');
-    depMemo.m.clear();
+    const G = await reseau(),
+      src = noeudsProches(G, 1003, 906),
+      dst = noeudsDuLieu(G, 'v:lac');
+    departsMemo.m.clear();
     const t0 = performance.now(),
-      a = latestDep(G, src, dst, 3),
+      a = dernierDepart(G, src, dst, 3),
       t1 = performance.now(),
-      b = latestDep(G, src, dst, 3),
+      b = dernierDepart(G, src, dst, 3),
       t2 = performance.now();
-    const n1 = depMemo.m.size;
-    const pace = ST.pace;
-    ST.pace = pace === 1 ? 1.2 : 1;
-    latestDep(G, src, dst, 3);
-    ST.pace = pace;
-    const n2 = depMemo.m.size;
+    const n1 = departsMemo.m.size;
+    const pace = REGLAGES.pace;
+    REGLAGES.pace = pace === 1 ? 1.2 : 1;
+    dernierDepart(G, src, dst, 3);
+    REGLAGES.pace = pace;
+    const n2 = departsMemo.m.size;
     return { same: JSON.stringify(a) === JSON.stringify(b), n1, n2, plusVite: t2 - t1 < (t1 - t0) / 3 };
   });
   assert.deepEqual(r, { same: true, n1: 1, n2: 2, plusVite: true });
@@ -1167,26 +1190,26 @@ test('alerte de retour : heures limites gardées en mémoire par lieu et réglag
 
 test('restaurants : lien vers les avis, et prix indicatif seulement s’il est renseigné', async () => {
   const r = await page.evaluate(() => {
-    const alt = PO.filter(o => o.t === 'resto' && !o.vil && o.n);
-    const inconnus = Object.keys(RESTO_PRIX).filter(k => !alt.some(o => key(o.n) === k));
-    const sansPrix = alt.filter(o => !(key(o.n) in RESTO_PRIX)).map(o => o.n);
-    const valeurs = Object.values(RESTO_PRIX).every(v => v === null || [1, 2, 3, 4].includes(v));
+    const alt = POINTS.filter(o => o.t === 'resto' && !o.vil && o.n);
+    const inconnus = Object.keys(PRIX_RESTOS).filter(k => !alt.some(o => cle(o.n) === k));
+    const sansPrix = alt.filter(o => !(cle(o.n) in PRIX_RESTOS)).map(o => o.n);
+    const valeurs = Object.values(PRIX_RESTOS).every(v => v === null || [1, 2, 3, 4].includes(v));
     const o = alt.find(x => x.n === 'Le Signal'),
-      k = key(o.n),
-      avant = RESTO_PRIX[k];
-    RESTO_PRIX[k] = null;
-    openSheet(o.id);
+      k = cle(o.n),
+      avant = PRIX_RESTOS[k];
+    PRIX_RESTOS[k] = null;
+    ecrireFiche(o.id);
     const lien = $('#sheetBody a[href*="google.com/maps"]').href,
       prix0 = /Prix/.test($('#sheetBody').textContent);
-    RESTO_PRIX[k] = 2;
-    openSheet(o.id);
+    PRIX_RESTOS[k] = 2;
+    ecrireFiche(o.id);
     const prix = $('#sheetBody .meta').textContent;
-    RESTO_PRIX[k] = avant;
+    PRIX_RESTOS[k] = avant;
     fermerFiche();
     return { inconnus, sansPrix, valeurs, lien, prix0, prix };
   });
-  assert.deepEqual(r.inconnus, [], 'nom de RESTO_PRIX introuvable dans les restaurants');
-  assert.deepEqual(r.sansPrix, [], 'restaurant d’altitude absent de RESTO_PRIX');
+  assert.deepEqual(r.inconnus, [], 'nom de PRIX_RESTOS introuvable dans les restaurants');
+  assert.deepEqual(r.sansPrix, [], 'restaurant d’altitude absent de PRIX_RESTOS');
   assert.ok(r.valeurs);
   assert.match(
     r.lien,

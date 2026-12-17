@@ -1,27 +1,27 @@
 /*
- * Démarrage : lecture de data.json et du stockage, puis init() remplit l'état et dessine chaque écran.
+ * Démarrage : lecture de data.json et du stockage, puis demarrer() remplit l'état et dessine chaque écran.
  * Lancé en dernier (js/main.js) : tous les modules sont chargés.
  */
-import { swRegister } from './appli/mise-a-jour.js';
-import { initToday } from './aujourdhui/ecran.js';
-import { rdvRead } from './aujourdhui/rendez-vous.js';
-import { $, arr, GEO, HOSTED, html, isHM, obj, pick, svg } from './base/outils.js';
-import { load, ouvrirStockage } from './base/stockage.js';
-import { renderLayers } from './carte/calques.js';
-import { focusOn } from './carte/deplacement.js';
-import { draw } from './carte/dessin.js';
-import { drawBg } from './carte/fonds.js';
-import { heights } from './carte/relief.js';
-import { initExtras2 } from './ecrans/affaires.js';
-import { renderList } from './ecrans/chercher.js';
-import { renderIt } from './ecrans/idees.js';
-import { renderMe } from './ecrans/reglages.js';
-import { byId, DAY, remplirEtat, setDAY } from './etat.js';
-import { readShared } from './gps/partage.js';
-import { recResume } from './gps/suivi.js';
-import { chargerMeteo, fetchWx, renderWx, WX } from './meteo/meteo.js';
-import { initRoute } from './trajet/lieux.js';
-export function bootFail(code) {
+import { enregistrerServiceWorker } from './appli/mise-a-jour.js';
+import { preparerAujourdhui } from './aujourdhui/ecran.js';
+import { lireRendezVousRecu } from './aujourdhui/rendez-vous.js';
+import { $, carteSvg, choisir, EN_LIGNE_HTTPS, estHeure, GPS_DISPONIBLE, html, objet, tableau } from './base/outils.js';
+import { lire, ouvrirStockage } from './base/stockage.js';
+import { afficherCalques } from './carte/calques.js';
+import { centrerSur } from './carte/deplacement.js';
+import { dessiner } from './carte/dessin.js';
+import { dessinerFond } from './carte/fonds.js';
+import { altitudes } from './carte/relief.js';
+import { preparerAffaires } from './ecrans/affaires.js';
+import { afficherListe } from './ecrans/chercher.js';
+import { afficherIdees } from './ecrans/idees.js';
+import { afficherSejour } from './ecrans/reglages.js';
+import { changerJOURNEE, JOURNEE, parId, remplirEtat } from './etat.js';
+import { lirePointPartage } from './gps/partage.js';
+import { reprendreEnregistrement } from './gps/suivi.js';
+import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/meteo.js';
+import { preparerTrajet } from './trajet/lieux.js';
+export function echecDemarrage(code) {
   const l = $('#loading');
   if (!l) return;
   l.innerHTML = html`<div class="tc pad20">
@@ -32,53 +32,53 @@ export function bootFail(code) {
   $('#bootRetry').onclick = () => location.reload();
 }
 // Démarrage de l'appli, une fois data.json lu : état rempli, puis chaque écran dessiné
-export function init(D) {
+export function demarrer(D) {
   remplirEtat(D);
   $('#loading').remove();
-  draw();
-  drawBg();
-  renderLayers();
-  renderIt();
-  renderList();
-  renderMe();
-  initRoute();
-  initExtras();
-  initExtras2();
-  focusOn(720, 790, svg.clientWidth < 700 ? 2.3 : 1.3);
-  initToday();
+  dessiner();
+  dessinerFond();
+  afficherCalques();
+  afficherIdees();
+  afficherListe();
+  afficherSejour();
+  preparerTrajet();
+  preparerReste();
+  preparerAffaires();
+  centrerSur(720, 790, carteSvg.clientWidth < 700 ? 2.3 : 1.3);
+  preparerAujourdhui();
 }
 /* ================= Démarrage des extras ================= */
-export function initExtras() {
-  setDAY(
+export function preparerReste() {
+  changerJOURNEE(
     Object.assign(
       { list: [], lunch: '', lt: '12:30', ld: 60, from: 'home:', dep: '09:00', snow: true },
-      obj(load('tvi3.day', {}))
+      objet(lire('tvi3.day', {}))
     )
   );
-  DAY.list = arr(DAY.list)
-    .filter(id => byId[id])
+  JOURNEE.list = tableau(JOURNEE.list)
+    .filter(id => parId[id])
     .slice(0, 14);
-  if (typeof DAY.from !== 'string') DAY.from = 'home:';
-  if (typeof DAY.lunch !== 'string') DAY.lunch = '';
-  if (!isHM(DAY.dep)) DAY.dep = '09:00';
-  if (!isHM(DAY.lt)) DAY.lt = '12:30';
-  DAY.ld = pick(+DAY.ld, [45, 60, 90], 60);
-  DAY.snow = DAY.snow !== false;
-  if (GEO) {
+  if (typeof JOURNEE.from !== 'string') JOURNEE.from = 'home:';
+  if (typeof JOURNEE.lunch !== 'string') JOURNEE.lunch = '';
+  if (!estHeure(JOURNEE.dep)) JOURNEE.dep = '09:00';
+  if (!estHeure(JOURNEE.lt)) JOURNEE.lt = '12:30';
+  JOURNEE.ld = choisir(+JOURNEE.ld, [45, 60, 90], 60);
+  JOURNEE.snow = JOURNEE.snow !== false;
+  if (GPS_DISPONIBLE) {
     $('#bGps').hidden = false;
     $('#gpsCard').hidden = false;
   }
 
-  recResume();
-  heights().catch(() => {});
-  renderWx();
-  if (HOSTED && navigator.onLine && (!WX || Date.now() - WX.t > 3600e3)) fetchWx();
+  reprendreEnregistrement();
+  altitudes().catch(() => {});
+  afficherMeteo();
+  if (EN_LIGNE_HTTPS && navigator.onLine && (!METEO || Date.now() - METEO.t > 3600e3)) telechargerMeteo();
   window.addEventListener('online', () => {
-    if (!WX || Date.now() - WX.t > 3600e3) fetchWx();
+    if (!METEO || Date.now() - METEO.t > 3600e3) telechargerMeteo();
   });
-  rdvRead();
-  readShared();
-  swRegister(); // mise à jour de l'appli : js/appli/mise-a-jour.js
+  lireRendezVousRecu();
+  lirePointPartage();
+  enregistrerServiceWorker(); // mise à jour de l'appli : js/appli/mise-a-jour.js
 }
 
 /* ================= Démarrage ================= */
@@ -92,10 +92,10 @@ Promise.all([lireDonnees, ouvrirStockage()])
   .then(([D]) => {
     chargerMeteo();
     try {
-      init(D);
+      demarrer(D);
     } catch (e) {
       console.error(e);
-      bootFail(true);
+      echecDemarrage(true);
     }
   })
-  .catch(() => bootFail(false));
+  .catch(() => echecDemarrage(false));

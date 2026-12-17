@@ -1,27 +1,30 @@
 /*
- * Données fixes de l'appli : projection lon/lat -> coordonnées carte (PRJ ; 1 unité = 10 m),
+ * Données fixes de l'appli : projection lon/lat -> coordonnées carte (projeter ; 1 unité = 10 m),
  * villages, couleurs et niveaux des pistes, types de points, notes, points ajoutés à la main,
  * itinéraires « Idées de journées ». Les horaires de la saison sont dans js/base/saison.js.
  */
-import { toMin } from './outils.js';
+import { enMinutes } from './outils.js';
 import { SAISON } from './saison.js';
-import { nowMin } from './temps.js';
+import { minutesMaintenant } from './temps.js';
 /* ================= Constantes ================= */
 // Horaires de la saison (js/base/saison.js), convertis en minutes depuis minuit
-export const OPEN = toMin(SAISON.ouverture),
-  DEP_MAX = toMin(SAISON.departMax),
-  BUS_END = toMin(SAISON.navettes);
+export const OUVERTURE = enMinutes(SAISON.ouverture),
+  DEPART_MAX = enMinutes(SAISON.departMax),
+  FIN_NAVETTES = enMinutes(SAISON.navettes);
 // heure de départ proposée : maintenant, ou 9:00 hors des heures de ski
-export const depDefault = () => {
-  const m = nowMin();
-  return m < OPEN || m > DEP_MAX ? 540 : m;
+export const departParDefaut = () => {
+  const m = minutesMaintenant();
+  return m < OUVERTURE || m > DEPART_MAX ? 540 : m;
 };
 // emprise de la carte (longitudes ouest et est, latitudes sud et nord)
-export const BB = [6.84, 7.11, 45.385, 45.535];
-export const KX = 7808.063,
-  KY = 11114;
-export const PRJ = (lo, la) => [+((lo - 6.85) * KX).toFixed(1), +((45.53 - la) * KY).toFixed(1)];
-export const VIL = [
+export const CADRE_GEO = [6.84, 7.11, 45.385, 45.535];
+export const METRES_PAR_LON = 7808.063,
+  METRES_PAR_LAT = 11114;
+export const projeter = (lo, la) => [
+  +((lo - 6.85) * METRES_PAR_LON).toFixed(1),
+  +((45.53 - la) * METRES_PAR_LAT).toFixed(1)
+];
+export const VILLAGES_CARTE = [
   ["Val d'Isère", 1003, 906],
   ['La Daille', 890, 765],
   ['Le Fornet', 1257, 880],
@@ -33,12 +36,12 @@ export const VIL = [
   ["Col de l'Iseran", 1407, 1240],
   ['Grande Motte', 190, 1305]
 ];
-export const CN = { v: 'Verte', b: 'Bleue', r: 'Rouge', n: 'Noire', f: 'Naturide' };
-export const CC = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: '#555' };
-export const RK = { v: 0, b: 1, r: 2, n: 3, f: 4 };
+export const NOM_COULEUR = { v: 'Verte', b: 'Bleue', r: 'Rouge', n: 'Noire', f: 'Naturide' };
+export const CSS_COULEUR = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: '#555' };
+export const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 4 };
 // niveau exigé pour emprunter une piste : les naturides du plan officiel (noires non damées) comptent comme des noires
-export const rkP = p => (p.nat ? 3 : RK[p.c]);
-export const PT = {
+export const rangPiste = p => (p.nat ? 3 : RANG_COULEUR[p.c]);
+export const TYPES_POINTS = {
   resto: ['#8a3ffc', 'R', 'Restaurant'],
   pique: ['#2e7d32', 'P', 'Pique-nique'],
   banc: ['#6d8b74', 'B', 'Banc'],
@@ -50,8 +53,8 @@ export const PT = {
   rdv: ['#0e4a5c', 'RV', 'Rendez-vous'],
   serv: ['#0e4a5c', 'i', 'Services']
 };
-export const GR = { backcountry: 'non damée', mogul: 'bosses', classic: 'damée' };
-export const NOTES = {
+export const TYPES_DAMAGE = { backcountry: 'non damée', mogul: 'bosses', classic: 'damée' };
+export const NOTES_PISTES = {
   'face de bellevarde': 'Piste de la descente olympique hommes de 1992. Pente maxi annoncée 71 %.',
   'coupe du monde': 'Tracé de la piste Coupe du monde « OK » (Oreiller-Killy), qui arrive à La Daille.',
   ok: 'Piste Coupe du monde « OK » (Oreiller-Killy), arrivée à La Daille.',
@@ -66,7 +69,7 @@ export const NOTES = {
   'johan clarey': 'Noire de Tovière vers Tignes Le Lac, anciennement « Trolles ».',
   'vallons de la sache': 'Itinéraire hors-piste : DVA, pelle, sonde et idéalement un guide.'
 };
-export const LNOTES = {
+export const NOTES_REMONTEES = {
   borsat: 'Liaison vers Tignes. Restaurant Les Marmottes au départ.',
   toviere: "Liaison Tignes Le Lac ↔ sommet de Tovière, vers Val d'Isère. Point photo au sommet (avec votre forfait).",
   'grande motte': "Téléphérique jusqu'à 3 456 m, point culminant du domaine.",
@@ -77,12 +80,12 @@ export const LNOTES = {
   merles: "Snowpark en haut du télésiège ; Phototrap juste avant l'arrivée.",
   "vallon de l'iseran": "Nouvelle télécabine mise en service pour l'hiver 2024-25."
 };
-export const LINK = new Set(['toviere', 'fresse', 'tufs', 'tommeuses', 'borsat']);
+export const REMONTEES_LIAISON = new Set(['toviere', 'fresse', 'tufs', 'tommeuses', 'borsat']);
 /* Prix des restaurants d'altitude, pour un plat : 1 = moins de 20 €, 2 = 20 à 30 €, 3 = 30 à 45 €,
- * 4 = plus de 45 €. Clé : nom du restaurant en minuscules, sans accents (voir key). À remplir seulement
+ * 4 = plus de 45 €. Clé : nom du restaurant en minuscules, sans accents (voir cle). À remplir seulement
  * avec une information vérifiée (carte du restaurant, ticket) : null = non renseigné, rien n'est affiché.
  * L'appli l'affiche comme indicatif. */
-export const RESTO_PRIX = {
+export const PRIX_RESTOS = {
   edelweiss: null,
   'le signal': null,
   "l'alpage": null,
@@ -93,12 +96,12 @@ export const RESTO_PRIX = {
   'les marmottes': null,
   'le palet': null
 };
-export const PRIX_TXT = ['', '€ · moins de 20 € le plat', '€€ · 20 à 30 €', '€€€ · 30 à 45 €', '€€€€ · plus de 45 €'];
+export const TEXTE_PRIX = ['', '€ · moins de 20 € le plat', '€€ · 20 à 30 €', '€€€ · 30 à 45 €', '€€€€ · plus de 45 €'];
 // Avis (Google Maps) : recherche par nom et station ; les villages de Tignes sont à l'ouest de x = 740
-export const avisURL = o =>
+export const lienAvis = o =>
   'https://www.google.com/maps/search/?api=1&query=' +
   encodeURIComponent(`${o.n} ${o.x < 740 ? 'Tignes' : "Val d'Isère"} restaurant`);
-export const EXTRA = [
+export const POINTS_AJOUTES = [
   [
     'x2',
     'Folie Douce / La Fruitière',
@@ -158,4 +161,4 @@ export const EXTRA = [
     "Snowpark de Tignes en haut du télésiège des Merles. Phototrap juste avant l'arrivée."
   ]
 ];
-export const LVN = ['', 'bleu', 'rouge', 'noir'];
+export const NOM_NIVEAU = ['', 'bleu', 'rouge', 'noir'];

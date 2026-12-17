@@ -2,17 +2,17 @@
  * Planning des 7 jours : quel secteur skier chaque jour selon la météo.
  */
 import { signaler } from '../base/evenements.js';
-import { $, html, obj, raw, toast } from '../base/outils.js';
-import { IT } from '../base/plan-officiel.js';
-import { load, save } from '../base/stockage.js';
-import { addDays, todayStr } from '../base/temps.js';
-import { itMode, showIt } from '../ecrans/idees.js';
-import { go, quandEcran } from '../ecrans/navigation.js';
-import { ST, STAY } from '../etat.js';
-import { ciel, WX, wxVal } from '../meteo/meteo.js';
+import { $, avertir, brut, html, objet } from '../base/outils.js';
+import { IDEES } from '../base/plan-officiel.js';
+import { ecrire, lire } from '../base/stockage.js';
+import { ajouterJours, aujourdhui } from '../base/temps.js';
+import { modeIdees, montrerIdee } from '../ecrans/idees.js';
+import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
+import { REGLAGES, SEJOUR } from '../etat.js';
+import { ciel, METEO, valeurMeteo } from '../meteo/meteo.js';
 /* ================= Planning des 7 jours ================= */
 // Secteurs : hauteur (1 = très exposé au vent et au jour blanc), forêt (1 = skiable par mauvais temps), idée de journée associée
-const SECT = [
+const SECTEURS = [
   {
     id: 'gm',
     n: 'Glacier de la Grande Motte',
@@ -68,21 +68,21 @@ const SECT = [
     d: 'longues descentes dans les arbres vers Les Brévières'
   }
 ];
-export function stayDays() {
+export function joursSejour() {
   const out = [];
-  for (let d = STAY.from; d <= STAY.to && out.length < 366; d = addDays(d, 1)) out.push(d);
+  for (let d = SEJOUR.from; d <= SEJOUR.to && out.length < 366; d = ajouterJours(d, 1)) out.push(d);
   return out;
 }
-function dayWx(d) {
-  if (!WX) return null;
-  const v = (i, k, h) => wxVal(i, k, h * 60, d);
+function meteoDuJour(d) {
+  if (!METEO) return null;
+  const v = (i, k, h) => valeurMeteo(i, k, h * 60, d);
   if (v(1, 'temperature_2m', 12) === null) return null;
   const H = [9, 10, 11, 12, 13, 14, 15, 16],
     avg = a => a.reduce((x, y) => x + y, 0) / a.length;
-  const pd = addDays(d, -1);
+  const pd = ajouterJours(d, -1);
   let night = 0;
   for (let h = 0; h < 8; h++) night += v(1, 'snowfall', h) || 0;
-  for (let h = 18; h < 24; h++) night += wxVal(1, 'snowfall', h * 60, pd) || 0;
+  for (let h = 18; h < 24; h++) night += valeurMeteo(1, 'snowfall', h * 60, pd) || 0;
   return {
     gust: Math.max(...H.map(h => v(2, 'wind_gusts_10m', h) || 0)),
     cloud: avg(H.map(h => v(1, 'cloud_cover', h) ?? 50)),
@@ -92,7 +92,7 @@ function dayWx(d) {
     code: v(1, 'weather_code', 12)
   };
 }
-function secScore(S, w) {
+function noteSecteur(S, w) {
   if (!w) return 0;
   let s = 0;
   if (w.gust >= 80) s -= 6 * S.hi;
@@ -103,7 +103,7 @@ function secScore(S, w) {
   if (w.night >= 10) s += 1 + S.hi;
   return s;
 }
-export function secWhy(S, w) {
+export function raisonSecteur(S, w) {
   if (!w) return 'Prévision pas encore disponible : proposition provisoire pour varier les secteurs.';
   const r = [];
   if (w.gust >= 60)
@@ -118,24 +118,24 @@ export function secWhy(S, w) {
   if (w.night >= 10) r.push(`${Math.round(w.night)} cm de fraîche la nuit`);
   return r.length ? r.join(' · ') : 'temps sans contrainte : on varie les secteurs';
 }
-export function makePlan() {
-  const days = stayDays(),
-    manual = obj(load('tvi3.plan', {})),
+export function preparerPlanning() {
+  const days = joursSejour(),
+    manual = objet(lire('tvi3.plan', {})),
     plan = {},
     used = {};
   days.forEach(d => {
-    if (SECT.some(s => s.id === manual[d])) used[manual[d]] = (used[manual[d]] || 0) + 1;
+    if (SECTEURS.some(s => s.id === manual[d])) used[manual[d]] = (used[manual[d]] || 0) + 1;
   });
   let prev = null;
   days.forEach(d => {
-    const w = dayWx(d);
-    let S = SECT.find(s => s.id === manual[d]);
+    const w = meteoDuJour(d);
+    let S = SECTEURS.find(s => s.id === manual[d]);
     if (!S) {
       let best = null,
         bs = -1e9;
-      SECT.forEach(s => {
+      SECTEURS.forEach(s => {
         const sc =
-          secScore(s, w) - 2.5 * (used[s.id] || 0) - (prev === s.id ? 4 : 0) + (w ? 0 : -SECT.indexOf(s) * 0.01);
+          noteSecteur(s, w) - 2.5 * (used[s.id] || 0) - (prev === s.id ? 4 : 0) + (w ? 0 : -SECTEURS.indexOf(s) * 0.01);
         if (sc > bs) {
           bs = sc;
           best = s;
@@ -149,16 +149,16 @@ export function makePlan() {
   });
   return plan;
 }
-function wxShort(w) {
+function meteoCourte(w) {
   if (!w) return '';
   const sky = w.vis < 2000 ? 'jour blanc' : ciel(w.cloud, ['grand beau', 'soleil et nuages', 'nuageux', 'couvert']);
   return `${sky} · ${Math.round(w.t)}° à 2 800 m · rafales ${Math.round(w.gust)} km/h${w.night >= 3 ? ' · ' + Math.round(w.night) + ' cm la nuit' : ''}`;
 }
-export function renderPlan() {
+export function afficherPlanning() {
   const o = $('#planOut');
   if (!o) return;
-  const P = makePlan(),
-    t = todayStr();
+  const P = preparerPlanning(),
+    t = aujourdhui();
   const cov = Object.values(P).filter(x => x.w).length;
   o.innerHTML = html`<p class="small">
       Un secteur par jour, choisi selon la
@@ -175,15 +175,15 @@ export function renderPlan() {
       const past = d < t;
       return html`<div class="card plan${d === t ? ' today' : ''}${past ? ' past' : ''}">
         <div class="prow">
-          <h4 class="pday">${short}${d === t ? raw("<small>aujourd'hui</small>") : ''}</h4>
+          <h4 class="pday">${short}${d === t ? brut("<small>aujourd'hui</small>") : ''}</h4>
           <select data-plan="${d}" aria-label="Secteur du ${lbl}">
-            ${SECT.map(s => html`<option value="${s.id}" ${s.id === S.id ? ' selected' : ''}>${s.n}</option>`)}
+            ${SECTEURS.map(s => html`<option value="${s.id}" ${s.id === S.id ? ' selected' : ''}>${s.n}</option>`)}
             <option value="">— automatique —</option>
           </select>
         </div>
         <p class="small pwhy">
-          ${w ? html`<b>${wxShort(w)}</b><br />` : ''}${manual ? 'Votre choix. ' : w ? secWhy(S, w) + ' ' : ''}${S.s} :
-          ${S.d}.
+          ${w ? html`<b>${meteoCourte(w)}</b><br />` : ''}${manual ? 'Votre choix. ' : w ? raisonSecteur(S, w) + ' ' : ''}${S.s}
+          : ${S.d}.
         </p>
         ${past ? '' : html`<button class="lnk plnk" data-tact="planday" data-id="${S.id}">Préparer cette journée ›</button>`}
       </div>`;
@@ -192,23 +192,23 @@ export function renderPlan() {
 document.addEventListener('change', e => {
   const s = e.target.closest('[data-plan]');
   if (!s) return;
-  const m = obj(load('tvi3.plan', {}));
+  const m = objet(lire('tvi3.plan', {}));
   if (s.value) m[s.dataset.plan] = s.value;
   else delete m[s.dataset.plan];
-  save('tvi3.plan', m);
-  renderPlan();
+  ecrire('tvi3.plan', m);
+  afficherPlanning();
   signaler('aujourdhui');
 });
-export function planDay(id) {
-  const S = SECT.find(s => s.id === id);
+export function planifierJour(id) {
+  const S = SECTEURS.find(s => s.id === id);
   if (!S) return;
-  const t = S.it && IT.find(x => x.id === S.it);
-  if (t && (t.lvl === 'r' || ST.lvl >= 3) && ST.lvl >= 2) {
-    showIt(t.id);
+  const t = S.it && IDEES.find(x => x.id === S.it);
+  if (t && (t.lvl === 'r' || REGLAGES.lvl >= 3) && REGLAGES.lvl >= 2) {
+    montrerIdee(t.id);
     return;
   }
-  go('vToday');
-  itMode('J');
-  toast('Secteur ' + S.n + ' : ajoutez-y des pistes, ou touchez Suggérer');
+  afficherEcran('vToday');
+  modeIdees('J');
+  avertir('Secteur ' + S.n + ' : ajoutez-y des pistes, ou touchez Suggérer');
 }
-quandEcran('vMe', renderPlan);
+quandEcran('vMe', afficherPlanning);

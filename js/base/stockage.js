@@ -2,17 +2,17 @@
  * Petites données (réglages, pistes faites, favoris…) : localStorage, synchrone mais limité à environ 5 Mo.
  * Grosses données (traces GPS jour par jour « tvi3.trk.AAAA-MM-JJ », météo « tvi3.wx ») : IndexedDB, sans
  * cette limite. IndexedDB ne répond qu'en différé : ses données sont lues une fois au démarrage
- * (ouvrirStockage, avant init) et gardées en mémoire ; ensuite, lire est immédiat et chaque écriture part
- * aussitôt vers IndexedDB. Le reste de l'appli ne voit pas la différence : load/save, lireBrut/ecrireBrut,
+ * (ouvrirStockage, avant demarrer) et gardées en mémoire ; ensuite, lire est immédiat et chaque écriture part
+ * aussitôt vers IndexedDB. Le reste de l'appli ne voit pas la différence : lire/ecrire, lireBrut/ecrireBrut,
  * supprimer et cles marchent pour les deux. Sans IndexedDB (navigateur ancien, mode privé), tout reste dans
  * localStorage, comme avant. */
 const GROS = k => k.startsWith('tvi3.trk.') || k === 'tvi3.wx';
 const gros = new Map(); // clé → texte JSON (copie en mémoire de IndexedDB)
 let idb = null; // base IndexedDB ouverte, ou null
 const enIdb = k => idb !== null && GROS(k);
-// une écriture IndexedDB refusée (mémoire du téléphone pleine) : prévenu par onGrosErreur
+// une écriture IndexedDB refusée (mémoire du téléphone pleine) : prévenu par surGrosErreur
 let grosErreur = () => {};
-export const onGrosErreur = f => (grosErreur = f);
+export const surGrosErreur = f => (grosErreur = f);
 const attendre = r =>
   new Promise((res, rej) => {
     r.onsuccess = () => res(r.result);
@@ -100,7 +100,7 @@ export const placeOccupee = () => {
   for (const [k, v] of gros) grosses += k.length + (v || '').length;
   return { petites, grosses };
 };
-export const load = (k, d) => {
+export const lire = (k, d) => {
   try {
     const v = JSON.parse(lireBrut(k));
     return v ?? d;
@@ -108,4 +108,4 @@ export const load = (k, d) => {
     return d;
   }
 };
-export const save = (k, v) => ecrireBrut(k, JSON.stringify(v));
+export const ecrire = (k, v) => ecrireBrut(k, JSON.stringify(v));

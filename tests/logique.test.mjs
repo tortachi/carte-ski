@@ -4,14 +4,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readJSON } from './aide.mjs';
-import { planFix, PLAN_JOIN, VILLAGES } from '../js/base/plan-officiel.js';
-import { rkP } from '../js/base/constantes.js';
-import { compacterReseau, near, nearK, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
+import { corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../js/base/plan-officiel.js';
+import { rangPiste } from '../js/base/constantes.js';
+import { compacterReseau, noeudProche, noeudsProches, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
 import { plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
 
 // données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
 const D = readJSON('data.json');
-planFix(D.pistes, D.lifts, D.pois);
+corrigerAvecPlan(D.pistes, D.lifts, D.pois);
 const G = compacterReseau(reparerReseau(readJSON('graph.json'), D.pistes, D.lifts));
 const REGLAGES = { pace: 1, wait: 6, close: '16:45', link: '16:15', nobus: false };
 const donnees = (reglages = {}) => ({ pistes: D.pistes, remontees: D.lifts, reglages: { ...REGLAGES, ...reglages } });
@@ -70,7 +70,7 @@ test('petit réseau : le rythme « tranquille » rallonge les pistes', () => {
 /* ---------- Le vrai réseau du domaine ---------- */
 test('réseau : réparations et jonctions du plan officiel appliquées', () => {
   assert.ok(G.stitched > 0);
-  assert.equal(G.joins, PLAN_JOIN.length, 'une jonction du plan officiel n’a pas trouvé sa cible');
+  assert.equal(G.joins, PLAN_JONCTIONS.length, 'une jonction du plan officiel n’a pas trouvé sa cible');
 });
 
 test('depuis le haut de chaque remontée, on peut rentrer dans chaque village (niveau noir, départ 9 h)', () => {
@@ -106,7 +106,7 @@ test('un niveau plus élevé ne rallonge jamais le trajet', () => {
 test('trajet au niveau rouge : aucune piste noire empruntée', () => {
   const R = chemin(village('val'), village('lac'), 540, 2);
   assert.ok(R.t > 20 * 60 && R.t < 3 * 3600, `durée ${R.t} s`);
-  const tropDures = R.path.filter(j => (G.ty[j] === 0 || G.ty[j] === 5) && rkP(D.pistes[G.rf[j]]) > 2);
+  const tropDures = R.path.filter(j => (G.ty[j] === 0 || G.ty[j] === 5) && rangPiste(D.pistes[G.rf[j]]) > 2);
   assert.equal(tropDures.length, 0);
 });
 
@@ -159,7 +159,7 @@ test('point le plus proche : la grille donne le même résultat qu’un parcours
     const x = -500 + hasard() * 2600,
       y = -500 + hasard() * 2400;
     const b = brute(x, y);
-    if (near(G, x, y) !== b.n || nearK(G, x, y).join() !== b.k.join()) out.push([x, y]);
+    if (noeudProche(G, x, y) !== b.n || noeudsProches(G, x, y).join() !== b.k.join()) out.push([x, y]);
   }
   assert.deepEqual(out, []);
 });

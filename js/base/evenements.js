@@ -1,7 +1,7 @@
 /*
  * Événements de l'appli : un module signale qu'une chose a changé, par exemple signaler('aujourdhui') après
  * avoir modifié la journée prévue ; les écrans qui s'y sont abonnés au chargement, par exemple
- * ecouter('aujourdhui', renderToday), se redessinent.
+ * ecouter('aujourdhui', afficherAujourdhui), se redessinent.
  *
  * Pourquoi : sans cela, la carte ou le GPS devaient importer les écrans pour les redessiner, et les écrans
  * importaient la carte et le GPS : des dépendances circulaires (A importe B qui importe A), fragiles et

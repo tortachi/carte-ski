@@ -7,47 +7,47 @@
  * Jamais pendant un guidage GPS. La page se recharge aussitôt : elle ne mélange jamais son code avec les fichiers
  * d'une autre version (avant, la nouvelle version prenait la main pendant que l'ancien code tournait encore,
  * et la vue 3D chargeait alors les fichiers de la nouvelle). */
-import { $, barW, HOSTED, html, toast } from '../base/outils.js';
-import { GUIDE } from '../etat.js';
-import { trkFlush } from '../gps/suivi.js';
-const SW = HOSTED && 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+import { $, avertir, EN_LIGNE_HTTPS, html, largeurBarres } from '../base/outils.js';
+import { GUIDAGE } from '../etat.js';
+import { ecrireTrace } from '../gps/suivi.js';
+const SERVICE_WORKER = EN_LIGNE_HTTPS && 'serviceWorker' in navigator ? navigator.serviceWorker : null;
 // version qui gère la page : quand elle est remplacée par une autre, la page se recharge. Au tout premier
 // lancement, il n'y en a pas encore : cette première prise en main ne recharge pas (rien à remplacer).
-let swCtl = SW && SW.controller,
-  swReg = null,
-  swReloading = false;
-function swApply(force) {
-  const w = swReg && swReg.waiting;
-  if (!w || !SW.controller || (!force && GUIDE)) return false;
-  trkFlush(); // trace GPS en cours : écrite avant le rechargement (l'enregistrement reprend ensuite tout seul)
+let swControleur = SERVICE_WORKER && SERVICE_WORKER.controller,
+  swEnregistrement = null,
+  rechargementEnCours = false;
+function appliquerMiseAJour(force) {
+  const w = swEnregistrement && swEnregistrement.waiting;
+  if (!w || !SERVICE_WORKER.controller || (!force && GUIDAGE)) return false;
+  ecrireTrace(); // trace GPS en cours : écrite avant le rechargement (l'enregistrement reprend ensuite tout seul)
   w.postMessage('skip');
   return true;
 }
-if (SW) {
-  SW.addEventListener('controllerchange', () => {
-    if (!swCtl) {
-      swCtl = SW.controller;
+if (SERVICE_WORKER) {
+  SERVICE_WORKER.addEventListener('controllerchange', () => {
+    if (!swControleur) {
+      swControleur = SERVICE_WORKER.controller;
       return;
     }
-    if (swReloading) return;
-    swReloading = true;
-    if (verBusy) toast('Nouvelle version installée');
-    setTimeout(() => location.reload(), verBusy ? 400 : 0);
+    if (rechargementEnCours) return;
+    rechargementEnCours = true;
+    if (versionOccupee) avertir('Nouvelle version installée');
+    setTimeout(() => location.reload(), versionOccupee ? 400 : 0);
   });
-  SW.getRegistration()
+  SERVICE_WORKER.getRegistration()
     .then(r => {
-      if (r && !swReg) swReg = r;
-      swApply();
+      if (r && !swEnregistrement) swEnregistrement = r;
+      appliquerMiseAJour();
     })
     .catch(() => {});
-  document.addEventListener('visibilitychange', () => swApply());
+  document.addEventListener('visibilitychange', () => appliquerMiseAJour());
 }
 /* Progression du téléchargement de la carte hors ligne (premier lancement, environ 14 Mo).
  * Le service worker envoie { type: 'sw-progres', fait, total } pendant son installation (tools/sw-body.js).
  * Au premier lancement seulement (aucune version installée), un bandeau prévient (Wi-Fi conseillé) et montre
  * le pourcentage, puis confirme que la carte marche hors ligne. Une mise à jour, elle, reste discrète. */
-const premierLancement = SW && !SW.controller;
-function dlBar(fait, total) {
+const premierLancement = SERVICE_WORKER && !SERVICE_WORKER.controller;
+function bandeauTelechargement(fait, total) {
   let el = $('#dlBar');
   if (!el) {
     el = document.createElement('div');
@@ -63,34 +63,34 @@ function dlBar(fait, total) {
     setTimeout(() => el.remove(), 4000);
   } else $('#dlTxt').textContent = `Téléchargement de la carte hors ligne : ${pc} % (Wi-Fi conseillé, environ 14 Mo)`;
   $('#dlP').dataset.w = pc;
-  barW(el);
+  largeurBarres(el);
 }
-if (SW && premierLancement)
-  SW.addEventListener('message', e => {
+if (SERVICE_WORKER && premierLancement)
+  SERVICE_WORKER.addEventListener('message', e => {
     const d = e.data;
-    if (d && d.type === 'sw-progres' && d.total > 0) dlBar(d.fait, d.total);
+    if (d && d.type === 'sw-progres' && d.total > 0) bandeauTelechargement(d.fait, d.total);
   });
 
 // appelé une fois l'appli affichée : le premier téléchargement (14 Mo) ne ralentit pas le démarrage
-export function swRegister() {
-  if (!SW) return;
-  if (premierLancement) dlBar(0, 1);
-  SW.register('sw.js')
+export function enregistrerServiceWorker() {
+  if (!SERVICE_WORKER) return;
+  if (premierLancement) bandeauTelechargement(0, 1);
+  SERVICE_WORKER.register('sw.js')
     .then(r => {
-      swReg = r;
+      swEnregistrement = r;
       r.addEventListener('updatefound', () => {
         const w = r.installing;
         w &&
           w.addEventListener('statechange', () => {
-            if (w.state === 'installed' && SW.controller && !verBusy)
-              toast("Nouvelle version prête : elle s'installera quand vous quitterez l'appli");
+            if (w.state === 'installed' && SERVICE_WORKER.controller && !versionOccupee)
+              avertir("Nouvelle version prête : elle s'installera quand vous quitterez l'appli");
           });
       });
     })
     .catch(() => {});
 }
 // attend la fin du téléchargement d'une nouvelle version : le service worker en attente, ou null si elle a échoué
-export const swInstalled = reg => {
+export const versionInstallee = reg => {
   if (reg.waiting) return Promise.resolve(reg.waiting);
   let res;
   const done = new Promise(r => (res = r));
@@ -109,19 +109,19 @@ export const swInstalled = reg => {
 };
 
 /* Bouton discret « Version … » en bas de Séjour */
-const verOf = t => {
+const versionDe = t => {
   const m = /ski-([0-9a-f]{10})/.exec(t || '');
   return m ? m[1] : null;
 };
 // version en service : demandée au service worker (pendant une mise à jour, deux caches ski-… coexistent) ;
 // à défaut (version plus ancienne qui ne répond pas), lue dans le nom du cache
-export async function verCur() {
+export async function versionActuelle() {
   try {
-    const c = SW && SW.controller;
+    const c = SERVICE_WORKER && SERVICE_WORKER.controller;
     if (c) {
       const v = await new Promise(res => {
         const ch = new MessageChannel();
-        ch.port1.onmessage = e => res(verOf(e.data));
+        ch.port1.onmessage = e => res(versionDe(e.data));
         c.postMessage('ver', [ch.port2]);
         setTimeout(() => res(null), 1000);
       });
@@ -133,62 +133,62 @@ export async function verCur() {
     return null;
   }
 }
-async function verShow() {
-  const v = await verCur();
-  $('#verN').textContent = v ? v.slice(0, 7) : HOSTED ? 'non installée' : 'locale';
+async function afficherVersion() {
+  const v = await versionActuelle();
+  $('#verN').textContent = v ? v.slice(0, 7) : EN_LIGNE_HTTPS ? 'non installée' : 'locale';
 }
-let verBusy = false;
-export async function verUpdate() {
-  if (verBusy) return;
+let versionOccupee = false;
+export async function chercherMiseAJour() {
+  if (versionOccupee) return;
   const b = $('#verB'),
     lab = t => {
       b.firstChild.textContent = t + ' ';
     };
-  if (!SW) {
+  if (!SERVICE_WORKER) {
     location.reload();
     return;
   }
-  verBusy = true;
+  versionOccupee = true;
   b.classList.add('busy');
   lab('Recherche…');
   const done = msg => {
-    verBusy = false;
+    versionOccupee = false;
     b.classList.remove('busy');
     lab('Version');
-    if (msg) toast(msg);
+    if (msg) avertir(msg);
   };
   try {
-    const reg = swReg || (await SW.getRegistration());
-    if (!reg || !SW.controller) {
+    const reg = swEnregistrement || (await SERVICE_WORKER.getRegistration());
+    if (!reg || !SERVICE_WORKER.controller) {
       done();
       location.reload();
       return;
     }
-    swReg = reg;
+    swEnregistrement = reg;
     // version déjà téléchargée qui attend : on la prend, même sans réseau
-    if (swApply(true)) return;
+    if (appliquerMiseAJour(true)) return;
     if (!navigator.onLine) {
       done('Pas de réseau : la mise à jour se fait en wifi ou en 4G');
       return;
     }
     const r = await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) throw 0;
-    const neu = verOf(await r.text()),
-      cur = await verCur();
+    const neu = versionDe(await r.text()),
+      cur = await versionActuelle();
     if (neu && cur && neu === cur) {
       done('Vous avez déjà la dernière version');
       return;
     }
     lab('Téléchargement…');
     const w = await Promise.race([
-      swInstalled(reg),
+      versionInstallee(reg),
       reg.update().then(() => new Promise(res => setTimeout(() => res(null), 180000)))
     ]);
-    if (!w || !swApply(true))
+    if (!w || !appliquerMiseAJour(true))
       done("Mise à jour pas terminée : réessayez avec un meilleur réseau. L'ancienne version reste utilisable.");
   } catch (e) {
     done('Impossible de joindre le site : réessayez plus tard');
   }
 }
-$('#verB').onclick = verUpdate;
-verShow();
+$('#verB').onclick = chercherMiseAJour;
+afficherVersion();

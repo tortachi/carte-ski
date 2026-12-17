@@ -2,29 +2,29 @@
  * Écran « Séjour » : carnet et défis, liste d'affaires, mode éco, et navigation entre les onglets.
  */
 import { ecouter } from '../base/evenements.js';
-import { $, barW, dur, html, key, km, raw, toast } from '../base/outils.js';
+import { $, avertir, brut, cle, distanceTexte, dureeTexte, html, largeurBarres } from '../base/outils.js';
 import { lireBrut } from '../base/stockage.js';
-import { midOf } from '../carte/geometrie.js';
-import { byId, done, DONEAT, PI } from '../etat.js';
-import { trkLoad } from '../gps/suivi.js';
-import { trkDays, trkStats } from '../gps/traces.js';
+import { milieuDe } from '../carte/geometrie.js';
+import { faites, FAITES_LE, parId, PISTES } from '../etat.js';
+import { lireTrace } from '../gps/suivi.js';
+import { joursAvecTrace, statsTrace } from '../gps/traces.js';
 import { quandEcran } from './navigation.js';
 /* ================= Carnet & défis ================= */
-const sideOf = p => {
-  const [x] = midOf(p.s);
+const secteurDe = p => {
+  const [x] = milieuDe(p.s);
   return x > 770 ? 'val' : 'tig';
 };
-export async function dayStats() {
+export async function statsDesJours() {
   const days = {};
-  Object.entries(DONEAT).forEach(([id, d]) => {
-    const p = byId[id];
+  Object.entries(FAITES_LE).forEach(([id, d]) => {
+    const p = parId[id];
     if (!p) return;
     (days[d] = days[d] || { p: [], trk: null }).p.push(p);
   });
-  for (const d of trkDays()) {
-    (days[d] = days[d] || { p: [], trk: null }).trk = await trkStats(trkLoad(d));
-    days[d].first = (trkLoad(d)[0] || [0])[0];
-    days[d].last = (trkLoad(d).slice(-1)[0] || [0])[0];
+  for (const d of joursAvecTrace()) {
+    (days[d] = days[d] || { p: [], trk: null }).trk = await statsTrace(lireTrace(d));
+    days[d].first = (lireTrace(d)[0] || [0])[0];
+    days[d].last = (lireTrace(d).slice(-1)[0] || [0])[0];
   }
   // une piste découpée en tronçons de même nom compte une fois (après les journées GPS, qui peuvent n'avoir aucune piste cochée)
   Object.values(days).forEach(D => {
@@ -38,8 +38,8 @@ export async function dayStats() {
   });
   return days;
 }
-export async function renderCarnet() {
-  const days = await dayStats();
+export async function afficherCarnet() {
+  const days = await statsDesJours();
   const ks = Object.keys(days).sort();
   const tot = { n: 0, dz: 0, km: 0, vmax: 0 };
   let best = null;
@@ -57,7 +57,7 @@ export async function renderCarnet() {
         <b>${new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</b>
         <div class="small">
           ${D.u.length} piste${D.u.length > 1 ? 's' : ''} · ${(dd / 1000).toFixed(1).replace('.', ',')} km de
-          dénivelé${D.trk ? html` · ${km(D.trk.dist)} parcourus · max ${Math.round(D.trk.vmax)} km/h${D.trk.dur ? ' · ' + dur(D.trk.dur) : ''}` : ''}
+          dénivelé${D.trk ? html` · ${distanceTexte(D.trk.dist)} parcourus · max ${Math.round(D.trk.vmax)} km/h${D.trk.dur ? ' · ' + dureeTexte(D.trk.dur) : ''}` : ''}
         </div>
         <div class="chips mt6">
           ${D.u
@@ -69,12 +69,12 @@ export async function renderCarnet() {
                 </button>`
             )}${D.u.length > 14 ? html`<span class="small">+${D.u.length - 14}</span>` : ''}
         </div>
-        ${(D.trk && D.trk.dist > 0) || trkHas(d) ? html`<div class="row mt8"><button class="btn ghost sm" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost sm" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}
+        ${(D.trk && D.trk.dist > 0) || aUneTrace(d) ? html`<div class="row mt8"><button class="btn ghost sm" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost sm" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}
       </div>`;
     })
     .reverse();
   // un seul bloc de chiffres pour tout le séjour, en haut de l'écran Séjour
-  const dp = PI.filter(p => done.has(p.id) && p.n),
+  const dp = PISTES.filter(p => faites.has(p.id) && p.n),
     dz = ks.length ? tot.dz : dp.reduce((s, p) => s + p.dz, 0); // pistes cochées sans date : on compte leur dénivelé
   $('#stats').innerHTML = html`<div class="stat">
       <b>${ks.length}</b><span>jour${ks.length > 1 ? 's' : ''} de ski</span>
@@ -91,18 +91,18 @@ export async function renderCarnet() {
         >
           Partager mon séjour
         </button>`
-    : raw(
+    : brut(
         '<p class="small">Cochez vos pistes ou enregistrez vos journées au GPS : le carnet se remplit tout seul.</p>'
       );
   // mêmes chiffres que les cases du haut de l'écran : avant, le bilan comptait aussi les tronçons sans nom
   // (done.size) et oubliait le dénivelé des pistes cochées sans date
-  BILAN = () =>
-    `Mon ski à Tignes – Val d'Isère : ${ks.length} jour${ks.length > 1 ? 's' : ''}, ${dp.length} piste${dp.length > 1 ? 's' : ''}, ${(dz / 1000).toFixed(1).replace('.', ',')} km de dénivelé${tot.vmax ? ', record ' + Math.round(tot.vmax) + ' km/h' : ''}. Badges : ${BADGES_OK.join(', ') || 'aucun'}.`;
-  renderBadges(days);
+  BILAN_SEJOUR = () =>
+    `Mon ski à Tignes – Val d'Isère : ${ks.length} jour${ks.length > 1 ? 's' : ''}, ${dp.length} piste${dp.length > 1 ? 's' : ''}, ${(dz / 1000).toFixed(1).replace('.', ',')} km de dénivelé${tot.vmax ? ', record ' + Math.round(tot.vmax) + ' km/h' : ''}. Badges : ${BADGES_OBTENUS.join(', ') || 'aucun'}.`;
+  afficherBadges(days);
 }
-export let BADGES_OK = [],
-  BILAN = null;
-const trkHas = d => lireBrut('tvi3.trk.' + d) !== null;
+export let BADGES_OBTENUS = [],
+  BILAN_SEJOUR = null;
+const aUneTrace = d => lireBrut('tvi3.trk.' + d) !== null;
 document.addEventListener('click', e => {
   if (e.target.closest('#shareOpen')) {
     $('#dlgShare').classList.add('on');
@@ -111,8 +111,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('#dlgShare button')) $('#dlgShare').classList.remove('on');
 });
 $('#shareBilan').onclick = async () => {
-  if (!BILAN) return;
-  const t = BILAN();
+  if (!BILAN_SEJOUR) return;
+  const t = BILAN_SEJOUR();
   try {
     if (navigator.share) {
       await navigator.share({ text: t });
@@ -123,17 +123,17 @@ $('#shareBilan').onclick = async () => {
   }
   try {
     await navigator.clipboard.writeText(t);
-    toast('Bilan copié');
+    avertir('Bilan copié');
   } catch (e) {
-    toast(t);
+    avertir(t);
   }
 };
-function renderBadges(days) {
-  const has = n => PI.some(p => key(p.n) === n && done.has(p.id));
-  const named = PI.filter(p => p.n);
-  const dn = named.filter(p => done.has(p.id));
-  const bl = s => named.filter(p => p.c === 'n' && sideOf(p) === s);
-  const cnt = a => a.filter(p => done.has(p.id)).length;
+function afficherBadges(days) {
+  const has = n => PISTES.some(p => cle(p.n) === n && faites.has(p.id));
+  const named = PISTES.filter(p => p.n);
+  const dn = named.filter(p => faites.has(p.id));
+  const bl = s => named.filter(p => p.c === 'n' && secteurDe(p) === s);
+  const cnt = a => a.filter(p => faites.has(p.id)).length;
   const dv = Object.values(days);
   const maxD = Math.max(
     0,
@@ -145,7 +145,7 @@ function renderBadges(days) {
     )
   );
   const vmax = Math.max(0, ...dv.map(D => (D.trk ? D.trk.vmax : 0)));
-  const both = dv.some(D => D.p.some(p => sideOf(p) === 'val') && D.p.some(p => sideOf(p) === 'tig'));
+  const both = dv.some(D => D.p.some(p => secteurDe(p) === 'val') && D.p.some(p => secteurDe(p) === 'tig'));
   const early = dv.some(D => D.trk && D.first && D.first < 9 * 3600);
   const late = dv.some(D => D.trk && D.last >= 16.5 * 3600);
   const B = [
@@ -164,10 +164,10 @@ function renderBadges(days) {
     ['Lève-tôt', 'Sur les skis avant 9 h (GPS)', early],
     ['Dernière benne', 'Encore sur les pistes à 16 h 30 (GPS)', late]
   ];
-  BADGES_OK = [];
+  BADGES_OBTENUS = [];
   $('#badges').innerHTML = html`${B.map(([n, d, v, max]) => {
     const ok = max ? v >= max : !!v;
-    if (ok) BADGES_OK.push(n);
+    if (ok) BADGES_OBTENUS.push(n);
     return html`<div class="bdg ${ok ? 'ok' : ''}">
       <b>${ok ? '★ ' : ''}${n}</b><small>${d}</small>${
         max
@@ -177,8 +177,8 @@ function renderBadges(days) {
       }
     </div>`;
   })}`;
-  barW($('#badges'));
-  $('#bdgN').textContent = `(${BADGES_OK.length}/${B.length})`;
+  largeurBarres($('#badges'));
+  $('#bdgN').textContent = `(${BADGES_OBTENUS.length}/${B.length})`;
 }
-quandEcran('vMe', renderCarnet);
-ecouter('carnet', renderCarnet);
+quandEcran('vMe', afficherCarnet);
+ecouter('carnet', afficherCarnet);

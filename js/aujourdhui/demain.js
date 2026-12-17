@@ -2,14 +2,14 @@
  * Météo et conseils pour demain.
  */
 import { html } from '../base/outils.js';
-import { tomorrowStr } from '../base/temps.js';
-import { ciel, WMO, WX, wxVal } from '../meteo/meteo.js';
+import { demain } from '../base/temps.js';
+import { ciel, libelleTemps, METEO, valeurMeteo } from '../meteo/meteo.js';
 /* ================= Demain ================= */
 // Demain (Bellevarde) : ciel, températures, neige, rafales et conseils ; affiché dans la carte Météo
-export function wxTomorrowHTML() {
-  if (!WX) return '';
-  const d = tomorrowStr(),
-    v = (k, h) => wxVal(1, k, h * 60, d);
+export function meteoDemainHTML() {
+  if (!METEO) return '';
+  const d = demain(),
+    v = (k, h) => valeurMeteo(1, k, h * 60, d);
   if (v('temperature_2m', 9) === null) return '';
   let sn = 0,
     night = 0;
@@ -18,10 +18,10 @@ export function wxTomorrowHTML() {
     sn += s;
     if (h < 8) night += s;
   }
-  for (let h = 18; h < 24; h++) night += wxVal(1, 'snowfall', h * 60) || 0;
+  for (let h = 18; h < 24; h++) night += valeurMeteo(1, 'snowfall', h * 60) || 0;
   const cl = [9, 10, 11, 12, 13, 14, 15, 16].map(h => v('cloud_cover', h)).filter(x => x !== null),
     cm = cl.reduce((a, b) => a + b, 0) / (cl.length || 1);
-  const gm = Math.max(0, ...[9, 11, 13, 15].map(h => wxVal(2, 'wind_gusts_10m', h * 60, d) || 0)),
+  const gm = Math.max(0, ...[9, 11, 13, 15].map(h => valeurMeteo(2, 'wind_gusts_10m', h * 60, d) || 0)),
     c13 = v('weather_code', 13);
   const sky = ciel(cm, ['Grand beau', 'Soleil et nuages', 'Plutôt nuageux', 'Couvert']);
   const tips = [];
@@ -34,7 +34,7 @@ export function wxTomorrowHTML() {
   if (gm >= 70) tips.push('Vent fort en altitude : le glacier risque de fermer, prévoyez une journée plus basse.');
   if (cm >= 85) tips.push('Jour blanc probable : restez près des arbres (La Daille, Le Fornet, Les Brévières).');
   return html`<div class="mt4 wx">
-      <div><small>Ciel</small><b class="fs20">${sky}</b><small>${c13 === null ? '' : WMO(c13)}</small></div>
+      <div><small>Ciel</small><b class="fs20">${sky}</b><small>${c13 === null ? '' : libelleTemps(c13)}</small></div>
       <div>
         <small>Bellevarde</small><b>${Math.round(v('temperature_2m', 9))}° / ${Math.round(v('temperature_2m', 13))}°</b
         ><small>9 h / 13 h</small>

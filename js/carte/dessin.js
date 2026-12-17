@@ -1,32 +1,44 @@
 /*
  * Carte 2D : dessin des pistes, remontées et points dans le SVG, tracés et repères.
  */
-import { PT, VIL } from '../base/constantes.js';
+import { TYPES_POINTS, VILLAGES_CARTE } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
-import { $, html, svg, vp } from '../base/outils.js';
-import { byId, done, filt, LI, mine, PI, PO, VH, VW, X0, Y0 } from '../etat.js';
-import { k, scaleIcons } from './deplacement.js';
-import { midOf, ORDER, pathOf } from './geometrie.js';
-export let LABS = [];
-export function draw() {
-  const ps = [...PI].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDER[a.c] - ORDER[b.c]);
+import { $, calqueCarte, carteSvg, html } from '../base/outils.js';
+import {
+  CARTE_HAUTEUR,
+  CARTE_LARGEUR,
+  CARTE_X,
+  CARTE_Y,
+  faites,
+  filtres,
+  mesPoints,
+  parId,
+  PISTES,
+  POINTS,
+  REMONTEES
+} from '../etat.js';
+import { ajusterIcones, zoom } from './deplacement.js';
+import { cheminSvg, milieuDe, ORDRE_COULEURS } from './geometrie.js';
+export let ETIQUETTES = [];
+export function dessiner() {
+  const ps = [...PISTES].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDRE_COULEURS[a.c] - ORDRE_COULEURS[b.c]);
   const pist = ps.map(p => {
-    const d = pathOf(p.s);
+    const d = cheminSvg(p.s);
     return html`<g class="piste p${p.c}" data-id="${p.id}"
       ><path class="case" d="${d}" /><path class="pz" d="${d}" /><path class="hit" d="${d}"
     /></g>`;
   });
-  const lifts = LI.map(l => {
+  const lifts = REMONTEES.map(l => {
     if (l.hide) return '';
-    const d = pathOf([l.s]);
+    const d = cheminSvg([l.s]);
     return html`<g class="lift" data-id="${l.id}"
       ><path class="lf${l.ap ? ' ap' : ''}" d="${d}" /><path class="hit" d="${d}"
     /></g>`;
   });
-  LABS = [];
-  PI.filter(p => p.n).forEach(p => {
-    const [x, y] = midOf(p.s);
-    LABS.push({
+  ETIQUETTES = [];
+  PISTES.filter(p => p.n).forEach(p => {
+    const [x, y] = milieuDe(p.s);
+    ETIQUETTES.push({
       x,
       y,
       t: p.n,
@@ -37,16 +49,26 @@ export function draw() {
       dy: '-0.5em'
     });
   });
-  LI.filter(l => l.t !== 'Tapis' && !l.hide).forEach(l => {
-    const [x, y] = midOf([l.s]);
+  REMONTEES.filter(l => l.t !== 'Tapis' && !l.hide).forEach(l => {
+    const [x, y] = milieuDe([l.s]);
     const big = ['Télécabine', 'Téléphérique', 'Funiculaire'].includes(l.t);
-    LABS.push({ x, y, t: l.n, cls: 'lbl lt lift', id: l.id, pr: big ? 60 : 35, mz: big ? 2.2 : 5, dy: '1.2em' });
+    ETIQUETTES.push({ x, y, t: l.n, cls: 'lbl lt lift', id: l.id, pr: big ? 60 : 35, mz: big ? 2.2 : 5, dy: '1.2em' });
   });
-  PO.filter(o => o.t === 'pic' && o.n && o.x > X0 && o.x < X0 + VW && o.y > Y0 && o.y < Y0 + VH).forEach(o =>
-    LABS.push({ x: o.x, y: o.y, t: o.n + (o.e ? ' ' + o.e : ''), cls: 'lbl pk', pr: 20, mz: 4, dy: '1.4em' })
+  POINTS.filter(
+    o =>
+      o.t === 'pic' &&
+      o.n &&
+      o.x > CARTE_X &&
+      o.x < CARTE_X + CARTE_LARGEUR &&
+      o.y > CARTE_Y &&
+      o.y < CARTE_Y + CARTE_HAUTEUR
+  ).forEach(o =>
+    ETIQUETTES.push({ x: o.x, y: o.y, t: o.n + (o.e ? ' ' + o.e : ''), cls: 'lbl pk', pr: 20, mz: 4, dy: '1.4em' })
   );
-  VIL.forEach(([t, x, y]) => LABS.push({ x, y, t, cls: 'lbl v', pr: 100, mz: 0, dy: '0.35em', big: 1 }));
-  const lab = LABS.map(
+  VILLAGES_CARTE.forEach(([t, x, y]) =>
+    ETIQUETTES.push({ x, y, t, cls: 'lbl v', pr: 100, mz: 0, dy: '0.35em', big: 1 })
+  );
+  const lab = ETIQUETTES.map(
     (l, i) =>
       html`<text
         class="${l.cls} off"
@@ -59,21 +81,23 @@ export function draw() {
         >${l.t}</text
       >`
   );
-  vp.innerHTML = html`<rect
-      x="${X0 - 3000}"
-      y="${Y0 - 3000}"
-      width="${VW + 6000}"
-      height="${VH + 6000}"
+  calqueCarte.innerHTML = html`<rect
+      x="${CARTE_X - 3000}"
+      y="${CARTE_Y - 3000}"
+      width="${CARTE_LARGEUR + 6000}"
+      height="${CARTE_HAUTEUR + 6000}"
       fill="var(--snow)"
     /><g id="gBg"></g><g id="gSun"></g><g id="gP">${pist}</g><g id="gDone"></g><g id="gL">${lifts}</g><g id="gRoute"></g
     ><g id="gLab">${lab}</g><g id="gPoi"></g><g id="gTrk"></g><g id="gMe"></g>`;
-  LABS.forEach((l, i) => (l.el = vp.querySelector(`[data-li="${i}"]`)));
-  drawPoi();
-  drawDone();
+  ETIQUETTES.forEach((l, i) => (l.el = calqueCarte.querySelector(`[data-li="${i}"]`)));
+  dessinerPoints();
+  dessinerFaites();
 }
-function poiG(o, cls) {
+function groupePoint(o, cls) {
   const [c, t] =
-    o.t === 'serv' ? ['#0e4a5c', o.sv.includes('wc') ? 'WC' : o.sv.includes('sec') ? '+' : 'i'] : PT[o.t] || PT.vue;
+    o.t === 'serv'
+      ? ['#0e4a5c', o.sv.includes('wc') ? 'WC' : o.sv.includes('sec') ? '+' : 'i']
+      : TYPES_POINTS[o.t] || TYPES_POINTS.vue;
   const pk = o.t === 'pic';
   return html`<g class="poi ${cls}" data-id="${o.id}" transform="translate(${o.x} ${o.y})"
     ><g class="ic"
@@ -81,36 +105,38 @@ function poiG(o, cls) {
     ></g
   >`;
 }
-export function drawPoi() {
-  $('#gPoi').innerHTML = html`${PO.filter(
-    o => o.t !== 'pic' || (o.n && o.x > X0 && o.x < X0 + VW && o.y > Y0 && o.y < Y0 + VH)
+export function dessinerPoints() {
+  $('#gPoi').innerHTML = html`${POINTS.filter(
+    o =>
+      o.t !== 'pic' ||
+      (o.n && o.x > CARTE_X && o.x < CARTE_X + CARTE_LARGEUR && o.y > CARTE_Y && o.y < CARTE_Y + CARTE_HAUTEUR)
   ).map(o => {
     let c = 'poi-' + o.t;
     if (o.t === 'serv') c += ' z3';
     else if (o.t === 'resto' && o.vil) c = 'poi-rvil z3';
     else if (o.t === 'banc' || o.t === 'abri' || o.t === 'pic') c += ' z3';
     else if (o.t === 'pique') c += ' z3';
-    return poiG(o, c);
-  })}${mine.map(o => poiG(o, 'poi-mine'))}`;
-  scaleIcons();
+    return groupePoint(o, c);
+  })}${mesPoints.map(o => groupePoint(o, 'poi-mine'))}`;
+  ajusterIcones();
 }
-export function drawDone() {
+export function dessinerFaites() {
   $('#gDone').innerHTML =
-    html`${PI.filter(p => done.has(p.id)).map(p => html`<path class="dn" d="${pathOf(p.s)}" />`)}`;
+    html`${PISTES.filter(p => faites.has(p.id)).map(p => html`<path class="dn" d="${cheminSvg(p.s)}" />`)}`;
 }
-export function declutter() {
-  const m = vp.getScreenCTM();
+export function desencombrer() {
+  const m = calqueCarte.getScreenCTM();
   if (!m) return;
-  const r = svg.getBoundingClientRect();
-  const hl = svg.classList.contains('hl');
+  const r = carteSvg.getBoundingClientRect();
+  const hl = carteSvg.classList.contains('hl');
   const placed = [];
-  const order = LABS.map((l, i) => i).sort((a, b) => LABS[b].pr - LABS[a].pr);
+  const order = ETIQUETTES.map((l, i) => i).sort((a, b) => ETIQUETTES[b].pr - ETIQUETTES[a].pr);
   for (const i of order) {
-    const l = LABS[i];
-    let show = k >= l.mz && !(hl && l.id && !l.el.classList.contains('on'));
+    const l = ETIQUETTES[i];
+    let show = zoom >= l.mz && !(hl && l.id && !l.el.classList.contains('on'));
     if (show && l.id) {
-      const f = l.id[0] === 'l' ? 'l' : (byId[l.id] || {}).c;
-      if (f && !filt[f]) show = false;
+      const f = l.id[0] === 'l' ? 'l' : (parId[l.id] || {}).c;
+      if (f && !filtres[f]) show = false;
     }
     if (show) {
       const sx = m.a * l.x + m.c * l.y + m.e,
@@ -128,5 +154,5 @@ export function declutter() {
   }
 }
 // après un zoom ou un déplacement : masquer les étiquettes qui se chevauchent
-ecouter('carte-bougee', declutter);
-ecouter('mes-points', drawPoi);
+ecouter('carte-bougee', desencombrer);
+ecouter('mes-points', dessinerPoints);

@@ -1,17 +1,17 @@
 /*
  * Résumé d'un trajet calculé : liste des étapes (pistes, remontées, navettes) avec durées et distances.
  */
-import { CN } from '../base/constantes.js';
-import { fmt } from '../base/outils.js';
-import { LI, PI, ST } from '../etat.js';
-import { SPD } from '../logique/itineraire.js';
-import { busGeo, busNet, stopName } from './navettes.js';
-export function summarize(G, R) {
+import { NOM_COULEUR } from '../base/constantes.js';
+import { heureTexte } from '../base/outils.js';
+import { PISTES, REGLAGES, REMONTEES } from '../etat.js';
+import { VITESSES } from '../logique/itineraire.js';
+import { nomArret, reseauNavettes, traceNavette } from './navettes.js';
+export function resumerTrajet(G, R) {
   const st = [];
   let ski = 0,
     desc = 0,
     lifts = 0;
-  const pace = ST.pace;
+  const pace = REGLAGES.pace;
   let walkBefore = 0;
   for (const j of R.path) {
     const t = G.ty[j],
@@ -25,16 +25,16 @@ export function summarize(G, R) {
       sec,
       via = [];
     if (t === 0 || t === 5) {
-      const p = PI[r];
+      const p = PISTES[r];
       kind = 'p';
       ref = p.c + '|' + (p.n || '');
-      lab = p.n || 'Piste ' + CN[p.c].toLowerCase();
-      sec = t === 0 ? L / ((SPD[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
+      lab = p.n || 'Piste ' + NOM_COULEUR[p.c].toLowerCase();
+      sec = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       ski += L;
       desc += Math.max(0, G.Z[a] - G.Z[b]);
       st.c = p.c;
     } else if (t === 1 || t === 3) {
-      const l = LI[r];
+      const l = REMONTEES[r];
       kind = 'l';
       ref = l.id + t;
       lab =
@@ -44,16 +44,16 @@ export function summarize(G, R) {
     } else if (t === 4) {
       kind = 'bus';
       ref = 'bus';
-      const A = stopName(G, a),
-        B = stopName(G, b);
+      const A = nomArret(G, a),
+        B = nomArret(G, b);
       lab = `Navette gratuite${A && B ? ' ' + A + ' → ' + B : ''}`;
       sec = r * 60;
-      via = (busNet(G).via.get(a + '-' + b) || []).map(n => stopName(G, n)).filter(Boolean);
+      via = (reseauNavettes(G).via.get(a + '-' + b) || []).map(n => nomArret(G, n)).filter(Boolean);
     } else if (t === 6) {
       kind = 'bus';
       ref = 'tr' + j;
       const dp = R.dep + R.dist[b] / 60 - 10;
-      lab = `Train violet ${r === 0 ? "Tignes 1800 → Val d'Isère" : "Val d'Isère → Tignes 1800"}, départ ${fmt(dp)}`;
+      lab = `Train violet ${r === 0 ? "Tignes 1800 → Val d'Isère" : "Val d'Isère → Tignes 1800"}, départ ${heureTexte(dp)}`;
       sec = 600;
     } else {
       // passage à pied : rattaché à l'étape précédente, son temps compris (sinon les étapes ne font pas le total)
@@ -74,12 +74,12 @@ export function summarize(G, R) {
     if (last && last.kind === kind && last.ref === ref) {
       last.sec += sec;
       last.L += L;
-      if (bus) last.pts.push(...busGeo(G, a, b).slice(2));
+      if (bus) last.pts.push(...traceNavette(G, a, b).slice(2));
       else last.pts.push(G.X[2 * b], G.X[2 * b + 1]);
       if (kind === 'bus' && ref === 'bus') {
         // navette qui continue : l'arrêt où l'on est passé devient « via »
-        const M = stopName(G, a),
-          B = stopName(G, b);
+        const M = nomArret(G, a),
+          B = nomArret(G, b);
         last.via.push(...(M ? [M] : []), ...via);
         if (B) last.lab = last.lab.replace(/→ .*$/, '→ ' + B);
       }
@@ -90,12 +90,12 @@ export function summarize(G, R) {
         lab,
         sec,
         L,
-        c: kind === 'p' ? PI[r].c : null,
-        id: kind === 'p' ? PI[r].id : kind === 'l' ? LI[r].id : null,
+        c: kind === 'p' ? PISTES[r].c : null,
+        id: kind === 'p' ? PISTES[r].id : kind === 'l' ? REMONTEES[r].id : null,
         up: t === 1,
         t,
         via,
-        pts: bus ? busGeo(G, a, b).slice() : [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]]
+        pts: bus ? traceNavette(G, a, b).slice() : [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]]
       });
   }
   // fusionner les petits tronçons de piste sans nom dans le précédent de même couleur

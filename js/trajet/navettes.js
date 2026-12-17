@@ -1,21 +1,22 @@
 /*
- * Navettes et train violet : arrêts, tracés, et raison pour laquelle aucun trajet n'existe (whyNot).
+ * Navettes et train violet : arrêts, tracés, et raison pour laquelle aucun trajet n'existe (raisonSansTrajet).
  */
-import { OPEN } from '../base/constantes.js';
-import { liftByName, ST } from '../etat.js';
+import { OUVERTURE } from '../base/constantes.js';
+import { REGLAGES, remonteeParNom } from '../etat.js';
 import { dijkstra } from './calcul.js';
-const LVP = ['', 'bleues', 'rouges', 'noires'],
-  LVS = ['', 'bleue', 'rouge', 'noire'];
-export function whyNot(G, src, dst, t, maxr) {
-  if (t > OPEN && dijkstra(G, src, dst, OPEN, maxr)) return "n'est plus accessible à cette heure : remontées fermées";
-  if (ST.nobus && dijkstra(G, src, dst, Math.min(t, OPEN), maxr, { noBus: false }))
+const NIVEAU_PLURIEL = ['', 'bleues', 'rouges', 'noires'],
+  NIVEAU_SINGULIER = ['', 'bleue', 'rouge', 'noire'];
+export function raisonSansTrajet(G, src, dst, t, maxr) {
+  if (t > OUVERTURE && dijkstra(G, src, dst, OUVERTURE, maxr))
+    return "n'est plus accessible à cette heure : remontées fermées";
+  if (REGLAGES.nobus && dijkstra(G, src, dst, Math.min(t, OUVERTURE), maxr, { noBus: false }))
     return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
   for (let l = maxr + 1; l <= 3; l++)
-    if (dijkstra(G, src, dst, OPEN, l))
-      return `n'est pas accessible en restant sur les pistes ${LVP[maxr]} : il faut passer par une ${LVS[l]} (niveau réglable dans « Aller à… »)`;
+    if (dijkstra(G, src, dst, OUVERTURE, l))
+      return `n'est pas accessible en restant sur les pistes ${NIVEAU_PLURIEL[maxr]} : il faut passer par une ${NIVEAU_SINGULIER[l]} (niveau réglable dans « Aller à… »)`;
   return "n'est pas accessible depuis ce point";
 }
-const STOPS = [
+const ARRETS = [
   ['Daille', 'La Daille'],
   ['Funival', 'La Daille'],
   ['Olympique', "Val d'Isère"],
@@ -29,7 +30,7 @@ const STOPS = [
 ];
 // Tracé des navettes et du train violet le long des routes (relevé sur le plan IGN), en unités de la carte.
 // Chaque ligne relie deux arrêts (remontées du bas) ; le sens inverse est déduit.
-const BUSGEO = [
+const TRACES_NAVETTES = [
   [
     'TCD8 des Brévières',
     'TCD10 des Boisses',
@@ -85,11 +86,11 @@ const BUSGEO = [
   ]
 ];
 // Liaisons directes du réseau qui passent par un autre arrêt : [départ, arrivée, arrêt intermédiaire]
-const BUSVIA = [['Daille', 'Fornet', 'Olympique']];
-export function busNet(G) {
+const NAVETTES_PAR = [['Daille', 'Fornet', 'Olympique']];
+export function reseauNavettes(G) {
   if (G.bg) return G.bg;
   const nd = n => {
-      const i = liftByName(n);
+      const i = remonteeParNom(n);
       return i >= 0 && G.lift[i] ? G.lift[i][0] : -1;
     },
     geo = new Map(),
@@ -104,14 +105,14 @@ export function busNet(G) {
       via.set(v + '-' + u, w);
     }
   };
-  for (const [A, B, P] of BUSGEO) {
+  for (const [A, B, P] of TRACES_NAVETTES) {
     const u = nd(A),
       v = nd(B);
     if (u < 0 || v < 0) continue;
     // extrémités exactement sur les arrêts du réseau
     put(u, v, [G.X[2 * u], G.X[2 * u + 1], ...P.slice(2, -2), G.X[2 * v], G.X[2 * v + 1]]);
   }
-  for (const [A, B, M] of BUSVIA) {
+  for (const [A, B, M] of NAVETTES_PAR) {
     const u = nd(A),
       v = nd(B),
       m = nd(M),
@@ -122,11 +123,11 @@ export function busNet(G) {
   return (G.bg = { geo, via });
 }
 // Points du trajet d'une navette ou du train entre deux arrêts (ligne droite si le tracé manque)
-export const busGeo = (G, a, b) =>
-  busNet(G).geo.get(a + '-' + b) || [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]];
-export function stopName(G, n) {
-  for (const [l, v] of STOPS) {
-    const i = liftByName(l);
+export const traceNavette = (G, a, b) =>
+  reseauNavettes(G).geo.get(a + '-' + b) || [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]];
+export function nomArret(G, n) {
+  for (const [l, v] of ARRETS) {
+    const i = remonteeParNom(l);
     if (i >= 0 && G.lift[i] && G.lift[i][0] === n) return v;
   }
   return '';

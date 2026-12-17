@@ -6,23 +6,23 @@
  * qui envoie l'événement 'fiche' (voir base/evenements.js) ; pour la fermer, fermerFiche() ici.
  */
 import { signaler } from '../base/evenements.js';
-import { $, vp } from '../base/outils.js';
-import { T3 } from '../etat.js';
+import { $, calqueCarte } from '../base/outils.js';
+import { VUE_3D } from '../etat.js';
 
 // élément de la carte surligné (classe .sel) pendant que sa fiche est ouverte
-let surligne = null;
+let elementSurligne = null;
 
 // surligne l'élément d'id donné sur la carte (aucun si id est null)
 export function surligner(id, visible = true) {
-  if (surligne) surligne.classList.remove('sel');
-  surligne = id ? vp.querySelector(`[data-id="${CSS.escape(id)}"]`) : null;
-  if (surligne && visible) surligne.classList.add('sel');
+  if (elementSurligne) elementSurligne.classList.remove('sel');
+  elementSurligne = id ? calqueCarte.querySelector(`[data-id="${CSS.escape(id)}"]`) : null;
+  if (elementSurligne && visible) elementSurligne.classList.add('sel');
 }
 
 export const ouvrirFiche = id => signaler('fiche', id);
 
 export function fermerFiche() {
-  if (T3 && T3.sel) T3.select(null);
+  if (VUE_3D && VUE_3D.sel) VUE_3D.select(null);
   $('#sheet').classList.remove('on');
   $('#sheet').style.transform = '';
   surligner(null);

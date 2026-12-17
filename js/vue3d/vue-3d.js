@@ -1,29 +1,29 @@
 /*
  * Vue 3D du domaine avec three.js (relief.png comme carte d'altitude, fond IGN plaqué dessus) : ouverture,
- * fermeture et boutons. La scène elle-même est montée par init3d, morceau par morceau (scene.js, calques.js,
+ * fermeture et boutons. La scène elle-même est montée par monter3d, morceau par morceau (scene.js, calques.js,
  * rendu.js, panorama.js, toucher.js, survol.js, details.js).
- * La 3D est créée à l'ouverture et entièrement libérée à la fermeture (close3d) : elle occupe plus de
+ * La 3D est créée à l'ouverture et entièrement libérée à la fermeture (fermer3d) : elle occupe plus de
  * 100 Mo, et sur iPhone une appli trop gourmande est rechargée par Safari, ce qui coupe le suivi GPS.
  */
-import { $, toast } from '../base/outils.js';
-import { load, save, supprimer } from '../base/stockage.js';
-import { k, tx, ty, zc } from '../carte/deplacement.js';
+import { $, avertir } from '../base/outils.js';
+import { ecrire, lire, supprimer } from '../base/stockage.js';
+import { centreVue, decalX, decalY, zoom } from '../carte/deplacement.js';
 import { fermerFiche } from '../carte/panneau.js';
-import { loadHeights, loadImg } from '../carte/relief.js';
-import { bgMode, ME, setT3, T3 } from '../etat.js';
+import { chargerAltitudes, chargerImage } from '../carte/relief.js';
+import { changerVUE_3D, fondCarte, MA_POSITION, VUE_3D } from '../etat.js';
 import { installerCalques } from './calques.js';
 import {
-  FLY_SPEED,
-  flySpeedLbl,
-  mode3,
-  msg3,
-  Q3_KEY,
-  Q3_RUN,
-  setFLY_SPEED,
-  setMode3,
-  setT3P,
-  setV3,
-  T3P
+  changerCamera3dGardee,
+  changerChargement3d,
+  changerFond3d,
+  changerVITESSE_SURVOL,
+  chargement3d,
+  CLE_3D_OUVERTE,
+  CLE_QUALITE_3D,
+  fond3d,
+  message3d,
+  texteVitesseSurvol,
+  VITESSE_SURVOL
 } from './commun.js';
 import { installerDetails } from './details.js';
 import { installerPanorama } from './panorama.js';
@@ -32,66 +32,66 @@ import { installerScene } from './scene.js';
 import { installerSurvol } from './survol.js';
 import { installerToucher } from './toucher.js';
 /* ================= Vue 3D ================= */
-// la 3D était ouverte quand l'appli s'est arrêtée net : version légère désormais (voir Q3_RUN)
-if (load(Q3_RUN, 0)) {
-  save(Q3_KEY, 'low');
-  supprimer(Q3_RUN);
+// la 3D était ouverte quand l'appli s'est arrêtée net : version légère désormais (voir CLE_3D_OUVERTE)
+if (lire(CLE_3D_OUVERTE, 0)) {
+  ecrire(CLE_QUALITE_3D, 'low');
+  supprimer(CLE_3D_OUVERTE);
 }
 document.addEventListener('visibilitychange', () => {
   // en arrière-plan, iOS peut fermer l'appli sans que la 3D y soit pour quelque chose
-  if (document.hidden) supprimer(Q3_RUN);
-  else if (T3) save(Q3_RUN, 1);
+  if (document.hidden) supprimer(CLE_3D_OUVERTE);
+  else if (VUE_3D) ecrire(CLE_3D_OUVERTE, 1);
 });
-export async function open3d() {
+export async function ouvrir3d() {
   $('#v3d').classList.add('on');
   fermerFiche();
   $('#lay').classList.remove('on');
-  if (!mode3) setMode3(bgMode === 'ortho' ? 'ortho' : 'plan');
-  $('#bg3d').textContent = mode3 === 'plan' ? 'Fond : Plan IGN' : 'Fond : Photo';
-  if (T3) {
-    T3.paint();
-    T3.size();
+  if (!fond3d) changerFond3d(fondCarte === 'ortho' ? 'ortho' : 'plan');
+  $('#bg3d').textContent = fond3d === 'plan' ? 'Fond : Plan IGN' : 'Fond : Photo';
+  if (VUE_3D) {
+    VUE_3D.paint();
+    VUE_3D.size();
     return;
   }
-  if (T3P) return T3P;
-  setT3P(charger3d());
-  return T3P;
+  if (chargement3d) return chargement3d;
+  changerChargement3d(charger3d());
+  return chargement3d;
 }
 // chargement de three.js, du relief et du fond, puis création de la scène
 async function charger3d() {
   try {
-    msg3('Chargement de la 3D…');
+    message3d('Chargement de la 3D…');
     // three.js n'est chargé qu'ici, à la première ouverture (550 Ko) : voir tools/vendor.mjs
     const T = await import('../../vendor/three.js');
-    msg3('Chargement du relief IGN…');
-    const [H, img] = await Promise.all([loadHeights(), loadImg(`fond/${mode3}_3d.webp`)]);
+    message3d('Chargement du relief IGN…');
+    const [H, img] = await Promise.all([chargerAltitudes(), chargerImage(`fond/${fond3d}_3d.webp`)]);
     // fermée pendant le chargement : on ne crée rien
-    if (!$('#v3d').classList.contains('on')) return msg3('');
-    init3d(T, H, img);
-    save(Q3_RUN, 1);
-    msg3('');
-    if (!load('tvi3.tip3d', 0)) {
-      save('tvi3.tip3d', 1);
-      toast('Touchez une piste, une remontée ou le relief pour sa fiche');
+    if (!$('#v3d').classList.contains('on')) return message3d('');
+    monter3d(T, H, img);
+    ecrire(CLE_3D_OUVERTE, 1);
+    message3d('');
+    if (!lire('tvi3.tip3d', 0)) {
+      ecrire('tvi3.tip3d', 1);
+      avertir('Touchez une piste, une remontée ou le relief pour sa fiche');
     }
   } catch (e) {
-    msg3("La 3D n'a pas pu se charger sur cet appareil.");
+    message3d("La 3D n'a pas pu se charger sur cet appareil.");
   } finally {
-    setT3P(null);
+    changerChargement3d(null);
   }
 }
 // Fermeture de la 3D : tout est rendu au téléphone (mémoire graphique, image du fond, écouteurs)
-export function close3d() {
-  if (T3) {
-    if (T3.pano_on) T3.panoOff();
-    T3.dispose();
-    setT3(null);
+export function fermer3d() {
+  if (VUE_3D) {
+    if (VUE_3D.pano_on) VUE_3D.panoOff();
+    VUE_3D.dispose();
+    changerVUE_3D(null);
   }
-  supprimer(Q3_RUN);
+  supprimer(CLE_3D_OUVERTE);
   fermerFiche();
   $('#v3d').classList.remove('on');
 }
-export function init3d(T, H, img) {
+export function monter3d(T, H, img) {
   // la 3D est montée morceau par morceau (un fichier chacun dans js/vue3d/) : chacun range dans V ce dont
   // les suivants ont besoin (scène, caméra, fonctions…)
   const V = { T, H, img };
@@ -127,7 +127,7 @@ export function init3d(T, H, img) {
     tc,
     tex
   } = V;
-  setT3({
+  changerVUE_3D({
     img,
     paint,
     size,
@@ -160,7 +160,7 @@ export function init3d(T, H, img) {
       P1.dispose();
       P2.dispose();
       DT.clear();
-      setV3({ t: ctl.target.toArray(), c: cam.position.toArray() });
+      changerCamera3dGardee({ t: ctl.target.toArray(), c: cam.position.toArray() });
       ac.abort();
       ro.disconnect();
       if (V.qd) cancelAnimationFrame(V.qd);
@@ -181,40 +181,40 @@ export function init3d(T, H, img) {
   });
   paint();
   size();
-  if (ME) T3.me(ME.x, ME.y);
+  if (MA_POSITION) VUE_3D.me(MA_POSITION.x, MA_POSITION.y);
 }
-$('#b3d').onclick = open3d;
-$('#fly3d').onclick = () => T3 && T3.fly();
-$('#flyX').onclick = () => T3 && T3.flyStop();
+$('#b3d').onclick = ouvrir3d;
+$('#fly3d').onclick = () => VUE_3D && VUE_3D.fly();
+$('#flyX').onclick = () => VUE_3D && VUE_3D.flyStop();
 $('#flyS').onclick = () => {
-  setFLY_SPEED(FLY_SPEED >= 4 ? 1 : FLY_SPEED * 2);
-  flySpeedLbl();
+  changerVITESSE_SURVOL(VITESSE_SURVOL >= 4 ? 1 : VITESSE_SURVOL * 2);
+  texteVitesseSurvol();
 };
 // depuis le bandeau de l'itinéraire (carte 2D) : ouvre la 3D et lance le survol
 $('#bannerFly').onclick = async () => {
-  await open3d();
-  if (T3) T3.fly();
+  await ouvrir3d();
+  if (VUE_3D) VUE_3D.fly();
 };
-$('#x3d').onclick = close3d;
+$('#x3d').onclick = fermer3d;
 $('#pano3d').onclick = () => {
-  if (!T3) return;
-  if (ME) T3.pano(ME.x, ME.y, 'Vue depuis ma position');
+  if (!VUE_3D) return;
+  if (MA_POSITION) VUE_3D.pano(MA_POSITION.x, MA_POSITION.y, 'Vue depuis ma position');
   else {
-    const c = zc();
-    const x = (c.x - tx) / k,
-      y = (c.y - ty) / k;
-    T3.pano(x, y, 'Vue depuis le centre de la carte 2D');
+    const c = centreVue();
+    const x = (c.x - decalX) / zoom,
+      y = (c.y - decalY) / zoom;
+    VUE_3D.pano(x, y, 'Vue depuis le centre de la carte 2D');
   }
 };
-$('#panoX').onclick = () => T3 && T3.panoOff();
-$('#panoC').onclick = () => T3 && T3.compass();
+$('#panoX').onclick = () => VUE_3D && VUE_3D.panoOff();
+$('#panoC').onclick = () => VUE_3D && VUE_3D.compass();
 $('#bg3d').onclick = async () => {
-  if (!T3) return;
-  setMode3(mode3 === 'plan' ? 'ortho' : 'plan');
-  $('#bg3d').textContent = mode3 === 'plan' ? 'Fond : Plan IGN' : 'Fond : Photo';
-  msg3('Chargement…');
+  if (!VUE_3D) return;
+  changerFond3d(fond3d === 'plan' ? 'ortho' : 'plan');
+  $('#bg3d').textContent = fond3d === 'plan' ? 'Fond : Plan IGN' : 'Fond : Photo';
+  message3d('Chargement…');
   try {
-    T3.setImg(await loadImg(`fond/${mode3}_3d.webp`));
+    VUE_3D.setImg(await chargerImage(`fond/${fond3d}_3d.webp`));
   } catch (e) {}
-  msg3('');
+  message3d('');
 };

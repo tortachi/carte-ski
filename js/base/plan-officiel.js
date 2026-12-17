@@ -1,12 +1,12 @@
 /*
  * Corrections des tracés OpenStreetMap d'après le plan officiel des pistes (couleurs, naturides,
- * remontées masquées, services aux gares, jonctions manquantes). planFix() les applique au démarrage.
+ * remontées masquées, services aux gares, jonctions manquantes). corrigerAvecPlan() les applique au démarrage.
  */
-import { key } from './outils.js';
+import { cle } from './outils.js';
 /* ================= Plan officiel des pistes 2026-27 =================
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
-export const PLAN_COL = { 'combe folle': 'n', cugnai: 'r', 'pays desert': 'b', rabotch: 'r', rosset: 'v' };
-export const PLAN_NAT = new Set([
+export const PLAN_COULEUR = { 'combe folle': 'n', cugnai: 'r', 'pays desert': 'b', rabotch: 'r', rosset: 'v' };
+export const PLAN_NATURIDE = new Set([
   '3000',
   'aiguille percee',
   'campanules',
@@ -20,11 +20,14 @@ export const PLAN_NAT = new Set([
   'silene',
   'tunnel'
 ]);
-export const PLAN_HIDE = new Set(['rosolin i', 'rosolin ii', 'termignon 1', 'termignon 2', 'champagny']);
-export const PLAN_HARD = new Set(['signal 1', 'signal 2', '3000', 'tkd1 chardonnet']);
-export const PLAN_BEG = { val: ['fornet', 'solaise', 'olympique', 'funival'], tig: ['toviere', 'tcd10 des boisses'] };
-export const PLAN_LAST = { val: ['toviere', 'fresse', 'tufs'], tig: ['borsat', 'tommeuses'] };
-export const SERV_T = {
+export const PLAN_CACHEES = new Set(['rosolin i', 'rosolin ii', 'termignon 1', 'termignon 2', 'champagny']);
+export const PLAN_DIFFICILES = new Set(['signal 1', 'signal 2', '3000', 'tkd1 chardonnet']);
+export const PLAN_DEBUTANTS = {
+  val: ['fornet', 'solaise', 'olympique', 'funival'],
+  tig: ['toviere', 'tcd10 des boisses']
+};
+export const PLAN_DERNIERES = { val: ['toviere', 'fresse', 'tufs'], tig: ['borsat', 'tommeuses'] };
+export const NOM_SERVICE = {
   wc: 'Toilettes',
   hs: 'Salle hors-sac',
   sec: 'Poste de secours',
@@ -35,7 +38,7 @@ export const SERV_T = {
   dva: 'Point de contrôle DVA',
   sk: 'Vente de forfaits'
 };
-export const SERV = [
+export const SERVICES = [
   ['cascade', 'b', 'wc'],
   ['cascade', 't', 'sec info'],
   ['montet', 't', 'photo vue'],
@@ -70,7 +73,7 @@ export const SERV = [
   ['tcd10 des boisses', 'b', 'sk info']
 ];
 // [piste, couleur, bout de la piste (haut/bas), cible : piste voisine ou gare (sommet ou départ d'une remontée)]
-export const PLAN_JOIN = [
+export const PLAN_JONCTIONS = [
   ['violettes', 'b', 'top', ['p', 'creux', 'b']],
   ['arollay', 'b', 'top', ['l', 'laisinant', 'top']],
   ['bruyeres', 'b', 'top', ['l', 'aiguille percee', 'top']],
@@ -79,29 +82,29 @@ export const PLAN_JOIN = [
   ['vallon', 'b', 'bot', ['l', 'fornet', 'top']],
   ['lac/parc a moutons', 'b', 'bot', ['l', 'solaise', 'top']]
 ];
-export const SIDE = { val: "Val d'Isère", tig: 'Tignes' };
+export const NOM_SECTEUR = { val: "Val d'Isère", tig: 'Tignes' };
 // corrige pistes, remontées et points (data.json) d'après le plan officiel ; appelé par remplirEtat (js/etat.js)
-export function planFix(PI, LI, PO) {
+export function corrigerAvecPlan(PI, LI, PO) {
   PI.forEach(p => {
-    const k = key(p.n || '');
-    if (PLAN_COL[k]) p.c = PLAN_COL[k];
+    const k = cle(p.n || '');
+    if (PLAN_COULEUR[k]) p.c = PLAN_COULEUR[k];
     else if (k === 'signal' && p.c === 'n') p.c = 'b';
-    if (PLAN_NAT.has(k)) {
+    if (PLAN_NATURIDE.has(k)) {
       p.c = 'f';
       p.nat = 1;
     }
   });
   LI.forEach(l => {
-    const k = key(l.n);
-    if (PLAN_HIDE.has(k)) l.hide = 1;
-    if (PLAN_HARD.has(k)) l.hard = 1;
+    const k = cle(l.n);
+    if (PLAN_CACHEES.has(k)) l.hide = 1;
+    if (PLAN_DIFFICILES.has(k)) l.hard = 1;
     for (const sd of ['val', 'tig']) {
-      if (PLAN_BEG[sd].includes(k)) l.beg = sd;
-      if (PLAN_LAST[sd].includes(k)) l.last = sd;
+      if (PLAN_DEBUTANTS[sd].includes(k)) l.beg = sd;
+      if (PLAN_DERNIERES[sd].includes(k)) l.last = sd;
     }
   });
-  SERV.forEach(([n, e, codes], i) => {
-    const l = LI.find(q => key(q.n) === n);
+  SERVICES.forEach(([n, e, codes], i) => {
+    const l = LI.find(q => cle(q.n) === n);
     if (!l) return;
     const s = l.s,
       m = s.length,
@@ -132,7 +135,7 @@ export const VILLAGES = [
   ['1800', 'Tignes 1800', ['TCD10 des Boisses']],
   ['brev', 'Les Brévières', ['TCD8 des Brévières']]
 ];
-export const IT = [
+export const IDEES = [
   {
     id: 'i1',
     n: 'Le grand tour Val ↔ Tignes',

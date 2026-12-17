@@ -40,7 +40,7 @@ export function serve({ rewrite } = {}) {
 }
 
 // Garde-fou du gabarit html`…` (js/base/outils.js) : chaque innerHTML, outerHTML ou insertAdjacentHTML de l'appli
-// doit recevoir un gabarit html`…` ou raw(…), jamais une chaîne assemblée à la main (où un esc() oublié laisserait
+// doit recevoir un gabarit html`…` ou brut(…), jamais une chaîne assemblée à la main (où un echapper() oublié laisserait
 // passer du HTML). Une chaîne vide reste permise (vider un élément). Signalé comme une erreur JavaScript.
 export function gardeHTML() {
   const signale = v => {
@@ -76,7 +76,7 @@ const MODULES = (function tous(dir) {
 })('js');
 
 // Expose les noms exportés par les modules de l'appli sur window, pour que les tests lisent et modifient
-// l'état (PI, ST, dijkstra…). Une variable modifiable passe par sa fonction setX (un import ne se réaffecte
+// l'état (PISTES, REGLAGES, dijkstra…). Une variable modifiable passe par sa fonction changerX (un import ne se réaffecte
 // pas). Lancé dans la page à chaque chargement (addInitScript), une fois l'appli lancée : import() rend les
 // mêmes modules que ceux de l'appli (un module n'existe qu'une fois par page). Rien de tout cela n'est dans
 // le code publié. window.__exposes passe à true quand c'est fait.
@@ -85,7 +85,7 @@ function exposer(modules) {
     for (const f of modules) {
       const m = await import(new URL(f, location.href).href);
       for (const n of Object.keys(m)) {
-        const set = m['set' + n[0].toUpperCase() + n.slice(1)];
+        const set = m['changer' + n[0].toUpperCase() + n.slice(1)];
         try {
           Object.defineProperty(window, n, {
             configurable: true,
@@ -122,7 +122,7 @@ export async function openApp(
   page.on('console', m => {
     if (/Content Security Policy/i.test(m.text())) errors.push('CSP : ' + m.text());
     if (m.text().startsWith('HTML brut')) errors.push(m.text());
-    // exposer() : un test qui modifie un nom sans fonction setX, ou masqué par un nom du navigateur
+    // exposer() : un test qui modifie un nom sans fonction changerX, ou masqué par un nom du navigateur
     if (m.text().startsWith('test : ')) errors.push(m.text());
   });
   await page.addInitScript(gardeHTML);
@@ -131,7 +131,7 @@ export async function openApp(
   await page.clock.setFixedTime(new Date(date));
   await page.goto(url);
   await pret(page);
-  await page.evaluate(() => graph());
+  await page.evaluate(() => reseau());
   return { page, errors };
 }
 

@@ -1,13 +1,13 @@
 /*
  * Vue 3D — Survol de l'itinéraire : la caméra suit le trajet calculé.
- * Appelé une fois par init3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
+ * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
  * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
  */
-import { CN } from '../base/constantes.js';
-import { $, toast } from '../base/outils.js';
+import { NOM_COULEUR } from '../base/constantes.js';
+import { $, avertir } from '../base/outils.js';
 import { fermerFiche } from '../carte/panneau.js';
-import { ROUTE, ROUTEV } from '../trajet/trace.js';
-import { FLY_SPEED, flySpeedLbl } from './commun.js';
+import { TRAJET, VUE_TRAJET } from '../trajet/trace.js';
+import { texteVitesseSurvol, VITESSE_SURVOL } from './commun.js';
 export function installerSurvol(V) {
   const { T, cam, ctl, cv, draw3, hAt, on, panoOff, sc, select } = V;
   Object.assign(V, { flyStart, flyStop });
@@ -19,7 +19,7 @@ export function installerSurvol(V) {
   // points de l'itinéraire, étape par étape, et « temps » de survol cumulé : une remontée, une navette ou le
   // passage d'une étape à l'autre vont trois fois plus vite qu'une piste (on vient voir les descentes)
   function flyPath() {
-    const st = ROUTE && ROUTEV ? ROUTEV.steps : [],
+    const st = TRAJET && VUE_TRAJET ? VUE_TRAJET.steps : [],
       P = [];
     st.forEach((s, i) => {
       if (!s.pts || s.pts.length < 4) return;
@@ -52,13 +52,13 @@ export function installerSurvol(V) {
   const flyLbl = (F, i) => {
     const s = F.st[i],
       n = s.lab.replace(/^\d+\.\s*/, '');
-    return s.kind === 'p' ? `${n} · ${CN[s.c] || 'piste'}` : s.kind === 'l' ? `↑ ${n}` : n;
+    return s.kind === 'p' ? `${n} · ${NOM_COULEUR[s.c] || 'piste'}` : s.kind === 'l' ? `↑ ${n}` : n;
   };
   function flyStart() {
     if (V.FLY) return flyStop();
     const F = flyPath();
     if (!F) {
-      toast("Calculez d'abord un trajet ou une journée, puis « Voir sur la carte »");
+      avertir("Calculez d'abord un trajet ou une journée, puis « Voir sur la carte »");
       return;
     }
     if (V.PANO) panoOff();
@@ -81,7 +81,7 @@ export function installerSurvol(V) {
     V.moving(true);
     flyM.visible = true;
     $('#flybar').classList.add('on');
-    flySpeedLbl();
+    texteVitesseSurvol();
     $('#fly3d').textContent = '■ Arrêter le survol';
     // « Réduire les animations » (réglage d'accessibilité) : pas de mouvement, directement la vue d'ensemble
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return flyEnd();
@@ -94,7 +94,7 @@ export function installerSurvol(V) {
     V.FLY.last = now;
     // vitesse ×1, ×2 ou ×4 : l'avancement et l'amortissement de la caméra suivent
     if (V.FLY.wait > 0) V.FLY.wait -= dt * 1000;
-    else V.FLY.f = Math.min(1, V.FLY.f + (dt * 1000 * FLY_SPEED) / V.FLY.dur);
+    else V.FLY.f = Math.min(1, V.FLY.f + (dt * 1000 * VITESSE_SURVOL) / V.FLY.dur);
     const f = V.FLY.f;
     const w = f * F.tot,
       p = flyAt(F, w),
@@ -110,7 +110,7 @@ export function installerSurvol(V) {
       c = new T.Vector3(p.x - dx * 230, 0, p.z - dz * 230);
     c.y = Math.max(py, hAt(c.x, c.z)) + 170;
     // caméra amortie : pas d'à-coups dans les virages
-    const a = 1 - Math.exp(-dt * 2.5 * FLY_SPEED);
+    const a = 1 - Math.exp(-dt * 2.5 * VITESSE_SURVOL);
     V.FLY.c.lerp(c, a);
     V.FLY.g.lerp(g, a);
     V.FLY.c.y = Math.max(V.FLY.c.y, hAt(V.FLY.c.x, V.FLY.c.z) + 40);
@@ -179,6 +179,6 @@ export function installerSurvol(V) {
     $('#fly3d').textContent = '▶ Survoler l’itinéraire';
     draw3();
   }
-  // un doigt posé sur la 3D pendant le survol l'arrête (sans ouvrir de fiche : voir le « tap » plus haut)
+  // un doigt posé sur la 3D pendant le survol l'arrête (sans ouvrir de fiche : voir le « toucher » plus haut)
   on(cv, 'pointerdown', () => V.FLY && flyStop());
 }

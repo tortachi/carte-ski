@@ -1,29 +1,31 @@
 /*
  * Idées de journées (itinéraires tout faits).
  */
-import { CN } from '../base/constantes.js';
+import { NOM_COULEUR } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
-import { $, html, key, showIn, svg, toast } from '../base/outils.js';
-import { IT } from '../base/plan-officiel.js';
-import { save } from '../base/stockage.js';
-import { declutter } from '../carte/dessin.js';
-import { DAY, done, PI, setPANEL, T3, TD_IT, WIDE } from '../etat.js';
-import { optimizeDay } from '../meteo/journee-calcul.js';
-import { renderDay } from '../meteo/journee.js';
-import { routeNow } from '../trajet/resultat.js';
-import { setROUTE, setROUTEV } from '../trajet/trace.js';
+import { $, avertir, carteSvg, cle, faireDefilerVers, html } from '../base/outils.js';
+import { IDEES } from '../base/plan-officiel.js';
+import { ecrire } from '../base/stockage.js';
+import { desencombrer } from '../carte/dessin.js';
+import { changerPANNEAU, faites, GRAND_ECRAN, IDEE_DU_JOUR, JOURNEE, PISTES, VUE_3D } from '../etat.js';
+import { optimiserJournee } from '../meteo/journee-calcul.js';
+import { afficherJournee } from '../meteo/journee.js';
+import { calculerTrajet } from '../trajet/resultat.js';
+import { changerTRAJET, changerVUE_TRAJET } from '../trajet/trace.js';
 /* ================= Idées de journées ================= */
-export const itP = t =>
+export const pistesIdee = t =>
   t.p
     // une piste notée noire peut être devenue naturide (noire non damée) avec le plan officiel
     .map(
       ([n, c]) =>
-        PI.filter(p => p.n && key(p.n) === key(n) && (p.c === c || (c === 'n' && p.nat))).sort((a, b) => b.pL - a.pL)[0]
+        PISTES.filter(p => p.n && cle(p.n) === cle(n) && (p.c === c || (c === 'n' && p.nat))).sort(
+          (a, b) => b.pL - a.pL
+        )[0]
     )
     .filter(Boolean);
-export function renderIt() {
-  $('#itList').innerHTML = html`${IT.filter(t => t.id !== TD_IT).map(t => {
-    const L = itP(t);
+export function afficherIdees() {
+  $('#itList').innerHTML = html`${IDEES.filter(t => t.id !== IDEE_DU_JOUR).map(t => {
+    const L = pistesIdee(t);
     return html`<div class="card">
       <h3><span class="lvl ${t.lvl}">${t.lvl === 'r' ? 'Rouge' : 'Noir'}</span>${t.n}</h3>
       <p>${t.d}</p>
@@ -33,7 +35,7 @@ export function renderIt() {
             html`<li>
               <span class="k-${p.c} dot"></span
               ><a class="inh" href="#" data-act="show" data-id="${p.id}"><b>${p.n}</b></a>
-              <small>${CN[p.c]} · ${p.dz} m D-</small> ${done.has(p.id) ? '✓' : ''}
+              <small>${NOM_COULEUR[p.c]} · ${p.dz} m D-</small> ${faites.has(p.id) ? '✓' : ''}
             </li>`
         )}
       </ul>
@@ -41,48 +43,48 @@ export function renderIt() {
     </div>`;
   })}`;
 }
-export function showIt(id) {
-  const t = IT.find(x => x.id === id);
+export function montrerIdee(id) {
+  const t = IDEES.find(x => x.id === id);
   if (!t) return;
-  if (WIDE.matches) setPANEL('vToday');
-  DAY.list = itP(t).map(p => p.id);
-  save('tvi3.day', DAY);
-  itMode('J');
-  optimizeDay().then(() => {
+  if (GRAND_ECRAN.matches) changerPANNEAU('vToday');
+  JOURNEE.list = pistesIdee(t).map(p => p.id);
+  ecrire('tvi3.day', JOURNEE);
+  modeIdees('J');
+  optimiserJournee().then(() => {
     const b = $('#dShow');
     if (b) b.click();
   });
   $('#itIdeas').open = false;
-  toast('Journée chargée dans « Ma journée »');
+  avertir('Journée chargée dans « Ma journée »');
 }
-export function itMode(m) {
+export function modeIdees(m) {
   const d = $(m === 'J' ? '#tdDay' : '#tdGo');
   d.open = true;
-  if (m === 'J' && PI.length) {
-    renderDay();
-    renderIt();
+  if (m === 'J' && PISTES.length) {
+    afficherJournee();
+    afficherIdees();
   }
-  if ($('#vToday').classList.contains('on')) requestAnimationFrame(() => showIn(d));
+  if ($('#vToday').classList.contains('on')) requestAnimationFrame(() => faireDefilerVers(d));
 }
 // « Ma journée » ouverte à la main : le planificateur se remplit à ce moment-là
 $('#tdDay').addEventListener('toggle', () => {
-  if ($('#tdDay').open && PI.length) {
-    renderDay();
-    renderIt();
+  if ($('#tdDay').open && PISTES.length) {
+    afficherJournee();
+    afficherIdees();
   }
 });
 $('#bannerX').onclick = () => {
-  svg.classList.remove('hl');
+  carteSvg.classList.remove('hl');
   $('#banner').classList.remove('on');
   $('#rSteps').classList.remove('on');
   $('#gRoute').innerHTML = '';
-  setROUTE(null);
-  setROUTEV(null);
-  declutter();
-  if (T3) T3.paint();
+  changerTRAJET(null);
+  changerVUE_TRAJET(null);
+  desencombrer();
+  if (VUE_3D) VUE_3D.paint();
 };
 // « calculer le trajet » demandé depuis la carte ou l'alerte de retour : ouvrir la partie Trajet et calculer
 ecouter('calculer-trajet', () => {
-  itMode('A');
-  routeNow();
+  modeIdees('A');
+  calculerTrajet();
 });

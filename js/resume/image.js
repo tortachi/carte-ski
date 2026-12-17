@@ -1,20 +1,20 @@
 /*
  * Résumé du séjour en image à partager, et données datées (âge de la météo et des calculs).
  */
-import { VIL } from '../base/constantes.js';
-import { logErr } from '../base/erreurs.js';
-import { km, toast } from '../base/outils.js';
-import { BADGES_OK, dayStats, renderCarnet } from '../ecrans/carnet.js';
-import { LI, PI, VH, VW, X0, Y0 } from '../etat.js';
-import { trkLoad } from '../gps/suivi.js';
+import { VILLAGES_CARTE } from '../base/constantes.js';
+import { noterErreur } from '../base/erreurs.js';
+import { avertir, distanceTexte } from '../base/outils.js';
+import { afficherCarnet, BADGES_OBTENUS, statsDesJours } from '../ecrans/carnet.js';
+import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CARTE_Y, PISTES, REMONTEES } from '../etat.js';
+import { lireTrace } from '../gps/suivi.js';
 /* ================= Résumé du séjour (image à partager) ================= */
-const HEX = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111111', f: '#555555' };
-const DAYCOL = ['#ff8a00', '#8a3ffc', '#00a3a3', '#e6197a', '#2e7d32', '#1f6fd1', '#c0392b', '#795548'];
-async function makeResume() {
-  const days = await dayStats(),
+const COULEURS_RESUME = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111111', f: '#555555' };
+const COULEURS_JOURS = ['#ff8a00', '#8a3ffc', '#00a3a3', '#e6197a', '#2e7d32', '#1f6fd1', '#c0392b', '#795548'];
+async function dessinerResume() {
+  const days = await statsDesJours(),
     ks = Object.keys(days).sort();
   if (!ks.length) {
-    toast("Rien à résumer pour l'instant");
+    avertir("Rien à résumer pour l'instant");
     return null;
   }
   try {
@@ -69,7 +69,7 @@ async function makeResume() {
     const x = 56 + i * (tw + 20),
       y = 220;
     c.fillStyle = ['#0e4a5c', '#111', '#169b48', '#d62828'][i];
-    rr(c, x, y, tw, 150, 22);
+    rectangleArrondi(c, x, y, tw, 150, 22);
     c.fill();
     c.fillStyle = '#fff';
     c.font = F(700, v.length > 7 ? 52 : 62, 'c');
@@ -85,11 +85,11 @@ async function makeResume() {
     mw = W - 112,
     mh = 560;
   c.fillStyle = '#fff';
-  rr(c, mx, my, mw, mh, 24);
+  rectangleArrondi(c, mx, my, mw, mh, 24);
   c.fill();
   const allDone = new Set();
   ks.forEach(d => days[d].p.forEach(p => allDone.add(p.id)));
-  const trks = ks.map(d => trkLoad(d));
+  const trks = ks.map(d => lireTrace(d));
   let bx0 = 1e9,
     by0 = 1e9,
     bx1 = -1e9,
@@ -101,17 +101,17 @@ async function makeResume() {
     by1 = Math.max(by1, y);
   };
   trks.forEach(a => a.forEach(p => grow(p[1], p[2])));
-  PI.forEach(p => {
+  PISTES.forEach(p => {
     if (allDone.has(p.id))
       p.s.forEach(s => {
         for (let i = 0; i < s.length; i += 2) grow(s[i], s[i + 1]);
       });
   });
   if (bx0 > bx1) {
-    bx0 = X0;
-    by0 = Y0;
-    bx1 = X0 + VW;
-    by1 = Y0 + VH;
+    bx0 = CARTE_X;
+    by0 = CARTE_Y;
+    bx1 = CARTE_X + CARTE_LARGEUR;
+    by1 = CARTE_Y + CARTE_HAUTEUR;
   }
   const pad = 60;
   bx0 -= pad;
@@ -123,7 +123,7 @@ async function makeResume() {
     oy = my + (mh - (by1 - by0) * sc) / 2;
   const P = (x, y) => [ox + (x - bx0) * sc, oy + (y - by0) * sc];
   c.save();
-  rr(c, mx, my, mw, mh, 24);
+  rectangleArrondi(c, mx, my, mw, mh, 24);
   c.clip();
   c.lineCap = c.lineJoin = 'round';
   const line = s => {
@@ -136,8 +136,8 @@ async function makeResume() {
   };
   c.strokeStyle = '#d9e1e6';
   c.lineWidth = 2;
-  PI.forEach(p => p.s.forEach(line));
-  LI.forEach(l => {
+  PISTES.forEach(p => p.s.forEach(line));
+  REMONTEES.forEach(l => {
     if (l.t !== 'Tapis' && !l.hide) {
       c.setLineDash([6, 5]);
       c.strokeStyle = '#b8c3ca';
@@ -147,16 +147,16 @@ async function makeResume() {
     }
   });
   c.lineWidth = 5;
-  PI.forEach(p => {
+  PISTES.forEach(p => {
     if (!allDone.has(p.id)) return;
-    c.strokeStyle = HEX[p.c] || '#111';
+    c.strokeStyle = COULEURS_RESUME[p.c] || '#111';
     p.s.forEach(line);
   });
   c.lineWidth = 3;
   c.globalAlpha = 0.85;
   trks.forEach((a, i) => {
     if (a.length < 2) return;
-    c.strokeStyle = DAYCOL[i % DAYCOL.length];
+    c.strokeStyle = COULEURS_JOURS[i % COULEURS_JOURS.length];
     c.beginPath();
     a.forEach((p, j) => {
       const [x, y] = P(p[1], p[2]);
@@ -166,7 +166,7 @@ async function makeResume() {
     c.stroke();
   });
   c.globalAlpha = 1;
-  VIL.forEach(([n, x, y]) => {
+  VILLAGES_CARTE.forEach(([n, x, y]) => {
     const [px, py] = P(x, y);
     if (px < mx || px > mx + mw || py < my || py > my + mh) return;
     c.font = F(700, 24, 'c');
@@ -194,8 +194,8 @@ async function makeResume() {
     const h = Math.max(4, (v / max) * bh),
       x = 56 + i * (bw + gap),
       y = by + 20 + bh - h;
-    c.fillStyle = DAYCOL[i % DAYCOL.length];
-    rr(c, x, y, bw, h, 8);
+    c.fillStyle = COULEURS_JOURS[i % COULEURS_JOURS.length];
+    rectangleArrondi(c, x, y, bw, h, 8);
     c.fill();
     c.fillStyle = '#10212c';
     c.font = F(600, 22);
@@ -210,20 +210,20 @@ async function makeResume() {
     c.textAlign = 'left';
   });
   // défis et pied
-  const ok = BADGES_OK.slice(0, 6);
+  const ok = BADGES_OBTENUS.slice(0, 6);
   c.fillStyle = '#10212c';
   c.font = F(700, 30, 'c');
-  c.fillText(ok.length ? `Défis réussis (${BADGES_OK.length})` : 'Défis', 56, 1280);
+  c.fillText(ok.length ? `Défis réussis (${BADGES_OBTENUS.length})` : 'Défis', 56, 1280);
   c.font = F(500, 24);
   c.fillStyle = '#5b6b76';
   c.fillText(ok.length ? ok.join(' · ').slice(0, 80) : 'À vous de jouer la prochaine fois !', 56, 1318);
   c.textAlign = 'right';
   c.font = F(500, 20);
-  c.fillText(`${km(dist)} parcourus · carte ski`, W - 56, 1318);
+  c.fillText(`${distanceTexte(dist)} parcourus · carte ski`, W - 56, 1318);
   c.textAlign = 'left';
   return cv;
 }
-function rr(c, x, y, w, h, r) {
+function rectangleArrondi(c, x, y, w, h, r) {
   c.beginPath();
   c.moveTo(x + r, y);
   c.arcTo(x + w, y, x + w, y + h, r);
@@ -232,15 +232,15 @@ function rr(c, x, y, w, h, r) {
   c.arcTo(x, y, x + w, y, r);
   c.closePath();
 }
-export async function shareResume(btn) {
+export async function partagerResume(btn) {
   const t0 = btn && btn.textContent;
   if (btn) {
     btn.disabled = true;
     btn.textContent = "Préparation de l'image…";
   }
   try {
-    await renderCarnet();
-    const cv = await makeResume();
+    await afficherCarnet();
+    const cv = await dessinerResume();
     if (!cv) return;
     const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
     // toBlob renvoie null si le téléphone manque de mémoire : on le dit au lieu de partager un fichier vide
@@ -262,10 +262,10 @@ export async function shareResume(btn) {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(u), 30000);
-    toast('Image enregistrée');
+    avertir('Image enregistrée');
   } catch (e) {
-    logErr(e && e.message, 'image du séjour');
-    toast("L'image n'a pas pu être créée");
+    noterErreur(e && e.message, 'image du séjour');
+    avertir("L'image n'a pas pu être créée");
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -277,6 +277,6 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-tact=resume]');
   if (b) {
     e.preventDefault();
-    shareResume(b);
+    partagerResume(b);
   }
 });

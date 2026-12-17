@@ -11,8 +11,8 @@
  * Types d'arêtes : 0 piste, 1 montée en remontée, 2 passage à pied, 3 descente en remontée,
  * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens).
  */
-import { key } from '../base/outils.js';
-import { PLAN_JOIN, VILLAGES } from '../base/plan-officiel.js';
+import { cle } from '../base/outils.js';
+import { PLAN_JONCTIONS, VILLAGES } from '../base/plan-officiel.js';
 
 // Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
 // sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.
@@ -60,10 +60,10 @@ export function reparerReseau(g, PI, LI) {
   };
   const pis = (n, c) =>
     PI.map((p, i) => [p, i])
-      .filter(([p]) => p.n && key(p.n) === n && p.c === c)
+      .filter(([p]) => p.n && cle(p.n) === n && p.c === c)
       .map(([, i]) => i);
   const lEnd = (n, e) => {
-    const i = LI.findIndex(l => key(l.n) === n);
+    const i = LI.findIndex(l => cle(l.n) === n);
     for (let j = 0; j < E.length; j += 5) if (E[j + 2] === 1 && E[j + 3] === i) return [e === 'top' ? E[j + 1] : E[j]];
     return [];
   };
@@ -92,7 +92,7 @@ export function reparerReseau(g, PI, LI) {
     return 1;
   };
   let joins = 0;
-  for (const [a, c, e, to] of PLAN_JOIN) {
+  for (const [a, c, e, to] of PLAN_JONCTIONS) {
     const u = endOf(pis(a, c), e);
     if (u < 0) continue;
     const cands = to[0] === 'l' ? lEnd(to[1], to[2]) : pis(to[1], to[2]).flatMap(i => nodesOf(0, i));
@@ -143,8 +143,8 @@ export function compacterReseau(g) {
 }
 // Grille de recherche des nœuds du réseau (cases de 300 m) : on ne regarde que les cases autour du point
 // au lieu des 6 000 nœuds, ce qui compte pendant le guidage GPS (appelé à chaque nouvelle position).
-const GRID_C = 30;
-function gridOf(G) {
+const TAILLE_CASE = 30;
+function grilleDe(G) {
   if (G.grid) return G.grid;
   let x0 = Infinity,
     y0 = Infinity,
@@ -156,19 +156,19 @@ function gridOf(G) {
     y0 = Math.min(y0, G.X[2 * i + 1]);
     y1 = Math.max(y1, G.X[2 * i + 1]);
   }
-  const nx = Math.floor((x1 - x0) / GRID_C) + 1,
-    ny = Math.floor((y1 - y0) / GRID_C) + 1,
+  const nx = Math.floor((x1 - x0) / TAILLE_CASE) + 1,
+    ny = Math.floor((y1 - y0) / TAILLE_CASE) + 1,
     cells = Array.from({ length: nx * ny }, () => []);
   for (let i = 0; i < G.N; i++)
-    cells[Math.floor((G.X[2 * i + 1] - y0) / GRID_C) * nx + Math.floor((G.X[2 * i] - x0) / GRID_C)].push(i);
+    cells[Math.floor((G.X[2 * i + 1] - y0) / TAILLE_CASE) * nx + Math.floor((G.X[2 * i] - x0) / TAILLE_CASE)].push(i);
   return (G.grid = { x0, y0, nx, ny, cells });
 }
-const gridCell = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / GRID_C)));
+const caseDe = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / TAILLE_CASE)));
 // Nœud le plus proche (à égalité, le plus petit numéro, comme un parcours complet)
-export const near = (G, x, y) => {
-  const g = gridOf(G),
-    cx = gridCell(g, x, g.x0, g.nx),
-    cy = gridCell(g, y, g.y0, g.ny);
+export const noeudProche = (G, x, y) => {
+  const g = grilleDe(G),
+    cx = caseDe(g, x, g.x0, g.nx),
+    cy = caseDe(g, y, g.y0, g.ny);
   let b = -1,
     bd = Infinity;
   const look = (i, j) => {
@@ -193,19 +193,19 @@ export const near = (G, x, y) => {
           look(cx + r, cy + k);
         }
       }
-    if (b >= 0 && bd <= (r * GRID_C) ** 2) break;
+    if (b >= 0 && bd <= (r * TAILLE_CASE) ** 2) break;
   }
   return Math.max(b, 0);
 };
 // Plusieurs nœuds proches (≈300 m) : la position GPS ou un point libre peut tomber sur une piste d'un autre niveau ou un bout isolé du réseau
-export const nearK = (G, x, y) => {
-  const g = gridOf(G),
-    b = near(G, x, y),
+export const noeudsProches = (G, x, y) => {
+  const g = grilleDe(G),
+    b = noeudProche(G, x, y),
     lim = Math.max(((G.X[2 * b] - x) ** 2 + (G.X[2 * b + 1] - y) ** 2) * 4, 900),
     R = Math.sqrt(lim),
     c = [];
-  for (let j = gridCell(g, y - R, g.y0, g.ny); j <= gridCell(g, y + R, g.y0, g.ny); j++)
-    for (let i = gridCell(g, x - R, g.x0, g.nx); i <= gridCell(g, x + R, g.x0, g.nx); i++)
+  for (let j = caseDe(g, y - R, g.y0, g.ny); j <= caseDe(g, y + R, g.y0, g.ny); j++)
+    for (let i = caseDe(g, x - R, g.x0, g.nx); i <= caseDe(g, x + R, g.x0, g.nx); i++)
       for (const n of g.cells[j * g.nx + i]) {
         const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
         if (d <= lim) c.push([d, n]);
@@ -214,7 +214,7 @@ export const nearK = (G, x, y) => {
   return c.slice(0, 10).map(v => v[1]);
 };
 // Nœud de la piste pi le plus proche de (x, y) ; à défaut, le nœud le plus proche
-export function nearOn(G, pi, x, y) {
+export function noeudSurPiste(G, pi, x, y) {
   if (!G.pn) {
     G.pn = new Map();
     for (let j = 0; j < G.ty.length; j++)
@@ -225,7 +225,7 @@ export function nearOn(G, pi, x, y) {
       }
   }
   const S = G.pn.get(pi);
-  if (!S) return near(G, x, y);
+  if (!S) return noeudProche(G, x, y);
   let b = -1,
     bd = 1e18;
   for (const n of S) {

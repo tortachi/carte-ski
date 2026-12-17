@@ -1,22 +1,22 @@
 /*
  * « Ma journée sur mesure » : meilleur ordre des pistes et horaires (soleil, neige, déjeuner, retour).
  */
-import { RK } from '../base/constantes.js';
-import { $, fmt, GEO, html, km, raw, toMin } from '../base/outils.js';
-import { save } from '../base/stockage.js';
-import { mainSeg } from '../carte/geometrie.js';
-import { byId, DAY, findItem, PI, ST } from '../etat.js';
-import { startGuide } from '../gps/guidage.js';
-import { SPD } from '../logique/itineraire.js';
-import { near, nearOn } from '../logique/reseau.js';
-import { dijkstra, graphOr, NOGR, placeNodes } from '../trajet/calcul.js';
-import { summarize } from '../trajet/etapes.js';
-import { whyNot } from '../trajet/navettes.js';
-import { routeCoords, routeView } from '../trajet/trace.js';
-import { snowBadge, snowOf } from './soleil-neige.js';
-function dayOrder(C) {
+import { RANG_COULEUR } from '../base/constantes.js';
+import { $, brut, distanceTexte, enMinutes, GPS_DISPONIBLE, heureTexte, html } from '../base/outils.js';
+import { ecrire } from '../base/stockage.js';
+import { segmentPrincipal } from '../carte/geometrie.js';
+import { JOURNEE, parId, PISTES, REGLAGES, trouverElement } from '../etat.js';
+import { demarrerGuidage } from '../gps/guidage.js';
+import { VITESSES } from '../logique/itineraire.js';
+import { noeudProche, noeudSurPiste } from '../logique/reseau.js';
+import { dijkstra, noeudsDuLieu, RESEAU_ABSENT, reseauOuNul } from '../trajet/calcul.js';
+import { resumerTrajet } from '../trajet/etapes.js';
+import { raisonSansTrajet } from '../trajet/navettes.js';
+import { afficherTrajet, coordonneesTrajet } from '../trajet/trace.js';
+import { etiquetteNeige, neigeDe } from './soleil-neige.js';
+function ordreJournee(C) {
   const { H, T, LN, LT, LD, dep, dTo } = C;
-  const close = toMin(ST.close);
+  const close = enMinutes(REGLAGES.close);
   function sim(order) {
     let t = dep,
       cur = 'S',
@@ -32,7 +32,7 @@ function dayOrder(C) {
       } else {
         const x = T[it];
         t += dTo(cur, [x.top]) / 60;
-        if (DAY.snow) pen += (3 - snowOf(x.p, t).s) * 10;
+        if (JOURNEE.snow) pen += (3 - neigeDe(x.p, t).s) * 10;
         t += x.ski / 60;
         cur = it;
       }
@@ -107,16 +107,18 @@ function dayOrder(C) {
   return best.o;
 }
 // Réalisation de l'ordre choisi avec les horaires réels : étapes, tracé, chiffres
-function dayRun(C, order) {
+function deroulerJournee(C, order) {
   const { G, S, H, T, LN, LT, LD, dep, maxr, lunch } = C;
   let t = dep,
     curN = S,
     segs = [],
     marks = [],
-    VST = [{ kind: 'H', lab: 'Départ · ' + ($('#dFrom').selectedOptions[0]?.text || ''), h: fmt(dep), pts: null }],
+    VST = [
+      { kind: 'H', lab: 'Départ · ' + ($('#dFrom').selectedOptions[0]?.text || ''), h: heureTexte(dep), pts: null }
+    ],
     rows = [
       html`<li>
-        <span class="h">${fmt(t)}</span><span class="ic2 bg-head">⌂</span
+        <span class="h">${heureTexte(t)}</span><span class="ic2 bg-head">⌂</span
         ><span>Départ · ${$('#dFrom').selectedOptions[0]?.text || ''}</span>
       </li>`
     ],
@@ -128,10 +130,10 @@ function dayRun(C, order) {
   const leg = dst => {
     const R = dijkstra(G, curN, dst, t, maxr);
     if (!R) return null;
-    const Sm = summarize(G, R);
+    const Sm = resumerTrajet(G, R);
     GST.push(...Sm.steps);
     VST.push(...Sm.steps);
-    segs.push(...routeCoords({ G, R }));
+    segs.push(...coordonneesTrajet({ G, R }));
     t += R.t / 60;
     nl += Sm.lifts;
     ski += Sm.ski;
@@ -153,22 +155,22 @@ function dayRun(C, order) {
     if (it === 'L') {
       const Sm = leg([LN]);
       if (!Sm) {
-        warn = `Le restaurant ${whyNot(G, curN, [LN], t, maxr)}.`;
+        warn = `Le restaurant ${raisonSansTrajet(G, curN, [LN], t, maxr)}.`;
         break;
       }
       if (t < LT - 30) t = LT - 30;
       rows.push(
         html`<li>
-          <span class="h">${fmt(t)}</span><span class="bg-resto ic2">R</span
-          ><span>Déjeuner · ${lunch.n}<small>${via(Sm)} · jusqu'à ${fmt(t + LD)}</small></span>
+          <span class="h">${heureTexte(t)}</span><span class="bg-resto ic2">R</span
+          ><span>Déjeuner · ${lunch.n}<small>${via(Sm)} · jusqu'à ${heureTexte(t + LD)}</small></span>
         </li>`
       );
       marks.push({ x: lunch.x, y: lunch.y, t: 'R', c: '#e9dcff' });
       VST.push({
         kind: 'R',
         lab: 'Déjeuner · ' + lunch.n,
-        h: fmt(t),
-        sub: "jusqu'à " + fmt(t + LD),
+        h: heureTexte(t),
+        sub: "jusqu'à " + heureTexte(t + LD),
         pts: [lunch.x, lunch.y]
       });
       t += LD;
@@ -177,17 +179,17 @@ function dayRun(C, order) {
       const x = T[it];
       const Sm = leg([x.top]);
       if (!Sm) {
-        warn = `${x.p.n} ${whyNot(G, curN, [x.top], t, maxr)}.`;
+        warn = `${x.p.n} ${raisonSansTrajet(G, curN, [x.top], t, maxr)}.`;
         break;
       }
       n++;
-      const o = snowOf(x.p, t);
-      const s = mainSeg(x.p);
+      const o = neigeDe(x.p, t);
+      const s = segmentPrincipal(x.p);
       rows.push(
         html`<li>
-          <span class="h">${fmt(t)}</span><span class="k-${x.p.c} ic2">${n}</span
+          <span class="h">${heureTexte(t)}</span><span class="k-${x.p.c} ic2">${n}</span
           ><span
-            ><a href="#" data-act="show" data-id="${x.p.id}" class="inh fw600">${x.p.n}</a> ${snowBadge(o)}<small
+            ><a href="#" data-act="show" data-id="${x.p.id}" class="inh fw600">${x.p.n}</a> ${etiquetteNeige(o)}<small
               >${via(Sm)} · descente ${Math.round(x.ski / 60)} min, ${x.p.dz} m D-</small
             ></span
           >
@@ -196,7 +198,7 @@ function dayRun(C, order) {
       marks.push({ x: s[0], y: s[1], t: String(n) });
       segs.push(s);
       GST.push({ kind: 'p', lab: x.p.n, c: x.p.c, sec: x.ski, pts: [...s], id: x.p.id });
-      VST.push({ kind: 'p', lab: `${n}. ${x.p.n}`, c: x.p.c, sec: x.ski, pts: [...s], id: x.p.id, h: fmt(t) });
+      VST.push({ kind: 'p', lab: `${n}. ${x.p.n}`, c: x.p.c, sec: x.ski, pts: [...s], id: x.p.id, h: heureTexte(t) });
       t += x.ski / 60;
       ski += x.p.pL;
       desc += x.p.dz;
@@ -206,28 +208,28 @@ function dayRun(C, order) {
   if (!warn) {
     const Sm = leg(H);
     if (!Sm) {
-      const w = whyNot(G, curN, H, t, maxr);
+      const w = raisonSansTrajet(G, curN, H, t, maxr);
       warn = /cette heure/.test(w)
         ? 'Retour à la maison impossible avant la fermeture : retirez une piste ou partez plus tôt.'
         : 'La maison ' + w + '.';
     } else
       rows.push(
         html`<li>
-          <span class="h">${fmt(t)}</span><span class="ic2 bg-head">⌂</span
+          <span class="h">${heureTexte(t)}</span><span class="ic2 bg-head">⌂</span
           ><span>Arrivée à la maison<small>${via(Sm)}</small></span>
         </li>`
       );
   }
-  if (!warn) VST.push({ kind: 'H', lab: 'Arrivée à la maison', h: fmt(t), pts: null });
+  if (!warn) VST.push({ kind: 'H', lab: 'Arrivée à la maison', h: heureTexte(t), pts: null });
   return { segs, marks, VST, GST, rows, t, n, ski, desc, nl, warn };
 }
 // Résultat de « Ma journée » : chiffres, déroulé heure par heure
-function dayHTML({ t, n, ski, desc, rows, warn }) {
+function journeeHTML({ t, n, ski, desc, rows, warn }) {
   return html`<div class="res">
-      <div class="big">Fin vers ${fmt(t)}</div>
+      <div class="big">Fin vers ${heureTexte(t)}</div>
       <div class="kv">
         <div><b>${n}</b>pistes</div>
-        <div><b>${km(ski)}</b>de ski</div>
+        <div><b>${distanceTexte(ski)}</b>de ski</div>
         <div><b>${(desc / 1000).toFixed(1).replace('.', ',')} km</b>de dénivelé</div>
       </div>
     </div>
@@ -236,54 +238,55 @@ function dayHTML({ t, n, ski, desc, rows, warn }) {
       ${rows}
     </ol>
     <p class="small">
-      Ordre calculé pour finir au plus tôt${DAY.snow ? ' en skiant chaque piste au meilleur moment pour la neige' : ''},
-      déjeuner vers ${DAY.lt}. Rythme ${ST.pace < 1 ? 'calme' : ST.pace > 1 ? 'rapide' : 'moyen'}, ${ST.wait} min
-      d'attente par remontée.
+      Ordre calculé pour finir au plus
+      tôt${JOURNEE.snow ? ' en skiant chaque piste au meilleur moment pour la neige' : ''}, déjeuner vers ${JOURNEE.lt}.
+      Rythme ${REGLAGES.pace < 1 ? 'calme' : REGLAGES.pace > 1 ? 'rapide' : 'moyen'}, ${REGLAGES.wait} min d'attente par
+      remontée.
     </p>
     <div class="row">
       <button class="btn f1" id="dShow">Voir sur la carte</button
-      >${GEO ? raw('<button class="btn acc f1" id="dGuide">Guider</button>') : ''}
+      >${GPS_DISPONIBLE ? brut('<button class="btn acc f1" id="dGuide">Guider</button>') : ''}
     </div>`;
 }
-export async function optimizeDay() {
-  daySave();
+export async function optimiserJournee() {
+  enregistrerJournee();
   const out = $('#dOut');
-  const L = DAY.list.map(id => byId[id]).filter(Boolean);
+  const L = JOURNEE.list.map(id => parId[id]).filter(Boolean);
   if (!L.length) {
-    out.innerHTML = raw('<div class="warn">Ajoutez au moins une piste.</div>');
+    out.innerHTML = brut('<div class="warn">Ajoutez au moins une piste.</div>');
     return;
   }
-  out.innerHTML = raw('<p class="small">Calcul de l\'ordre et des horaires…</p>');
+  out.innerHTML = brut('<p class="small">Calcul de l\'ordre et des horaires…</p>');
   await new Promise(r => setTimeout(r, 30));
-  const G = await graphOr();
+  const G = await reseauOuNul();
   if (!G) {
-    out.innerHTML = NOGR;
+    out.innerHTML = RESEAU_ABSENT;
     return;
   }
-  const S = placeNodes(G, DAY.from);
-  const H = placeNodes(G, 'home:');
+  const S = noeudsDuLieu(G, JOURNEE.from);
+  const H = noeudsDuLieu(G, 'home:');
   if (!S.length) {
     out.innerHTML = html`<div class="warn">
-      Départ introuvable${DAY.from === 'gps:' ? ' : activez la localisation.' : '.'}
+      Départ introuvable${JOURNEE.from === 'gps:' ? ' : activez la localisation.' : '.'}
     </div>`;
     return;
   }
-  const maxr = Math.max(ST.lvl, ...L.map(p => Math.min(3, RK[p.c])));
-  const dep = toMin(DAY.dep) || 540;
+  const maxr = Math.max(REGLAGES.lvl, ...L.map(p => Math.min(3, RANG_COULEUR[p.c])));
+  const dep = enMinutes(JOURNEE.dep) || 540;
   const T = L.map(p => {
-    const s = mainSeg(p);
-    const pi = PI.indexOf(p);
+    const s = segmentPrincipal(p);
+    const pi = PISTES.indexOf(p);
     return {
       p,
-      top: nearOn(G, pi, s[0], s[1]),
-      bot: nearOn(G, pi, s[s.length - 2], s[s.length - 1]),
-      ski: p.pL / ((SPD[p.c] * ST.pace) / 3.6)
+      top: noeudSurPiste(G, pi, s[0], s[1]),
+      bot: noeudSurPiste(G, pi, s[s.length - 2], s[s.length - 1]),
+      ski: p.pL / ((VITESSES[p.c] * REGLAGES.pace) / 3.6)
     };
   });
-  const lunch = DAY.lunch ? findItem(DAY.lunch) : null;
-  const LN = lunch ? near(G, lunch.x, lunch.y) : null;
-  const LT = toMin(DAY.lt) || 750,
-    LD = DAY.ld;
+  const lunch = JOURNEE.lunch ? trouverElement(JOURNEE.lunch) : null;
+  const LN = lunch ? noeudProche(G, lunch.x, lunch.y) : null;
+  const LT = enMinutes(JOURNEE.lt) || 750,
+    LD = JOURNEE.ld;
   const tree = src => dijkstra(G, src, [], 660, maxr, { full: true });
   const tS = tree(S),
     tB = T.map(t => tree([t.bot])),
@@ -291,37 +294,37 @@ export async function optimizeDay() {
   const from = o => (o === 'S' ? tS : o === 'L' ? tL : tB[o]);
   const dTo = (o, nodes) => Math.min(...nodes.map(n => from(o)[n]));
   const C = { G, S, H, T, LN, LT, LD, dep, maxr, lunch, dTo };
-  const P = dayRun(C, dayOrder(C));
+  const P = deroulerJournee(C, ordreJournee(C));
   const { segs, marks, VST, GST, t, n, ski, desc, nl, warn } = P;
-  DAYR = { segs, marks, steps: VST, t, n, ski, desc, nl };
+  RESULTAT_JOURNEE = { segs, marks, steps: VST, t, n, ski, desc, nl };
   // aucune piste possible : seulement l'explication (pas de « Fin vers 09:00 · 0 piste »)
   if (!n && warn) {
-    DAYR = null;
+    RESULTAT_JOURNEE = null;
     out.innerHTML = html`<div class="warn">${warn}</div>`;
     return;
   }
-  out.innerHTML = dayHTML(P);
-  if (GEO)
+  out.innerHTML = journeeHTML(P);
+  if (GPS_DISPONIBLE)
     $('#dGuide').onclick = () => {
       $('#dShow').click();
-      startGuide(GST, { eta: t });
+      demarrerGuidage(GST, { eta: t });
     };
   $('#dShow').onclick = () =>
-    routeView({
+    afficherTrajet({
       title: 'Ma journée',
-      sub: `${fmt(dep)} → ${fmt(t)} · ${n} piste${n > 1 ? 's' : ''} choisie${n > 1 ? 's' : ''} · ${km(ski)} de ski · ${(desc / 1000).toFixed(1).replace('.', ',')} km D- · ${nl} remontée${nl > 1 ? 's' : ''}`,
-      segs: DAYR.segs,
-      marks: DAYR.marks,
-      steps: DAYR.steps
+      sub: `${heureTexte(dep)} → ${heureTexte(t)} · ${n} piste${n > 1 ? 's' : ''} choisie${n > 1 ? 's' : ''} · ${distanceTexte(ski)} de ski · ${(desc / 1000).toFixed(1).replace('.', ',')} km D- · ${nl} remontée${nl > 1 ? 's' : ''}`,
+      segs: RESULTAT_JOURNEE.segs,
+      marks: RESULTAT_JOURNEE.marks,
+      steps: RESULTAT_JOURNEE.steps
     });
 }
-let DAYR = null;
-export const daySave = () => {
-  DAY.from = $('#dFrom').value;
-  DAY.dep = $('#dDep').value || '09:00';
-  DAY.lunch = $('#dLunch').value;
-  DAY.lt = $('#dLunchT').value || '12:30';
-  DAY.ld = +$('#dLunchD').value;
-  DAY.snow = $('#dSnow').checked;
-  save('tvi3.day', DAY);
+let RESULTAT_JOURNEE = null;
+export const enregistrerJournee = () => {
+  JOURNEE.from = $('#dFrom').value;
+  JOURNEE.dep = $('#dDep').value || '09:00';
+  JOURNEE.lunch = $('#dLunch').value;
+  JOURNEE.lt = $('#dLunchT').value || '12:30';
+  JOURNEE.ld = +$('#dLunchD').value;
+  JOURNEE.snow = $('#dSnow').checked;
+  ecrire('tvi3.day', JOURNEE);
 };

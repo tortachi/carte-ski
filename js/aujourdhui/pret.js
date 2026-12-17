@@ -1,26 +1,26 @@
 /*
  * « Prêt à partir ? » : la liste de la semaine avant le séjour.
  */
-import { $, HOSTED, html, IOS, raw } from '../base/outils.js';
+import { $, brut, EN_LIGNE_HTTPS, EST_IOS, html } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
-import { load, save } from '../base/stockage.js';
-import { todayStr } from '../base/temps.js';
-import { offState } from '../carte/fonds.js';
-import { DAY, done, fav, mine, ST, STAY } from '../etat.js';
-import { GEO_HELP } from '../gps/suivi.js';
-import { trkDays } from '../gps/traces.js';
-import { WX } from '../meteo/meteo.js';
-import { freshLine } from '../resume/fraicheur.js';
-import { dDiff } from './cartes.js';
+import { ecrire, lire } from '../base/stockage.js';
+import { aujourdhui } from '../base/temps.js';
+import { etatHorsLigne } from '../carte/fonds.js';
+import { faites, favoris, JOURNEE, mesPoints, REGLAGES, SEJOUR } from '../etat.js';
+import { AIDE_GPS } from '../gps/suivi.js';
+import { joursAvecTrace } from '../gps/traces.js';
+import { METEO } from '../meteo/meteo.js';
+import { ligneFraicheur } from '../resume/fraicheur.js';
+import { ecartJours } from './cartes.js';
 /* ================= Prêt à partir ? (la semaine avant le séjour) =================
  * Ce qui doit être fait à la maison, en wifi : sur les pistes le réseau manque souvent. */
-const READY_DAYS = 7;
-const isInstalled = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-export const readyOn = () => {
-  const b = dDiff(todayStr(), STAY.from);
-  return HOSTED && b >= 1 && b <= READY_DAYS;
+const JOURS_AVANT_PRET = 7;
+const estInstallee = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+export const pretAAfficher = () => {
+  const b = ecartJours(aujourdhui(), SEJOUR.from);
+  return EN_LIGNE_HTTPS && b >= 1 && b <= JOURS_AVANT_PRET;
 };
-const readyRow = (id, ok, t, sub, btn) =>
+const lignePret = (id, ok, t, sub, btn) =>
   html`<li class="rdy ${ok === null ? 'wait' : ok ? 'ok' : 'ko'}" id="${id}">
     <span class="rdyi" aria-hidden="true">${ok === null ? '…' : ok ? '✓' : '!'}</span>
     <div>
@@ -29,63 +29,69 @@ const readyRow = (id, ok, t, sub, btn) =>
     </div>
   </li>`;
 // état de la sauvegarde dans « Prêt à partir ? »
-function bkTxt(has, bkOk, t) {
+function texteSauvegarde(has, bkOk, t) {
   if (!has) return "Rien à sauvegarder pour l'instant.";
   if (bkOk) return 'Faite cette semaine.';
   if (t) return `Dernière il y a ${Math.floor((Date.now() - t) / 864e5)} jours.`;
   return "Aucune pour l'instant : vos favoris et votre planning ne sont que sur ce téléphone.";
 }
-export function tdReady() {
-  if (!readyOn()) return '';
-  const inst = isInstalled() || load('tvi3.instOk', false),
-    has = done.size || fav.size || mine.length || trkDays().length || DAY.list.length || load('tvi3.plan', null),
-    t = +load('tvi3.bkT', 0),
-    bkOk = !has || (t && Date.now() - t < READY_DAYS * 864e5),
-    wxOk = !!WX && Date.now() - WX.t < 12 * 3600e3,
-    home = (VILLAGES.find(v => v[0] === ST.home) || [null, ST.home])[1];
+export function cartePret() {
+  if (!pretAAfficher()) return '';
+  const inst = estInstallee() || lire('tvi3.instOk', false),
+    has =
+      faites.size ||
+      favoris.size ||
+      mesPoints.length ||
+      joursAvecTrace().length ||
+      JOURNEE.list.length ||
+      lire('tvi3.plan', null),
+    t = +lire('tvi3.bkT', 0),
+    bkOk = !has || (t && Date.now() - t < JOURS_AVANT_PRET * 864e5),
+    wxOk = !!METEO && Date.now() - METEO.t < 12 * 3600e3,
+    home = (VILLAGES.find(v => v[0] === REGLAGES.home) || [null, REGLAGES.home])[1];
   const rows = [
-    readyRow(
+    lignePret(
       'rdyInst',
       inst,
       "Appli sur l'écran d'accueil",
       inst
         ? "Ouvrez-la toujours depuis l'icône."
-        : IOS
-          ? raw(
+        : EST_IOS
+          ? brut(
               "Dans Safari : <b>Partager</b> puis <b>Sur l'écran d'accueil</b>. Ensuite, ouvrez-la depuis l'icône (elle a ses propres données)."
             )
-          : raw("Menu du navigateur : <b>Installer l'application</b>."),
-      raw('<button class="btn ghost" data-tact="instok">C\'est fait</button>')
+          : brut("Menu du navigateur : <b>Installer l'application</b>."),
+      brut('<button class="btn ghost" data-tact="instok">C\'est fait</button>')
     ),
-    readyRow(
+    lignePret(
       'rdyOff',
       null,
       'Carte détaillée hors ligne',
       'Vérification…',
-      raw('<button class="btn acc" data-tact="readyoff">Télécharger la carte</button>')
+      brut('<button class="btn acc" data-tact="readyoff">Télécharger la carte</button>')
     ),
-    readyRow(
+    lignePret(
       'rdyGps',
       null,
       'Position GPS autorisée',
       'Vérification…',
-      raw('<button class="btn ghost" data-tact="readygps">Tester le GPS</button>')
+      brut('<button class="btn ghost" data-tact="readygps">Tester le GPS</button>')
     ),
-    readyRow(
+    lignePret(
       'rdyWx',
       wxOk,
       'Météo récente',
       wxOk
-        ? freshLine(WX.t, 720, 'Prévision').replace(/<[^>]+>/g, '')
+        ? ligneFraicheur(METEO.t, 720, 'Prévision').replace(/<[^>]+>/g, '')
         : 'À actualiser cette semaine, une fois en wifi.',
-      raw('<button class="btn ghost" data-tact="wx">Actualiser la météo</button>')
+      brut('<button class="btn ghost" data-tact="wx">Actualiser la météo</button>')
     ),
-    readyRow(
+    lignePret(
       'rdyBk',
       bkOk,
       'Sauvegarde',
-      bkTxt(has, bkOk, t),
-      raw('<button class="btn ghost" data-tact="bk">Exporter mes données</button>')
+      texteSauvegarde(has, bkOk, t),
+      brut('<button class="btn ghost" data-tact="bk">Exporter mes données</button>')
     ),
     html`<li class="rdy info">
       <span class="rdyi" aria-hidden="true">i</span>
@@ -93,7 +99,7 @@ export function tdReady() {
         <b>À vérifier</b
         ><small
           >Séjour ${$('#stayLbl').textContent.replace(/^Du/, 'du').replace(/\.$/, '')} · maison : ${home} · pistes
-          jusqu'aux ${['', 'bleues', 'rouges', 'noires'][ST.lvl]}</small
+          jusqu'aux ${['', 'bleues', 'rouges', 'noires'][REGLAGES.lvl]}</small
         ><button class="btn ghost" data-tact="readyset">Modifier</button>
       </div>
     </li>`
@@ -109,17 +115,17 @@ export function tdReady() {
   </div>`;
 }
 // la carte hors ligne et le GPS se vérifient en différé (lecture du cache, question au navigateur)
-export async function tdReadyCalc() {
+export async function verifierPret() {
   if (!$('#tdReady')) return;
   const set = (id, ok, sub, btn) => {
     const li = document.getElementById(id);
     if (!li) return;
     const tit = li.querySelector('b').textContent;
-    li.outerHTML = readyRow(id, ok, tit, sub, btn);
+    li.outerHTML = lignePret(id, ok, tit, sub, btn);
   };
   try {
     if (!('caches' in window)) throw 0;
-    const o = await offState();
+    const o = await etatHorsLigne();
     set(
       'rdyOff',
       o.ok,
@@ -137,32 +143,32 @@ export async function tdReadyCalc() {
   try {
     st = (await navigator.permissions.query({ name: 'geolocation' })).state;
   } catch (e) {}
-  if (load('tvi3.gpsOk', 0) && st !== 'denied') st = 'granted';
+  if (lire('tvi3.gpsOk', 0) && st !== 'denied') st = 'granted';
   set(
     'rdyGps',
     st === 'granted',
     st === 'granted'
       ? 'Autorisée.'
       : st === 'denied'
-        ? 'Refusée : ' + GEO_HELP + '.'
+        ? 'Refusée : ' + AIDE_GPS + '.'
         : 'Touchez « Tester le GPS » et acceptez : sur les pistes, il faut répondre vite.',
-    raw('<button class="btn ghost" data-tact="readygps">Tester le GPS</button>')
+    brut('<button class="btn ghost" data-tact="readygps">Tester le GPS</button>')
   );
   const L = [...document.querySelectorAll('#tdReady .rdy:not(.info)')],
     n = L.filter(li => li.classList.contains('ok')).length;
   $('#rdyN').textContent = n === L.length ? 'Tout est prêt.' : `${n} sur ${L.length} prêts.`;
 }
-export function readyGps(b) {
+export function pretGps(b) {
   b.disabled = true;
   b.textContent = 'Recherche…';
   navigator.geolocation.getCurrentPosition(
     () => {
-      save('tvi3.gpsOk', Date.now());
-      tdReadyCalc();
+      ecrire('tvi3.gpsOk', Date.now());
+      verifierPret();
     },
     e => {
-      if (e.code !== 1) save('tvi3.gpsOk', Date.now()); // autorisée, mais pas de position (intérieur) : c'est bon
-      tdReadyCalc();
+      if (e.code !== 1) ecrire('tvi3.gpsOk', Date.now()); // autorisée, mais pas de position (intérieur) : c'est bon
+      verifierPret();
     },
     { timeout: 20000, maximumAge: 600000 }
   );

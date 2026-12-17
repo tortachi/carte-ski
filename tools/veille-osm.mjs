@@ -16,8 +16,8 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BB, PRJ } from '../js/base/constantes.js';
-import { key } from '../js/base/outils.js';
+import { CADRE_GEO, projeter } from '../js/base/constantes.js';
+import { cle } from '../js/base/outils.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const REF = join(ROOT, 'tools', 'osm', 'reference.json');
@@ -32,7 +32,7 @@ const SEUIL_LONG = 0.15, // 15 % de longueur en plus ou en moins…
   SEUIL_BOUT = 5; // une extrémité déplacée de plus de 50 m (5 unités de carte)
 const FRAICHEUR_J = 3; // âge maximal des données d'un serveur Overpass, en jours
 
-const [W, E, S, N] = BB;
+const [W, E, S, N] = CADRE_GEO;
 export const REQUETE =
   `[out:json][timeout:120];(` +
   `way["piste:type"="downhill"](${S},${W},${N},${E});` +
@@ -86,8 +86,8 @@ function longueur(pts) {
   return L * 10; // unités de carte -> mètres
 }
 function traits(el) {
-  if (el.geometry) return [el.geometry.map(g => PRJ(g.lon, g.lat))];
-  return (el.members || []).filter(m => m.geometry).map(m => m.geometry.map(g => PRJ(g.lon, g.lat)));
+  if (el.geometry) return [el.geometry.map(g => projeter(g.lon, g.lat))];
+  return (el.members || []).filter(m => m.geometry).map(m => m.geometry.map(g => projeter(g.lon, g.lat)));
 }
 
 // résumé d'un élément : ce qui compte pour la carte, rien de plus (pas d'horodatage, pas d'auteur)
@@ -149,16 +149,16 @@ export function comparer(avant, apres) {
 // noms de data.json, sans accents ni préfixe de type (« TCD10 des Boisses » -> « des boisses »)
 function nomsData() {
   const D = JSON.parse(readFileSync(join(ROOT, 'data.json'), 'utf8'));
-  const sansType = n => key(n).replace(/^(tsd|tsf|tcd|tc|tph|tk|tapis|funi|telesiege|teleski|telecabine)\w*\s+/, '');
+  const sansType = n => cle(n).replace(/^(tsd|tsf|tcd|tc|tph|tk|tapis|funi|telesiege|teleski|telecabine)\w*\s+/, '');
   return {
-    piste: new Set(D.pistes.filter(p => p.n).map(p => key(p.n))),
+    piste: new Set(D.pistes.filter(p => p.n).map(p => cle(p.n))),
     remontée: new Set(D.lifts.map(l => sansType(l.n))),
     sansType
   };
 }
 function dansData(r, ND) {
   if (!r.n) return false;
-  const k = r.k === 'piste' ? key(r.n) : ND.sansType(r.n);
+  const k = r.k === 'piste' ? cle(r.n) : ND.sansType(r.n);
   const set = ND[r.k];
   if (set.has(k)) return true;
   for (const x of set) if (k.length > 3 && (x.includes(k) || k.includes(x))) return true;

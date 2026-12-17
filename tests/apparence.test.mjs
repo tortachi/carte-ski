@@ -13,13 +13,13 @@ before(async () => {
   ({ page } = await openApp(browser, srv.url, { viewport: { width: 360, height: 740 } }));
   // quelques données, pour que le carnet, les favoris et les défis s'affichent
   await page.evaluate(() => {
-    PI.filter(p => p.n)
+    PISTES.filter(p => p.n)
       .slice(0, 12)
       .forEach(p => {
-        done.add(p.id);
-        DONEAT[p.id] = '2027-03-21';
+        faites.add(p.id);
+        FAITES_LE[p.id] = '2027-03-21';
       });
-    fav.add(PI.find(p => p.n).id);
+    favoris.add(PISTES.find(p => p.n).id);
   });
   // le script d'axe est servi par le site de test (même origine) : la CSP de l'appli l'accepte
   await page.addScriptTag({ url: srv.url + 'node_modules/axe-core/axe.min.js' });
@@ -35,10 +35,10 @@ async function show(view, theme) {
     async ([v, t]) => {
       if (t) document.documentElement.dataset.theme = t;
       else delete document.documentElement.dataset.theme;
-      go(v);
-      if (v === 'vToday') itMode('J');
+      afficherEcran(v);
+      if (v === 'vToday') modeIdees('J');
       document.querySelectorAll(`#${v} details`).forEach(d => (d.open = true));
-      if (v === 'vMe') await renderCarnet();
+      if (v === 'vMe') await afficherCarnet();
     },
     [view, theme]
   );

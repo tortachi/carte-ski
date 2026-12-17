@@ -1,12 +1,12 @@
 /*
  * Vue 3D — Caméra à manipuler au doigt (OrbitControls), dessin d'une image (draw3), taille de la toile.
- * Appelé une fois par init3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
+ * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
  * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
  */
-import { svg } from '../base/outils.js';
-import { save } from '../base/stockage.js';
-import { filt, T3 } from '../etat.js';
-import { msg3, Q3_KEY, V3 } from './commun.js';
+import { carteSvg } from '../base/outils.js';
+import { ecrire } from '../base/stockage.js';
+import { filtres, VUE_3D } from '../etat.js';
+import { camera3dGardee, CLE_QUALITE_3D, message3d } from './commun.js';
 export function installerRendu(V) {
   const { LB, R, T, cam, cv, hAt, on, paint, sc } = V;
   Object.assign(V, { draw3, size });
@@ -17,9 +17,9 @@ export function installerRendu(V) {
   ctl.minDistance = 80;
   ctl.maxDistance = 4500;
   ctl.screenSpacePanning = false;
-  if (V3) {
-    ctl.target.fromArray(V3.t);
-    cam.position.fromArray(V3.c);
+  if (camera3dGardee) {
+    ctl.target.fromArray(camera3dGardee.t);
+    cam.position.fromArray(camera3dGardee.c);
   }
   ctl.update();
   const v = new T.Vector3();
@@ -32,7 +32,7 @@ export function installerRendu(V) {
       const w = cv.clientWidth,
         h = cv.clientHeight;
       const placed = [];
-      const lbp = T3 && T3.lbP && T3.lbP();
+      const lbp = VUE_3D && VUE_3D.lbP && VUE_3D.lbP();
       if (lbp) {
         lbp.forEach(l => {
           v.copy(l.v).project(cam);
@@ -62,7 +62,7 @@ export function installerRendu(V) {
           v.z < 1 &&
           Math.abs(v.x) < 1.1 &&
           Math.abs(v.y) < 1.1 &&
-          (l.c === '' || (isP ? (op || d < 2800) && filt[l.f] && !svg.classList.contains('hl') : d < 2300));
+          (l.c === '' || (isP ? (op || d < 2800) && filtres[l.f] && !carteSvg.classList.contains('hl') : d < 2300));
         const sx = ((v.x + 1) / 2) * w,
           sy = ((1 - v.y) / 2) * h;
         if (ok) {
@@ -98,11 +98,11 @@ export function installerRendu(V) {
   ro.observe(cv);
   on(cv, 'webglcontextlost', e => {
     e.preventDefault();
-    save(Q3_KEY, 'low'); // mémoire graphique saturée : 3D plus légère à la prochaine ouverture
-    msg3('3D en pause : revenez dans quelques secondes');
+    ecrire(CLE_QUALITE_3D, 'low'); // mémoire graphique saturée : 3D plus légère à la prochaine ouverture
+    message3d('3D en pause : revenez dans quelques secondes');
   });
   on(cv, 'webglcontextrestored', () => {
-    msg3('');
+    message3d('');
     paint();
     size();
   });

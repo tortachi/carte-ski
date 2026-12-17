@@ -1,57 +1,68 @@
 /*
  * « Le plus proche » : restaurant, toilettes, remontée… autour de soi.
  */
-import { $, dur, fmt, html, km, raw, svg, vp } from '../base/outils.js';
-import { nowMin } from '../base/temps.js';
-import { itMode } from '../ecrans/idees.js';
-import { go, quandEcran } from '../ecrans/navigation.js';
-import { findItem, ME, PO, ST, VH, VW, X0, Y0 } from '../etat.js';
-import { nearK } from '../logique/reseau.js';
-import { dijkstra, graphOr, NOGR } from '../trajet/calcul.js';
-import { setDep, setPlaceFromItem } from '../trajet/lieux.js';
-import { routeNow } from '../trajet/resultat.js';
-import { lastRoute, showRoute } from '../trajet/trace.js';
+import { $, brut, calqueCarte, carteSvg, distanceTexte, dureeTexte, heureTexte, html } from '../base/outils.js';
+import { minutesMaintenant } from '../base/temps.js';
+import { modeIdees } from '../ecrans/idees.js';
+import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
+import {
+  CARTE_HAUTEUR,
+  CARTE_LARGEUR,
+  CARTE_X,
+  CARTE_Y,
+  MA_POSITION,
+  POINTS,
+  REGLAGES,
+  trouverElement
+} from '../etat.js';
+import { noeudsProches } from '../logique/reseau.js';
+import { dijkstra, RESEAU_ABSENT, reseauOuNul } from '../trajet/calcul.js';
+import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
+import { calculerTrajet } from '../trajet/resultat.js';
+import { dernierTrajet, montrerTrajet } from '../trajet/trace.js';
 /*
  * Le plus proche, dernière descente idéale, planning des 7 jours, mode gants,
- * mise à jour forcée, puis démarrage de l'appli (chargement de data.json et init()).
+ * mise à jour forcée, puis démarrage de l'appli (chargement de data.json et demarrer()).
  */
 /* ================= Le plus proche ================= */
-const NEAR_CATS = [
+const CATEGORIES_PROCHES = [
   ['wc', 'Toilettes', o => o.t === 'serv' && o.sv.includes('wc')],
   ['manger', 'Manger', o => o.t === 'resto'],
   ['hs', 'Salle hors-sac', o => o.t === 'serv' && o.sv.includes('hs')],
   ['sec', 'Poste de secours', o => o.t === 'serv' && o.sv.includes('sec')]
 ];
-export let nearCat = null;
-export async function renderNear() {
+export let categorieProche = null;
+export async function afficherPlusProches() {
   const o = $('#nearOut');
-  document.querySelectorAll('#nearTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === nearCat));
-  if (!nearCat) {
+  document
+    .querySelectorAll('#nearTabs button')
+    .forEach(b => b.setAttribute('aria-pressed', b.dataset.c === categorieProche));
+  if (!categorieProche) {
     o.innerHTML = '';
     return;
   }
-  o.innerHTML = raw('<p class="small">Recherche…</p>');
-  const cat0 = nearCat;
-  const G = await graphOr();
+  o.innerHTML = brut('<p class="small">Recherche…</p>');
+  const cat0 = categorieProche;
+  const G = await reseauOuNul();
   if (!G) {
-    o.innerHTML = NOGR;
+    o.innerHTML = RESEAU_ABSENT;
     return;
   }
-  const from = ME
-    ? { x: ME.x, y: ME.y, lab: 'votre position' }
+  const from = MA_POSITION
+    ? { x: MA_POSITION.x, y: MA_POSITION.y, lab: 'votre position' }
     : (() => {
-        const c = viewCenter();
+        const c = centreDeLaVue();
         return { x: c[0], y: c[1], lab: 'le centre de la carte' };
       })();
-  const src = nearK(G, from.x, from.y),
-    now = nowMin(),
-    tree = dijkstra(G, src, [], now, ST.lvl, { full: true });
-  if (nearCat !== cat0) return;
-  const test = NEAR_CATS.find(c => c[0] === nearCat)[2];
-  const L = PO.filter(test)
+  const src = noeudsProches(G, from.x, from.y),
+    now = minutesMaintenant(),
+    tree = dijkstra(G, src, [], now, REGLAGES.lvl, { full: true });
+  if (categorieProche !== cat0) return;
+  const test = CATEGORIES_PROCHES.find(c => c[0] === categorieProche)[2];
+  const L = POINTS.filter(test)
     .map(p => {
       let best = Infinity;
-      nearK(G, p.x, p.y).forEach(n => {
+      noeudsProches(G, p.x, p.y).forEach(n => {
         const d = tree[n] + (Math.hypot(G.X[2 * n] - p.x, G.X[2 * n + 1] - p.y) * 10) / 1.2;
         if (d < best) best = d;
       });
@@ -61,11 +72,11 @@ export async function renderNear() {
     .sort((a, b) => a.t - b.t)
     .slice(0, 5);
   const head = html`<p class="small">
-    Depuis ${from.lab}${ME ? '' : " (le GPS n'a pas encore trouvé votre position)"}, à votre niveau, remontées ouvertes
-    à ${fmt(now)}.
+    Depuis ${from.lab}${MA_POSITION ? '' : " (le GPS n'a pas encore trouvé votre position)"}, à votre niveau, remontées
+    ouvertes à ${heureTexte(now)}.
   </p>`;
   if (!L.length) {
-    o.innerHTML = html`${head}${raw('<div class="warn">Rien d\'accessible à votre niveau depuis ici pour le moment.</div>')}`;
+    o.innerHTML = html`${head}${brut('<div class="warn">Rien d\'accessible à votre niveau depuis ici pour le moment.</div>')}`;
     return;
   }
   o.innerHTML = html`${head}${L.map(
@@ -74,38 +85,39 @@ export async function renderNear() {
         <button type="button" class="nm" data-act="show" data-id="${p.id}">
           <b>${p.n}</b
           ><small
-            >${t < 90 ? 'Vous y êtes' : '≈ ' + dur(t)} · ${km(d)} à vol d'oiseau${p.vil ? ' · au village' : ''}</small
+            >${t < 90 ? 'Vous y êtes' : '≈ ' + dureeTexte(t)} · ${distanceTexte(d)} à vol
+            d'oiseau${p.vil ? ' · au village' : ''}</small
           ></button
         ><button class="btn ghost sm" data-tact="neargo" data-id="${p.id}">Y aller</button>
       </div>`
   )}`;
 }
-function viewCenter() {
+function centreDeLaVue() {
   try {
-    const vb = svg.viewBox.baseVal;
-    const p = svg.createSVGPoint();
+    const vb = carteSvg.viewBox.baseVal;
+    const p = carteSvg.createSVGPoint();
     p.x = vb.x + vb.width / 2;
     p.y = vb.y + vb.height / 2;
-    const m = vp.getCTM().inverse();
+    const m = calqueCarte.getCTM().inverse();
     const q = p.matrixTransform(m);
     return [q.x, q.y];
   } catch (e) {
-    return [X0 + VW / 2, Y0 + VH / 2];
+    return [CARTE_X + CARTE_LARGEUR / 2, CARTE_Y + CARTE_HAUTEUR / 2];
   }
 }
-export function nearGo(id) {
-  const it = findItem(id);
+export function allerAuPlusProche(id) {
+  const it = trouverElement(id);
   if (!it) return;
-  if (ME) $('#rFrom').value = 'gps:';
-  setPlaceFromItem('to', id);
-  setDep(nowMin());
-  go('vToday');
-  itMode('A');
-  routeNow().then(() => {
-    if (lastRoute) showRoute();
+  if (MA_POSITION) $('#rFrom').value = 'gps:';
+  choisirLieuDepuis('to', id);
+  changerDepart(minutesMaintenant());
+  afficherEcran('vToday');
+  modeIdees('A');
+  calculerTrajet().then(() => {
+    if (dernierTrajet) montrerTrajet();
   });
 }
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
-export const setNearCat = v => (nearCat = v);
-quandEcran('vList', () => nearCat && renderNear());
+export const changerCategorieProche = v => (categorieProche = v);
+quandEcran('vList', () => categorieProche && afficherPlusProches());

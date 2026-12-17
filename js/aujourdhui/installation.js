@@ -1,22 +1,27 @@
 /*
  * Installation sur l'écran d'accueil et pastille « Hors ligne ».
  */
-import { $, HOSTED, html, IOS, raw } from '../base/outils.js';
-import { load } from '../base/stockage.js';
-import { tdCard } from './cartes.js';
-import { readyOn } from './pret.js';
+import { $, brut, EN_LIGNE_HTTPS, EST_IOS, html } from '../base/outils.js';
+import { lire } from '../base/stockage.js';
+import { carteJour } from './cartes.js';
+import { pretAAfficher } from './pret.js';
 /* ================= Installation ================= */
-export function tdInstall() {
-  if (readyOn()) return ''; // déjà dans « Prêt à partir ? »
-  if (!HOSTED || navigator.standalone || matchMedia('(display-mode: standalone)').matches || load('tvi3.instOk', false))
+export function carteInstallation() {
+  if (pretAAfficher()) return ''; // déjà dans « Prêt à partir ? »
+  if (
+    !EN_LIGNE_HTTPS ||
+    navigator.standalone ||
+    matchMedia('(display-mode: standalone)').matches ||
+    lire('tvi3.instOk', false)
+  )
     return '';
-  return tdCard(
+  return carteJour(
     'Installer la carte',
     html`<p>
         ${
-          IOS
-            ? raw("Dans Safari, touchez <b>Partager</b> puis <b>Sur l'écran d'accueil</b>.")
-            : raw(
+          EST_IOS
+            ? brut("Dans Safari, touchez <b>Partager</b> puis <b>Sur l'écran d'accueil</b>.")
+            : brut(
                 "Dans le menu du navigateur, choisissez <b>Installer l'application</b> ou <b>Ajouter à l'écran d'accueil</b>."
               )
         }
@@ -27,8 +32,8 @@ export function tdInstall() {
 }
 
 /* ================= Hors ligne ================= */
-export function netBadge() {
+export function etiquetteReseau() {
   $('#offB').hidden = navigator.onLine;
 }
-window.addEventListener('online', netBadge);
-window.addEventListener('offline', netBadge);
+window.addEventListener('online', etiquetteReseau);
+window.addEventListener('offline', etiquetteReseau);

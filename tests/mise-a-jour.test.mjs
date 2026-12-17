@@ -36,7 +36,7 @@ async function ouvrir() {
 const etat = page =>
   page.evaluate(async () => ({
     marque: window.marque || 0,
-    version: await verCur(),
+    version: await versionActuelle(),
     caches: (await caches.keys()).filter(k => k.startsWith('ski-')).sort()
   }));
 // version gérant la page, après rechargement (waitForFunction n'attend pas une condition asynchrone)
@@ -68,10 +68,12 @@ test('nouvelle version : attend pendant que la page tourne, puis s’installe au
   assert.deepEqual(await etat(page), { marque: 1, version: 'aaaaaaaaaa', caches: ['ski-aaaaaaaaaa'] });
 
   // guidage en cours : la nouvelle version, téléchargée, attend sans recharger la page
-  await page.evaluate(() => (GUIDE = { factice: 1 }));
+  await page.evaluate(() => (GUIDAGE = { factice: 1 }));
   await nouvelleVersion(page, 'bbbbbbbbbb');
-  // fin du téléchargement de la nouvelle version (swInstalled : js/appli/mise-a-jour.js)
-  assert.ok(await page.evaluate(async () => !!(await swInstalled(await navigator.serviceWorker.getRegistration()))));
+  // fin du téléchargement de la nouvelle version (versionInstallee : js/appli/mise-a-jour.js)
+  assert.ok(
+    await page.evaluate(async () => !!(await versionInstallee(await navigator.serviceWorker.getRegistration())))
+  );
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await page.waitForTimeout(500);
   assert.deepEqual(await etat(page), {
@@ -82,7 +84,7 @@ test('nouvelle version : attend pendant que la page tourne, puis s’installe au
 
   // fin du guidage, l'appli revient au premier plan : nouvelle version installée, page rechargée
   await page.evaluate(() => {
-    GUIDE = null;
+    GUIDAGE = null;
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await page.waitForFunction(() => !window.marque && !document.getElementById('loading') && window.__exposes, null, {
@@ -101,7 +103,7 @@ test('bouton « Version » : télécharge la nouvelle version et l’installe to
   ver = 'dddddddddd';
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
-    verUpdate();
+    chercherMiseAJour();
   });
   await page.waitForFunction(() => !window.marque && !document.getElementById('loading') && window.__exposes, null, {
     timeout: 60000

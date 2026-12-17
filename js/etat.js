@@ -1,118 +1,120 @@
 /*
  * État global de l'appli :
- * PI = pistes, LI = remontées, PO = points (data.json), byId = index par identifiant,
- * done / fav / mine = pistes faites, favoris, points perso (stockage local, clés « tvi3.* »),
- * ST = réglages, ME = dernière position GPS, X0/Y0/VW/VH = cadre de la carte.
- * Rempli au démarrage par init (js/demarrage.js). Une variable modifiée depuis un autre fichier passe par sa
- * fonction setX : un import ne se réaffecte pas.
+ * PISTES = pistes, REMONTEES = remontées, POINTS = points (data.json), parId = index par identifiant,
+ * faites / favoris / mesPoints = pistes faites, favoris, points perso (stockage local, clés « tvi3.* »),
+ * REGLAGES = réglages, MA_POSITION = dernière position GPS, CARTE_X/CARTE_Y/CARTE_LARGEUR/CARTE_HAUTEUR = cadre de la carte.
+ * Rempli au démarrage par demarrer (js/demarrage.js). Une variable modifiée depuis un autre fichier passe par sa
+ * fonction changerX : un import ne se réaffecte pas.
  */
-import { EXTRA, PRJ, PT } from './base/constantes.js';
-import { $, arr, cut, isDay, isHM, obj, pick, svg } from './base/outils.js';
-import { planFix, VILLAGES } from './base/plan-officiel.js';
+import { POINTS_AJOUTES, projeter, TYPES_POINTS } from './base/constantes.js';
+import { $, carteSvg, choisir, couper, estHeure, estJour, objet, tableau } from './base/outils.js';
+import { corrigerAvecPlan, VILLAGES } from './base/plan-officiel.js';
 import { SAISON } from './base/saison.js';
-import { load, save } from './base/stockage.js';
+import { ecrire, lire } from './base/stockage.js';
 /* ================= État ================= */
-export let PI = [],
-  LI = [],
-  PO = [],
-  OLD = {},
-  byId = {};
-export let SUNM = null,
-  sunImg3 = null,
-  ME = null,
-  DAY,
-  GUIDE = null,
-  DONEAT = {};
-export let done, fav, mine, filt, bgMode, ST;
+export let PISTES = [],
+  REMONTEES = [],
+  POINTS = [],
+  ANCIENNES = {},
+  parId = {};
+export let HEURE_SOLEIL = null,
+  imageSoleil3d = null,
+  MA_POSITION = null,
+  JOURNEE,
+  GUIDAGE = null,
+  FAITES_LE = {};
+export let faites, favoris, mesPoints, filtres, fondCarte, REGLAGES;
 // Séjour (dates affichées dans « Aujourd'hui », « Mon séjour » et le planning) et mise en page grand écran
-export const STAY = { from: SAISON.sejour.du, to: SAISON.sejour.au };
-export function setStay() {
-  STAY.from = ST.from || SAISON.sejour.du;
-  STAY.to = ST.to || SAISON.sejour.au;
+export const SEJOUR = { from: SAISON.sejour.du, to: SAISON.sejour.au };
+export function changerSejour() {
+  SEJOUR.from = REGLAGES.from || SAISON.sejour.du;
+  SEJOUR.to = REGLAGES.to || SAISON.sejour.au;
   const day = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric' }),
     dayMonth = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
-    sameMonth = STAY.from.slice(0, 7) === STAY.to.slice(0, 7);
+    sameMonth = SEJOUR.from.slice(0, 7) === SEJOUR.to.slice(0, 7);
   const el = $('#stayLbl');
-  if (el) el.textContent = `Du ${sameMonth ? day(STAY.from) : dayMonth(STAY.from)} au ${dayMonth(STAY.to)}.`;
+  if (el) el.textContent = `Du ${sameMonth ? day(SEJOUR.from) : dayMonth(SEJOUR.from)} au ${dayMonth(SEJOUR.to)}.`;
 }
-export const WIDE = matchMedia('(min-width:900px) and (min-height:560px)'),
-  PANELS = ['vToday', 'vMe'];
-export let PANEL = 'vToday';
-export let X0, Y0, VW, VH, CX, CY;
+export const GRAND_ECRAN = matchMedia('(min-width:900px) and (min-height:560px)'),
+  PANNEAUX = ['vToday', 'vMe'];
+export let PANNEAU = 'vToday';
+export let CARTE_X, CARTE_Y, CARTE_LARGEUR, CARTE_HAUTEUR, CENTRE_X, CENTRE_Y;
 
 // Remplit l'état à partir de data.json et du stockage (réglages, pistes faites…), migrations comprises
 export function remplirEtat(D) {
-  PI = D.pistes;
-  LI = D.lifts;
-  PO = D.pois;
-  OLD = D.old || {};
-  EXTRA.forEach(([id, n, t, lo, la, nt]) => {
-    const [x, y] = PRJ(lo, la);
-    PO.push({ id, n, t, x, y, nt, cur: 1 });
+  PISTES = D.pistes;
+  REMONTEES = D.lifts;
+  POINTS = D.pois;
+  ANCIENNES = D.old || {};
+  POINTS_AJOUTES.forEach(([id, n, t, lo, la, nt]) => {
+    const [x, y] = projeter(lo, la);
+    POINTS.push({ id, n, t, x, y, nt, cur: 1 });
   });
-  planFix(PI, LI, PO);
-  PI.forEach((p, i) => (byId[p.id] = { ...p, k: 'p', i }));
-  LI.forEach((l, i) => (byId[l.id] = { ...l, k: 'l', i }));
-  PO.forEach(o => (byId[o.id] = { ...o, k: 'o' }));
+  corrigerAvecPlan(PISTES, REMONTEES, POINTS);
+  PISTES.forEach((p, i) => (parId[p.id] = { ...p, k: 'p', i }));
+  REMONTEES.forEach((l, i) => (parId[l.id] = { ...l, k: 'l', i }));
+  POINTS.forEach(o => (parId[o.id] = { ...o, k: 'o' }));
   // stockage + migration des versions précédentes
   const mig = ids => {
     const out = new Set();
     (ids || []).forEach(i => {
-      if (byId[i]) out.add(i);
-      else if (OLD[i]) out.add(OLD[i]);
+      if (parId[i]) out.add(i);
+      else if (ANCIENNES[i]) out.add(ANCIENNES[i]);
     });
     return out;
   };
-  const ids = v => arr(v).filter(i => typeof i === 'string');
-  done = Array.isArray(load('tvi3.done', null)) ? new Set(ids(load('tvi3.done', []))) : mig(ids(load('tvi2.done', [])));
-  fav = Array.isArray(load('tvi3.fav', null)) ? new Set(ids(load('tvi3.fav', []))) : mig(ids(load('tvi2.fav', [])));
-  mine = cleanPois(load('tvi3.pois', null) ?? load('tvi2.pois', []));
-  filt = Object.assign(
+  const ids = v => tableau(v).filter(i => typeof i === 'string');
+  faites = Array.isArray(lire('tvi3.done', null))
+    ? new Set(ids(lire('tvi3.done', [])))
+    : mig(ids(lire('tvi2.done', [])));
+  favoris = Array.isArray(lire('tvi3.fav', null)) ? new Set(ids(lire('tvi3.fav', []))) : mig(ids(lire('tvi2.fav', [])));
+  mesPoints = nettoyerPoints(lire('tvi3.pois', null) ?? lire('tvi2.pois', []));
+  filtres = Object.assign(
     { v: 1, b: 1, r: 1, n: 1, f: 1, l: 1, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1 },
-    obj(load('tvi3.filt', {}))
+    objet(lire('tvi3.filt', {}))
   );
-  bgMode = load('tvi3.bg', load('tvi2.bg', 'plan'));
-  if (bgMode !== 'plan' && bgMode !== 'ortho') bgMode = 'plan';
-  ST = Object.assign(
+  fondCarte = lire('tvi3.bg', lire('tvi2.bg', 'plan'));
+  if (fondCarte !== 'plan' && fondCarte !== 'ortho') fondCarte = 'plan';
+  REGLAGES = Object.assign(
     { home: 'valdaille', pace: 1, wait: 6, link: SAISON.liaisons, close: SAISON.fermeture, lvl: 2 },
-    obj(load('tvi3.set', {}))
+    objet(lire('tvi3.set', {}))
   );
   // maison de la saison (js/base/saison.js) : appliquée une seule fois, ensuite c'est le choix du téléphone
-  const setHome = obj(load('tvi3.set', {})).home,
-    homeSaison = load('tvi3.maisonSaison', '');
+  const setHome = objet(lire('tvi3.set', {})).home,
+    homeSaison = lire('tvi3.maisonSaison', '');
   if (SAISON.maison && VILLAGES.some(v => v[0] === SAISON.maison) && homeSaison !== SAISON.maison) {
-    ST.home = SAISON.maison;
-    save('tvi3.maisonSaison', SAISON.maison);
-    save('tvi3.set', ST); // sinon la maison n'était gardée que jusqu'au démarrage suivant
+    REGLAGES.home = SAISON.maison;
+    ecrire('tvi3.maisonSaison', SAISON.maison);
+    ecrire('tvi3.set', REGLAGES); // sinon la maison n'était gardée que jusqu'au démarrage suivant
   } else if (!setHome && homeSaison && VILLAGES.some(v => v[0] === homeSaison)) {
     // téléphone où une ancienne version avait proposé une maison sans l'enregistrer : on la garde
-    ST.home = homeSaison;
-    save('tvi3.set', ST);
+    REGLAGES.home = homeSaison;
+    ecrire('tvi3.set', REGLAGES);
   }
-  ST.home = pick(
-    ST.home,
+  REGLAGES.home = choisir(
+    REGLAGES.home,
     VILLAGES.map(v => v[0]),
     'valdaille'
   );
-  ST.pace = pick(+ST.pace, [0.65, 1, 1.4], 1);
-  ST.wait = pick(+ST.wait, [1, 3, 6, 10], 6);
-  ST.lvl = pick(+ST.lvl, [1, 2, 3], 2);
-  if (!isHM(ST.link)) ST.link = SAISON.liaisons;
-  if (!isHM(ST.close)) ST.close = SAISON.fermeture;
+  REGLAGES.pace = choisir(+REGLAGES.pace, [0.65, 1, 1.4], 1);
+  REGLAGES.wait = choisir(+REGLAGES.wait, [1, 3, 6, 10], 6);
+  REGLAGES.lvl = choisir(+REGLAGES.lvl, [1, 2, 3], 2);
+  if (!estHeure(REGLAGES.link)) REGLAGES.link = SAISON.liaisons;
+  if (!estHeure(REGLAGES.close)) REGLAGES.close = SAISON.fermeture;
   // Dates du séjour choisies dans les réglages (sinon celles de js/base/saison.js)
-  if (!isDay(ST.from) || !isDay(ST.to) || ST.to < ST.from) {
-    delete ST.from;
-    delete ST.to;
+  if (!estJour(REGLAGES.from) || !estJour(REGLAGES.to) || REGLAGES.to < REGLAGES.from) {
+    delete REGLAGES.from;
+    delete REGLAGES.to;
   }
-  setStay();
-  ST.eco = !!ST.eco;
-  ST.glove = !!ST.glove;
-  persist();
+  changerSejour();
+  REGLAGES.eco = !!REGLAGES.eco;
+  REGLAGES.glove = !!REGLAGES.glove;
+  enregistrerChoix();
   let a = 1e9,
     b = 1e9,
     c = -1e9,
     d = -1e9;
-  PI.forEach(p =>
+  PISTES.forEach(p =>
     p.s.forEach(s => {
       for (let i = 0; i < s.length; i += 2) {
         a = Math.min(a, s[i]);
@@ -122,57 +124,57 @@ export function remplirEtat(D) {
       }
     })
   );
-  X0 = a - 40;
-  Y0 = b - 40;
-  VW = c - a + 80;
-  VH = d - b + 80;
-  CX = X0 + VW / 2;
-  CY = Y0 + VH / 2;
-  svg.setAttribute('viewBox', `${X0} ${Y0} ${VW} ${VH}`);
+  CARTE_X = a - 40;
+  CARTE_Y = b - 40;
+  CARTE_LARGEUR = c - a + 80;
+  CARTE_HAUTEUR = d - b + 80;
+  CENTRE_X = CARTE_X + CARTE_LARGEUR / 2;
+  CENTRE_Y = CARTE_Y + CARTE_HAUTEUR / 2;
+  carteSvg.setAttribute('viewBox', `${CARTE_X} ${CARTE_Y} ${CARTE_LARGEUR} ${CARTE_HAUTEUR}`);
 }
-export const cleanPois = v =>
-  arr(v)
+export const nettoyerPoints = v =>
+  tableau(v)
     .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
-    .map(m => ({ ...m, n: cut(m.n || 'Point', 40), t: PT[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
+    .map(m => ({ ...m, n: couper(m.n || 'Point', 40), t: TYPES_POINTS[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
 // pistes faites, jour par jour : { id: 'AAAA-MM-JJ' } ; une date abîmée (sauvegarde modifiée) est ignorée
-export const loadDoneAt = () => {
-  const m = obj(load('tvi3.doneAt', {}));
-  for (const k2 in m) if (!isDay(m[k2])) delete m[k2];
+export const lireFaitesLe = () => {
+  const m = objet(lire('tvi3.doneAt', {}));
+  for (const k2 in m) if (!estJour(m[k2])) delete m[k2];
   return m;
 };
-export const persist = () => {
-  save('tvi3.done', [...done]);
-  save('tvi3.fav', [...fav]);
-  save('tvi3.pois', mine);
+export const enregistrerChoix = () => {
+  ecrire('tvi3.done', [...faites]);
+  ecrire('tvi3.fav', [...favoris]);
+  ecrire('tvi3.pois', mesPoints);
 };
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
-export const setDAY = v => (DAY = v);
-export const setDONEAT = v => (DONEAT = v);
-export const setGUIDE = v => (GUIDE = v);
-export const setME = v => (ME = v);
-export const setPANEL = v => (PANEL = v);
-export const setSUNM = v => (SUNM = v);
-export const setBgMode = v => (bgMode = v);
-export const setDone = v => (done = v);
-export const setFav = v => (fav = v);
-export const setMine = v => (mine = v);
-export const setSunImg3 = v => (sunImg3 = v);
-export function liftByName(n) {
-  return LI.findIndex(l => l.n === n);
+export const changerJOURNEE = v => (JOURNEE = v);
+export const changerFAITES_LE = v => (FAITES_LE = v);
+export const changerGUIDAGE = v => (GUIDAGE = v);
+export const changerMA_POSITION = v => (MA_POSITION = v);
+export const changerPANNEAU = v => (PANNEAU = v);
+export const changerHEURE_SOLEIL = v => (HEURE_SOLEIL = v);
+export const changerFondCarte = v => (fondCarte = v);
+export const changerFaites = v => (faites = v);
+export const changerFavoris = v => (favoris = v);
+export const changerMesPoints = v => (mesPoints = v);
+export const changerImageSoleil3d = v => (imageSoleil3d = v);
+export function remonteeParNom(n) {
+  return REMONTEES.findIndex(l => l.n === n);
 }
-export const findItem = id =>
-  byId[id] ||
+export const trouverElement = id =>
+  parId[id] ||
   (() => {
-    const m = mine.find(m => m.id === id);
+    const m = mesPoints.find(m => m.id === id);
     return m && { ...m, k: 'o', own: 1 };
   })();
-// vue 3D ouverte (objet de commande créé par init3d, js/vue3d/vue-3d.js), ou null
-export let T3 = null;
-export const setT3 = v => (T3 = v);
+// vue 3D ouverte (objet de commande créé par monter3d, js/vue3d/vue-3d.js), ou null
+export let VUE_3D = null;
+export const changerVUE_3D = v => (VUE_3D = v);
 // idée de journée proposée en tête de l'écran « Aujourd'hui » (retirée de la liste des idées)
-export let TD_IT = null;
-export const setTD_IT = v => (TD_IT = v);
+export let IDEE_DU_JOUR = null;
+export const changerIDEE_DU_JOUR = v => (IDEE_DU_JOUR = v);
 // vrai quand l'appli a été ouverte par un lien de rendez-vous (voir aujourdhui/rendez-vous.js)
-export let RDV_IN = false;
-export const setRDV_IN = v => (RDV_IN = v);
+export let RENDEZ_VOUS_RECU = false;
+export const changerRENDEZ_VOUS_RECU = v => (RENDEZ_VOUS_RECU = v);
