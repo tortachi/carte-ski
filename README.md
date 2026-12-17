@@ -118,6 +118,14 @@ piste ou une remontée de `data.json`. Il ne modifie jamais `data.json` : c'est 
 en main. Options : `--rapport fichier.md` pour garder le rapport, `--maj` pour mettre la référence à jour.
 Une tâche planifiée de Claude Code la lance chaque lundi matin et ouvre une pull request s'il y a du nouveau.
 
+### Contrôle du site en ligne
+
+`npm run controle-site` vérifie ce que les téléphones reçoivent vraiment de GitHub Pages : même version que le
+dépôt, tous les fichiers de `sw.js` présents (ceux du démarrage identiques au dépôt), démarrage dans Chromium
+sans erreur ni blocage de la CSP, puis redémarrage hors ligne une fois tout mis en cache. Météo et tuiles IGN en
+direct ne sont pas vérifiées. Code de sortie : 0 tout va bien, 1 problème, 2 contrôle impossible. Une tâche
+planifiée de Claude Code le lance chaque matin et ne prévient qu'en cas de problème.
+
 ## Tests
 
 `npm test` lance huit séries :
