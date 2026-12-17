@@ -25,6 +25,7 @@ Les dossiers de `js/` forment des couches. Une couche n'importe que les couches 
 | `trajet/`, `gps/` | calcul de trajet côté appli, suivi et guidage GPS                                |
 | `meteo/`, `ski/`  | météo, soleil et neige, planning, « le plus proche »                             |
 | `vue3d/`          | vue 3D (three.js)                                                                |
+| `schema/`         | plan schématique, façon plan de la station (bouton « Plan » de la carte)         |
 | `ecrans/`, …      | écrans (Aujourd'hui, Chercher, Séjour, SOS…), résumé, sauvegarde                 |
 | `demarrage.js`    | démarrage                                                                        |
 
@@ -128,6 +129,20 @@ Un service worker est un script que le navigateur garde installé et qui interce
    page se recharge : l'ancien code ne reçoit jamais les fichiers de la nouvelle version.
 
 Le détail est en tête de `tools/sw-body.js`.
+
+## Plan schématique (`js/schema/`)
+
+Le bouton « Plan » de la carte ouvre un plan dessiné par l'appli, dans l'esprit du plan des pistes de la
+station : vue « cavalière » depuis le nord, l'ouest à gauche comme sur la carte, et plus un point est haut ou
+au sud, plus il monte à l'écran (`projeterSchema`, `js/logique/schema.js`). Les villages sont donc en bas, les
+glaciers en haut. Le relief est une suite de lignes de crête tirées de `relief.png`, de la plus lointaine à la
+plus proche, chacune cachant celles de derrière. Les tracés sont simplifiés (`simplifier`) puis lissés
+(`cheminLisse`) ; les remontées sont des traits droits entre leurs gares.
+
+Le dessin (SVG) est fait une fois, à la première ouverture (`dessin-schema.js`). Le zoom change la taille du
+SVG, et le défilement natif sert au déplacement (`vue-schema.js`). Les étiquettes gardent la même taille à
+l'écran ; à chaque zoom, `etiquettesVisibles` garde, par priorité (villages, longues pistes, remontées),
+celles qui ne se chevauchent pas. Les calques masqués sur la carte le sont aussi sur le plan.
 
 ## Vue 3D (`js/vue3d/`)
 

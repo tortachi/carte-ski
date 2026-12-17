@@ -1,0 +1,139 @@
+/*
+ * Plan schématique (bouton « Plan » de la carte) : ouverture et fermeture, zoom (boutons et pincement),
+ * déplacement (défilement natif), étiquettes qui restent lisibles, toucher = fiche, position GPS.
+ * Le dessin lui-même est fait une fois, à la première ouverture (dessin-schema.js).
+ */
+import { ecouter } from '../base/evenements.js';
+import { $, avertir, html } from '../base/outils.js';
+import { ecrire, lire } from '../base/stockage.js';
+import { centreVue } from '../carte/deplacement.js';
+import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
+import { altitudeEn, altitudes } from '../carte/relief.js';
+import { filtres, MA_POSITION } from '../etat.js';
+import { etiquettesVisibles, projeterSchema } from '../logique/schema.js';
+import { dessinerSchema } from './dessin-schema.js';
+
+const vue = $('#vsch'),
+  zone = $('#schScroll'),
+  svg = /** @type {SVGSVGElement} */ ($('#schSvg'));
+let dessin = null,
+  k = 1; // pixels d'écran par unité du schéma
+const FILTRES = ['v', 'b', 'r', 'n', 'f', 'h', 'l'];
+const kMin = () => Math.min(zone.clientWidth / dessin.cadre.l, zone.clientHeight / dessin.cadre.h),
+  K_MAX = 4;
+
+// taille du dessin pour le zoom k, en gardant sous le point (px, py) de la zone le même endroit du schéma
+function zoomer(nk, px = zone.clientWidth / 2, py = zone.clientHeight / 2) {
+  nk = Math.max(kMin(), Math.min(K_MAX, nk));
+  const c = dessin.cadre,
+    sx = (zone.scrollLeft + px) / k,
+    sy = (zone.scrollTop + py) / k;
+  k = nk;
+  svg.style.width = c.l * k + 'px';
+  svg.style.height = c.h * k + 'px';
+  zone.scrollLeft = sx * k - px;
+  zone.scrollTop = sy * k - py;
+  placerEtiquettes();
+}
+function placerEtiquettes() {
+  const c = dessin.cadre,
+    et = dessin.etiquettes.filter(e => !e.el.classList.contains('cache')),
+    vu = etiquettesVisibles(
+      et.map(e => ({ ...e, x: e.x - c.x, y: e.y - c.y })),
+      k
+    );
+  et.forEach((e, i) => {
+    e.el.setAttribute('transform', `translate(${e.x} ${e.y}) scale(${(1 / k).toFixed(4)})`);
+    e.el.style.display = vu[i] ? '' : 'none';
+  });
+  dessin.etiquettes.filter(e => e.el.classList.contains('cache')).forEach(e => (e.el.style.display = 'none'));
+}
+// calques de la carte : mêmes pistes et remontées masquées que sur la carte 2D
+function appliquerFiltres() {
+  FILTRES.forEach(f => vue.classList.toggle('hide-' + f, !filtres[f]));
+  for (const e of dessin.etiquettes) {
+    const id = e.el.dataset.id || '',
+      g = id && svg.querySelector(`[data-id="${CSS.escape(id)}"]:not(.se)`),
+      f = !g ? '' : g.classList.contains('sl') ? 'l' : [...g.classList].find(c => /^p[vbrnfh]$/.test(c))?.[1];
+    e.el.classList.toggle('cache', !!f && !filtres[f]);
+  }
+}
+function dessinerPosition() {
+  const g = svg.querySelector('#schMoi');
+  if (!g) return;
+  if (!MA_POSITION) return void (g.innerHTML = '');
+  const [x, y] = projeterSchema(MA_POSITION.x, MA_POSITION.y, altitudeEn(MA_POSITION.x, MA_POSITION.y));
+  g.innerHTML = html`<circle class="sc-moi" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" />`;
+}
+export async function ouvrirSchema() {
+  fermerFiche();
+  $('#lay').classList.remove('on');
+  vue.classList.add('on');
+  if (!dessin) {
+    $('#msgsch').textContent = 'Dessin du plan…';
+    await altitudes();
+    if (!vue.classList.contains('on')) return;
+    dessin = dessinerSchema(svg);
+    $('#msgsch').textContent = '';
+    // au départ : tout le domaine en hauteur, centré sur l'endroit que montrait la carte
+    const c = centreVue(),
+      [x, y] = projeterSchema(c.x, c.y, altitudeEn(c.x, c.y));
+    k = 1;
+    zoomer(Math.max(kMin(), zone.clientHeight / dessin.cadre.h), 0, 0);
+    zone.scrollLeft = (x - dessin.cadre.x) * k - zone.clientWidth / 2;
+    zone.scrollTop = (y - dessin.cadre.y) * k - zone.clientHeight / 2;
+    if (!lire('tvi3.tipSch', 0)) {
+      ecrire('tvi3.tipSch', 1);
+      avertir('Plan dessiné par l’appli : touchez une piste ou une remontée pour sa fiche');
+    }
+  }
+  appliquerFiltres();
+  placerEtiquettes();
+  dessinerPosition();
+}
+export function fermerSchema() {
+  vue.classList.remove('on');
+  fermerFiche();
+}
+export const schemaOuvert = () => vue.classList.contains('on');
+
+$('#bSch').onclick = ouvrirSchema;
+$('#xsch').onclick = fermerSchema;
+$('#schIn').onclick = () => zoomer(k * 1.6);
+$('#schOut').onclick = () => zoomer(k / 1.6);
+svg.addEventListener('click', e => {
+  const g = /** @type {Element} */ (e.target).closest('[data-id]');
+  if (!g) return;
+  svg.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
+  svg.querySelectorAll(`[data-id="${CSS.escape(g.dataset.id)}"]:not(.se)`).forEach(x => x.classList.add('on'));
+  ouvrirFiche(g.dataset.id);
+});
+// pincer pour zoomer : pendant le geste, simple mise à l'échelle CSS ; à la fin, vrai zoom (net)
+const doigts = new Map();
+let pince = null;
+zone.addEventListener('pointerdown', e => doigts.set(e.pointerId, [e.clientX, e.clientY]));
+zone.addEventListener('pointermove', e => {
+  if (!doigts.has(e.pointerId)) return;
+  doigts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (doigts.size !== 2 || !dessin) return;
+  const [a, b] = [...doigts.values()],
+    d = Math.hypot(a[0] - b[0], a[1] - b[1]),
+    r = zone.getBoundingClientRect(),
+    m = [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top];
+  if (!pince) pince = { d0: d, m };
+  pince.s = d / pince.d0;
+  svg.style.transformOrigin = `${zone.scrollLeft + pince.m[0]}px ${zone.scrollTop + pince.m[1]}px`;
+  svg.style.transform = `scale(${pince.s})`;
+});
+const fin = e => {
+  doigts.delete(e.pointerId);
+  if (pince && doigts.size < 2) {
+    const { s = 1, m } = pince;
+    pince = null;
+    svg.style.transform = '';
+    zoomer(k * s, m[0], m[1]);
+  }
+};
+['pointerup', 'pointercancel', 'pointerleave'].forEach(t => zone.addEventListener(t, fin));
+ecouter('position', () => schemaOuvert() && dessinerPosition());
+new ResizeObserver(() => dessin && schemaOuvert() && zoomer(k)).observe(zone);

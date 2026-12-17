@@ -94,7 +94,7 @@ export function carteMeteoJour(fold) {
     );
   const tom = meteoDemainHTML(),
     tomDay = new Date(demain() + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long' }),
-    foot = `${ligneFraicheur(METEO.t, 180, 'Prévision Open-Meteo')}${btn}`;
+    foot = html`${ligneFraicheur(METEO.t, 180, 'Prévision Open-Meteo')}${btn}`;
   if (!meteoCouvre())
     return carteJour(
       'Météo',

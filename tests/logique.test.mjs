@@ -9,6 +9,7 @@ import { rangPiste } from '../js/base/constantes.js';
 import { cle } from '../js/base/outils.js';
 import { compacterReseau, noeudProche, noeudsProches, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
 import { plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
+import { cheminLisse, etiquettesVisibles, projeterSchema, simplifier } from '../js/logique/schema.js';
 
 // données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
 const D = readJSON('data.json');
@@ -245,4 +246,45 @@ test('point le plus proche : la grille donne le même résultat qu’un parcours
     if (noeudProche(G, x, y) !== b.n || noeudsProches(G, x, y).join() !== b.k.join()) out.push([x, y]);
   }
   assert.deepEqual(out, []);
+});
+
+test('plan schématique : l’est à droite, l’altitude et le sud vers le haut', () => {
+  const [x0, y0] = projeterSchema(500, 800, 2000);
+  assert.ok(projeterSchema(600, 800, 2000)[0] > x0, 'plus à l’est = plus à droite');
+  assert.ok(projeterSchema(500, 800, 2500)[1] < y0, 'plus haut = plus haut à l’écran');
+  assert.ok(projeterSchema(500, 900, 2000)[1] < y0, 'plus au sud = plus haut à l’écran');
+});
+
+test('plan schématique : un tracé simplifié garde ses bouts et ses virages, et le chemin lissé passe par eux', () => {
+  const droite = Array.from({ length: 50 }, (_, i) => [i, 0.01 * (i % 2)]);
+  assert.deepEqual(simplifier(droite, 0.5), [droite[0], droite[49]]);
+  const coude = [
+    [0, 0],
+    [5, 0.1],
+    [10, 0],
+    [10, 5],
+    [10, 10]
+  ];
+  assert.deepEqual(simplifier(coude, 0.5), [
+    [0, 0],
+    [10, 0],
+    [10, 10]
+  ]);
+  const d = cheminLisse([
+    [0, 0],
+    [10, 0],
+    [10, 10]
+  ]);
+  assert.match(d, /^M0 0C.* 10 0C.* 10 10$/);
+});
+
+test('plan schématique : les étiquettes gardées ne se chevauchent pas, la plus prioritaire d’abord', () => {
+  const et = [
+    { x: 0, y: 0, l: 40, h: 16, pr: 1 },
+    { x: 10, y: 0, l: 40, h: 16, pr: 5 },
+    { x: 100, y: 0, l: 40, h: 16, pr: 0 }
+  ];
+  assert.deepEqual(etiquettesVisibles(et, 1), [false, true, true]);
+  // en zoomant (plus de pixels par unité), les deux premières s'écartent et tiennent toutes
+  assert.deepEqual(etiquettesVisibles(et, 8), [true, true, true]);
 });

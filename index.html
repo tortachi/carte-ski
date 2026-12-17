@@ -52,13 +52,20 @@
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
   <button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button>
-  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="fs16 mbtn" id="zfit" aria-label="Tout voir">⤢</button></div>
+  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn bsch" id="bSch" aria-label="Plan schématique, façon plan de la station">Plan</button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="fs16 mbtn" id="zfit" aria-label="Tout voir">⤢</button></div>
   <div id="v3d" aria-label="Vue 3D">
     <canvas id="c3d"></canvas><div id="lab3d"></div>
     <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
     <div class="panobar flybar" id="flybar" role="status"><span id="flyTxt"></span><button class="pill" id="flyS">×1</button><button class="pill" id="flyX">Arrêter</button><i class="flyp" id="flyP"></i></div>
     <div class="msg3d" id="msg3d">Chargement du relief…</div>
     <div class="z4 osm"><span>© IGN · © OpenStreetMap · relief ×1,25</span></div>
+  </div>
+  <div id="vsch" aria-label="Plan schématique">
+    <div id="schScroll"><svg id="schSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan schématique des pistes et remontées"></svg></div>
+    <div class="bar3d"><button class="pill dark" id="xsch">← Carte 2D</button></div>
+    <div class="zoom"><button class="mbtn" id="schIn" aria-label="Zoomer">+</button><button class="mbtn" id="schOut" aria-label="Dézoomer">−</button></div>
+    <div class="msg3d" id="msgsch"></div>
+    <div class="z4 osm"><span>Plan dessiné par l’appli · © OpenStreetMap · relief IGN ×1,6</span></div>
   </div>
   <div class="osm"><span>Pistes © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> · Fond © IGN</span></div>
 </section>
@@ -119,7 +126,8 @@
 </div></section>
 <section class="view" id="vList" aria-label="Chercher"><div class="wrap">
   <div class="row between"><h2>Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
-  <div class="mb10 nowrap row"><input type="search" id="q" placeholder="Face, Sache, Panoramic…" aria-label="Chercher"><select id="sort" aria-label="Trier" class="w95e fnone"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option></select></div>
+  <div class="mb8"><input type="search" id="q" placeholder="Face, Sache, Panoramic…" aria-label="Chercher"></div>
+  <div class="mb10 nowrap row"><select id="kind" aria-label="Afficher" class="f13 minw0"></select><select id="sort" aria-label="Trier" class="f1 minw0"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option></select></div>
   <div class="nearbox"><p class="m006 small">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false">Toilettes</button><button data-c="manger" aria-pressed="false">Manger</button><button data-c="hs" aria-pressed="false">Hors-sac</button><button data-c="sec" aria-pressed="false">Secours</button></div><div id="nearOut"></div></div>
   <div id="list"></div>
 </div></section>
