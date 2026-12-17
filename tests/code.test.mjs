@@ -10,7 +10,13 @@ import { ROOT } from './aide.mjs';
 
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const main = readFileSync(join(ROOT, 'js/main.js'), 'utf8');
-const files = [...main.matchAll(/^import \* as \w+ from '\.\/([^']+\.js)';$/gm)].map(m => 'js/' + m[1]);
+const numerotes = [...main.matchAll(/^import \* as \w+ from '\.\/(\d\d-[^']+\.js)';$/gm)].map(m => 'js/' + m[1]);
+// tous les fichiers de js/, sous-dossiers compris (ex. js/logique/), relus par ESLint
+const tous = dir =>
+  readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
+    e.isDirectory() ? tous(`${dir}/${e.name}`) : e.name.endsWith('.js') ? [`${dir}/${e.name}`] : []
+  );
+const files = tous('js').filter(f => f !== 'js/main.js');
 
 const RULES = {
   'no-undef': 'error',
@@ -41,12 +47,24 @@ test('index.html charge js/main.js, qui importe tous les modules de js/ dans l�
   const all = readdirSync(join(ROOT, 'js'))
     .filter(f => /^\d\d-.*\.js$/.test(f))
     .map(f => 'js/' + f);
-  assert.deepEqual(files, all.sort());
+  assert.deepEqual(numerotes, all.sort());
+});
+
+test('js/logique/ : aucun accès à la page ni à l’état de l’appli (fonctions pures, testées dans Node)', () => {
+  for (const f of files.filter(f => f.startsWith('js/logique/'))) {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    const imp = [...src.matchAll(/^import .* from '([^']+)'/gm)].map(m => m[1]);
+    assert.ok(
+      imp.every(m => /^\.\.\/0[0-3]-|^\.\//.test(m)),
+      `${f} importe ${imp.join(', ')} : seulement js/00 à 03 ou js/logique`
+    );
+    assert.doesNotMatch(src, /\b(document|window|localStorage|navigator)\b/, f);
+  }
 });
 
 test('modules : au chargement, la couche de base (00 à 02) n’importe aucun fichier suivant', () => {
   // sinon l'ordre de chargement changerait, et un module lirait une valeur pas encore définie
-  for (const f of files.slice(0, 3)) {
+  for (const f of numerotes.slice(0, 3)) {
     const imp = [...readFileSync(join(ROOT, f), 'utf8').matchAll(/^import .* from '\.\/(\d\d)-/gm)].map(m => m[1]);
     assert.ok(
       imp.every(n => n < f.slice(3, 5)),

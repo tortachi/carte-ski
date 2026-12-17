@@ -23,9 +23,11 @@ import * as m12 from './12-aujourdhui.js';
 import * as m13 from './13-resume.js';
 import * as m14 from './14-donnees.js';
 import * as m15 from './15-outils-ski.js';
+import * as reseau from './logique/reseau.js';
+import * as itineraire from './logique/itineraire.js';
 
 if (navigator.webdriver)
-  for (const m of [m00, m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, m11, m12, m13, m14, m15])
+  for (const m of [m00, m01, m02, m03, m04, m05, m06, m07, m08, m09, m10, m11, m12, m13, m14, m15, reseau, itineraire])
     for (const n of Object.keys(m)) {
       const set = m['set' + n[0].toUpperCase() + n.slice(1)];
       try {

@@ -30,7 +30,6 @@ import {
   dijkstra,
   graphOr,
   lastRoute,
-  nearK,
   placeNodes,
   routeCoords,
   routeNow,
@@ -45,6 +44,7 @@ import { chargerMeteo, ciel, todayStr, WX, wxVal } from './09-meteo-soleil.js';
 import { trkFlush } from './10-gps.js';
 import { go } from './11-carnet.js';
 import { renderToday } from './12-aujourdhui.js';
+import { nearK } from './logique/reseau.js';
 /* ================= Le plus proche ================= */
 const NEAR_CATS = [
   ['wc', 'Toilettes', o => o.t === 'serv' && o.sv.includes('wc')],

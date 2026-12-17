@@ -3,7 +3,6 @@
  * remontées masquées, services aux gares, jonctions manquantes). planFix() les applique au démarrage.
  */
 import { key } from './01-outils.js';
-import { LI, PI, PO } from './04-etat.js';
 /* ================= Plan officiel des pistes 2026-27 =================
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
 export const PLAN_COL = { 'combe folle': 'n', cugnai: 'r', 'pays desert': 'b', rabotch: 'r', rosset: 'v' };
@@ -81,7 +80,8 @@ export const PLAN_JOIN = [
   ['lac/parc a moutons', 'b', 'bot', ['l', 'solaise', 'top']]
 ];
 export const SIDE = { val: "Val d'Isère", tig: 'Tignes' };
-export function planFix() {
+// corrige pistes, remontées et points (data.json) d'après le plan officiel ; appelé par init (js/04-etat.js)
+export function planFix(PI, LI, PO) {
   PI.forEach(p => {
     const k = key(p.n || '');
     if (PLAN_COL[k]) p.c = PLAN_COL[k];

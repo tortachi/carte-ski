@@ -64,7 +64,7 @@ export function init(D) {
     const [x, y] = PRJ(lo, la);
     PO.push({ id, n, t, x, y, nt, cur: 1 });
   });
-  planFix();
+  planFix(PI, LI, PO);
   PI.forEach((p, i) => (byId[p.id] = { ...p, k: 'p', i }));
   LI.forEach((l, i) => (byId[l.id] = { ...l, k: 'l', i }));
   PO.forEach(o => (byId[o.id] = { ...o, k: 'o' }));

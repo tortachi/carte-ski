@@ -1,0 +1,153 @@
+/*
+ * Calcul d'itinéraire (Dijkstra), sans affichage ni état global : tout ce qu'il utilise est passé en
+ * paramètre, dont donnees = { pistes, remontees, reglages } (en pratique PI, LI et ST de js/04-etat.js).
+ * Il se teste directement dans Node (tests/logique.test.mjs). Le réseau G vient de js/logique/reseau.js.
+ *
+ * Dijkstra cherche le trajet le plus rapide à partir d'une heure de départ : le coût d'une arête dépend de
+ * l'heure à laquelle on y arrive (attente, ouverture et fermeture des remontées, horaires des navettes et du
+ * train), du niveau (pistes trop difficiles ignorées) et du rythme du skieur.
+ */
+import { SAISON } from '../00-saison.js';
+import { key, toMin } from '../01-outils.js';
+import { BUS_END, LINK, OPEN, rkP } from '../02-constantes.js';
+
+// Vitesse moyenne à skis selon la couleur de la piste, en km/h (multipliée par le rythme choisi)
+export const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };
+// Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
+export const TRAIN = [SAISON.trainViolet.versVal.map(toMin), SAISON.trainViolet.versTignes.map(toMin)];
+
+// opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
+// réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
+// le réglage ST.nobus n'est plus modifié le temps d'un calcul.
+export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, src, dst, dep, maxr, opt = {}) {
+  const N = G.N,
+    dist = new Float64Array(N).fill(Infinity),
+    pe = new Int32Array(N).fill(-1),
+    T = new Set(dst);
+  const h = [];
+  const push = (d, u) => {
+    h.push([d, u]);
+    let i = h.length - 1;
+    while (i) {
+      const p = (i - 1) >> 1;
+      if (h[p][0] <= h[i][0]) break;
+      [h[p], h[i]] = [h[i], h[p]];
+      i = p;
+    }
+  };
+  const pop = () => {
+    const t = h[0],
+      l = h.pop();
+    if (h.length) {
+      h[0] = l;
+      let i = 0;
+      for (;;) {
+        const a = 2 * i + 1,
+          b = a + 1;
+        let m = i;
+        if (a < h.length && h[a][0] < h[m][0]) m = a;
+        if (b < h.length && h[b][0] < h[m][0]) m = b;
+        if (m === i) break;
+        [h[m], h[i]] = [h[i], h[m]];
+        i = m;
+      }
+    }
+    return t;
+  };
+  src.forEach(s => {
+    dist[s] = 0;
+    push(0, s);
+  });
+  const noBus = opt.noBus ?? !!ST.nobus,
+    noTrain = noBus || !!opt.noTrain,
+    pace = ST.pace,
+    wait = ST.wait * 60,
+    cls = toMin(ST.close),
+    lk = toMin(ST.link);
+  let hit = -1;
+  while (h.length) {
+    const [d, u] = pop();
+    if (d > dist[u]) continue;
+    if (T.has(u)) {
+      hit = u;
+      break;
+    }
+    const clock = dep + d / 60;
+    for (let j = G.off[u]; j < G.off[u + 1]; j++) {
+      const t = G.ty[j],
+        r = G.rf[j],
+        L = G.ln[j];
+      let c;
+      if (t === 0 || t === 5) {
+        const p = PI[r];
+        if (rkP(p) > maxr) continue;
+        c = t === 0 ? L / ((SPD[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
+      } else if (t === 1 || t === 3) {
+        const l = LI[r];
+        if (l.hide) continue;
+        const cl = LINK.has(key(l.n)) ? lk : cls;
+        let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
+        if (clock < OPEN) w += (OPEN - clock) * 60;
+        if (clock + w / 60 > cl) continue;
+        c = L / l.v + w;
+      } else if (t === 4) {
+        if (noBus || clock > BUS_END) continue;
+        c = r * 60 + 300;
+      } else if (t === 6) {
+        if (noTrain) continue;
+        const nx = TRAIN[r].find(x => x >= clock + 1);
+        if (nx === undefined) continue;
+        c = (nx - clock) * 60 + 600;
+      } else c = L / 1.2;
+      const nd = d + c,
+        v = G.to[j];
+      if (nd < dist[v]) {
+        dist[v] = nd;
+        pe[v] = j;
+        push(nd, v);
+      }
+    }
+  }
+  if (opt.full) return dist;
+  if (hit < 0) return null;
+  const path = [];
+  let u = hit;
+  while (pe[u] >= 0) {
+    path.push(pe[u]);
+    u = G.fr[pe[u]];
+  }
+  path.reverse();
+  return { t: dist[hit], path, dep, dist };
+}
+// Points d'où un retour vers les nœuds « arrivees » existe à ce niveau (remontées et navettes comprises, sans
+// tenir compte des horaires) : tableau de 0 et de 1 indexé par nœud. On remonte le réseau à l'envers.
+export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST }, lvl, arrivees) {
+  if (!G.rin) {
+    const cnt = new Int32Array(G.N + 1);
+    for (let j = 0; j < G.to.length; j++) cnt[G.to[j] + 1]++;
+    for (let i = 0; i < G.N; i++) cnt[i + 1] += cnt[i];
+    const ix = new Int32Array(G.to.length),
+      f = cnt.slice(0, G.N);
+    for (let j = 0; j < G.to.length; j++) ix[f[G.to[j]]++] = j;
+    G.rin = { cnt, ix };
+  }
+  const ok = new Uint8Array(G.N),
+    q = [...arrivees];
+  q.forEach(n => (ok[n] = 1));
+  while (q.length) {
+    const v = q.pop();
+    for (let a = G.rin.cnt[v]; a < G.rin.cnt[v + 1]; a++) {
+      const j = G.rin.ix[a],
+        t = G.ty[j];
+      if ((t === 0 || t === 5) && rkP(PI[G.rf[j]]) > lvl) continue;
+      if ((t === 1 || t === 3) && LI[G.rf[j]].hide) continue;
+      if ((t === 4 || t === 6) && ST.nobus) continue;
+      const u = G.fr[j];
+      if (!ok[u]) {
+        ok[u] = 1;
+        q.push(u);
+      }
+    }
+  }
+  return ok;
+}

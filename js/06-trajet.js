@@ -8,122 +8,22 @@
  * dijkstra() cherche le trajet le plus rapide à partir d'une heure de départ, en tenant compte du niveau,
  * du rythme, de l'attente et des heures de fermeture (voir SAISON).
  */
-import { SAISON } from './00-saison.js';
-import { $, GEO, IOS, dur, fmt, html, key, km, load, nowMin, raw, save, svg, toMin } from './01-outils.js';
-import { BUS_END, CC, CN, DEP_MAX, LINK, OPEN, depDefault, rkP } from './02-constantes.js';
-import { PLAN_JOIN, VILLAGES } from './03-plan-officiel.js';
+import { $, GEO, IOS, dur, fmt, html, km, load, nowMin, raw, save, svg, toMin } from './01-outils.js';
+import { CC, CN, DEP_MAX, OPEN, depDefault } from './02-constantes.js';
+import { VILLAGES } from './03-plan-officiel.js';
 import { LI, ME, PI, PO, ST, byId, mine } from './04-etat.js';
 import { findItem, fitBox, k, mainSeg, pathOf, scaleIcons, setPickMode, unit } from './05-carte.js';
 import { itMode } from './07-vues.js';
 import { T3 } from './08-vue-3d.js';
 import { sunOff } from './09-meteo-soleil.js';
 import { gpsStart, startGuide } from './10-gps.js';
+import { compacterReseau, near, nearK, nearOn, noeudsVillage, reparerReseau } from './logique/reseau.js';
+import { SPD, plusCourtChemin, retourPossible } from './logique/itineraire.js';
 import { go } from './11-carnet.js';
 import { deadHTML, homeSum, renderToday } from './12-aujourdhui.js';
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
 export let GR8 = null,
   grP = null;
-// Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
-// sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.
-function stitch(g) {
-  const N = g.z.length,
-    X = g.n,
-    Z = g.z,
-    E = g.e,
-    have = new Set();
-  for (let i = 0; i < E.length; i += 5) have.add(E[i] * N + E[i + 1]);
-  const cell = new Map(),
-    ck = (x, y) => Math.floor(x) + ',' + Math.floor(y);
-  for (let u = 0; u < N; u++) {
-    const kk = ck(X[2 * u], X[2 * u + 1]);
-    if (!cell.has(kk)) cell.set(kk, []);
-    cell.get(kk).push(u);
-  }
-  const add = [];
-  for (let u = 0; u < N; u++) {
-    const cx = Math.floor(X[2 * u]),
-      cy = Math.floor(X[2 * u + 1]);
-    for (let dx = -1; dx <= 1; dx++)
-      for (let dy = -1; dy <= 1; dy++) {
-        const L = cell.get(cx + dx + ',' + (cy + dy));
-        if (!L) continue;
-        for (const v of L) {
-          if (v <= u) continue;
-          const d = Math.hypot(X[2 * u] - X[2 * v], X[2 * u + 1] - X[2 * v + 1]);
-          if (d > 0.8 || Math.abs(Z[u] - Z[v]) > 8) continue;
-          const m = Math.max(1, d * 10);
-          if (!have.has(u * N + v)) add.push(u, v, 2, 0, m);
-          if (!have.has(v * N + u)) add.push(v, u, 2, 0, m);
-        }
-      }
-  }
-  // Jonctions visibles sur le plan officiel 2026-27 mais absentes des tracés OSM (haut d'une piste ↔ piste ou gare voisine)
-  const nodesOf = (ty, ref) => {
-    const S = new Set();
-    for (let i = 0; i < E.length; i += 5)
-      if (E[i + 2] === ty && E[i + 3] === ref) {
-        S.add(E[i]);
-        S.add(E[i + 1]);
-      }
-    return [...S];
-  };
-  const pis = (n, c) =>
-    PI.map((p, i) => [p, i])
-      .filter(([p]) => p.n && key(p.n) === n && p.c === c)
-      .map(([, i]) => i);
-  const lEnd = (n, e) => {
-    const i = LI.findIndex(l => key(l.n) === n);
-    for (let j = 0; j < E.length; j += 5) if (E[j + 2] === 1 && E[j + 3] === i) return [e === 'top' ? E[j + 1] : E[j]];
-    return [];
-  };
-  const endOf = (ids, e) => {
-    let b = -1;
-    ids.forEach(i =>
-      nodesOf(0, i).forEach(u => {
-        if (b < 0 || (e === 'top' ? Z[u] > Z[b] : Z[u] < Z[b])) b = u;
-      })
-    );
-    return b;
-  };
-  const link = (u, cands) => {
-    let b = -1,
-      bd = 1e9;
-    cands.forEach(v => {
-      const d = Math.hypot(X[2 * u] - X[2 * v], X[2 * u + 1] - X[2 * v + 1]);
-      if (d < bd && v !== u) {
-        bd = d;
-        b = v;
-      }
-    });
-    if (b < 0 || bd > 60) return 0;
-    const m = Math.max(1, bd * 10);
-    add.push(u, b, 2, 0, m, b, u, 2, 0, m);
-    return 1;
-  };
-  let joins = 0;
-  for (const [a, c, e, to] of PLAN_JOIN) {
-    const u = endOf(pis(a, c), e);
-    if (u < 0) continue;
-    const cands = to[0] === 'l' ? lEnd(to[1], to[2]) : pis(to[1], to[2]).flatMap(i => nodesOf(0, i));
-    joins += link(u, cands);
-  }
-  // Remontées conseillées aux débutants pour rentrer : la redescente en cabine doit exister dans le réseau
-  LI.forEach((l, i) => {
-    if (!l.beg) return;
-    let up = null,
-      down = false;
-    for (let j = 0; j < E.length; j += 5) {
-      if (E[j + 3] !== i) continue;
-      if (E[j + 2] === 1) up = [E[j], E[j + 1], E[j + 4]];
-      if (E[j + 2] === 3) down = true;
-    }
-    if (up && !down) add.push(up[1], up[0], 3, i, up[2]);
-  });
-  g.e = E.concat(add);
-  g.stitched = add.length / 5;
-  g.joins = joins;
-  return g;
-}
 export function graph() {
   if (GR8) return Promise.resolve(GR8);
   if (!grP)
@@ -132,33 +32,7 @@ export function graph() {
         if (!r.ok) throw new Error('graph');
         return r.json();
       })
-      .then(stitch)
-      .then(g => {
-        const N = g.z.length,
-          E = g.e,
-          M = E.length / 5;
-        const cnt = new Int32Array(N + 1);
-        for (let i = 0; i < M; i++) cnt[E[i * 5] + 1]++;
-        for (let i = 0; i < N; i++) cnt[i + 1] += cnt[i];
-        const to = new Int32Array(M),
-          ty = new Int8Array(M),
-          rf = new Int32Array(M),
-          ln = new Float32Array(M),
-          fill = cnt.slice(0, N);
-        for (let i = 0; i < M; i++) {
-          const j = fill[E[i * 5]]++;
-          to[j] = E[i * 5 + 1];
-          ty[j] = E[i * 5 + 2];
-          rf[j] = E[i * 5 + 3];
-          ln[j] = E[i * 5 + 4];
-        }
-        const fr = new Int32Array(M);
-        for (let u = 0; u < N; u++) for (let j = cnt[u]; j < cnt[u + 1]; j++) fr[j] = u;
-        const lift = [];
-        for (let j = 0; j < M; j++) if (ty[j] === 1) lift[rf[j]] = [fr[j], to[j]];
-        GR8 = { N, X: g.n, Z: g.z, off: cnt, to, ty, rf, ln, fr, lift, stitched: g.stitched, joins: g.joins };
-        return GR8;
-      })
+      .then(g => (GR8 = compacterReseau(reparerReseau(g, PI, LI))))
       .catch(e => {
         grP = null;
         throw e;
@@ -170,35 +44,7 @@ export const graphOr = () => graph().catch(() => null);
 export function retSet(G, lvl) {
   G.ret = G.ret || {};
   const kk = lvl + '|' + ST.home + '|' + !!ST.nobus;
-  if (G.ret[kk]) return G.ret[kk];
-  if (!G.rin) {
-    const cnt = new Int32Array(G.N + 1);
-    for (let j = 0; j < G.to.length; j++) cnt[G.to[j] + 1]++;
-    for (let i = 0; i < G.N; i++) cnt[i + 1] += cnt[i];
-    const ix = new Int32Array(G.to.length),
-      f = cnt.slice(0, G.N);
-    for (let j = 0; j < G.to.length; j++) ix[f[G.to[j]]++] = j;
-    G.rin = { cnt, ix };
-  }
-  const ok = new Uint8Array(G.N),
-    q = placeNodes(G, 'home:');
-  q.forEach(n => (ok[n] = 1));
-  while (q.length) {
-    const v = q.pop();
-    for (let a = G.rin.cnt[v]; a < G.rin.cnt[v + 1]; a++) {
-      const j = G.rin.ix[a],
-        t = G.ty[j];
-      if ((t === 0 || t === 5) && rkP(PI[G.rf[j]]) > lvl) continue;
-      if ((t === 1 || t === 3) && LI[G.rf[j]].hide) continue;
-      if ((t === 4 || t === 6) && ST.nobus) continue;
-      const u = G.fr[j];
-      if (!ok[u]) {
-        ok[u] = 1;
-        q.push(u);
-      }
-    }
-  }
-  return (G.ret[kk] = ok);
+  return (G.ret[kk] ||= retourPossible(G, donnees(), lvl, placeNodes(G, 'home:')));
 }
 // Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
 export const retLvl = (G, n) => {
@@ -219,207 +65,11 @@ export function pisteBot(G, pi) {
 export const NOGR = raw(
   '<div class="warn">Le calcul de trajet n\'a pas pu se charger. Reconnectez-vous une fois au réseau puis réessayez.</div>'
 );
-// Grille de recherche des nœuds du réseau (cases de 300 m) : on ne regarde que les cases autour du point
-// au lieu des 6 000 nœuds, ce qui compte pendant le guidage GPS (appelé à chaque nouvelle position).
-const GRID_C = 30;
-function gridOf(G) {
-  if (G.grid) return G.grid;
-  let x0 = Infinity,
-    y0 = Infinity,
-    x1 = -Infinity,
-    y1 = -Infinity;
-  for (let i = 0; i < G.N; i++) {
-    x0 = Math.min(x0, G.X[2 * i]);
-    x1 = Math.max(x1, G.X[2 * i]);
-    y0 = Math.min(y0, G.X[2 * i + 1]);
-    y1 = Math.max(y1, G.X[2 * i + 1]);
-  }
-  const nx = Math.floor((x1 - x0) / GRID_C) + 1,
-    ny = Math.floor((y1 - y0) / GRID_C) + 1,
-    cells = Array.from({ length: nx * ny }, () => []);
-  for (let i = 0; i < G.N; i++)
-    cells[Math.floor((G.X[2 * i + 1] - y0) / GRID_C) * nx + Math.floor((G.X[2 * i] - x0) / GRID_C)].push(i);
-  return (G.grid = { x0, y0, nx, ny, cells });
-}
-const gridCell = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / GRID_C)));
-// Nœud le plus proche (à égalité, le plus petit numéro, comme un parcours complet)
-export const near = (G, x, y) => {
-  const g = gridOf(G),
-    cx = gridCell(g, x, g.x0, g.nx),
-    cy = gridCell(g, y, g.y0, g.ny);
-  let b = -1,
-    bd = Infinity;
-  const look = (i, j) => {
-    if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return;
-    for (const n of g.cells[j * g.nx + i]) {
-      const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
-      if (d < bd || (d === bd && n < b)) {
-        bd = d;
-        b = n;
-      }
-    }
-  };
-  // anneaux de cases de plus en plus larges ; au-delà de l'anneau r, tout nœud est à plus de r cases
-  for (let r = 0, rMax = Math.max(g.nx, g.ny); r <= rMax; r++) {
-    if (r === 0) look(cx, cy);
-    else
-      for (let k = -r; k <= r; k++) {
-        look(cx + k, cy - r);
-        look(cx + k, cy + r);
-        if (k > -r && k < r) {
-          look(cx - r, cy + k);
-          look(cx + r, cy + k);
-        }
-      }
-    if (b >= 0 && bd <= (r * GRID_C) ** 2) break;
-  }
-  return Math.max(b, 0);
-};
-// Plusieurs nœuds proches (≈300 m) : la position GPS ou un point libre peut tomber sur une piste d'un autre niveau ou un bout isolé du réseau
-export const nearK = (G, x, y) => {
-  const g = gridOf(G),
-    b = near(G, x, y),
-    lim = Math.max(((G.X[2 * b] - x) ** 2 + (G.X[2 * b + 1] - y) ** 2) * 4, 900),
-    R = Math.sqrt(lim),
-    c = [];
-  for (let j = gridCell(g, y - R, g.y0, g.ny); j <= gridCell(g, y + R, g.y0, g.ny); j++)
-    for (let i = gridCell(g, x - R, g.x0, g.nx); i <= gridCell(g, x + R, g.x0, g.nx); i++)
-      for (const n of g.cells[j * g.nx + i]) {
-        const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
-        if (d <= lim) c.push([d, n]);
-      }
-  c.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
-  return c.slice(0, 10).map(v => v[1]);
-};
-export const SPD = { v: 15, b: 20, r: 20, n: 14, f: 10 };
-// Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
-const TRAIN = [SAISON.trainViolet.versVal.map(toMin), SAISON.trainViolet.versTignes.map(toMin)];
-export function nearOn(G, pi, x, y) {
-  if (!G.pn) {
-    G.pn = new Map();
-    for (let j = 0; j < G.ty.length; j++)
-      if (G.ty[j] === 0) {
-        const r = G.rf[j];
-        if (!G.pn.has(r)) G.pn.set(r, new Set());
-        G.pn.get(r).add(G.fr[j]).add(G.to[j]);
-      }
-  }
-  const S = G.pn.get(pi);
-  if (!S) return near(G, x, y);
-  let b = -1,
-    bd = 1e18;
-  for (const n of S) {
-    const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
-    if (d < bd) {
-      bd = d;
-      b = n;
-    }
-  }
-  return b;
-}
-// opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
-// réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
-// le réglage ST.nobus n'est plus modifié le temps d'un calcul.
-export function dijkstra(G, src, dst, dep, maxr, opt = {}) {
-  const N = G.N,
-    dist = new Float64Array(N).fill(Infinity),
-    pe = new Int32Array(N).fill(-1),
-    T = new Set(dst);
-  const h = [];
-  const push = (d, u) => {
-    h.push([d, u]);
-    let i = h.length - 1;
-    while (i) {
-      const p = (i - 1) >> 1;
-      if (h[p][0] <= h[i][0]) break;
-      [h[p], h[i]] = [h[i], h[p]];
-      i = p;
-    }
-  };
-  const pop = () => {
-    const t = h[0],
-      l = h.pop();
-    if (h.length) {
-      h[0] = l;
-      let i = 0;
-      for (;;) {
-        const a = 2 * i + 1,
-          b = a + 1;
-        let m = i;
-        if (a < h.length && h[a][0] < h[m][0]) m = a;
-        if (b < h.length && h[b][0] < h[m][0]) m = b;
-        if (m === i) break;
-        [h[m], h[i]] = [h[i], h[m]];
-        i = m;
-      }
-    }
-    return t;
-  };
-  src.forEach(s => {
-    dist[s] = 0;
-    push(0, s);
-  });
-  const noBus = opt.noBus ?? !!ST.nobus,
-    noTrain = noBus || !!opt.noTrain,
-    pace = ST.pace,
-    wait = ST.wait * 60,
-    cls = toMin(ST.close),
-    lk = toMin(ST.link);
-  let hit = -1;
-  while (h.length) {
-    const [d, u] = pop();
-    if (d > dist[u]) continue;
-    if (T.has(u)) {
-      hit = u;
-      break;
-    }
-    const clock = dep + d / 60;
-    for (let j = G.off[u]; j < G.off[u + 1]; j++) {
-      const t = G.ty[j],
-        r = G.rf[j],
-        L = G.ln[j];
-      let c;
-      if (t === 0 || t === 5) {
-        const p = PI[r];
-        if (rkP(p) > maxr) continue;
-        c = t === 0 ? L / ((SPD[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
-      } else if (t === 1 || t === 3) {
-        const l = LI[r];
-        if (l.hide) continue;
-        const cl = LINK.has(key(l.n)) ? lk : cls;
-        let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
-        if (clock < OPEN) w += (OPEN - clock) * 60;
-        if (clock + w / 60 > cl) continue;
-        c = L / l.v + w;
-      } else if (t === 4) {
-        if (noBus || clock > BUS_END) continue;
-        c = r * 60 + 300;
-      } else if (t === 6) {
-        if (noTrain) continue;
-        const nx = TRAIN[r].find(x => x >= clock + 1);
-        if (nx === undefined) continue;
-        c = (nx - clock) * 60 + 600;
-      } else c = L / 1.2;
-      const nd = d + c,
-        v = G.to[j];
-      if (nd < dist[v]) {
-        dist[v] = nd;
-        pe[v] = j;
-        push(nd, v);
-      }
-    }
-  }
-  if (opt.full) return dist;
-  if (hit < 0) return null;
-  const path = [];
-  let u = hit;
-  while (pe[u] >= 0) {
-    path.push(pe[u]);
-    u = G.fr[pe[u]];
-  }
-  path.reverse();
-  return { t: dist[hit], path, dep, dist };
-}
+// Les calculs eux-mêmes sont dans js/logique/ (sans état global, testés dans Node) ; ici, on leur passe les
+// données de l'appli. opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni
+// train (par défaut, le réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet.
+const donnees = () => ({ pistes: PI, remontees: LI, reglages: ST });
+export const dijkstra = (G, src, dst, dep, maxr, opt) => plusCourtChemin(G, donnees(), src, dst, dep, maxr, opt);
 // Pourquoi aucun trajet n'existe : l'heure, l'option « sans navette » ou le niveau (le premier qui débloque).
 // Renvoie la fin d'une phrase : « <lieu> n'est pas accessible sans navette… »
 const LVP = ['', 'bleues', 'rouges', 'noires'],
@@ -686,15 +336,7 @@ export function placeNodes(G, v) {
   const [t, a] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
   if (t === 'home') return placeNodes(G, 'v:' + ST.home);
   if (t === 'gps') return ME ? nearK(G, ME.x, ME.y) : [];
-  if (t === 'v') {
-    const vv = VILLAGES.find(x => x[0] === a);
-    return vv
-      ? vv[2]
-          .map(liftByName)
-          .filter(i => i >= 0 && G.lift[i])
-          .map(i => G.lift[i][0])
-      : [];
-  }
+  if (t === 'v') return noeudsVillage(G, LI, a);
   if (t === 'lt' || t === 'lb') {
     const L = G.lift[+a];
     return L ? [L[t === 'lt' ? 1 : 0]] : [];

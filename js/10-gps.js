@@ -59,7 +59,6 @@ import {
   graphOr,
   lastRoute,
   latestDep,
-  nearK,
   placeNodes,
   routeCoords,
   routeNow,
@@ -73,6 +72,7 @@ import { HM, WX, fetchWx, heights, renderWx, sunOff, todayStr, unPRJ, zAt } from
 import { go, renderCarnet } from './11-carnet.js';
 import { RDV_IN, rdvRead } from './12-aujourdhui.js';
 import { swRegister } from './15-outils-ski.js';
+import { nearK } from './logique/reseau.js';
 /* ================= GPS ================= */
 // où autoriser la position sur iPhone (même chemin pour Safari et la carte installée sur l'écran d'accueil)
 export const GEO_HELP =

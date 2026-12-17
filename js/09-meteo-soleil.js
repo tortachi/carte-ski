@@ -9,12 +9,9 @@ import { findItem, mainSeg } from './05-carte.js';
 import {
   GR8,
   NOGR,
-  SPD,
   dijkstra,
   fillPlaces,
   graphOr,
-  near,
-  nearOn,
   pisteBot,
   placeNodes,
   retSet,
@@ -26,6 +23,8 @@ import {
 import { GH, GW, T3, XE, XW, ZN, ZS, loadHeights } from './08-vue-3d.js';
 import { startGuide } from './10-gps.js';
 import { renderToday } from './12-aujourdhui.js';
+import { near, nearOn } from './logique/reseau.js';
+import { SPD } from './logique/itineraire.js';
 /* ================= Utilitaires communs ================= */
 export const unPRJ = (x, y) => [x / KX + 6.85, 45.53 - y / KY];
 export const todayStr = () => dayOf(); // jour à Paris (voir js/01-outils.js)

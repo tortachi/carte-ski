@@ -1,0 +1,248 @@
+/*
+ * Réseau du calcul de trajet, sans affichage ni état global : fonctions « pures », qui ne dépendent que de
+ * leurs paramètres (et des constantes fixes de js/base). Elles se testent directement dans Node
+ * (tests/logique.test.mjs), sans navigateur.
+ *
+ * graph.json contient le réseau brut : n = coordonnées [x0,y0,x1,y1…], z = altitudes, e = arêtes à la suite,
+ * 5 nombres chacune : départ, arrivée, type, référence, longueur en mètres.
+ * reparerReseau ajoute les liaisons manquantes, compacterReseau range les arêtes par nœud de départ :
+ * G.N nœuds, G.X coordonnées, G.Z altitudes, G.off = début des arêtes de chaque nœud, G.to = arrivée,
+ * G.fr = départ, G.ty = type, G.rf = référence, G.ln = longueur.
+ * Types d'arêtes : 0 piste, 1 montée en remontée, 2 passage à pied, 3 descente en remontée,
+ * 4 navette (rf = minutes), 5 piste à pied ou en poussant, 6 train violet (rf = sens).
+ */
+import { key } from '../01-outils.js';
+import { PLAN_JOIN, VILLAGES } from '../03-plan-officiel.js';
+
+// Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
+// sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.
+export function reparerReseau(g, PI, LI) {
+  const N = g.z.length,
+    X = g.n,
+    Z = g.z,
+    E = g.e,
+    have = new Set();
+  for (let i = 0; i < E.length; i += 5) have.add(E[i] * N + E[i + 1]);
+  const cell = new Map(),
+    ck = (x, y) => Math.floor(x) + ',' + Math.floor(y);
+  for (let u = 0; u < N; u++) {
+    const kk = ck(X[2 * u], X[2 * u + 1]);
+    if (!cell.has(kk)) cell.set(kk, []);
+    cell.get(kk).push(u);
+  }
+  const add = [];
+  for (let u = 0; u < N; u++) {
+    const cx = Math.floor(X[2 * u]),
+      cy = Math.floor(X[2 * u + 1]);
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) {
+        const L = cell.get(cx + dx + ',' + (cy + dy));
+        if (!L) continue;
+        for (const v of L) {
+          if (v <= u) continue;
+          const d = Math.hypot(X[2 * u] - X[2 * v], X[2 * u + 1] - X[2 * v + 1]);
+          if (d > 0.8 || Math.abs(Z[u] - Z[v]) > 8) continue;
+          const m = Math.max(1, d * 10);
+          if (!have.has(u * N + v)) add.push(u, v, 2, 0, m);
+          if (!have.has(v * N + u)) add.push(v, u, 2, 0, m);
+        }
+      }
+  }
+  // Jonctions visibles sur le plan officiel 2026-27 mais absentes des tracés OSM (haut d'une piste ↔ piste ou gare voisine)
+  const nodesOf = (ty, ref) => {
+    const S = new Set();
+    for (let i = 0; i < E.length; i += 5)
+      if (E[i + 2] === ty && E[i + 3] === ref) {
+        S.add(E[i]);
+        S.add(E[i + 1]);
+      }
+    return [...S];
+  };
+  const pis = (n, c) =>
+    PI.map((p, i) => [p, i])
+      .filter(([p]) => p.n && key(p.n) === n && p.c === c)
+      .map(([, i]) => i);
+  const lEnd = (n, e) => {
+    const i = LI.findIndex(l => key(l.n) === n);
+    for (let j = 0; j < E.length; j += 5) if (E[j + 2] === 1 && E[j + 3] === i) return [e === 'top' ? E[j + 1] : E[j]];
+    return [];
+  };
+  const endOf = (ids, e) => {
+    let b = -1;
+    ids.forEach(i =>
+      nodesOf(0, i).forEach(u => {
+        if (b < 0 || (e === 'top' ? Z[u] > Z[b] : Z[u] < Z[b])) b = u;
+      })
+    );
+    return b;
+  };
+  const link = (u, cands) => {
+    let b = -1,
+      bd = 1e9;
+    cands.forEach(v => {
+      const d = Math.hypot(X[2 * u] - X[2 * v], X[2 * u + 1] - X[2 * v + 1]);
+      if (d < bd && v !== u) {
+        bd = d;
+        b = v;
+      }
+    });
+    if (b < 0 || bd > 60) return 0;
+    const m = Math.max(1, bd * 10);
+    add.push(u, b, 2, 0, m, b, u, 2, 0, m);
+    return 1;
+  };
+  let joins = 0;
+  for (const [a, c, e, to] of PLAN_JOIN) {
+    const u = endOf(pis(a, c), e);
+    if (u < 0) continue;
+    const cands = to[0] === 'l' ? lEnd(to[1], to[2]) : pis(to[1], to[2]).flatMap(i => nodesOf(0, i));
+    joins += link(u, cands);
+  }
+  // Remontées conseillées aux débutants pour rentrer : la redescente en cabine doit exister dans le réseau
+  LI.forEach((l, i) => {
+    if (!l.beg) return;
+    let up = null,
+      down = false;
+    for (let j = 0; j < E.length; j += 5) {
+      if (E[j + 3] !== i) continue;
+      if (E[j + 2] === 1) up = [E[j], E[j + 1], E[j + 4]];
+      if (E[j + 2] === 3) down = true;
+    }
+    if (up && !down) add.push(up[1], up[0], 3, i, up[2]);
+  });
+  g.e = E.concat(add);
+  g.stitched = add.length / 5;
+  g.joins = joins;
+  return g;
+}
+// Range les arêtes par nœud de départ dans des tableaux typés (rapides et compacts en mémoire)
+export function compacterReseau(g) {
+  const N = g.z.length,
+    E = g.e,
+    M = E.length / 5;
+  const cnt = new Int32Array(N + 1);
+  for (let i = 0; i < M; i++) cnt[E[i * 5] + 1]++;
+  for (let i = 0; i < N; i++) cnt[i + 1] += cnt[i];
+  const to = new Int32Array(M),
+    ty = new Int8Array(M),
+    rf = new Int32Array(M),
+    ln = new Float32Array(M),
+    fill = cnt.slice(0, N);
+  for (let i = 0; i < M; i++) {
+    const j = fill[E[i * 5]]++;
+    to[j] = E[i * 5 + 1];
+    ty[j] = E[i * 5 + 2];
+    rf[j] = E[i * 5 + 3];
+    ln[j] = E[i * 5 + 4];
+  }
+  const fr = new Int32Array(M);
+  for (let u = 0; u < N; u++) for (let j = cnt[u]; j < cnt[u + 1]; j++) fr[j] = u;
+  const lift = [];
+  for (let j = 0; j < M; j++) if (ty[j] === 1) lift[rf[j]] = [fr[j], to[j]];
+  return { N, X: g.n, Z: g.z, off: cnt, to, ty, rf, ln, fr, lift, stitched: g.stitched, joins: g.joins };
+}
+// Grille de recherche des nœuds du réseau (cases de 300 m) : on ne regarde que les cases autour du point
+// au lieu des 6 000 nœuds, ce qui compte pendant le guidage GPS (appelé à chaque nouvelle position).
+const GRID_C = 30;
+function gridOf(G) {
+  if (G.grid) return G.grid;
+  let x0 = Infinity,
+    y0 = Infinity,
+    x1 = -Infinity,
+    y1 = -Infinity;
+  for (let i = 0; i < G.N; i++) {
+    x0 = Math.min(x0, G.X[2 * i]);
+    x1 = Math.max(x1, G.X[2 * i]);
+    y0 = Math.min(y0, G.X[2 * i + 1]);
+    y1 = Math.max(y1, G.X[2 * i + 1]);
+  }
+  const nx = Math.floor((x1 - x0) / GRID_C) + 1,
+    ny = Math.floor((y1 - y0) / GRID_C) + 1,
+    cells = Array.from({ length: nx * ny }, () => []);
+  for (let i = 0; i < G.N; i++)
+    cells[Math.floor((G.X[2 * i + 1] - y0) / GRID_C) * nx + Math.floor((G.X[2 * i] - x0) / GRID_C)].push(i);
+  return (G.grid = { x0, y0, nx, ny, cells });
+}
+const gridCell = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / GRID_C)));
+// Nœud le plus proche (à égalité, le plus petit numéro, comme un parcours complet)
+export const near = (G, x, y) => {
+  const g = gridOf(G),
+    cx = gridCell(g, x, g.x0, g.nx),
+    cy = gridCell(g, y, g.y0, g.ny);
+  let b = -1,
+    bd = Infinity;
+  const look = (i, j) => {
+    if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return;
+    for (const n of g.cells[j * g.nx + i]) {
+      const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
+      if (d < bd || (d === bd && n < b)) {
+        bd = d;
+        b = n;
+      }
+    }
+  };
+  // anneaux de cases de plus en plus larges ; au-delà de l'anneau r, tout nœud est à plus de r cases
+  for (let r = 0, rMax = Math.max(g.nx, g.ny); r <= rMax; r++) {
+    if (r === 0) look(cx, cy);
+    else
+      for (let k = -r; k <= r; k++) {
+        look(cx + k, cy - r);
+        look(cx + k, cy + r);
+        if (k > -r && k < r) {
+          look(cx - r, cy + k);
+          look(cx + r, cy + k);
+        }
+      }
+    if (b >= 0 && bd <= (r * GRID_C) ** 2) break;
+  }
+  return Math.max(b, 0);
+};
+// Plusieurs nœuds proches (≈300 m) : la position GPS ou un point libre peut tomber sur une piste d'un autre niveau ou un bout isolé du réseau
+export const nearK = (G, x, y) => {
+  const g = gridOf(G),
+    b = near(G, x, y),
+    lim = Math.max(((G.X[2 * b] - x) ** 2 + (G.X[2 * b + 1] - y) ** 2) * 4, 900),
+    R = Math.sqrt(lim),
+    c = [];
+  for (let j = gridCell(g, y - R, g.y0, g.ny); j <= gridCell(g, y + R, g.y0, g.ny); j++)
+    for (let i = gridCell(g, x - R, g.x0, g.nx); i <= gridCell(g, x + R, g.x0, g.nx); i++)
+      for (const n of g.cells[j * g.nx + i]) {
+        const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
+        if (d <= lim) c.push([d, n]);
+      }
+  c.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  return c.slice(0, 10).map(v => v[1]);
+};
+// Nœud de la piste pi le plus proche de (x, y) ; à défaut, le nœud le plus proche
+export function nearOn(G, pi, x, y) {
+  if (!G.pn) {
+    G.pn = new Map();
+    for (let j = 0; j < G.ty.length; j++)
+      if (G.ty[j] === 0) {
+        const r = G.rf[j];
+        if (!G.pn.has(r)) G.pn.set(r, new Set());
+        G.pn.get(r).add(G.fr[j]).add(G.to[j]);
+      }
+  }
+  const S = G.pn.get(pi);
+  if (!S) return near(G, x, y);
+  let b = -1,
+    bd = 1e18;
+  for (const n of S) {
+    const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
+    if (d < bd) {
+      bd = d;
+      b = n;
+    }
+  }
+  return b;
+}
+// Nœuds d'arrivée d'un village (identifiant de VILLAGES, ex. 'lac') : le bas de ses remontées
+export function noeudsVillage(G, LI, village) {
+  const v = VILLAGES.find(x => x[0] === village);
+  if (!v) return [];
+  return v[2]
+    .map(n => LI.findIndex(l => l.n === n))
+    .filter(i => i >= 0 && G.lift[i])
+    .map(i => G.lift[i][0]);
+}
