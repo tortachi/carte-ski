@@ -721,7 +721,7 @@ function dayRun(C, order) {
       );
       marks.push({ x: s[0], y: s[1], t: String(n) });
       segs.push(s);
-      GST.push({ kind: 'p', lab: x.p.n, c: x.p.c, sec: x.ski, pts: [...s], id: x.p.id });
+      GST.push({ kind: 'p', lab: x.p.n, c: x.p.c, sec: x.ski, L: x.p.pL, pts: [...s], id: x.p.id });
       VST.push({ kind: 'p', lab: `${n}. ${x.p.n}`, c: x.p.c, sec: x.ski, pts: [...s], id: x.p.id, h: fmt(t) });
       t += x.ski / 60;
       ski += x.p.pL;
@@ -810,6 +810,9 @@ export async function optimizeDay() {
   const LN = lunch ? near(G, lunch.x, lunch.y) : null;
   const LT = toMin(DAY.lt) || 750,
     LD = DAY.ld;
+  // Temps entre pistes pour CHOISIR l'ordre : calculés une fois, comme à 11 h (toutes les remontées ouvertes),
+  // au lieu de refaire un calcul par heure de passage. Les horaires affichés sont ensuite recalculés à l'heure
+  // réelle par dayRun ; une remontée fermée tôt ou tard est donc signalée, même si l'ordre ne l'a pas prévue.
   const tree = src => dijkstra(G, src, [], 660, maxr, { full: true });
   const tS = tree(S),
     tB = T.map(t => tree([t.bot])),

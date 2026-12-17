@@ -3,7 +3,7 @@
  * La 3D est créée à l'ouverture et entièrement libérée à la fermeture (close3d) : elle occupe plus de
  * 100 Mo, et sur iPhone une appli trop gourmande est rechargée par Safari, ce qui coupe le suivi GPS.
  */
-import { $, HOSTED, html, load, nowMin, parisTime, save, svg, toast, vp } from './01-outils.js';
+import { $, HOSTED, drop, html, load, nowMin, parisTime, save, svg, toast, vp } from './01-outils.js';
 import { BB, CN, KX, KY, PRJ, PT, VIL } from './02-constantes.js';
 import { LI, ME, PI, PO, ST, SUNM, bgMode, byId, filt, mine, sunImg3 } from './04-etat.js';
 import {
@@ -61,11 +61,11 @@ const Q3_KEY = 'tvi3.q3',
   Q3_RUN = 'tvi3.q3run';
 if (load(Q3_RUN, 0)) {
   save(Q3_KEY, 'low');
-  localStorage.removeItem(Q3_RUN);
+  drop(Q3_RUN);
 }
 document.addEventListener('visibilitychange', () => {
   // en arrière-plan, iOS peut fermer l'appli sans que la 3D y soit pour quelque chose
-  if (document.hidden) localStorage.removeItem(Q3_RUN);
+  if (document.hidden) drop(Q3_RUN);
   else if (T3) save(Q3_RUN, 1);
 });
 // Position du soleil à Val d'Isère : [azimut depuis le nord vers l'est, hauteur], en degrés.
@@ -157,7 +157,7 @@ export function close3d() {
     T3.dispose();
     T3 = null;
   }
-  localStorage.removeItem(Q3_RUN);
+  drop(Q3_RUN);
   closeSheet();
   $('#v3d').classList.remove('on');
 }
@@ -316,13 +316,12 @@ export function init3d(H, img) {
       cx.lineWidth = 7 * sw;
       cx.stroke();
     }
+    return { hl, on }; // repris par paint() pour la couleur des câbles
   }
   function paint() {
     cx.globalAlpha = 1;
     cx.drawImage(T3 ? T3.img : img, 0, 0, TW, TH);
-    layers({ c: cx, x0: XW, z0: ZN, sx: TW / (XE - XW), sz: TH / (ZS - ZN) }, 1);
-    const hl = svg.classList.contains('hl'),
-      on = new Set([...vp.querySelectorAll('.piste.on,.lift.on')].map(g => g.dataset.id));
+    const { hl, on } = layers({ c: cx, x0: XW, z0: ZN, sx: TW / (XE - XW), sz: TH / (ZS - ZN) }, 1);
     sunLight();
     detail(true);
     tex.needsUpdate = true;
@@ -1306,8 +1305,12 @@ $('#bg3d').onclick = async () => {
   mode3 = mode3 === 'plan' ? 'ortho' : 'plan';
   $('#bg3d').textContent = mode3 === 'plan' ? 'Fond : Plan IGN' : 'Fond : Photo';
   msg3('Chargement…');
+  const t3 = T3,
+    m = mode3;
   try {
-    T3.setImg(await loadImg(`fond/${mode3}_3d.webp`));
+    const im = await loadImg(`fond/${m}_3d.webp`);
+    // 3D fermée (ou fond rechangé) pendant le chargement : rien à appliquer
+    if (T3 === t3 && mode3 === m) t3.setImg(im);
   } catch (e) {}
-  msg3('');
+  if (T3 === t3) msg3('');
 };

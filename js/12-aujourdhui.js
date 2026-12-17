@@ -503,7 +503,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (a === 'bk') {
-    bkExport(b);
+    bkExport();
     return;
   }
   if (a === 'readyoff') {

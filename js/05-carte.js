@@ -351,21 +351,47 @@ window.addEventListener('online', () => {
 });
 /* détail hors ligne : plan + courbes au niveau 17 le long des pistes et remontées */
 export function offTiles() {
-  const S = new Set();
-  const add = (x, y) => {
-    const lo = x / KX + 6.85,
-      la = 45.53 - y / KY;
-    S.add(lo2t(lo, 17) + '/' + la2t(la, 17));
+  const S = new Set(),
+    N = 2 ** 17;
+  // position en tuiles (avec la partie décimale) d'un point de la carte
+  const fx = x => ((x / KX + 6.85 + 180) / 360) * N,
+    fy = y => {
+      const r = ((45.53 - y / KY) * Math.PI) / 180;
+      return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * N;
+    };
+  // toutes les tuiles que traverse chaque segment, coins compris (parcours de grille) : une remontée n'a que
+  // deux points, parfois à 3 km l'un de l'autre, et une tuile du niveau 17 ne fait qu'environ 200 m de côté
+  const seg = (ax, ay, bx, by) => {
+    let x = Math.floor(ax),
+      y = Math.floor(ay);
+    const ex = Math.floor(bx),
+      ey = Math.floor(by),
+      dx = bx - ax,
+      dy = by - ay,
+      sx = Math.sign(dx),
+      sy = Math.sign(dy),
+      ddx = dx ? 1 / Math.abs(dx) : Infinity,
+      ddy = dy ? 1 / Math.abs(dy) : Infinity;
+    let tx2 = dx ? (sx > 0 ? x + 1 - ax : ax - x) * ddx : Infinity,
+      ty2 = dy ? (sy > 0 ? y + 1 - ay : ay - y) * ddy : Infinity;
+    S.add(x + '/' + y);
+    for (let n = 0; (x !== ex || y !== ey) && n < 1000; n++) {
+      if (tx2 < ty2) {
+        tx2 += ddx;
+        x += sx;
+      } else {
+        ty2 += ddy;
+        y += sy;
+      }
+      S.add(x + '/' + y);
+    }
   };
-  PI.forEach(p =>
-    p.s.forEach(s => {
-      for (let i = 0; i < s.length; i += 2) add(s[i], s[i + 1]);
-    })
-  );
-  LI.forEach(l => {
-    const s = l.s;
-    for (let i = 0; i < s.length; i += 2) add(s[i], s[i + 1]);
-  });
+  const line = s => {
+    S.add(Math.floor(fx(s[0])) + '/' + Math.floor(fy(s[1])));
+    for (let i = 2; i < s.length; i += 2) seg(fx(s[i - 2]), fy(s[i - 1]), fx(s[i]), fy(s[i + 1]));
+  };
+  PI.forEach(p => p.s.forEach(line));
+  LI.forEach(l => line(l.s));
   return [...S];
 }
 // où en est la carte détaillée hors ligne (aussi lu par « Prêt à partir ? » dans Aujourd'hui)
@@ -718,6 +744,11 @@ $('#fAdd').addEventListener('submit', e => {
   setAdd(false);
 });
 $('#pCancel').onclick = () => $('#dlgAdd').classList.remove('on');
+// boîte fermée sans valider (Annuler, Échap, « retour ») : on sort aussi du mode ajout, sinon le toucher
+// suivant sur la carte rouvrait la boîte
+new MutationObserver(() => {
+  if (!$('#dlgAdd').classList.contains('on') && addMode) setAdd(false);
+}).observe($('#dlgAdd'), { attributes: true, attributeFilter: ['class'] });
 
 /* ================= Calques ================= */
 const FP = [

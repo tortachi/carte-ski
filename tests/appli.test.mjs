@@ -1217,3 +1217,40 @@ test('mémoire pleine : une modification non enregistrée est signalée', async 
   await p.close();
   assert.match(r, /Mémoire du téléphone pleine/);
 });
+
+test('carte hors ligne : aucune tuile ne manque le long des remontées et des longs tronçons', async () => {
+  const r = await page.evaluate(() => {
+    const T = new Set(offTiles());
+    const miss = [];
+    const tile = (x, y) => lo2t(x / KX + 6.85, 17) + '/' + la2t(45.53 - y / KY, 17);
+    const check = (s, n) => {
+      for (let i = 2; i < s.length; i += 2)
+        for (let f = 0; f <= 1; f += 0.05) {
+          const k = tile(s[i - 2] + (s[i] - s[i - 2]) * f, s[i - 1] + (s[i + 1] - s[i - 1]) * f);
+          if (!T.has(k)) miss.push(n);
+        }
+    };
+    LI.forEach(l => check(l.s, l.n));
+    PI.forEach(p => p.s.forEach(s => check(s, p.n || p.id)));
+    return { n: T.size, miss: [...new Set(miss)].slice(0, 5) };
+  });
+  assert.deepEqual(r.miss, [], 'tuiles manquantes le long de : ' + r.miss.join(', '));
+  assert.ok(r.n > 900, `${r.n} tuiles`);
+});
+
+test('distances : 999,6 m s’écrit « 1,0 km », pas « 1000 m »', async () => {
+  assert.deepEqual(await page.evaluate(() => [km(994), km(999.6), km(1500)]), ['990 m', '1,0 km', '1,5 km']);
+});
+
+test('ajout d’un point : fermer la boîte sans valider quitte le mode ajout', async () => {
+  const r = await page.evaluate(async () => {
+    go('vMap');
+    document.getElementById('addBtn').click();
+    const on = addMode;
+    document.getElementById('dlgAdd').classList.add('on');
+    document.getElementById('pCancel').click();
+    await new Promise(r => setTimeout(r, 0)); // l'observateur de la boîte réagit après coup
+    return { on, after: addMode, lbl: document.getElementById('addBtn').textContent };
+  });
+  assert.deepEqual(r, { on: true, after: false, lbl: '+ Mon point' });
+});

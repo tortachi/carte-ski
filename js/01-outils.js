@@ -67,6 +67,12 @@ export const load = (k, d) => {
     return d;
   }
 };
+// Efface une clé ; sans effet si le stockage est bloqué (Safari « Bloquer tous les cookies ») au lieu de planter
+export const drop = k => {
+  try {
+    localStorage.removeItem(k);
+  } catch (e) {}
+};
 // Enregistre ; si la mémoire est pleine (traces GPS surtout), prévient au lieu de perdre la modification sans
 // rien dire : une piste cochée aurait semblé gardée puis disparu au rechargement. quiet : l'appelant a son
 // propre message.
@@ -170,7 +176,8 @@ export const parisTime = (d, sec) => {
   const g = Date.parse(d + 'T00:00:00Z') + sec * 1000;
   return g - parisOff(g - parisOff(g));
 };
-export const km = L => (L >= 1000 ? (L / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(L / 10) * 10 + ' m');
+// 995 m et plus : « 1,0 km » (et non « 1000 m », que donnerait l'arrondi à la dizaine)
+export const km = L => (L >= 995 ? (L / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(L / 10) * 10 + ' m');
 export const dur = s => {
   const m = Math.round(s / 60);
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');

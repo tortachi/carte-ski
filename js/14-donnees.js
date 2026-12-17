@@ -11,6 +11,7 @@ import {
   arr,
   cut,
   dayOf,
+  drop,
   fmt,
   html,
   isDay,
@@ -73,7 +74,12 @@ export function simStart(d, m) {
   // la copie n'est faite qu'au premier lancement : changer de jour pendant l'essai garde l'état d'avant l'essai
   if (!SIM) {
     const bk = {};
-    simKeys().forEach(k2 => (bk[k2] = localStorage.getItem(k2)));
+    try {
+      simKeys().forEach(k2 => (bk[k2] = localStorage.getItem(k2)));
+    } catch (e) {
+      toast("Stockage indisponible : impossible de lancer l'essai");
+      return;
+    }
     if (!save(SIM_BK, bk, true)) {
       toast("Mémoire pleine : impossible de lancer l'essai");
       return;
@@ -85,14 +91,16 @@ export function simStart(d, m) {
 }
 export function simStop(quiet) {
   const bk = obj(load(SIM_BK, null));
-  if (localStorage.getItem(SIM_BK) !== null) {
-    simKeys().forEach(k2 => {
-      if (!(k2 in bk)) localStorage.removeItem(k2);
-    });
-    for (const [k2, v] of Object.entries(bk)) if (typeof v === 'string') localStorage.setItem(k2, v);
-  }
-  localStorage.removeItem(SIM_BK);
-  localStorage.removeItem(SIM_KEY);
+  try {
+    if (localStorage.getItem(SIM_BK) !== null) {
+      simKeys().forEach(k2 => {
+        if (!(k2 in bk)) localStorage.removeItem(k2);
+      });
+      for (const [k2, v] of Object.entries(bk)) if (typeof v === 'string') localStorage.setItem(k2, v);
+    }
+  } catch (e) {} // stockage bloqué ou plein : on arrête quand même l'essai
+  drop(SIM_BK);
+  drop(SIM_KEY);
   save('tvi3.todaySeen', '');
   if (!quiet) toast('Essai terminé : tout est comme avant');
   setTimeout(() => location.reload(), quiet ? 0 : 600);
@@ -205,7 +213,7 @@ function bkSummary(data) {
       .join(' · ') || 'aucune donnée'
   );
 }
-export async function bkExport(btn) {
+export async function bkExport() {
   trkFlush(); // la trace GPS du jour, même les derniers points pas encore écrits
   const data = {};
   bkKeys().forEach(k2 => {
@@ -253,7 +261,7 @@ export function tdBackup() {
   return tdCard(
     'Sauvegarder ma journée',
     html`<p>
-        ${t ? html`Dernière sauvegarde ${h < 48 ? 'hier' : html`il y a ${Math.floor(h / 24)} jours`}.` : "Aucune sauvegarde pour l'instant."}
+        ${t ? html`Dernière sauvegarde ${dayOf(t) === todayStr() ? "aujourd'hui" : dayOf(t) === addDays(todayStr(), -1) ? 'hier' : html`il y a ${Math.round((Date.parse(todayStr()) - Date.parse(dayOf(t))) / 864e5)} jours`}.` : "Aucune sauvegarde pour l'instant."}
         Pistes faites, points et traces GPS ne sont que sur ce téléphone : exportez-les vers Fichiers, iCloud Drive ou
         l'iPad (AirDrop).
       </p>
@@ -375,7 +383,7 @@ export function bkApply(mode) {
   toast(mode === 'replace' ? 'Données remplacées, rechargement…' : 'Données fusionnées, rechargement…');
   setTimeout(() => location.reload(), 900);
 }
-$('#bkExp').onclick = e => bkExport(e.currentTarget);
+$('#bkExp').onclick = () => bkExport();
 $('#bkImp').onclick = () => $('#bkFile').click();
 $('#bkFile').onchange = e => {
   bkPick(e.target.files[0]);

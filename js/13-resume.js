@@ -309,7 +309,7 @@ export function freshLine(t, okMin, src) {
     (${ageTxt(t)})${old ? (navigator.onLine ? ' : peut-être dépassée, touchez Actualiser' : ' : peut-être dépassée, pas de réseau pour la mettre à jour') : ''}
   </p>`;
 }
-// La météo couvre-t-elle encore aujourd'hui ? (prévision sur 3 jours)
+// La météo couvre-t-elle encore aujourd'hui ? (prévision sur 7 jours)
 export const wxCovers = () => !!WX && wxVal(1, 'temperature_2m', Math.min(Math.max(nowMin(), 0), 1439)) !== null;
 export function wxTooOld() {
   return html`<div class="warn">
