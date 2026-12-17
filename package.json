@@ -8,7 +8,9 @@
     "sw": "node tools/build-sw.mjs",
     "format": "prettier --write \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\"",
     "format:check": "prettier --check \"js/*.js\" \"tests/*.mjs\" \"tools/*.mjs\"",
-    "vendor": "node tools/vendor.mjs"
+    "vendor": "node tools/vendor.mjs",
+    "veille-osm": "node tools/veille-osm.mjs",
+    "controle-site": "node tools/controle-site.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

@@ -110,9 +110,25 @@ avec les fichiers d'une autre. Le détail est en tête de `tools/sw-body.js` et 
 Les dates du séjour et les heures de fermeture ne sont que des valeurs par défaut : chacun peut les
 changer sur son téléphone dans Séjour › Réglages.
 
+### Veille OpenStreetMap
+
+`npm run veille-osm` compare les pistes et remontées d'OSM avec la photo prise à la veille précédente
+(`tools/osm/reference.json`) et liste ce qui a été ajouté, retiré ou modifié, en signalant ce qui touche une
+piste ou une remontée de `data.json`. Il ne modifie jamais `data.json` : c'est à vous de décider, plan officiel
+en main. Options : `--rapport fichier.md` pour garder le rapport, `--maj` pour mettre la référence à jour.
+Une tâche planifiée de Claude Code la lance chaque lundi matin et ouvre une pull request s'il y a du nouveau.
+
+### Contrôle du site en ligne
+
+`npm run controle-site` vérifie ce que les téléphones reçoivent vraiment de GitHub Pages : même version que le
+dépôt, tous les fichiers de `sw.js` présents (ceux du démarrage identiques au dépôt), démarrage dans Chromium
+sans erreur ni blocage de la CSP, puis redémarrage hors ligne une fois tout mis en cache. Météo et tuiles IGN en
+direct ne sont pas vérifiées. Code de sortie : 0 tout va bien, 1 problème, 2 contrôle impossible. Une tâche
+planifiée de Claude Code le lance chaque matin et ne prévient qu'en cas de problème.
+
 ## Tests
 
-`npm test` lance sept séries :
+`npm test` lance huit séries :
 
 - `tests/code.test.mjs` : relecture automatique du code par ESLint (nom de variable mal tapé ou supprimé,
   import oublié, variable inutilisée, erreurs classiques), module par module ; `sw.js` est relu à part. Il
@@ -129,6 +145,7 @@ changer sur son téléphone dans Séjour › Réglages.
 - `tests/vendor.test.mjs` : `vendor/` est bien la copie du paquet three.js déclaré ;
 - `tests/mise-a-jour.test.mjs` : mise à jour de l'appli dans le navigateur (la nouvelle version attend, puis
   s'installe au bon moment ; bouton « Version » ; passage depuis une version d'avant ce mécanisme).
+- `tests/veille-osm.test.mjs` : comparaison et rapport de la veille OSM, sur des données inventées (sans réseau).
 
 Le navigateur de test s'installe une fois avec `npx playwright install chromium`.
 
