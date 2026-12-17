@@ -3,6 +3,7 @@
  * Lancé en dernier (js/main.js) : tous les modules sont chargés.
  */
 import { enregistrerServiceWorker } from './appli/mise-a-jour.js';
+import { annoncerNouveautes } from './appli/nouveautes.js';
 import { preparerAujourdhui } from './aujourdhui/ecran.js';
 import { lireRendezVousRecu } from './aujourdhui/rendez-vous.js';
 import { $, carteSvg, choisir, EN_LIGNE_HTTPS, estHeure, GPS_DISPONIBLE, html, objet, tableau } from './base/outils.js';
@@ -46,6 +47,7 @@ export function demarrer(D) {
   preparerAffaires();
   centrerSur(720, 790, carteSvg.clientWidth < 700 ? 2.3 : 1.3);
   preparerAujourdhui();
+  annoncerNouveautes();
 }
 /* ================= Démarrage des extras ================= */
 export function preparerReste() {

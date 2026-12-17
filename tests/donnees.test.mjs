@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadConstants, readJSON } from './aide.mjs';
+import { NOUVEAUTES } from '../js/base/nouveautes.js';
 
 const D = readJSON('data.json');
 const G = readJSON('graph.json');
@@ -107,4 +108,14 @@ test('heure de Paris : juste toute l’année, y compris les nuits de changement
       const t = C.heureParis(d, h * 3600 + 600);
       assert.deepEqual([C.jourDe(t), C.secondesDe(t)], [d, h * 3600 + 600], `${d} ${h} h 10`);
     }
+});
+
+test('nouveautés : dates valides, la plus récente en premier, au moins un point chacune', () => {
+  assert.ok(NOUVEAUTES.length > 0);
+  NOUVEAUTES.forEach((n, i) => {
+    assert.match(n.jour, /^\d{4}-\d{2}-\d{2}$/, n.jour);
+    assert.ok(!isNaN(new Date(n.jour + 'T12:00Z').getTime()), n.jour);
+    assert.ok(i === 0 || NOUVEAUTES[i - 1].jour > n.jour, `${n.jour} : dates dans l'ordre, sans doublon`);
+    assert.ok(n.points.length > 0 && n.points.every(p => typeof p === 'string' && p.trim() && p.length <= 160), n.jour);
+  });
 });

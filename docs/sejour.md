@@ -18,7 +18,11 @@ changer sur son téléphone dans Séjour › Réglages.
 ## Version du séjour (gel avant le départ)
 
 - **Gel le 13 mars 2027** : après cette date, plus de nouveauté sur `main`, seulement des corrections de bugs.
-  Les propositions de Dependabot attendent le retour.
+- **Le jour du gel, couper Dependabot** (le robot qui propose chaque mois de nouvelles versions des outils) : dans
+  `.github/dependabot.yml`, retirer le `#` devant les deux lignes `open-pull-requests-limit: 0`, et fermer ses
+  propositions encore ouvertes. Sinon, une mise à jour de three.js fusionnée par habitude pourrait casser la 3D
+  sur une version que personne n'a testée sur iPhone. **Au retour**, remettre les `#` : les propositions
+  reprennent le mois suivant.
 - Une fois le test complet fait sur les deux iPhone (mode avion compris), la version testée reçoit l'étiquette
   Git **`version-sejour`**. C'est l'automatisation `.github/workflows/version-sejour.yml` qui la pose : il suffit
   d'écrire le numéro de commit dans `.github/version-sejour.txt` et de fusionner sur `main` (ou, dans l'onglet

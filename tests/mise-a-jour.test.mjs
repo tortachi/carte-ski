@@ -2,8 +2,7 @@
 // prendre la main pendant que l'ancien code tourne, puis s'installe à un moment sûr, page rechargée.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
-import { serve, openApp } from './aide.mjs';
+import { lancerNavigateur, openApp, serve } from './aide.mjs';
 
 // version servie (10 caractères hexadécimaux, comme celles de build-sw.mjs) ; legacy = version d'avant ce
 // mécanisme, qui ne sait pas attendre (pas de marque SKIP_MSG dans son cache)
@@ -19,7 +18,7 @@ before(async () => {
       return Buffer.from(s);
     }
   });
-  browser = await chromium.launch();
+  browser = await lancerNavigateur();
 });
 after(async () => {
   await browser?.close();

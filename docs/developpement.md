@@ -7,7 +7,7 @@ Il faut [Node.js](https://nodejs.org) 22 ou plus récent.
 ```sh
 npm install                       # une seule fois : outils de test et de mise en forme
 npm run fonds                     # fonds de carte, calques de soleil et relief (13 Mo, voir donnees.md)
-npx playwright install chromium   # une seule fois : navigateur des tests
+npx playwright install chromium webkit   # une seule fois : navigateurs des tests
 ```
 
 Les modules ne se chargent pas depuis un fichier ouvert directement (`file://`) : pour essayer l'appli sur
@@ -19,6 +19,7 @@ ouvrir `http://localhost:…`.
 ```sh
 git checkout -b ma-correction     # une branche par changement
 # … modifications …
+# changement visible pour le groupe ? une ligne dans js/base/nouveautes.js (voir plus bas)
 npm run format                    # remet le code en forme (Prettier)
 npm run sw                        # régénère sw.js : indispensable, sinon les téléphones gardent l'ancienne version
 npm test                          # vérifie code, données, trajets, réglages et hors ligne
@@ -35,6 +36,14 @@ Réglage nécessaire une fois pour toutes : **Settings › Pages › Source = «
 change, et chaque téléphone télécharge la nouvelle version à sa prochaine ouverture avec du réseau (ou
 tout de suite avec le bouton « Version … » en bas de l'onglet Séjour). Le test `hors-ligne` échoue si on a
 oublié de la régénérer. Le fonctionnement est expliqué dans [comprendre-le-code.md](comprendre-le-code.md).
+
+### Nouveautés
+
+Chaque changement visible pour les utilisateurs s'ajoute dans `js/base/nouveautes.js`, en tête de liste, à la date
+du jour (plusieurs changements du même jour vont dans la même entrée). Ces phrases sont lues par le groupe dans
+**Séjour › Nouveautés**, et chaque téléphone affiche « Appli mise à jour » une fois après avoir reçu une version
+plus récente. Écrire pour un skieur, pas pour un développeur : « la météo se charge plus vite », pas « une seule
+requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle version a apporté un problème.
 
 ## Commandes
 
@@ -81,7 +90,12 @@ Séjour › Journal des erreurs (visible seulement s'il y en a), avec un bouton 
 
 ## Tests
 
-`npm test` lance toutes les séries de `tests/` :
+`npm test` lance toutes les séries de `tests/`. Les tests dans un navigateur tournent sous Chromium ;
+`npm run test:safari` les relance sous **WebKit**, le moteur de Safari, donc de tous les iPhone (même sur un
+iPhone, Chrome et Firefox utilisent WebKit). Sur GitHub, chaque pull request passe sous les deux, et le site n'est
+publié que si les deux sont verts. Un test qui ne passe que sous Chromium signale un vrai problème pour les iPhone.
+
+Séries :
 
 - `code` : relecture par ESLint, module par module ; couches et absence de cycle ; taille des fichiers ;
   types (TypeScript) ; `js/main.js` importe tous les modules ;

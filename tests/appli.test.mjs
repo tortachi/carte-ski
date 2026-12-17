@@ -1,13 +1,13 @@
-// Tests dans un vrai navigateur (Chromium via Playwright) : démarrage, calcul de trajet, réglages.
+// Tests dans un vrai navigateur (Chromium ou WebKit via Playwright, voir tests/aide.mjs) : démarrage, calcul de trajet, réglages.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
-import { serve, openApp, pret } from './aide.mjs';
+import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { NOUVEAUTES as NOUVEAUTES_TEST } from '../js/base/nouveautes.js';
 
 let server, browser, page, errors;
 before(async () => {
   server = await serve();
-  browser = await chromium.launch();
+  browser = await lancerNavigateur();
   ({ page, errors } = await openApp(browser, server.url));
 });
 after(async () => {
@@ -1217,4 +1217,33 @@ test('restaurants : lien vers les avis, et prix indicatif seulement s’il est r
   );
   assert.equal(r.prix0, false);
   assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
+});
+
+test('nouveautés : listées dans Séjour, annoncées une seule fois après une mise à jour', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  const premier = await p.evaluate(() => ({
+    vue: localStorage.getItem('tvi3.nouv'),
+    annonce: document.getElementById('toast')?.textContent || '',
+    dates: [...document.querySelectorAll('#nouvListe h4')].length,
+    points: document.querySelectorAll('#nouvListe li').length
+  }));
+  // premier lancement : la dernière nouveauté est notée comme vue, sans annonce
+  assert.equal(premier.vue, JSON.stringify(NOUVEAUTES_TEST[0].jour));
+  assert.doesNotMatch(premier.annonce, /Nouveautés/);
+  assert.equal(premier.dates, NOUVEAUTES_TEST.length);
+  assert.equal(premier.points, NOUVEAUTES_TEST.flatMap(n => n.points).length);
+  // le téléphone avait vu une version plus ancienne : annonce au démarrage, puis plus rien
+  await p.evaluate(() => localStorage.setItem('tvi3.nouv', JSON.stringify('2000-01-01')));
+  await p.reload();
+  await pret(p);
+  const apres = await p.evaluate(() => [
+    document.getElementById('toast')?.textContent,
+    localStorage.getItem('tvi3.nouv')
+  ]);
+  assert.match(apres[0], /Séjour › Nouveautés/);
+  assert.equal(apres[1], JSON.stringify(NOUVEAUTES_TEST[0].jour));
+  await p.reload();
+  await pret(p);
+  assert.doesNotMatch((await p.evaluate(() => document.getElementById('toast')?.textContent)) || '', /Nouveautés/);
+  await p.close();
 });

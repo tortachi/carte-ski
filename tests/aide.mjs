@@ -4,8 +4,17 @@ import { readFile } from 'node:fs/promises';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync, readdirSync } from 'node:fs';
+import { chromium, webkit } from 'playwright';
+
+const navigateurs = { chromium, webkit };
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// Navigateur des tests : Chromium par défaut, WebKit (le moteur de Safari, celui des iPhone) avec
+// NAVIGATEUR=webkit (npm run test:safari). Les deux tournent à chaque pull request (.github/workflows/tests.yml).
+export const NAVIGATEUR = process.env.NAVIGATEUR || 'chromium';
+if (!['chromium', 'webkit'].includes(NAVIGATEUR)) throw new Error(`NAVIGATEUR inconnu : ${NAVIGATEUR}`);
+export const lancerNavigateur = () => navigateurs[NAVIGATEUR].launch();
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
