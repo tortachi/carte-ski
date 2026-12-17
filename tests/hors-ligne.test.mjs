@@ -29,7 +29,7 @@ test('chaque script et feuille de style de index.html est gardé hors ligne', ()
   ].map(m => m[1]);
   // et les modules importés par js/main.js
   const main = readFileSync(join(ROOT, 'js/main.js'), 'utf8');
-  refs.push(...[...main.matchAll(/from '\.\/([^']+)'/g)].map(m => 'js/' + m[1]));
+  refs.push(...[...main.matchAll(/^import '\.\/([^']+)'/gm)].map(m => 'js/' + m[1]));
   assert.ok(refs.length > 5);
   for (const r of refs) assert.ok(core.has(r), `${r} manque dans sw.js`);
 });

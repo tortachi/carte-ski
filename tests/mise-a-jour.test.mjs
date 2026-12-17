@@ -85,7 +85,9 @@ test('nouvelle version : attend pendant que la page tourne, puis s’installe au
     GUIDE = null;
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.waitForFunction(() => !window.marque && !document.getElementById('loading'), null, { timeout: 30000 });
+  await page.waitForFunction(() => !window.marque && !document.getElementById('loading') && window.__exposes, null, {
+    timeout: 30000
+  });
   await versionEnService(page, 'bbbbbbbbbb');
   assert.deepEqual(await etat(page), { marque: 0, version: 'bbbbbbbbbb', caches: ['ski-bbbbbbbbbb'] });
   assert.deepEqual(errors, []);
@@ -101,7 +103,9 @@ test('bouton « Version » : télécharge la nouvelle version et l’installe to
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
     verUpdate();
   });
-  await page.waitForFunction(() => !window.marque && !document.getElementById('loading'), null, { timeout: 60000 });
+  await page.waitForFunction(() => !window.marque && !document.getElementById('loading') && window.__exposes, null, {
+    timeout: 60000
+  });
   await versionEnService(page, 'dddddddddd');
   await page.context().close();
 });
@@ -113,7 +117,9 @@ test('depuis une ancienne version (sans attente) : la nouvelle prend la main d�
   legacy = false;
   await nouvelleVersion(page, 'ffffffffff');
   // l'ancien code de la page n'enverra jamais 'skip' : la nouvelle version ne doit pas rester en attente
-  await page.waitForFunction(() => !window.marque && !document.getElementById('loading'), null, { timeout: 60000 });
+  await page.waitForFunction(() => !window.marque && !document.getElementById('loading') && window.__exposes, null, {
+    timeout: 60000
+  });
   await versionEnService(page, 'ffffffffff');
   await page.context().close();
 });

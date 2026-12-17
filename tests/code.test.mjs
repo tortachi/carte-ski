@@ -10,7 +10,7 @@ import { ROOT } from './aide.mjs';
 
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const main = readFileSync(join(ROOT, 'js/main.js'), 'utf8');
-const numerotes = [...main.matchAll(/^import \* as \w+ from '\.\/(\d\d-[^']+\.js)';$/gm)].map(m => 'js/' + m[1]);
+const numerotes = [...main.matchAll(/^import '\.\/(\d\d-[^']+\.js)';$/gm)].map(m => 'js/' + m[1]);
 // tous les fichiers de js/, sous-dossiers compris (ex. js/logique/), relus par ESLint
 const tous = dir =>
   readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>

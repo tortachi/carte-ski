@@ -3,8 +3,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+import { readFileSync, readdirSync } from 'node:fs';
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -65,6 +64,49 @@ export function gardeHTML() {
   };
 }
 
+// Modules de l'appli (js/, sous-dossiers compris, sans main.js), chemins relatifs à la racine du site
+const MODULES = (function tous(dir) {
+  return readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
+    e.isDirectory()
+      ? tous(`${dir}/${e.name}`)
+      : e.name.endsWith('.js') && e.name !== 'main.js'
+        ? [`${dir}/${e.name}`]
+        : []
+  );
+})('js');
+
+// Expose les noms exportés par les modules de l'appli sur window, pour que les tests lisent et modifient
+// l'état (PI, ST, dijkstra…). Une variable modifiable passe par sa fonction setX (un import ne se réaffecte
+// pas). Lancé dans la page à chaque chargement (addInitScript), une fois l'appli lancée : import() rend les
+// mêmes modules que ceux de l'appli (un module n'existe qu'une fois par page). Rien de tout cela n'est dans
+// le code publié. window.__exposes passe à true quand c'est fait.
+function exposer(modules) {
+  addEventListener('DOMContentLoaded', async () => {
+    for (const f of modules) {
+      const m = await import(new URL(f, location.href).href);
+      for (const n of Object.keys(m)) {
+        const set = m['set' + n[0].toUpperCase() + n.slice(1)];
+        try {
+          Object.defineProperty(window, n, {
+            configurable: true,
+            get: () => m[n],
+            set: set ? v => set(v) : () => console.error('test : ' + n + ' ne se modifie pas de l’extérieur')
+          });
+        } catch {
+          console.error('test : ' + n + ' masqué par un nom du navigateur');
+        }
+      }
+    }
+    window.__exposes = true;
+  });
+}
+
+// Attend la fin du démarrage de l'appli (après ouverture ou rechargement) et les noms exposés aux tests
+export async function pret(page) {
+  await page.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  await page.waitForFunction(() => window.__exposes);
+}
+
 // Ouvre l'appli à une date fixe, sans réseau extérieur (météo, tuiles IGN), et attend la fin du démarrage.
 // L'heure est donnée avec son fuseau (+01:00 = heure d'hiver à Paris) pour que les tests donnent le même
 // résultat sur n'importe quel ordinateur ; timezoneId simule le fuseau réglé sur le téléphone.
@@ -80,42 +122,26 @@ export async function openApp(
   page.on('console', m => {
     if (/Content Security Policy/i.test(m.text())) errors.push('CSP : ' + m.text());
     if (m.text().startsWith('HTML brut')) errors.push(m.text());
-    // js/main.js : un test qui modifie un nom sans fonction setX, ou masqué par un nom du navigateur
+    // exposer() : un test qui modifie un nom sans fonction setX, ou masqué par un nom du navigateur
     if (m.text().startsWith('test : ')) errors.push(m.text());
   });
   await page.addInitScript(gardeHTML);
+  await page.addInitScript(exposer, MODULES);
   await page.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await page.clock.setFixedTime(new Date(date));
   await page.goto(url);
-  await page.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  await pret(page);
   await page.evaluate(() => graph());
   return { page, errors };
 }
 
-// Charge les modules sans affichage (saison, outils, constantes, plan officiel) dans un bac à sable Node.
-export function loadConstants() {
-  const files = ['00-saison', '01-outils', '02-constantes', '03-plan-officiel'];
-  // modules mis bout à bout, sans leurs import/export (ils ne dépendent que les uns des autres)
-  const code = files
-    .map(f => readFileSync(join(ROOT, 'js', f + '.js'), 'utf8'))
-    .join('\n')
-    .replace(/^import .*$/gm, '')
-    .replace(/^export (?=const|let|function|class|async function)/gm, '');
-  const names = [
-    'SAISON',
-    'PLAN_COL',
-    'PLAN_NAT',
-    'PLAN_HIDE',
-    'PLAN_HARD',
-    'PLAN_BEG',
-    'PLAN_LAST',
-    'PLAN_JOIN',
-    'SERV'
-  ];
-  names.push('VILLAGES', 'LINK', 'key', 'toMin', 'OPEN', 'BUS_END', 'IT', 'CN', 'parisTime', 'dayOf', 'secOf');
-  const ctx = vm.createContext({ localStorage: { getItem: () => null, setItem() {} } });
-  vm.runInContext(code, ctx);
-  return vm.runInContext(`({${names.join(',')}})`, ctx);
+// Modules sans affichage (saison, outils, constantes, plan officiel), importés directement dans Node :
+// ils ne touchent pas à la page au chargement.
+export async function loadConstants() {
+  const mods = await Promise.all(
+    ['00-saison', '01-outils', '02-constantes', '03-plan-officiel'].map(f => import(`../js/${f}.js`))
+  );
+  return Object.assign({}, ...mods);
 }
 
 export const readJSON = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8'));

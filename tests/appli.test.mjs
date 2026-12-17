@@ -2,7 +2,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-import { serve, openApp } from './aide.mjs';
+import { serve, openApp, pret } from './aide.mjs';
 
 let server, browser, page, errors;
 before(async () => {
@@ -289,7 +289,7 @@ test('rendez-vous reçu par lien : on demande avant de remplacer celui qu’on a
   const link = `${server.url}?pt=${ll}&n=Autre%20lieu&rdv=12:30&d=2027-03-22`;
   const openLink = async () => {
     await p.goto(link);
-    await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+    await pret(p);
     await p.waitForTimeout(100);
   };
   const state = () =>
@@ -494,7 +494,7 @@ test('suivi GPS : l’enregistrement reprend tout seul si Safari recharge l’ap
   await p.context().setGeolocation({ latitude: 45.45, longitude: 6.95 });
   const reload = async () => {
     await p.reload();
-    await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+    await pret(p);
   };
   // enregistrement démarré, puis page rechargée (arrière-plan, manque de mémoire, mise à jour…)
   await p.evaluate(() => recStart());
@@ -782,7 +782,7 @@ test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme 
   });
   // l'essai recharge l'appli : on attend la nouvelle page, pas l'ancienne
   await Promise.all([p.waitForEvent('load'), p.evaluate(() => simStart('2027-03-21', 960))]);
-  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  await pret(p);
   const pendant = await p.evaluate(() => {
     done.add(PI[1].id);
     persist();
@@ -791,7 +791,7 @@ test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme 
   });
   assert.deepEqual(pendant, { jour: '2027-03-21', heure: '16:00', bandeau: true, rec: false });
   await Promise.all([p.waitForEvent('load'), p.evaluate(() => simStop(true))]);
-  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  await pret(p);
   const apres = await p.evaluate(() => ({
     jour: todayStr(),
     done: localStorage.getItem('tvi3.done'),
@@ -844,7 +844,7 @@ test('maison : celle proposée par une ancienne version est gardée sur le tél�
     localStorage.setItem('tvi3.set', JSON.stringify({ lvl: 3 }));
   });
   await p.reload();
-  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  await pret(p);
   const r = await p.evaluate(() => [ST.home, JSON.parse(localStorage.getItem('tvi3.set')).home]);
   assert.deepEqual(r, ['aqua', 'aqua']);
   await p.close();
@@ -890,7 +890,7 @@ test('3D : si l’appli s’est arrêtée net 3D ouverte, la 3D suivante est plu
   // donc on le remet juste avant le démarrage suivant pour simuler le plantage.
   await p.addInitScript(() => localStorage.setItem('tvi3.q3run', '1'));
   await p.reload();
-  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  await pret(p);
   const r = await p.evaluate(() => [load('tvi3.q3', ''), localStorage.getItem('tvi3.q3run')]);
   assert.deepEqual(r, ['low', null]);
   await p.close();
@@ -1052,7 +1052,7 @@ test('trajet : pas de destination imposée, la dernière est retenue ; « Choisi
   }));
   assert.deepEqual(choix, { carte: true, aide: "Touchez la carte pour choisir l'arrivée", a: 'v:lac' });
   await p.reload();
-  await p.waitForSelector('#loading', { state: 'detached', timeout: 20000 });
+  await pret(p);
   assert.equal(await p.evaluate(() => $('#rTo').value), 'v:lac'); // retenue au lancement suivant
   await p.close();
 });

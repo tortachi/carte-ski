@@ -5,7 +5,7 @@ import { loadConstants, readJSON } from './aide.mjs';
 
 const D = readJSON('data.json');
 const G = readJSON('graph.json');
-const C = loadConstants();
+const C = await loadConstants();
 const pisteKeys = new Set(D.pistes.filter(p => p.n).map(p => C.key(p.n)));
 const liftKeys = new Set(D.lifts.map(l => C.key(l.n)));
 
