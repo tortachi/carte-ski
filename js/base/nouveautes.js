@@ -31,7 +31,8 @@ export const NOUVEAUTES = [
       'Noires, naturides et hors-piste séparés : un calque, une couleur et une consigne de sécurité chacun.',
       'Chercher : un menu pour ne voir qu’une couleur de piste ou un type de remontée.',
       'Météo de demain : la date de la prévision et le bouton Actualiser s’affichent correctement.',
-      'Haut du Fornet et du Manchet Express : petits bouts de piste rattachés à Pyramides, Arcelle et Madeleine.'
+      'Haut du Fornet et du Manchet Express : petits bouts de piste rattachés à Pyramides, Arcelle et Madeleine.',
+      'Nouveau bouton « Plan » sur la carte : un plan des pistes dessiné façon plan de la station, villages en bas et glaciers en haut.'
     ]
   },
   {

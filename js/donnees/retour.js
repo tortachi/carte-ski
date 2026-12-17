@@ -13,6 +13,7 @@ function fermerAuRetour() {
   if ($('#sheet').classList.contains('on')) return (fermerFiche(), true);
   if (typeof VUE_3D !== 'undefined' && VUE_3D && VUE_3D.pano_on) return (VUE_3D.panoOff(), true);
   if ($('#v3d').classList.contains('on')) return ($('#x3d').click(), true);
+  if ($('#vsch').classList.contains('on')) return ($('#xsch').click(), true);
   if (modeChoix) {
     changerModeChoix(null);
     $('#pickhint').classList.remove('on');

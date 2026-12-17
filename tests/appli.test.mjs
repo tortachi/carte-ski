@@ -74,6 +74,54 @@ test('Chercher : le menu « Afficher » ne garde qu’une couleur de piste ou un
   assert.ok(r.tout.titres.length >= 6);
 });
 
+test('plan schématique : s’ouvre, étiquettes sans chevauchement, toucher = fiche, calques respectés, retour', async () => {
+  await page.evaluate(() => afficherEcran('vMap'));
+  await page.click('#bSch');
+  await page.waitForSelector('#schE .se', { state: 'attached' });
+  const r = await page.evaluate(() => {
+    const boites = [...document.querySelectorAll('#schE .se')]
+      .filter(e => e.style.display !== 'none')
+      .map(e => e.querySelector('rect').getBoundingClientRect());
+    let chevauchent = 0;
+    boites.forEach((a, i) =>
+      boites.slice(i + 1).forEach(b => {
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) chevauchent++;
+      })
+    );
+    const piste = document.querySelector('#schP .sp.pr'),
+      id = piste.dataset.id;
+    piste.querySelector('.sc-hit').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return {
+      pistes: document.querySelectorAll('#schP .sp').length,
+      remontees: document.querySelectorAll('#schL .sl').length,
+      visibles: boites.length,
+      chevauchent,
+      id,
+      fiche:
+        $('#sheet').classList.contains('on') && $('#sheet').textContent.includes(PISTES.find(p => p.id === id).n || '')
+    };
+  });
+  assert.equal(r.pistes, await page.evaluate(() => PISTES.length));
+  assert.ok(r.remontees > 50);
+  assert.ok(r.visibles >= 10, `${r.visibles} étiquettes visibles`);
+  assert.equal(r.chevauchent, 0);
+  assert.equal(r.fiche, true);
+  // calque « Rouges » masqué sur la carte : masqué aussi sur le plan, à la prochaine ouverture
+  const masque = await page.evaluate(async () => {
+    $('#xsch').click();
+    filtres.r = 0;
+    await ouvrirSchema();
+    const vis = getComputedStyle(document.querySelector('#schP .sp.pr')).display;
+    filtres.r = 1;
+    return vis;
+  });
+  assert.equal(masque, 'none');
+  // le bouton retour du téléphone ferme le plan
+  await page.evaluate(() => fermerFiche());
+  await page.goBack();
+  await page.waitForFunction(() => !$('#vsch').classList.contains('on'));
+});
+
 test('itinéraires « Idées de journées » : toutes les pistes citées existent', async () => {
   const miss = await page.evaluate(() =>
     IDEES.filter(it => pistesIdee(it).length !== it.p.length).map(
