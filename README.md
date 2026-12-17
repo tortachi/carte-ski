@@ -5,176 +5,44 @@ heure d'arrivée, heure limite pour rentrer, pistes au soleil, météo par altit
 à deux, résumé du séjour. C'est un site statique (HTML, CSS et JavaScript, sans compilation) publié avec
 GitHub Pages.
 
-## Contenu du dépôt
-
-| Chemin                        | Rôle                                                                                                                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                  | Interface (structure des écrans)                                                                                                                                            |
-| `css/app.css`                 | Styles de l'appli, par partie ; en fin de fichier, les classes utilitaires (`mt0`, `w100`, `f1`…) et de couleur (`k-r`, `pt-resto`…). Pas de `style="…"` : la CSP le refuse |
-| `js/00-saison.js`             | **Réglages de la saison** : dates du séjour par défaut, ouverture, fermetures, navettes, train violet                                                                       |
-| `js/01-…15-*.js`              | Le code de l'appli, découpé par thème (voir l'en-tête de chaque fichier)                                                                                                    |
-| `js/main.js`                  | Point d'entrée : importe les modules dans l'ordre                                                                                                                           |
-| `data.json`                   | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel)                                                                                    |
-| `graph.json`                  | Réseau utilisé pour le calcul de trajet                                                                                                                                     |
-| `fond/`, `sun/`, `relief.png` | Fonds de carte IGN, calques d'ensoleillement, relief de la vue 3D                                                                                                           |
-| `sw.js`                       | Service worker (hors ligne). **Généré** par `tools/build-sw.mjs`, ne pas modifier à la main                                                                                 |
-| `tools/`                      | Générateur de `sw.js` ; fabrication de `vendor/three.js` (`npm run vendor`)                                                                                                 |
-| `vendor/`                     | three.js (vue 3D) : module fabriqué par esbuild à partir du paquet npm `three` figé dans `package.json`, vérifié par le test `vendor`                                       |
-| `tests/`                      | Tests automatiques                                                                                                                                                          |
-
-Les fichiers de `js/` sont des modules ES, chargés par `js/main.js` (seul script de `index.html`). Chacun
-importe explicitement ce qu'il utilise des autres. Au chargement, un module ne lit que la couche de base
-(`00` saison, `01` outils, `02` constantes), qui n'importe aucun fichier suivant : les autres dépendances,
-même circulaires, ne servent qu'une fois l'appli lancée (par `15-outils-ski.js`, après lecture de
-`data.json`). Une variable modifiée depuis un autre fichier passe par sa fonction `setX` (un import ne se
-réaffecte pas). Les principales variables partagées : `PI` (pistes), `LI` (remontées), `PO` (points), `ST` (réglages), `ME` (position GPS),
-`G` (réseau de trajet, décrit en tête de `js/06-trajet.js`). Coordonnées de carte : 1 unité = 10 m.
-Heures : en minutes depuis minuit (540 = 9 h), toujours à l'heure de Paris (`nowMin`, `todayStr`,
-`parisTime` dans `js/01-outils.js`), même si le téléphone est réglé sur un autre fuseau.
-
-Les modules ne se chargent pas depuis un fichier ouvert directement (`file://`) : pour essayer l'appli sur
-son ordinateur, passer par un petit serveur, par exemple `npx serve .` ou `python3 -m http.server`, puis
-ouvrir `http://localhost:…`.
-
-**Sécurité** : `index.html` déclare une politique de sécurité (CSP). Elle n'autorise que les scripts du site
-(pas de `onclick="…"` ni de `<script>` écrit dans la page) et ne laisse contacter qu'Open-Meteo et l'IGN.
-Pour un nouveau site externe, l'ajouter dans la balise `Content-Security-Policy`, sinon il sera bloqué.
-Les styles aussi ne viennent que des fichiers du site : pas de `style="…"` dans le HTML ni dans les gabarits
-(le test `code` le vérifie) ; une valeur calculée se pose depuis le script (`el.style.width = …`, voir `barW`).
-Le HTML s'écrit avec le gabarit `` html`…` `` (dans `01-outils.js`) : tout ce qui est inséré par `${…}` est
-échappé, sauf un autre gabarit `html` ou un `raw('…')` (texte fixe écrit dans le code). On affecte le résultat
-directement (``el.innerHTML = html`…` ``) ; un tableau de gabarits s'insère tel quel, sans `.join('')`. Pendant
-les tests, toute chaîne brute affectée à `innerHTML` est signalée comme une erreur (`gardeHTML` dans
-`tests/aide.mjs`), et le texte affiché de chaque écran ne doit contenir ni balise ni `&lt;`.
-
-**Erreurs** : chaque erreur JavaScript est signalée à l'écran et gardée (20 dernières) ; on les lit dans
-Séjour › Journal des erreurs (visible seulement s'il y en a), avec un bouton pour les copier.
-
-## Mettre à jour l'appli
-
-Il faut [Node.js](https://nodejs.org) 22 ou plus récent.
+## Démarrer
 
 ```sh
-npm install                 # une seule fois : outils de test et de mise en forme
-# … modifications …
-npm run format              # remet le code en forme (Prettier)
-npm run sw                  # régénère sw.js : indispensable, sinon les téléphones gardent l'ancienne version
-npm test                    # vérifie code, données, trajets, réglages et hors ligne
+npm install          # outils de test et de mise en forme (Node.js 22 ou plus)
+npm run fonds        # fonds de carte, calques de soleil et relief (ils ne sont pas dans Git)
+npx serve .          # puis ouvrir l'adresse affichée
+npm test             # avant chaque envoi
 ```
 
-Puis envoyez les changements sur la branche `main` : GitHub Pages publie le site en une à deux minutes,
-et les mêmes tests y tournent automatiquement (onglet **Actions**).
+## Documentation
 
-`npm run sw` calcule une empreinte de tous les fichiers de l'appli : dès que l'un d'eux change, la version
-change, et chaque téléphone télécharge la nouvelle version à sa prochaine ouverture avec du réseau (ou
-tout de suite avec le bouton « Version … » en bas de l'onglet Séjour). Le test `hors-ligne` échoue si on a
-oublié de la régénérer.
+| Document                                                 | Pour…                                                                      |
+| -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [docs/developpement.md](docs/developpement.md)           | modifier l'appli, la publier, les tests, les règles du code                |
+| [docs/comprendre-le-code.md](docs/comprendre-le-code.md) | les idées du code : couches, événements, calcul de trajet, hors ligne, 3D  |
+| [docs/donnees.md](docs/donnees.md)                       | d'où viennent les données, comment les refaire, publier de nouveaux fonds  |
+| [docs/sejour.md](docs/sejour.md)                         | nouvelle saison, gel avant le séjour, retour arrière, installer sur iPhone |
 
-La nouvelle version se télécharge en entier en arrière-plan, puis attend : elle ne remplace l'ancienne qu'à un
-moment sûr (en quittant l'appli ou en y revenant, au démarrage suivant, ou avec le bouton « Version … »), jamais
-pendant un guidage GPS, et la page se recharge aussitôt. Ainsi l'appli ne mélange jamais le code d'une version
-avec les fichiers d'une autre. Le détail est en tête de `tools/sw-body.js` et de la section « Mise à jour » de
-`js/15-outils-ski.js`.
+## Contenu du dépôt
 
-### Version du séjour (gel avant le départ)
+| Chemin                        | Rôle                                                                                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `index.html`                  | Interface (structure des écrans)                                                                           |
+| `css/app.css`                 | Styles, par partie ; en fin de fichier, classes utilitaires et de couleur. Pas de `style="…"` (CSP)        |
+| `js/base/saison.js`           | **Réglages de la saison** : dates du séjour, ouverture, fermetures, navettes, train violet                 |
+| `js/…/`                       | Le code de l'appli, un dossier par thème (voir [comprendre-le-code.md](docs/comprendre-le-code.md))        |
+| `js/main.js`                  | Point d'entrée : importe les modules dans l'ordre                                                          |
+| `data.json`                   | Pistes, remontées et points d'intérêt (OpenStreetMap, corrigés d'après le plan officiel)                   |
+| `graph.json`                  | Réseau utilisé pour le calcul de trajet                                                                    |
+| `fond/`, `sun/`, `relief.png` | Fonds IGN, calques de soleil, relief : **hors de Git**, installés par `npm run fonds` (`tools/fonds.json`) |
+| `sw.js`                       | Service worker (hors ligne). **Généré** par `npm run sw`, ne pas modifier à la main                        |
+| `vendor/three.js`             | three.js (vue 3D), fabriqué par `npm run vendor` à partir du paquet npm figé dans `package.json`           |
+| `tools/`                      | Outils : `sw.js`, fonds, calques de soleil, three.js, veille OSM, contrôle du site                         |
+| `tests/`                      | Tests automatiques (`npm test`)                                                                            |
+| `docs/`                       | Documentation                                                                                              |
 
-- **Gel le 13 mars 2027** : après cette date, plus de nouveauté sur `main`, seulement des corrections de bugs.
-- Une fois le test complet fait sur les deux iPhone (mode avion compris), la version testée reçoit l'étiquette
-  Git **`version-sejour`** :
+## Licences
 
-  c'est l'automatisation `.github/workflows/version-sejour.yml` qui la pose : il suffit d'écrire le numéro de
-  commit dans `.github/version-sejour.txt` et de fusionner sur `main` (ou, dans l'onglet **Actions**,
-  « Étiquette version-sejour » › **Run workflow** pour étiqueter la dernière version de `main`).
-
-- Pendant le séjour, une correction passe par une branche, `npm test`, puis `main`.
-- **Retour arrière** si une correction casse quelque chose : on republie exactement la version étiquetée
-  (nouveau commit sur `main`, rien n'est effacé de l'historique) :
-
-  ```sh
-  git checkout main && git pull
-  git checkout version-sejour -- . && git commit -m "Retour à la version du séjour" && git push
-  ```
-
-  GitHub Pages la publie en une à deux minutes ; chaque téléphone la reprend à sa prochaine ouverture avec du
-  réseau (ou tout de suite avec le bouton « Version … » de l'onglet Séjour).
-
-### Chaque nouvelle saison
-
-1. Revoir `js/00-saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
-   Le dépôt est public : n'y mettez pas votre logement (`maison: null`), réglez-le dans l'appli sur votre téléphone.
-2. Revoir les textes d'horaires de l'onglet Séjour (« Infos pratiques ») dans `index.html`.
-3. Vérifier les corrections du plan officiel dans `js/03-plan-officiel.js` avec le nouveau plan des pistes.
-   Le test `donnees` signale tout nom de piste ou de remontée qui n'existe pas dans `data.json`.
-4. `npm run sw` puis `npm test`.
-
-Les dates du séjour et les heures de fermeture ne sont que des valeurs par défaut : chacun peut les
-changer sur son téléphone dans Séjour › Réglages.
-
-### Veille OpenStreetMap
-
-`npm run veille-osm` compare les pistes et remontées d'OSM avec la photo prise à la veille précédente
-(`tools/osm/reference.json`) et liste ce qui a été ajouté, retiré ou modifié, en signalant ce qui touche une
-piste ou une remontée de `data.json`. Il ne modifie jamais `data.json` : c'est à vous de décider, plan officiel
-en main. Options : `--rapport fichier.md` pour garder le rapport, `--maj` pour mettre la référence à jour.
-Une tâche planifiée de Claude Code la lance chaque lundi matin et ouvre une pull request s'il y a du nouveau.
-
-### Contrôle du site en ligne
-
-`npm run controle-site` vérifie ce que les téléphones reçoivent vraiment de GitHub Pages : même version que le
-dépôt, tous les fichiers de `sw.js` présents (ceux du démarrage identiques au dépôt), démarrage dans Chromium
-sans erreur ni blocage de la CSP, puis redémarrage hors ligne une fois tout mis en cache. Météo et tuiles IGN en
-direct ne sont pas vérifiées. Code de sortie : 0 tout va bien, 1 problème, 2 contrôle impossible. Une tâche
-planifiée de Claude Code le lance chaque matin et ne prévient qu'en cas de problème.
-
-## Tests
-
-`npm test` lance huit séries :
-
-- `tests/code.test.mjs` : relecture automatique du code par ESLint (nom de variable mal tapé ou supprimé,
-  import oublié, variable inutilisée, erreurs classiques), module par module ; `sw.js` est relu à part. Il
-  vérifie aussi que `js/main.js` importe tous les modules dans l'ordre et que la couche de base n'importe aucun
-  fichier suivant ;
-- `tests/donnees.test.mjs` : `data.json`, `graph.json`, réglages de saison, noms du plan officiel et heure de
-  Paris (changements d'heure compris) ;
-- `tests/appli.test.mjs` : l'appli dans un vrai navigateur (Chromium) : démarrage sans erreur, retour
-  possible depuis chaque remontée vers chaque village, niveaux, fermetures, heure limite, recherche du
-  point le plus proche, dates du séjour, import de sauvegarde ;
-- `tests/apparence.test.mjs` : contrastes et accessibilité (axe-core), en clair et en sombre, et rien qui
-  déborde en largeur sur un petit téléphone ;
-- `tests/hors-ligne.test.mjs` : `sw.js` à jour et complet ;
-- `tests/vendor.test.mjs` : `vendor/three.js` est bien fabriqué à partir du paquet three.js déclaré ;
-- `tests/mise-a-jour.test.mjs` : mise à jour de l'appli dans le navigateur (la nouvelle version attend, puis
-  s'installe au bon moment ; bouton « Version » ; passage depuis une version d'avant ce mécanisme).
-- `tests/veille-osm.test.mjs` : comparaison et rapport de la veille OSM, sur des données inventées (sans réseau).
-
-Le navigateur de test s'installe une fois avec `npx playwright install chromium`.
-
-## Installer sur un iPhone
-
-1. Ouvrez l'adresse du site (`https://VOTRE-NOM.github.io/carte-ski/`) dans **Safari**, en wifi.
-   Patientez une minute : la carte se met en mémoire pour le hors-ligne (environ 14 Mo).
-2. Touchez **Partager** › **Sur l'écran d'accueil**.
-3. Ouvrez la carte depuis l'icône, touchez le bouton de localisation et **autorisez la position**.
-4. La veille du départ, ouvrez-la une fois avec du réseau pour récupérer la dernière version.
-
-Envoyez la même adresse au groupe : chacun a sa propre copie, ses pistes faites et ses points.
-Les données restent sur le téléphone : pensez à l'export (Séjour › Sauvegarde).
-
-## Bon à savoir
-
-- Suivi GPS : l'écran doit rester allumé (limite de Safari sur iPhone). Prévoir une batterie externe.
-- Météo : Open-Meteo, actualisée quand vous avez du réseau ; sinon la dernière prévision reste affichée.
-- Licences (détail dans `LICENSE`) : code de l'appli MIT ; pistes © contributeurs OpenStreetMap (ODbL) ;
-  fonds et relief © IGN (Licence Ouverte) ; météo Open-Meteo (CC BY 4.0, gratuit en usage non commercial) ;
-  polices Barlow (OFL, texte dans `css/fonts/OFL.txt`) ; three.js (MIT).
-- Appli personnelle et non officielle. Mentions (sécurité, confidentialité, hébergeur) : Séjour › À propos.
-- Aperçu des liens partagés : `icons/og.jpg` (1200×630) et balises `og:` de `index.html`.
-- L'ancienne présentation (`v1/`) a été retirée : elle écrivait dans les mêmes données avec un code plus
-  ancien. Elle reste dans l'historique git si besoin.
-
-## À faire
-
-- Prix des restaurants d'altitude : remplir `RESTO_PRIX` dans `js/02-constantes.js` (1 à 4, d'après la carte
-  du restaurant ou un ticket) pour Edelweiss, Le Signal, L'Alpage, Gigi, Le Panoramic, Folie Douce / La
-  Fruitière, Le Refuge de Solaise, Les Marmottes et Le Palet. Tant qu'un prix vaut `null`, rien n'est affiché ;
-  le lien « Voir les avis » marche déjà.
+Détail dans `LICENSE` : code de l'appli MIT ; pistes © contributeurs OpenStreetMap (ODbL) ; fonds et relief ©
+IGN (Licence Ouverte) ; météo Open-Meteo (CC BY 4.0, gratuit en usage non commercial) ; polices Barlow (OFL,
+texte dans `css/fonts/OFL.txt`) ; three.js (MIT). Appli personnelle et non officielle.
