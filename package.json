@@ -4,8 +4,8 @@
   "description": "Carte des pistes Tignes – Val d'Isère hors ligne (site statique, sans compilation)",
   "type": "module",
   "scripts": {
-    "test": "node --test \"tests/*.test.mjs\"",
-    "test:safari": "NAVIGATEUR=webkit node --test \"tests/*.test.mjs\"",
+    "test": "node --test --test-timeout=180000 \"tests/*.test.mjs\"",
+    "test:safari": "NAVIGATEUR=webkit node --test --test-timeout=180000 \"tests/*.test.mjs\"",
     "sw": "node tools/build-sw.mjs",
     "types": "tsc -p jsconfig.json",
     "soleil": "node tools/soleil.mjs",

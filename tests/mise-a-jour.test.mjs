@@ -7,7 +7,8 @@ import { lancerNavigateur, openApp, serve } from './aide.mjs';
 // version servie (10 caractères hexadécimaux, comme celles de build-sw.mjs) ; legacy = version d'avant ce
 // mécanisme, qui ne sait pas attendre (pas de marque SKIP_MSG dans son cache)
 let ver = 'aaaaaaaaaa',
-  legacy = false;
+  legacy = false,
+  ignMuet = false; // tuiles IGN envoyées vers un serveur qui ne répond jamais
 let server, browser;
 before(async () => {
   server = await serve({
@@ -15,6 +16,7 @@ before(async () => {
       if (p !== '/sw.js') return body;
       let s = String(body).replace(/ski-[0-9a-f]{10}/g, 'ski-' + ver);
       if (legacy) s = s.replace("await cache.put(SKIP_MSG, new Response('1'));", '');
+      if (ignMuet) s = s.replace("'https://data.geopf.fr/wmts'", `'${server.url}sans-reponse/wmts'`);
       return Buffer.from(s);
     }
   });
@@ -132,5 +134,27 @@ test('premier lancement : la prise en main par le service worker ne recharge pas
   await page.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 60000 });
   await page.waitForTimeout(500);
   assert.equal(await page.evaluate(() => window.marque), 1);
+  await page.context().close();
+});
+
+// limite de temps : sans l'abandon de la tuile au bout de 10 s, Chromium finit par débloquer… au bout de 5 minutes
+test('une tuile IGN qui ne répond pas ne bloque pas la mise à jour', { timeout: 60000 }, async () => {
+  ver = '2222222222';
+  legacy = false;
+  ignMuet = true;
+  const { page } = await ouvrir();
+  // le serveur des tuiles ne répond jamais (réseau de montagne) : la requête reste en cours dans le service worker
+  const avant = server.sansReponse();
+  await page.evaluate(url => fetch(url + 'sans-reponse/wmts?tuile=1').catch(() => {}), server.url);
+  while (server.sansReponse() === avant) await page.waitForTimeout(50); // la requête est partie vers le serveur
+  await nouvelleVersion(page, '3333333333');
+  await page.evaluate(async () => versionInstallee(await navigator.serviceWorker.getRegistration()));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  // Chromium n'active pas la nouvelle version tant que la tuile est en cours : elle est abandonnée au bout de 10 s
+  await page.waitForFunction(() => !window.marque && !document.getElementById('loading') && window.__exposes, null, {
+    timeout: 30000
+  });
+  await versionEnService(page, '3333333333');
+  ignMuet = false;
   await page.context().close();
 });

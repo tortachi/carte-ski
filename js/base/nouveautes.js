@@ -24,6 +24,7 @@ export const NOUVEAUTES = [
       'Premier lancement : la progression du téléchargement de la carte hors ligne s’affiche.',
       'Traces GPS et météo rangées à part : plus de place pour vos pistes faites et vos points.',
       'Météo chargée en une seule fois, plus rapide avec un réseau faible.',
+      'Mise à jour de l’appli plus fiable quand le réseau de montagne est lent.',
       'Vue 3D mise à jour (version récente de three.js).',
       'L’appli est testée automatiquement avec le moteur de Safari, celui des iPhone.'
     ]
