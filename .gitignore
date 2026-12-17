@@ -1,6 +1,13 @@
 # Dépendances (réinstallées par « npm install »)
 node_modules/
 
+# Fonds de carte, calques de soleil et relief : dans une Release GitHub, installés par « npm run fonds »
+# (voir tools/fonds.json et docs/donnees.md)
+/fond/
+/sun/
+/relief.png
+/fonds-*.tar.gz
+
 # Résultats des tests Playwright
 test-results/
 playwright-report/

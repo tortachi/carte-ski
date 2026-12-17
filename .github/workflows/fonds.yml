@@ -1,0 +1,50 @@
+# Fonds de carte (fond/, sun/, relief.png) : ils ne sont pas dans le dépôt mais dans une Release GitHub,
+# décrite par tools/fonds.json (voir docs/donnees.md). Cette automatisation vérifie que la Release de
+# tools/fonds.json existe, et la crée si besoin quand les fichiers se trouvent encore dans l'historique Git
+# (cas du passage aux Releases : l'archive est refaite à l'identique depuis le dernier commit qui les contenait,
+# puis comparée à l'empreinte de tools/fonds.json). Appelée par les tests avant qu'ils téléchargent les fonds.
+name: Fonds de carte
+on:
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: write # créer la Release si elle manque
+concurrency:
+  group: fonds
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Release des fonds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./tools/fonds.json').version")
+          if gh release view "$V" > /dev/null 2>&1; then
+            echo "Release $V déjà publiée." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # dernier commit qui a touché relief.png (celui qui l'a retiré du dépôt) : son parent a les fichiers
+          C=$(git rev-list -1 HEAD -- relief.png)
+          if [ -z "$C" ] || ! git cat-file -e "$C^:relief.png" 2> /dev/null; then
+            echo "::error::Release $V absente et fichiers introuvables dans l'historique : publiez-la à la main (docs/donnees.md)."
+            exit 1
+          fi
+          git checkout "$C^" -- fond sun relief.png
+          node tools/fonds.mjs --paquet
+          # l'archive refaite doit être exactement celle annoncée par tools/fonds.json
+          git diff --exit-code tools/fonds.json || {
+            echo "::error::L'archive refaite ne correspond pas à tools/fonds.json."
+            exit 1
+          }
+          gh release create "$V" "$V.tar.gz" --target "$(git rev-parse "$C^")" --latest=false \
+            --title "Fonds de carte $V" \
+            --notes "Fonds IGN (fond/), calques de soleil (sun/) et relief (relief.png), téléchargés par « npm run fonds ». Ne pas supprimer : la publication du site en a besoin."
+          echo "Release $V créée." >> "$GITHUB_STEP_SUMMARY"

@@ -8,6 +8,7 @@
     "sw": "node tools/build-sw.mjs",
     "types": "tsc -p jsconfig.json",
     "soleil": "node tools/soleil.mjs",
+    "fonds": "node tools/fonds.mjs",
     "format": "prettier --write \"js/**/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/*.js\"",
     "format:check": "prettier --check \"js/**/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/*.js\"",
     "vendor": "node tools/vendor.mjs",

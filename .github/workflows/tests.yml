@@ -1,16 +1,23 @@
-name: Tests
+name: Tests et publication
 # Sur main, et sur chaque pull request (une seule fois : avant, la branche d'une pull request était testée
-# deux fois, pour l'envoi et pour la pull request).
+# deux fois, pour l'envoi et pour la pull request). Sur main, le site est publié sur GitHub Pages si les
+# tests passent : une version cassée n'arrive jamais sur les téléphones.
+# Réglage nécessaire une fois pour toutes : Settings › Pages › Source = « GitHub Actions ».
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-# Les tests ne font que lire le dépôt : le jeton GitHub de cette automatisation n'a aucun droit d'écriture.
+# Par défaut, aucun droit d'écriture ; chaque tâche ne reçoit que ceux dont elle a besoin.
 permissions:
   contents: read
 jobs:
+  fonds:
+    uses: ./.github/workflows/fonds.yml
+    permissions:
+      contents: write
   tests:
+    needs: fonds
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -19,8 +26,45 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Fonds de carte (Release GitHub)
+        run: npm run fonds
       - run: npx playwright install --with-deps chromium
       - name: Mise en forme du code
         run: npm run format:check
+      - name: Types (couches base et logique)
+        run: npm run types
       - name: Tests (données, trajets, hors ligne)
         run: npm test
+  publication:
+    needs: tests
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Fonds de carte (Release GitHub)
+        run: npm run fonds
+      - name: Contrôle de sw.js
+        run: node tools/build-sw.mjs --check
+      # Seuls les fichiers de l'appli sont publiés (pas les tests, les outils ni la configuration)
+      - name: Fichiers du site
+        run: |
+          mkdir _site
+          cp -r index.html manifest.webmanifest sw.js data.json graph.json relief.png js css icons vendor fond sun _site/
+          rm -f _site/fond/.version
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site
+      - id: deploiement
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
