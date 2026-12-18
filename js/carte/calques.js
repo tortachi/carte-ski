@@ -45,6 +45,12 @@ const panneauCalques = $('#lay');
 const boutonCalques = $('#layBtn');
 panneauCalques.setAttribute('aria-hidden', 'true');
 panneauCalques.inert = true;
+new MutationObserver(() => {
+  const ouvert = panneauCalques.classList.contains('on');
+  panneauCalques.setAttribute('aria-hidden', String(!ouvert));
+  panneauCalques.inert = !ouvert;
+  boutonCalques.setAttribute('aria-expanded', String(ouvert));
+}).observe(panneauCalques, { attributes: true, attributeFilter: ['class'] });
 boutonCalques.setAttribute('aria-controls', 'lay');
 boutonCalques.setAttribute('aria-expanded', 'false');
 boutonCalques.onclick = () => {
