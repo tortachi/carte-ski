@@ -14,7 +14,8 @@ import {
   estJour,
   GPS_DISPONIBLE,
   heureTexte,
-  html
+  html,
+  nomSur
 } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui, demain, minutesMaintenant } from '../base/temps.js';
@@ -100,7 +101,7 @@ $('#fRdv').addEventListener('submit', e => {
   e.preventDefault();
   if (!rendezVousEnAttente) return;
   if (!$('#rdvOn').checked) {
-    const n = $('#rdvName').value.trim() || 'Point';
+    const n = nomSur($('#rdvName').value, 40, 'Point');
     $('#dlgRdv').classList.remove('on');
     partagerPoint(n, rendezVousEnAttente.x, rendezVousEnAttente.y);
     return;
@@ -113,7 +114,7 @@ $('#fRdv').addEventListener('submit', e => {
   }
   RENDEZ_VOUS = {
     id: rendezVousEnAttente.id,
-    n: $('#rdvName').value.trim() || 'Rendez-vous',
+    n: nomSur($('#rdvName').value, 40, 'Rendez-vous'),
     x: rendezVousEnAttente.x,
     y: rendezVousEnAttente.y,
     t,
@@ -140,7 +141,7 @@ export function lireRendezVousRecu() {
     if (x < -3000 || x > 5000 || y < -3000 || y > 5000) return;
     const r = {
       id: 'sh' + Math.round(la * 1e5) + '_' + Math.round(lo * 1e5),
-      n: couper(q.get('n') || 'Rendez-vous', 40),
+      n: nomSur(q.get('n'), 40, 'Rendez-vous'),
       x,
       y,
       t,

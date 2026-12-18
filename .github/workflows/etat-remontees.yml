@@ -21,6 +21,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publier:
+    # seulement sur ce dépôt (pas sur une copie) ; les droits d'écriture ne servent qu'à la branche « etat »
+    if: github.repository == 'tortachi/carte-ski'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

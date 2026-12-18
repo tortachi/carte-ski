@@ -118,8 +118,13 @@ async function principal() {
     ...Object.entries(etat.sources).map(
       ([k, s]) => `- ${k} : ${s.ok ? `${s.n} remontées lues` : `échec (${s.erreur})`}`
     ),
+    // noms lus sur une page extérieure : affichés en code, sans caractères spéciaux du Markdown ni balises
     ...(inconnus.length
-      ? ['', '### Noms absents de tools/etat/correspondance.json', ...inconnus.map(n => `- ${n}`)]
+      ? [
+          '',
+          '### Noms absents de tools/etat/correspondance.json',
+          ...inconnus.map(n => '- `' + n.replace(/[`<>\\[\]()*_|\r\n]/g, ' ') + '`')
+        ]
       : [])
   ].join('\n');
   console.log(resume);

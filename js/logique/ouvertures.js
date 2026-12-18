@@ -82,7 +82,8 @@ export function validerEtat(json, idsConnus, maintenantMs) {
   if (!dateIso(o.genere) || !isFinite(Date.parse(o.genere))) return { ok: false, raison: 'date absente' };
   if (Date.parse(o.genere) > maintenantMs + AVANCE_MAX) return { ok: false, raison: 'date dans le futur' };
   if (!estObjet(o.sources) || !estObjet(o.remontees)) return { ok: false, raison: 'parties manquantes' };
-  const sources = /** @type {Record<string, EtatSource>} */ ({});
+  // objets sans prototype : une clé « constructor » ou « toString » reste une simple donnée
+  const sources = /** @type {Record<string, EtatSource>} */ (Object.create(null));
   const ks = Object.keys(o.sources);
   if (ks.length > MAX_SOURCES) return { ok: false, raison: 'trop de sources' };
   for (const k of ks) {
@@ -104,12 +105,12 @@ export function validerEtat(json, idsConnus, maintenantMs) {
     }
     sources[k] = c;
   }
-  const remontees = /** @type {Record<string, EtatRemontee>} */ ({});
+  const remontees = /** @type {Record<string, EtatRemontee>} */ (Object.create(null));
   const ids = Object.keys(o.remontees);
   if (ids.length > MAX_REMONTEES) return { ok: false, raison: 'trop de remontées' };
   for (const id of ids) {
     const r = o.remontees[id];
-    if (!idsConnus.has(id)) return { ok: false, raison: 'remontée inconnue' };
+    if (!idsConnus.has(id) || !Object.hasOwn(o.remontees, id)) return { ok: false, raison: 'remontée inconnue' };
     if (!estObjet(r) || !CODES_ETAT.includes(r.e)) return { ok: false, raison: 'état' };
     /** @type {EtatRemontee} */
     const c = { e: r.e };

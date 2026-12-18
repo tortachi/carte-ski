@@ -73,7 +73,7 @@ function fenetreHTML() {
     ? Object.entries(f.sources).map(
         ([k, s]) =>
           html`<li>
-            <b>${NOM_SOURCE[k] || k}</b> :
+            <b>${Object.hasOwn(NOM_SOURCE, k) ? NOM_SOURCE[k] : k}</b> :
             ${s.ok ? `${s.n} remontées suivies` : "pas d'information en direct, heures habituelles"}
           </li>`
       )

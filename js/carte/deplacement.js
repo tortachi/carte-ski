@@ -3,7 +3,7 @@
  * point perso.
  */
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, calqueCarte, carteSvg, EN_LIGNE_HTTPS } from '../base/outils.js';
+import { $, calqueCarte, carteSvg, EN_LIGNE_HTTPS, nomSur } from '../base/outils.js';
 import {
   CARTE_HAUTEUR,
   CARTE_LARGEUR,
@@ -205,7 +205,7 @@ $('#addBtn').onclick = () => {
 };
 $('#fAdd').addEventListener('submit', e => {
   e.preventDefault();
-  const n = $('#pName').value.trim();
+  const n = nomSur($('#pName').value, 40, '');
   if (!n || !pointEnAttente) return;
   mesPoints.push({
     id: 'm' + Date.now(),

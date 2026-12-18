@@ -83,6 +83,19 @@ export const largeurBarres = root =>
 // coupe un texte à n caractères sans casser un emoji (String.slice coupe au milieu des paires)
 /** @type {(s: unknown, n: number) => string} */
 export const couper = (s, n) => [...String(s ?? '')].slice(0, n).join('');
+/* Nom saisi ou reçu par un lien (point perso, rendez-vous) : sans caractères de contrôle ni caractères
+ * invisibles d'inversion du sens d'écriture (U+202E…), qui peuvent faire lire « Retour pas avant 16:00 »
+ * à la place de « … » ; espaces regroupés, longueur limitée, valeur par défaut si rien ne reste.
+ * L'échappement HTML reste fait à l'affichage (gabarit html`…`) : ceci n'en dispense pas. */
+/** @type {(s: unknown, n: number, defaut: string) => string} */
+export const nomSur = (s, n, defaut) =>
+  couper(
+    String(s ?? '')
+      .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+    n
+  ).trim() || defaut;
 // valeur lue du stockage : un tableau, sinon [] ; un objet, sinon {} ; une des valeurs permises, sinon d
 /** @type {(v: unknown) => any[]} */
 export const tableau = v => (Array.isArray(v) ? v : []);

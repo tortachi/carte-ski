@@ -43,6 +43,8 @@ async function lire() {
       cache: 'no-store',
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
+      // jamais suivre une redirection : seul le fichier publié par ce dépôt est lu (la CSP le garantit aussi)
+      redirect: 'error',
       signal: AbortSignal.timeout(DELAI)
     });
     if (!r.ok) return 'reseau';

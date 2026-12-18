@@ -7,7 +7,7 @@
  * fonction changerX : un import ne se réaffecte pas.
  */
 import { POINTS_AJOUTES, projeter, TYPES_POINTS } from './base/constantes.js';
-import { $, carteSvg, choisir, couper, estHeure, estJour, objet, tableau } from './base/outils.js';
+import { $, carteSvg, choisir, estHeure, estJour, nomSur, objet, tableau } from './base/outils.js';
 import { corrigerAvecPlan, VILLAGES } from './base/plan-officiel.js';
 import { SAISON } from './base/saison.js';
 import { ecrire, lire } from './base/stockage.js';
@@ -139,7 +139,7 @@ export function remplirEtat(D) {
 export const nettoyerPoints = v =>
   tableau(v)
     .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
-    .map(m => ({ ...m, n: couper(m.n || 'Point', 40), t: TYPES_POINTS[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
+    .map(m => ({ ...m, n: nomSur(m.n, 40, 'Point'), t: TYPES_POINTS[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
 // pistes faites, jour par jour : { id: 'AAAA-MM-JJ' } ; une date abîmée (sauvegarde modifiée) est ignorée
 export const lireFaitesLe = () => {
   const m = objet(lire('tvi3.doneAt', {}));
