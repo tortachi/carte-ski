@@ -28,11 +28,11 @@ const etat = (genere = '2027-03-22T10:25:00+01:00', remontees = { 'l:tufs': { e:
 // Ouvre l'appli et sert le fichier publié selon `mode` : 'ok' (corps donné), 'coupe', 'muet', 'erreur500'
 async function ouvrir(opts) {
   const { page, errors } = await openApp(browser, server.url, opts);
-  const serveur = { mode: 'ok', corps: etat(), requetes: 0 };
+  const serveur = { mode: 'ok', corps: etat(), requetes: 0, muettes: [] };
   await page.route(/raw\.githubusercontent\.com/, r => {
     serveur.requetes++;
     if (serveur.mode === 'coupe') return r.abort('internetdisconnected');
-    if (serveur.mode === 'muet') return; // ne répond jamais
+    if (serveur.mode === 'muet') return void serveur.muettes.push(r); // ne répond pas (voir relacher)
     r.fulfill({
       status: serveur.mode === 'erreur500' ? 500 : 200,
       contentType: 'text/plain; charset=utf-8',
@@ -117,6 +117,8 @@ test('coupures réseau brutales : l’état précédent reste, l’appli ne bloq
   assert.equal(await attente, 'reseau');
   assert.equal(pendant.double, 'reseau', 'une seule lecture à la fois : le 2e appel attend la 1re');
   assert.ok(Date.now() - t0 >= 7500 && Date.now() - t0 < 15000);
+  // le serveur finit par fermer la connexion : sans cela, WebKit garde la requête en suspens et la suivante échoue
+  for (const r of serveur.muettes.splice(0)) await r.abort().catch(() => {});
   // fichiers abîmés ou piégés : refusés en entier, notés discrètement dans le journal
   assert.equal(await essai('ok', '{"v":1,"genere":'), 'invalide');
   assert.equal(await essai('ok', etat(undefined, { 'l:inventee': { e: 'f' } })), 'invalide');
