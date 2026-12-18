@@ -9,6 +9,26 @@ import { ecrire, lire } from '../base/stockage.js';
 import { changerModeChoix } from '../carte/deplacement.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { mesPoints, POINTS, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
+// message sous le champ « À » ('' : l'effacer)
+export function erreurArrivee(t) {
+  $('#rToErr').textContent = t;
+  $('#rToErr').hidden = !t;
+  if (t) $('#rTo').setAttribute('aria-invalid', 'true');
+  else $('#rTo').removeAttribute('aria-invalid');
+}
+// les options repliées se lisent dans leur titre : « Ski · rouges · départ 10:30 »
+function resumerOptions() {
+  const ski = REGLAGES.mode === 'ski',
+    mode = { ski: 'Ski', fond: 'Ski de fond', pieton: 'À pied' }[REGLAGES.mode] || 'Ski';
+  $('#rOptSum').textContent = [
+    mode,
+    ski && "jusqu'aux " + ['', 'bleues', 'rouges', 'noires'][REGLAGES.lvl],
+    'départ ' + $('#rDep').value,
+    REGLAGES.nobus && 'sans navette'
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 export let lieuxEnPlus = { from: null, to: null };
 export function remplirLieux() {
   const og = (l, a) =>
@@ -59,7 +79,13 @@ export function choisirLieuDepuis(w, id) {
   }
   lieuxEnPlus[w] = [v, n];
   remplirLieux();
-  $(w === 'from' ? '#rFrom' : '#rTo').value = v;
+  choisirValeur(w, v);
+}
+// village (ou autre valeur de la liste) choisi dans l'écran Chercher
+export function choisirValeur(w, v) {
+  const sel = $(w === 'from' ? '#rFrom' : '#rTo');
+  sel.value = sel.dataset.prev = v;
+  if (w === 'to') erreurArrivee('');
 }
 export function choisirSurCarte(w, x, y) {
   changerModeChoix(null);
@@ -82,7 +108,12 @@ for (const w of ['from', 'to']) {
   const sel = $(w === 'from' ? '#rFrom' : '#rTo');
   sel.addEventListener('focus', () => (sel.dataset.prev = sel.value));
   sel.addEventListener('change', () => {
-    if (sel.value !== 'pick:') return (sel.dataset.prev = sel.value);
+    if (sel.value !== 'pick:') {
+      sel.dataset.prev = sel.value;
+      if (w === 'to') erreurArrivee('');
+      signaler('trajet-change');
+      return;
+    }
     sel.value = sel.dataset.prev || (w === 'from' ? 'home:' : '');
     commencerChoix(w);
   });
@@ -95,6 +126,7 @@ export function preparerTrajet() {
   $('#rTo').value = [...$('#rTo').options].some(o => o.value === rto) ? rto : '';
   changerDepart(departParDefaut());
   $('#rDep').addEventListener('input', () => changerDepart(null, true));
+  $('#rDep').addEventListener('change', () => signaler('trajet-change'));
   changerNiveau(REGLAGES.lvl);
   changerMode(REGLAGES.mode);
   $('#rMode').onclick = e => {
@@ -110,9 +142,10 @@ export function preparerTrajet() {
   $('#rLvl').onclick = e => {
     const b = e.target.closest('[data-l]');
     if (b) {
-      changerNiveau(+b.dataset.l);
       REGLAGES.lvl = +b.dataset.l;
+      changerNiveau(REGLAGES.lvl);
       ecrire('tvi3.set', REGLAGES);
+      signaler('trajet-change');
     }
   };
   $('#rSwap').onclick = () => {
@@ -122,8 +155,13 @@ export function preparerTrajet() {
     remplirLieux();
     $('#rFrom').value = b;
     $('#rTo').value = a;
+    erreurArrivee('');
+    signaler('trajet-change');
   };
-  $('#rNow').onclick = () => changerDepart(departParDefaut());
+  $('#rNow').onclick = () => {
+    changerDepart(departParDefaut());
+    signaler('trajet-change');
+  };
   $('#rGo').onclick = () => signaler('trajet');
   document.querySelectorAll('.noBus').forEach(c => {
     c.checked = !!REGLAGES.nobus;
@@ -131,6 +169,8 @@ export function preparerTrajet() {
       REGLAGES.nobus = c.checked;
       ecrire('tvi3.set', REGLAGES);
       document.querySelectorAll('.noBus').forEach(x => (x.checked = REGLAGES.nobus));
+      resumerOptions();
+      signaler('trajet-change');
       signaler('heure-limite');
       signaler('aujourdhui');
     };
@@ -145,6 +185,7 @@ export function changerDepart(m, manual) {
   if (m !== null) el.value = heureTexte(m);
   el.dataset.at = Date.now();
   el.dataset.manual = manual ? '1' : '';
+  resumerOptions();
 }
 export function actualiserDepart() {
   const el = $('#rDep'),
@@ -159,9 +200,11 @@ function changerMode(m) {
   document.querySelectorAll('#rMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
   $('#rLvlF').hidden = m !== 'ski';
   $('#rModeNote').hidden = m === 'ski';
+  resumerOptions();
 }
 function changerNiveau(l) {
   document.querySelectorAll('#rLvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
+  resumerOptions();
 }
 // toucher la carte en mode « choisir un lieu » (voir carte/deplacement.js)
 ecouter('lieu-choisi', choisirSurCarte);

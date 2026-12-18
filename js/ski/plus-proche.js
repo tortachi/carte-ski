@@ -1,7 +1,17 @@
 /*
  * « Le plus proche » : restaurant, toilettes, remontée… autour de soi.
  */
-import { $, brut, calqueCarte, carteSvg, distanceTexte, dureeTexte, heureTexte, html } from '../base/outils.js';
+import {
+  $,
+  brut,
+  calqueCarte,
+  carteSvg,
+  distanceTexte,
+  dureeTexte,
+  heureTexte,
+  html,
+  squelette
+} from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { modeIdees } from '../ecrans/idees.js';
 import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
@@ -16,7 +26,7 @@ import {
   trouverElement
 } from '../etat.js';
 import { noeudsProches } from '../logique/reseau.js';
-import { dijkstra, RESEAU_ABSENT, reseauOuNul } from '../trajet/calcul.js';
+import { dijkstra, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
 import { dernierTrajet, montrerTrajet } from '../trajet/trace.js';
@@ -41,11 +51,11 @@ export async function afficherPlusProches() {
     o.innerHTML = '';
     return;
   }
-  o.innerHTML = brut('<p class="small">Recherche…</p>');
+  o.innerHTML = squelette('Recherche…', 4);
   const cat0 = categorieProche;
   const G = await reseauOuNul();
   if (!G) {
-    o.innerHTML = RESEAU_ABSENT;
+    reseauAbsent(o, afficherPlusProches);
     return;
   }
   const from = MA_POSITION
@@ -76,7 +86,7 @@ export async function afficherPlusProches() {
     ouvertes à ${heureTexte(now)}.
   </p>`;
   if (!L.length) {
-    o.innerHTML = html`${head}${brut('<div class="warn">Rien d\'accessible à votre niveau depuis ici pour le moment.</div>')}`;
+    o.innerHTML = html`${head}${brut("<div class=\"warn\">Rien d'accessible d'ici à votre niveau pour le moment. Augmentez le niveau dans Aujourd'hui › Aller à… › Options, ou choisissez une autre catégorie.</div>")}`;
     return;
   }
   o.innerHTML = html`${head}${L.map(

@@ -2,7 +2,7 @@
  * Écran SOS : position à donner aux secours, piste et remontée les plus proches.
  */
 import { NOM_COULEUR } from '../base/constantes.js';
-import { $, avertir, brut, distanceTexte, EST_IOS, GPS_DISPONIBLE, html } from '../base/outils.js';
+import { $, avertir, brut, distanceTexte, EST_IOS, GPS_DISPONIBLE, html, squelette } from '../base/outils.js';
 import { pisteLaPlusProche, remonteeLaPlusProche } from '../carte/geometrie.js';
 import { altitudeEn, altitudes, deprojeter } from '../carte/relief.js';
 import { MA_POSITION, POINTS } from '../etat.js';
@@ -37,9 +37,13 @@ export async function afficherSos() {
   }
   if (!MA_POSITION) {
     demarrerGps();
-    o.innerHTML = brut(
-      "<p>Recherche de votre position… Si rien ne s'affiche, vérifiez que la localisation est autorisée pour Safari.</p>"
-    );
+    // une seule fois : relancé toutes les 4 s, il ferait répéter la phrase aux lecteurs d'écran
+    if (!$('#sosAttente'))
+      o.innerHTML = html`<p id="sosAttente">
+          Recherche de votre position… <b>N'attendez pas pour appeler</b> : donnez le nom de la piste et le numéro de la
+          balise la plus proche.
+        </p>
+        ${squelette('Recherche de votre position…', 2)}`;
     setTimeout(() => {
       if ($('#vSos').classList.contains('on')) afficherSos();
     }, 4000);

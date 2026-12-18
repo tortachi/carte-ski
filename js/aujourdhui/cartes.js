@@ -12,18 +12,28 @@ import {
   enMinutes,
   GPS_DISPONIBLE,
   heureTexte,
-  html
+  html,
+  squelette
 } from '../base/outils.js';
 import { IDEES, VILLAGES } from '../base/plan-officiel.js';
 import { aujourdhui, DECALAGE_ESSAI, demain, FUSEAU, maintenant, minutesMaintenant } from '../base/temps.js';
 import { appliquerVue, centrerSur, changerDecalY, decalY, unite } from '../carte/deplacement.js';
 import { pistesIdee } from '../ecrans/idees.js';
 import { faites, GRAND_ECRAN, MA_POSITION, REGLAGES, SEJOUR } from '../etat.js';
-import { alertesMeteo, libelleTemps, METEO, meteoHeuresHTML, POINTS_METEO, valeurMeteo } from '../meteo/meteo.js';
+import {
+  alertesMeteo,
+  echecMeteo,
+  libelleTemps,
+  METEO,
+  meteoEnCours,
+  meteoHeuresHTML,
+  POINTS_METEO,
+  valeurMeteo
+} from '../meteo/meteo.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { conditionsHTML } from '../meteo/soleil-neige.js';
 import { ligneFraicheur, meteoCouvre, meteoTropVieille } from '../resume/fraicheur.js';
-import { dernierDepart, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
+import { dernierDepart, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { meteoDemainHTML } from './demain.js';
 /*
  * Écran « Aujourd'hui » (et mise en page grand écran) : en-tête, météo, où skier, retour à la maison,
@@ -88,8 +98,15 @@ export function carteMeteoJour(fold) {
   if (!METEO)
     return carteJour(
       'Météo',
-      html`<p class="small">Pas encore de météo : connectez-vous au réseau.</p>
-        ${btn}`,
+      meteoEnCours
+        ? squelette('Chargement de la météo…', 4)
+        : html`<div class="warn etat">
+            <b>${echecMeteo ? "La météo n'a pas pu se charger" : 'Pas encore de météo'}</b>
+            <p>
+              ${echecMeteo || 'Elle se télécharge dès que le téléphone a du réseau, puis reste lisible hors ligne.'}
+            </p>
+            <button class="btn" id="wxR" data-tact="wx">Réessayer</button>
+          </div>`,
       'tdWx',
       fold
     );
@@ -207,12 +224,12 @@ export function carteHeureLimite(fold) {
         vérifier sur place, réglables dans « Séjour »).
       </p>
       ${from}
-      <div id="tdDead"><div id="tdDeadR">${MA_POSITION ? brut('<p class="small">Calcul…</p>') : ''}</div></div>
+      <div id="tdDead"><div id="tdDeadR">${MA_POSITION ? squelette('Calcul…', 2) : ''}</div></div>
       <button class="btn ghost w100 mt8" data-tact="homego">Itinéraire vers la maison</button>${
         last
           ? html`<h4 class="sub">Dernière descente idéale</h4>
               <div id="tdLast">
-                ${MA_POSITION ? brut('<p class="small">Calcul…</p>') : brut('<p class="small">La plus belle descente qui finit à la maison : elle se calcule depuis votre position GPS.</p>')}
+                ${MA_POSITION ? squelette('Calcul…', 2) : brut('<p class="small">La plus belle descente qui finit à la maison : elle se calcule depuis votre position GPS.</p>')}
               </div>`
           : ''
       }`,
@@ -241,10 +258,18 @@ export async function calculerHeureLimite() {
     f.remove();
   }
   const G = await reseauOuNul();
-  if (!G || !MA_POSITION || !$('#tdDeadR')) return;
+  if (!MA_POSITION || !$('#tdDeadR')) return;
+  // avant : « Calcul… » restait affiché sans fin
+  if (!G) {
+    reseauAbsent($('#tdDeadR'), calculerHeureLimite);
+    return;
+  }
   const src = noeudsDuLieu(G, 'gps:'),
     dst = noeudsDuLieu(G, 'home:');
-  if (!src.length) return;
+  if (!src.length) {
+    o.innerHTML = brut('<div class="warn">Votre position est trop loin des pistes pour calculer le retour.</div>');
+    return;
+  }
   if (src.some(s => dst.includes(s))) {
     if ($('#tdHomeSum')) $('#tdHomeSum').textContent = '· vous y êtes';
     o.innerHTML = brut('<p>Vous êtes déjà à la maison.</p>');
@@ -303,7 +328,11 @@ export async function heureLimiteMaison() {
     sel = $('#tdFrom');
   if (!out || !sel || MA_POSITION) return;
   const G = await reseauOuNul();
-  if (!G || !$('#tdDeadR')) return;
+  if (!$('#tdDeadR')) return;
+  if (!G) {
+    if (sel.value) reseauAbsent($('#tdDeadR'), heureLimiteMaison);
+    return;
+  }
   const src = noeudsDuLieu(G, sel.value),
     dst = noeudsDuLieu(G, 'home:');
   if (!src.length) {

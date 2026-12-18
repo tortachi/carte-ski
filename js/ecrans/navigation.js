@@ -23,6 +23,8 @@ export function afficherEcran(v) {
   });
   if (!wide || v === 'vMap') fermerFiche();
   $('#lay').classList.remove('on');
+  const titre = v === 'vMap' ? '' : ($('#' + v)?.getAttribute('aria-label') || '') + ' · ';
+  document.title = titre + "Carte Tignes – Val d'Isère";
   // chaque écran se redessine lui-même en écoutant 'ecran' (voir quandEcran) ; la carte aussi
   signaler('ecran', pv, v);
   if (pv !== 'vMap' && v !== 'vMap') {
@@ -34,7 +36,20 @@ document.querySelector('#tabs').addEventListener('click', e => {
   const b = e.target.closest('[data-v]');
   if (b) afficherEcran(b.dataset.v);
 });
-$('#sosBtn').onclick = () => afficherEcran('vSos');
+// écran ouvert par un bouton qui disparaît avec la carte : le focus va sur son titre, puis revient au bouton
+export const ouvrirDepuisCarte = (v, cible) => {
+  afficherEcran(v);
+  $(cible || `#${v} h2`).focus({ preventScroll: true });
+};
+export const retourCarte = bouton => {
+  afficherEcran('vMap');
+  $(bouton).focus({ preventScroll: true });
+};
+$('#sosBtn').onclick = () => ouvrirDepuisCarte('vSos');
+$('#skip').onclick = e => {
+  e.preventDefault(); // pas de « #contenu » dans l'adresse : le bouton retour est géré par js/donnees/retour.js
+  $('#contenu').focus();
+};
 document.querySelector('.secnav').addEventListener('click', e => {
   const a = e.target.closest('a');
   if (!a) return;
@@ -42,9 +57,4 @@ document.querySelector('.secnav').addEventListener('click', e => {
   const t = document.querySelector(a.getAttribute('href'));
   if (t) faireDefilerVers(t, true);
 });
-$('#sosBack').onclick = () => afficherEcran('vMap');
-$('#srchBtn').onclick = () => {
-  afficherEcran('vList');
-  $('.nearbox').hidden = !!$('#q').value.trim();
-};
-$('#srchBack').onclick = () => afficherEcran('vMap');
+$('#sosBack').onclick = () => retourCarte('#sosBtn');

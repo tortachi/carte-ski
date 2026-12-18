@@ -161,6 +161,25 @@ $('#zout').onclick = () => {
   zoomerEn(c.x, c.y, 1 / 1.6);
 };
 $('#zfit').onclick = toutVoir;
+// au clavier : flèches pour se déplacer (un sixième d'écran), + et − pour zoomer, 0 pour tout voir
+carteSvg.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const pas = (carteSvg.clientWidth / 6) * unite(),
+    actions = {
+      ArrowLeft: () => (decalX += pas),
+      ArrowRight: () => (decalX -= pas),
+      ArrowUp: () => (decalY += pas),
+      ArrowDown: () => (decalY -= pas),
+      '+': () => $('#zin').click(),
+      '=': () => $('#zin').click(),
+      '-': () => $('#zout').click(),
+      0: toutVoir
+    };
+  if (!actions[e.key]) return;
+  e.preventDefault();
+  actions[e.key]();
+  if (e.key.startsWith('Arrow')) appliquerVue();
+});
 new ResizeObserver(() => {
   if (CARTE_X !== undefined) appliquerVue();
 }).observe(carteSvg);

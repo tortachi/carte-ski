@@ -6,7 +6,7 @@ import { minutesMaintenant } from '../base/temps.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { MA_POSITION, REGLAGES, REMONTEES } from '../etat.js';
 import { noeudsProches } from '../logique/reseau.js';
-import { dijkstra, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
+import { dijkstra, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { afficherTrajet, coordonneesTrajet } from '../trajet/trace.js';
 /* ================= Dernière descente idéale ================= */
@@ -62,6 +62,11 @@ async function meilleureDerniereDescente() {
 export async function calculerDerniereDescente() {
   const o = $('#tdLast');
   if (!o || !MA_POSITION) return;
+  // réseau de trajets absent : le dire, plutôt que « plus de grande descente possible » (faux)
+  if (!(await reseauOuNul())) {
+    if ($('#tdLast')) reseauAbsent($('#tdLast'), calculerDerniereDescente);
+    return;
+  }
   const B = await meilleureDerniereDescente();
   if (!$('#tdLast')) return;
   if (!B) {

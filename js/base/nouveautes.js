@@ -20,6 +20,11 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-18',
     points: [
+      'Aller à… : départ, arrivée, calculer ; mode, niveau et heure sont rangés dans « Options ». La loupe trouve un lieu par son nom.',
+      'Changer l’arrivée, l’heure ou le niveau met à jour le trajet affiché.',
+      'Chercher : groupes repliés, restaurants et vos points dans la liste, et une issue quand rien n’est trouvé.',
+      'Les messages restent le temps d’être lus et se ferment avec ✕ ; un chargement raté se relance avec « Réessayer ».',
+      'Boutons plus grands, textes mieux contrastés (surtout sur l’écran SOS), carte utilisable au clavier.',
       'Côté Tignes, les trajets et l’heure limite de retour évitent les remontées fermées (état relevé toutes les 20 min).',
       'Val d’Isère : pas encore d’état en direct, les heures habituelles restent utilisées.',
       'Fiche d’une remontée : « Je la vois fermée » pour la signaler vous-même (gardé sur ce téléphone jusqu’au soir), avec Annuler.',

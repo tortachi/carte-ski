@@ -33,7 +33,8 @@ const meteoValide = w =>
       ].every(k2 => Array.isArray(h[k2]))
   );
 export let METEO = null,
-  meteoEnCours = false;
+  meteoEnCours = false,
+  echecMeteo = ''; // pourquoi le dernier téléchargement a échoué ('' : pas d'échec)
 // météo gardée de la dernière fois : relue au démarrage, une fois le stockage ouvert (js/demarrage.js)
 export function chargerMeteo() {
   METEO = lire('tvi3.wx', null);
@@ -73,7 +74,8 @@ const cielCourt = c => {
 export async function telechargerMeteo(manual) {
   if (!EN_LIGNE_HTTPS || meteoEnCours) return;
   meteoEnCours = true;
-  texteBoutonMeteo('…');
+  if (METEO) texteBoutonMeteo('Mise à jour…');
+  else afficherMeteo(); // squelette à la place de la carte vide
   // en montagne, le réseau peut « pendre » sans jamais répondre : on abandonne au bout de 12 s
   const ab = new AbortController(),
     to = setTimeout(() => ab.abort(), 12000);
@@ -91,16 +93,14 @@ export async function telechargerMeteo(manual) {
     const nw = { t: Date.now(), d: res.map(r => r && r.hourly) };
     if (!meteoValide(nw)) throw 0;
     METEO = nw;
+    echecMeteo = '';
     ecrire('tvi3.wx', METEO);
   } catch (e) {
-    if (manual === true)
-      avertir(
-        !navigator.onLine
-          ? 'Pas de réseau : météo en cache'
-          : ab.signal.aborted
-            ? 'Réseau trop lent : météo en cache'
-            : 'Météo indisponible pour le moment'
-      );
+    echecMeteo = 'Le service météo ne répond pas : réessayez dans quelques minutes.';
+    if (!navigator.onLine) echecMeteo = 'Pas de réseau : réessayez dès que le téléphone capte.';
+    else if (ab.signal.aborted) echecMeteo = 'Réseau trop lent : réessayez dans un endroit qui capte mieux.';
+    // sans météo gardée, l'explication est dans la carte ; sinon un message, et l'ancienne prévision reste affichée
+    if (manual === true && METEO) avertir(echecMeteo + ' La dernière météo reste affichée.');
   } finally {
     clearTimeout(to);
     meteoEnCours = false;

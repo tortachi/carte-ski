@@ -83,6 +83,12 @@ directement (``el.innerHTML = html`…` ``) ; un tableau de gabarits s'insère t
 les tests, toute chaîne brute affectée à `innerHTML` est signalée comme une erreur (`gardeHTML` dans
 `tests/aide.mjs`), et le texte affiché de chaque écran ne doit contenir ni balise ni `&lt;`.
 
+### Chargement, vide, erreur
+
+Une zone qui attend un résultat affiche `squelette('Calcul…', 4)` ; un échec s'affiche au même endroit avec
+`afficherErreur(zone, titre, texte, relancer)` (bouton « Réessayer »), jamais seulement dans un message bref ; une
+liste vide dit quoi faire ensuite. Tout ce qui se touche fait 44 px de haut au moins (test `parcours`).
+
 ### Erreurs
 
 Chaque erreur JavaScript est signalée à l'écran et gardée (20 dernières) ; on les lit dans
@@ -107,6 +113,7 @@ Séries :
   remontée vers chaque village, niveaux, fermetures, heure limite, point le plus proche, dates du séjour,
   import de sauvegarde, vue 3D ;
 - `apparence` : contrastes et accessibilité (axe-core), en clair et en sombre, rien qui déborde en largeur ;
+- `parcours` : zones tactiles, chargements ratés, recherche vide, choix d'un lieu par son nom, clavier ;
 - `hors-ligne` : `sw.js` à jour et complet ;
 - `mise-a-jour` : la nouvelle version attend, puis s'installe au bon moment ; bouton « Version » ;
 - `fonds` : fonds présents conformes à `tools/fonds.json`, archive sûre ;
