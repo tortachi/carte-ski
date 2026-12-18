@@ -41,37 +41,10 @@ export function afficherCalques() {
   $('#layBtn').textContent = off ? `Calques · ${off} masqué${off > 1 ? 's' : ''}` : 'Calques';
   desencombrer();
 }
-const panneauCalques = $('#lay');
-const boutonCalques = $('#layBtn');
-panneauCalques.setAttribute('aria-hidden', 'true');
-panneauCalques.inert = true;
-new MutationObserver(() => {
-  const ouvert = panneauCalques.classList.contains('on');
-  panneauCalques.setAttribute('aria-hidden', String(!ouvert));
-  panneauCalques.inert = !ouvert;
-  boutonCalques.setAttribute('aria-expanded', String(ouvert));
-}).observe(panneauCalques, { attributes: true, attributeFilter: ['class'] });
-boutonCalques.setAttribute('aria-controls', 'lay');
-boutonCalques.setAttribute('aria-expanded', 'false');
-boutonCalques.onclick = () => {
-  const ouvrir = !panneauCalques.classList.contains('on');
-  panneauCalques.classList.toggle('on', ouvrir);
-  panneauCalques.setAttribute('aria-hidden', String(!ouvrir));
-  panneauCalques.inert = !ouvrir;
-  boutonCalques.setAttribute('aria-expanded', String(ouvrir));
+$('#layBtn').onclick = () => {
+  $('#lay').classList.toggle('on');
   fermerFiche();
-  if (ouvrir) panneauCalques.querySelector('button')?.focus();
 };
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && panneauCalques.classList.contains('on')) {
-    e.preventDefault();
-    panneauCalques.classList.remove('on');
-    panneauCalques.setAttribute('aria-hidden', 'true');
-    panneauCalques.inert = true;
-    boutonCalques.setAttribute('aria-expanded', 'false');
-    boutonCalques.focus();
-  }
-});
 $('#lay').addEventListener('click', e => {
   const a = e.target.closest('[data-grp]');
   if (a) {
