@@ -1,0 +1,247 @@
+// Dans un vrai navigateur (Chromium ou WebKit, voir tests/aide.mjs) : carte, plan schématique, vue 3D, Chercher et fiches.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+
+let server, browser, page, errors;
+before(async () => {
+  server = await serve();
+  browser = await lancerNavigateur();
+  ({ page, errors } = await openApp(browser, server.url));
+});
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+test('Chercher : le menu « Afficher » ne garde qu’une couleur de piste ou un type de remontée', async () => {
+  const r = await page.evaluate(() => {
+    $('#srchBtn').click();
+    $('#q').value = '';
+    const voir = v => {
+      $('#kind').value = v;
+      $('#kind').dispatchEvent(new Event('change'));
+      return {
+        titres: [...document.querySelectorAll('#list .grp h3')].map(h => h.textContent.trim()),
+        ids: [...document.querySelectorAll('#list [data-act="show"]')].map(b => b.dataset.id)
+      };
+    };
+    const rouges = voir('p:r'),
+      tsieges = voir('l:Télésiège'),
+      tout = voir('');
+    afficherEcran('vMap');
+    return {
+      options: [...$('#kind').options].map(o => o.value),
+      rouges,
+      tsieges,
+      tout,
+      nbRouges: PISTES.filter(p => p.n && p.c === 'r').length,
+      tsiegesOk: tsieges.ids.every(id => REMONTEES.find(l => l.id === id)?.t === 'Télésiège')
+    };
+  });
+  assert.ok(r.options.includes('p:h') && r.options.includes('l:Télécabine'));
+  assert.deepEqual(r.rouges.titres, [`Rouges (${r.nbRouges})`]);
+  assert.equal(r.rouges.ids.length, r.nbRouges);
+  assert.equal(r.tsieges.titres.length, 1);
+  assert.match(r.tsieges.titres[0], /^Télésièges \(\d+\)$/);
+  assert.ok(r.tsieges.ids.length > 10 && r.tsiegesOk);
+  assert.ok(r.tout.titres.length >= 6);
+});
+
+test('plan schématique : s’ouvre, étiquettes sans chevauchement, toucher = fiche, calques respectés, retour', async () => {
+  await page.evaluate(() => afficherEcran('vMap'));
+  await page.click('#bSch');
+  await page.waitForSelector('#schE .se', { state: 'attached' });
+  const r = await page.evaluate(() => {
+    const boites = [...document.querySelectorAll('#schE .se')]
+      .filter(e => e.style.display !== 'none')
+      .map(e => e.querySelector('rect').getBoundingClientRect());
+    let chevauchent = 0;
+    boites.forEach((a, i) =>
+      boites.slice(i + 1).forEach(b => {
+        if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) chevauchent++;
+      })
+    );
+    const piste = document.querySelector('#schP .sp.pr'),
+      id = piste.dataset.id;
+    piste.querySelector('.sc-hit').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    return {
+      pistes: document.querySelectorAll('#schP .sp').length,
+      remontees: document.querySelectorAll('#schL .sl').length,
+      visibles: boites.length,
+      chevauchent,
+      id,
+      fiche:
+        $('#sheet').classList.contains('on') && $('#sheet').textContent.includes(PISTES.find(p => p.id === id).n || '')
+    };
+  });
+  assert.equal(r.pistes, await page.evaluate(() => PISTES.length));
+  assert.ok(r.remontees > 50);
+  assert.ok(r.visibles >= 10, `${r.visibles} étiquettes visibles`);
+  assert.equal(r.chevauchent, 0);
+  assert.equal(r.fiche, true);
+  // calque « Rouges » masqué sur la carte : masqué aussi sur le plan, à la prochaine ouverture
+  const masque = await page.evaluate(async () => {
+    $('#xsch').click();
+    filtres.r = 0;
+    await ouvrirSchema();
+    const vis = getComputedStyle(document.querySelector('#schP .sp.pr')).display;
+    filtres.r = 1;
+    return vis;
+  });
+  assert.equal(masque, 'none');
+  // le bouton retour du téléphone ferme le plan
+  await page.evaluate(() => fermerFiche());
+  await page.goBack();
+  await page.waitForFunction(() => !$('#vsch').classList.contains('on'));
+});
+
+test('carte hors ligne : un réseau qui ne répond plus ne bloque pas le bouton', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  await p.unroute(/^https?:\/\/(?!127\.0\.0\.1)/);
+  await p.route(/data\.geopf\.fr/, () => {}); // aucune réponse, jamais
+  const r = await p.evaluate(async () => {
+    DELAI_TUILE = 300;
+    const t = performance.now();
+    await telechargerHorsLigne(['66000/47000', '66001/47000', '66002/47000']);
+    return { busy: horsLigneEnCours, ms: performance.now() - t, toast: $('#toast').textContent };
+  });
+  await p.close();
+  assert.equal(r.busy, false, 'bouton libéré');
+  assert.ok(r.ms < 5000, `terminé en ${Math.round(r.ms)} ms`);
+  assert.match(r.toast, /6 échecs/);
+  assert.deepEqual(errs, []);
+});
+
+test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère tout', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  // three.js est un module chargé à la première ouverture : une seule demande, même pour deux appuis
+  let demandes = 0;
+  p.on('request', q => q.url().endsWith('/vendor/three.js') && demandes++);
+  const r = await p.evaluate(async () => {
+    afficherEcran('vMap');
+    // une création de la vue 3D = un contexte WebGL demandé
+    let made = 0;
+    const real = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (t, ...a) {
+      if (/webgl/.test(t)) made++;
+      return real.call(this, t, ...a);
+    };
+    await Promise.all([ouvrir3d(), ouvrir3d()]);
+    const ok1 = !!VUE_3D,
+      labels = document.querySelectorAll('#lab3d > *').length,
+      cv1 = $('#c3d');
+    fermer3d();
+    const after = { t3: VUE_3D, labels: document.querySelectorAll('#lab3d > *').length, newCanvas: $('#c3d') !== cv1 };
+    await ouvrir3d(); // rouvrir après fermeture
+    const ok2 = !!VUE_3D && $('#v3d').classList.contains('on');
+    fermer3d();
+    return { made, ok1, labels, after, ok2 };
+  });
+  await p.close();
+  assert.equal(r.made, 2, 'une création par ouverture, pas deux pour un double appui');
+  assert.ok(r.ok1 && r.ok2);
+  assert.equal(demandes, 1, 'three.js demandé une seule fois au serveur');
+  assert.ok(r.labels > 0);
+  assert.deepEqual(r.after, { t3: null, labels: 0, newCanvas: true });
+  assert.deepEqual(errs, []);
+});
+
+test('survol 3D : suit l’itinéraire de la journée, s’arrête au doigt, rend la main', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const r = await p.evaluate(async () => {
+    JOURNEE.list = PISTES.filter(x => ['Coupe du Monde', 'Double M'].includes(x.n)).map(x => x.id);
+    afficherEcran('vIt');
+    modeIdees('J');
+    await optimiserJournee();
+    $('#dShow').click();
+    const bouton = !$('#bannerFly').hidden;
+    await ouvrir3d();
+    const c0 = $('#c3d');
+    VUE_3D.fly();
+    await new Promise(f => setTimeout(f, 2500));
+    const vol = $('#flybar').classList.contains('on') && $('#flyTxt').textContent.length > 0;
+    const vitesses = [1, 2, 3].map(() => ($('#flyS').click(), $('#flyS').textContent)).join(' ');
+    c0.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
+    const arret = !$('#flybar').classList.contains('on');
+    fermer3d();
+    $('#bannerX').click(); // itinéraire fermé : plus de bouton de survol en 3D
+    await ouvrir3d();
+    const sansItineraire = $('#fly3d').hidden;
+    fermer3d();
+    return { bouton, vol, vitesses, arret, sansItineraire };
+  });
+  await p.close();
+  assert.deepEqual(r, { bouton: true, vol: true, vitesses: '×2 ×4 ×1', arret: true, sansItineraire: true });
+  assert.deepEqual(errs, []);
+});
+
+test('3D : si l’appli s’est arrêtée net 3D ouverte, la 3D suivante est plus légère', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  await p.evaluate(async () => {
+    afficherEcran('vMap');
+    await ouvrir3d(); // ouverte : drapeau posé ; on « plante » en rechargeant sans fermer
+  });
+  assert.equal(await p.evaluate(() => localStorage.getItem('tvi3.q3run')), '1');
+  // un arrêt brutal (mémoire saturée) ne prévient pas : le drapeau reste. Un rechargement normal l'efface,
+  // donc on le remet juste avant le démarrage suivant pour simuler le plantage.
+  await p.addInitScript(() => localStorage.setItem('tvi3.q3run', '1'));
+  await p.reload();
+  await pret(p);
+  const r = await p.evaluate(() => [lire('tvi3.q3', ''), localStorage.getItem('tvi3.q3run')]);
+  assert.deepEqual(r, ['low', null]);
+  await p.close();
+});
+
+test('fiche piste : « Y aller » en premier, au plus 4 boutons visibles, le reste sous « Plus… »', async () => {
+  const r = await page.evaluate(() => {
+    const p = PISTES.find(x => x.n);
+    ecrireFiche(p.id);
+    const vis = () =>
+      [...document.querySelectorAll('#sheetBody button, #sheetBody summary')]
+        .filter(b => b.checkVisibility())
+        .map(b => b.textContent.trim());
+    const avant = vis();
+    $('#sheetBody .plus summary').click();
+    $('#sheetBody [data-act=fav]').click(); // la fiche se redessine : « Plus… » reste ouvert
+    const apres = { ouvert: !!$('#sheetBody .plus[open]'), fav: $('#sheetBody [data-act=fav]').textContent.trim() };
+    $('#sheetBody [data-act=fav]').click();
+    fermerFiche();
+    return { avant, apres };
+  });
+  assert.equal(r.avant[0], 'Y aller');
+  assert.equal(r.avant.length, 4);
+  assert.equal(r.avant[3], 'Plus…');
+  assert.deepEqual(r.apres, { ouvert: true, fav: '★ Favori' });
+});
+
+test('restaurants : lien vers les avis, et prix indicatif seulement s’il est renseigné', async () => {
+  const r = await page.evaluate(() => {
+    const alt = POINTS.filter(o => o.t === 'resto' && !o.vil && o.n);
+    const inconnus = Object.keys(PRIX_RESTOS).filter(k => !alt.some(o => cle(o.n) === k));
+    const sansPrix = alt.filter(o => !(cle(o.n) in PRIX_RESTOS)).map(o => o.n);
+    const valeurs = Object.values(PRIX_RESTOS).every(v => v === null || [1, 2, 3, 4].includes(v));
+    const o = alt.find(x => x.n === 'Le Signal'),
+      k = cle(o.n),
+      avant = PRIX_RESTOS[k];
+    PRIX_RESTOS[k] = null;
+    ecrireFiche(o.id);
+    const lien = $('#sheetBody a[href*="google.com/maps"]').href,
+      prix0 = /Prix/.test($('#sheetBody').textContent);
+    PRIX_RESTOS[k] = 2;
+    ecrireFiche(o.id);
+    const prix = $('#sheetBody .meta').textContent;
+    PRIX_RESTOS[k] = avant;
+    fermerFiche();
+    return { inconnus, sansPrix, valeurs, lien, prix0, prix };
+  });
+  assert.deepEqual(r.inconnus, [], 'nom de PRIX_RESTOS introuvable dans les restaurants');
+  assert.deepEqual(r.sansPrix, [], 'restaurant d’altitude absent de PRIX_RESTOS');
+  assert.ok(r.valeurs);
+  assert.match(
+    r.lien,
+    /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Le%20Signal%20Val%20d%27Is%C3%A8re%20restaurant$/
+  );
+  assert.equal(r.prix0, false);
+  assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
+});

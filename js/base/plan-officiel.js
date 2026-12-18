@@ -6,7 +6,7 @@
 import { cle } from './outils.js';
 /* ================= Plan officiel des pistes 2026-27 =================
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
-export const PLAN_COULEUR = { 'combe folle': 'n', cugnai: 'r', 'pays desert': 'b', rabotch: 'r', rosset: 'v' };
+export const PLAN_COULEUR = { 'combe folle': 'n', cugnai: 'r', 'pays desert': 'b', rabotch: 'r' };
 export const PLAN_NATURIDE = new Set([
   '3000',
   'aiguille percee',
@@ -23,6 +23,10 @@ export const PLAN_NATURIDE = new Set([
   'tunnel'
 ]);
 export const PLAN_CACHEES = new Set(['rosolin i', 'rosolin ii', 'termignon 1', 'termignon 2', 'champagny']);
+// Télésièges à pinces fixes (lents), comptés à tort à 5 m/s comme des débrayables dans data.json : leurs temps de
+// montée étaient deux fois trop courts, et les heures limites de retour trop tardives.
+export const PLAN_PINCES_FIXES = new Set(['aiguille percee', 'datcha', 'grand huit', 'grand pre']);
+const VITESSE_PINCES_FIXES = 2.3; // m/s, comme les autres télésièges fixes de data.json
 export const PLAN_DIFFICILES = new Set(['signal 1', 'signal 2', '3000', 'tkd1 chardonnet']);
 export const PLAN_DEBUTANTS = {
   val: ['fornet', 'solaise', 'olympique', 'funival'],
@@ -161,6 +165,7 @@ export function corrigerAvecPlan(PI, LI, PO) {
   LI.forEach(l => {
     const k = cle(l.n);
     if (PLAN_CACHEES.has(k)) l.hide = 1;
+    if (l.t === 'Télésiège' && PLAN_PINCES_FIXES.has(k)) l.v = VITESSE_PINCES_FIXES;
     if (PLAN_DIFFICILES.has(k)) l.hard = 1;
     const a = ACCES_REMONTEES[k];
     if (a) l.acc = { fond: !!a[0], pieton: !!a[1], note: a[2] || '', montee: !!a[3] };

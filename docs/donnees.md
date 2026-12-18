@@ -19,7 +19,7 @@ ajoutés à la main, jusqu'à 1,6 km.
 ## Corrections sans toucher aux fichiers
 
 Au démarrage, l'appli corrige les données d'OpenStreetMap d'après le plan officiel des pistes
-(`js/base/plan-officiel.js`) : couleurs, naturides, remontées fermées, services aux gares, et **jonctions
+(`js/base/plan-officiel.js`) : couleurs, naturides, remontées fermées, vitesse des télésièges à pinces fixes, services aux gares, et **jonctions
 manquantes** (`PLAN_JONCTIONS`), ajoutées au réseau par `reparerReseau` (`js/logique/reseau.js`). Pour une
 liaison qui manque dans le calcul de trajet, c'est là qu'il faut l'ajouter, pas dans `graph.json`.
 

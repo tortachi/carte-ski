@@ -1,0 +1,6 @@
+# Fichiers générés ou de données : repliés dans les pull requests et absents des « git diff » en texte
+sw.js linguist-generated -diff
+package-lock.json linguist-generated -diff
+vendor/** linguist-generated -diff
+data.json linguist-generated -diff
+graph.json linguist-generated -diff

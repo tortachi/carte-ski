@@ -164,7 +164,7 @@ export function annoncer(t) {
 let minuterieAvis = 0;
 /**
  * Reste affiché le temps de le lire (selon sa longueur), ou jusqu'à ce qu'on le ferme si garder est vrai
- * (message qui demande une action). Mise en forme : #toast dans css/app.css.
+ * (message qui demande une action). Mise en forme : #toast dans css/etats.css.
  * @param {string} t
  * @param {boolean} [garder]
  */
@@ -204,7 +204,7 @@ export function faireDefilerVers(el, smooth) {
   let p = el.parentElement;
   while (p && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
   if (!p) return;
-  // scroll-margin-top (css/app.css) : place du sommaire qui reste en haut de Séjour
+  // scroll-margin-top (css/ecrans.css) : place du sommaire qui reste en haut de Séjour
   const marge = parseFloat(getComputedStyle(el).scrollMarginTop) || 8;
   const top = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - marge;
   const anime = smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches;

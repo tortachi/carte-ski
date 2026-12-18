@@ -1,0 +1,312 @@
+// Dans un vrai navigateur (Chromium ou WebKit, voir tests/aide.mjs) : Aujourd’hui et Séjour, météo, rendez-vous, mode essai.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+
+let server, browser, page, errors;
+before(async () => {
+  server = await serve();
+  browser = await lancerNavigateur();
+  ({ page, errors } = await openApp(browser, server.url));
+});
+after(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+test('rendez-vous reçu par lien : on demande avant de remplacer celui qu’on a déjà', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const ll = await p.evaluate(() => {
+    const [x, y] = centreDe(parId[REMONTEES[0].id]);
+    const [lo, la] = deprojeter(x, y);
+    localStorage.setItem(
+      'tvi3.rdv',
+      JSON.stringify({ id: 'mien', n: 'Mon rendez-vous', x, y, t: '15:00', d: '2027-03-23' })
+    );
+    return la.toFixed(5) + ',' + lo.toFixed(5);
+  });
+  const link = `${server.url}?pt=${ll}&n=Autre%20lieu&rdv=12:30&d=2027-03-22`;
+  const openLink = async () => {
+    await p.goto(link);
+    await pret(p);
+    await p.waitForTimeout(100);
+  };
+  const state = () =>
+    p.evaluate(() => ({
+      asked: document.getElementById('dlgRdvIn').classList.contains('on'),
+      text: document.getElementById('rdvInTxt').textContent,
+      stored: JSON.parse(localStorage.getItem('tvi3.rdv')).n
+    }));
+  await openLink();
+  let s = await state();
+  assert.ok(s.asked, 'la question est posée');
+  assert.match(s.text, /Mon rendez-vous/);
+  assert.match(s.text, /Autre lieu/);
+  assert.equal(s.stored, 'Mon rendez-vous', 'rien n’est écrasé avant la réponse');
+  await p.click('#rdvInNo');
+  assert.equal((await state()).stored, 'Mon rendez-vous');
+  await openLink();
+  await p.click('#rdvInYes');
+  s = await state();
+  assert.equal(s.stored, 'Autre lieu');
+  assert.equal(s.asked, false);
+  // le même lien une deuxième fois : c'est déjà notre rendez-vous, pas de question
+  await openLink();
+  assert.equal((await state()).asked, false);
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('météo : une seule requête Open-Meteo pour les trois altitudes, libellés des codes WMO', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const urls = [];
+  await p.route(/api\.open-meteo\.com/, r => {
+    urls.push(r.request().url());
+    const h = { time: ['2027-03-22T10:00'] };
+    for (const k of [
+      'temperature_2m',
+      'wind_speed_10m',
+      'wind_gusts_10m',
+      'cloud_cover',
+      'visibility',
+      'freezing_level_height',
+      'snowfall',
+      'weather_code'
+    ])
+      h[k] = [1];
+    r.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify([1, 2, 3].map(() => ({ hourly: h })))
+    });
+  });
+  const r = await p.evaluate(async () => {
+    changerMETEO(null);
+    await telechargerMeteo(true);
+    return { n: METEO && METEO.d.length, codes: [null, 0, 1, 2, 3, 45, 51, 61, 71, 80, 85, 95].map(libelleTemps) };
+  });
+  await p.close();
+  assert.equal(urls.length, 1);
+  assert.match(urls[0], /latitude=[\d.]+,[\d.]+,[\d.]+&longitude=[\d.]+,[\d.]+,[\d.]+&elevation=1850,2827,3456/);
+  assert.equal(r.n, 3);
+  assert.deepEqual(r.codes, [
+    '',
+    'Grand soleil',
+    'Peu nuageux',
+    'Nuageux',
+    'Couvert',
+    'Brouillard',
+    'Bruine',
+    'Pluie',
+    'Neige',
+    'Averses',
+    'Averses de neige',
+    'Orage'
+  ]);
+  assert.deepEqual(errs, []);
+});
+
+test('image du séjour : un échec est signalé au lieu de partager un fichier vide', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  const r = await p.evaluate(async () => {
+    // une journée de ski à résumer
+    faites.add(PISTES[0].id);
+    FAITES_LE[PISTES[0].id] = aujourdhui();
+    HTMLCanvasElement.prototype.toBlob = cb => cb(null);
+    let shared = false;
+    navigator.share = async () => (shared = true);
+    navigator.canShare = () => true;
+    await partagerResume();
+    return { shared, toast: $('#toast').textContent };
+  });
+  await p.close();
+  assert.equal(r.shared, false);
+  assert.match(r.toast, /n'a pas pu être créée/);
+});
+
+test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’office', async () => {
+  const r = await page.evaluate(() => {
+    afficherEcran('vToday');
+    const n = q => document.querySelectorAll(q).length;
+    return {
+      aller: n('#tdGo'),
+      mine: n('#tdDay'),
+      // « Aller à… » est ouvert d'office pendant le séjour seulement (un test précédent a changé les dates)
+      ouvert: $('#tdGo').open === (aujourdhui() >= SEJOUR.from && aujourdhui() <= SEJOUR.to),
+      best: n('#tdBest'),
+      wx: n('#tdWx'),
+      heure: n('#cT'),
+      actualiser: n('#wxR'),
+      depart: $('#tdFrom') ? $('#tdFrom').value : 'absent',
+      maison: n('[data-tact=homego]'),
+      erreur: /impossible|aucun trajet/i.test($('#tdOut').textContent)
+    };
+  });
+  assert.deepEqual(r, {
+    aller: 1,
+    mine: 1,
+    ouvert: true,
+    maison: 1,
+    best: 1,
+    wx: 1,
+    heure: 1,
+    actualiser: 1,
+    depart: '',
+    erreur: false
+  });
+});
+
+test('Aujourd’hui : « Itinéraire vers la maison » remplit « Aller à… »', async () => {
+  const r = await page.evaluate(() => {
+    afficherEcran('vToday');
+    departHeureLimite = '';
+    $('[data-tact=homego]').click();
+    const sansDepart = /D'où partez-vous/.test($('#rOut').textContent);
+    departHeureLimite = 'v:lac';
+    $('[data-tact=homego]').click();
+    return { sansDepart, de: $('#rFrom').value, a: $('#rTo').value, ouvert: $('#tdGo').open };
+  });
+  assert.deepEqual(r, { sansDepart: true, de: 'v:lac', a: 'home:', ouvert: true });
+  await page.waitForFunction(() => !/Calcul…/.test($('#rOut').textContent));
+  assert.match(await page.evaluate(() => $('#rOut').textContent), /arrivée/);
+});
+
+test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', async () => {
+  const r = await page.evaluate(async () => {
+    afficherEcran('vToday');
+    modeIdees('J');
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)));
+    return {
+      repliables: ['#tdHome', '#tdBest', '#tdWx'].map(q => $(q) && $(q).tagName),
+      main: document.querySelector('main').scrollTop,
+      journee: $('#tdDay').open
+    };
+  });
+  assert.deepEqual(r, { repliables: ['DETAILS', 'DETAILS', 'DETAILS'], main: 0, journee: true });
+});
+
+test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
+  await page.evaluate(() => afficherEcran('vMe'));
+  await page.waitForSelector('#stats .stat');
+  const r = await page.evaluate(() => {
+    return {
+      tuiles: document.querySelectorAll('#stats .stat').length,
+      trk: $('#trkStats').hidden
+    };
+  });
+  assert.deepEqual(r, { tuiles: 4, trk: true });
+});
+
+test('Prêt à partir : affiché la semaine avant le séjour seulement', async () => {
+  const vu = async date => {
+    const { page: p, errors: errs } = await openApp(browser, server.url, { date });
+    const r = await p.evaluate(() => {
+      afficherEcran('vToday');
+      return { liste: !!$('#tdReady'), install: /Installer la carte/.test($('#tdTop').textContent) };
+    });
+    assert.deepEqual(errs, []);
+    await p.close();
+    return r;
+  };
+  assert.deepEqual(await vu('2027-03-15T19:00:00+01:00'), { liste: true, install: false }); // J-5 : la ligne remplace la carte « Installer »
+  assert.equal((await vu('2027-03-05T19:00:00+01:00')).liste, false); // J-15
+  assert.equal((await vu('2027-03-22T10:30:00+01:00')).liste, false); // pendant le séjour
+});
+
+test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme avant', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url, { date: '2026-12-16T21:00:00+01:00' });
+  const avant = await p.evaluate(() => {
+    faites.add(PISTES[0].id);
+    enregistrerChoix();
+    return localStorage.getItem('tvi3.done');
+  });
+  // l'essai recharge l'appli : on attend la nouvelle page, pas l'ancienne
+  await Promise.all([p.waitForEvent('load'), p.evaluate(() => demarrerEssai('2027-03-21', 960))]);
+  await pret(p);
+  const pendant = await p.evaluate(() => {
+    faites.add(PISTES[1].id);
+    enregistrerChoix();
+    $('#trkB').click(); // pas d'enregistrement GPS pendant l'essai
+    return {
+      jour: aujourdhui(),
+      heure: heureTexte(minutesMaintenant()),
+      bandeau: !$('#simB').hidden,
+      rec: ENREGISTREMENT
+    };
+  });
+  assert.deepEqual(pendant, { jour: '2027-03-21', heure: '16:00', bandeau: true, rec: false });
+  await Promise.all([p.waitForEvent('load'), p.evaluate(() => arreterEssai(true))]);
+  await pret(p);
+  const apres = await p.evaluate(() => ({
+    jour: aujourdhui(),
+    done: localStorage.getItem('tvi3.done'),
+    copie: localStorage.getItem('tvi3.simBk'),
+    bandeau: !$('#simB').hidden
+  }));
+  assert.deepEqual(apres, { jour: '2026-12-16', done: avant, copie: null, bandeau: false });
+  assert.deepEqual(errs, []);
+  await p.close();
+});
+
+test('alerte de retour : reste affichée jusqu’à « J’ai vu »', async () => {
+  const r = await page.evaluate(async () => {
+    alerteRetour(14, 'Retour : partir avant 16:24');
+    await new Promise(f => setTimeout(f, 4000));
+    const vue = !$('#retAlert').hidden;
+    $('#retAOk').click();
+    return { vue, apres: !$('#retAlert').hidden, role: $('#retAlert').getAttribute('role') };
+  });
+  assert.deepEqual(r, { vue: true, apres: false, role: 'alert' });
+});
+
+test('météo : une valeur manquante dans la prévision s’affiche « — », pas « 0 km/h » ni « soleil »', async () => {
+  const r = await page.evaluate(() => {
+    const d = aujourdhui(),
+      time = [...Array(24).keys()].map(h => d + 'T' + String(h).padStart(2, '0') + ':00'),
+      col = v => time.map(() => v),
+      h = {
+        time,
+        temperature_2m: col(-4),
+        wind_speed_10m: col(null),
+        wind_gusts_10m: col(null),
+        cloud_cover: col(null),
+        visibility: col(null),
+        freezing_level_height: col(1800),
+        snowfall: col(0),
+        weather_code: col(0)
+      };
+    METEO = { t: Date.now(), d: [h, h, h] };
+    const now = $('#tdWx') ? (afficherEcran('vToday'), afficherAujourdhui(), $('#tdWx').textContent) : '',
+      actualiser = !!$('#tdWx #wxR'),
+      heures = String(meteoHeuresHTML()),
+      pret = texteFraicheur(Date.now(), 720, 'Prévision');
+    METEO = null;
+    return { now, actualiser, heures, pret };
+  });
+  // le bas de la carte (fraîcheur de la prévision, bouton Actualiser) est du HTML, pas du texte affiché tel quel
+  assert.doesNotMatch(r.now, /<p|<button/);
+  assert.equal(r.actualiser, true);
+  assert.match(r.now, /Prévision Open-Meteo de \d\d h \d\d \(à l'instant\)/);
+  // « Prêt à partir ? » (avant le séjour) : la même ligne, en texte simple
+  assert.match(r.pret, /^Prévision de \d\d h \d\d \(à l'instant\)$/);
+  assert.match(r.now, /rafales —/);
+  assert.doesNotMatch(r.now, /0 km\/h/);
+  assert.doesNotMatch(r.heures, /soleil|0 km\/h/);
+  assert.match(r.heures, /—/);
+});
+
+test('Aujourd’hui : la carte utile au moment de la journée s’ouvre d’elle-même', async () => {
+  const ouvert = async date => {
+    const { page: p } = await openApp(browser, server.url, { date });
+    const r = await p.evaluate(() => {
+      afficherEcran('vToday');
+      return ['tdGo', 'tdDay', 'tdHome', 'tdWx'].filter(id => $('#' + id) && $('#' + id).open);
+    });
+    await p.close();
+    return r;
+  };
+  assert.deepEqual(await ouvert('2027-03-22T10:30:00+01:00'), ['tdGo']); // en journée : aller quelque part
+  assert.deepEqual(await ouvert('2027-03-22T15:40:00+01:00'), ['tdHome']); // l'après-midi : rentrer
+  assert.deepEqual(await ouvert('2027-03-22T20:00:00+01:00'), ['tdWx']); // le soir : la météo de demain
+  assert.deepEqual(await ouvert('2027-02-10T19:00:00+01:00'), []); // avant le séjour : rien d'imposé
+});

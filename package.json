@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test --test-timeout=390000 \"tests/*.test.mjs\"",
+    "test:court": "node --test --test-timeout=390000 --test-reporter=./tools/rapport-court.mjs",
     "test:safari": "NAVIGATEUR=webkit node --test --test-timeout=390000 \"tests/*.test.mjs\"",
     "sw": "node tools/build-sw.mjs",
     "types": "tsc -p jsconfig.json",

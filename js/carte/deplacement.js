@@ -28,7 +28,7 @@ export function ajusterIcones() {
   calqueCarte.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', s));
 }
 // Taille des étiquettes selon le zoom : variables CSS posées sur la carte (CSSOM, permis par la CSP ; une
-// feuille <style> écrite par le script serait refusée sans 'unsafe-inline'). Règles dans css/app.css (.lbl).
+// feuille <style> écrite par le script serait refusée sans 'unsafe-inline'). Règles dans css/carte.css (.lbl).
 export function ajusterTextes() {
   const u = unite() / zoom;
   const f = carteSvg.classList.contains('photo') ? 1.6 : 1;
