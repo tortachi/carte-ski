@@ -7,11 +7,18 @@ import { readJSON } from './aide.mjs';
 import { ACCES_REMONTEES, corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../js/base/plan-officiel.js';
 import { rangPiste } from '../js/base/constantes.js';
 import { cle } from '../js/base/outils.js';
-import { compacterReseau, noeudProche, noeudsProches, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
+import {
+  compacterReseau,
+  noeudProche,
+  noeudsDepart,
+  noeudsProches,
+  noeudsVillage,
+  reparerReseau
+} from '../js/logique/reseau.js';
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../js/logique/itineraire.js';
 import { cheminLisse, etiquettesVisibles, projeterSchema, simplifier } from '../js/logique/schema.js';
 import { qualifierPositionGps, validerPositionGps } from '../js/logique/gps.js';
-import { pastilleRetour } from '../js/logique/retour.js';
+import { pastilleRetour, texteSansRetour } from '../js/logique/retour.js';
 
 // données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
 const D = readJSON('data.json');
@@ -346,6 +353,23 @@ test('pastille de retour : une position ancienne est signalée', () => {
   assert.doesNotMatch(pastilleRetour(LIMITES, 900, 1).texte, /position/);
   assert.match(
     pastilleRetour(LIMITES, 900, 38).texte,
-    /partir avant 15:47 · 47 min · GPS perdu, position d'il y a 38 min$/
+    /partir avant 15:47 · 47 min · GPS faible, position d'il y a 38 min$/
   );
+});
+
+test('départ : pas de nœud de départ plus haut que soi (retour « sans remontée » trop optimiste)', () => {
+  const n = 3244,
+    [x, y] = [G.X[2 * n], G.X[2 * n + 1]],
+    libre = src => !!chemin(src, village('valdaille'), 1155, 2, {}, { noTrain: true });
+  assert.equal(libre([n]), false, 'après la fermeture, plus de retour depuis ce point exact');
+  assert.equal(libre(noeudsDepart(G, x, y)), false);
+  for (let i = 0; i < G.N; i += 37) {
+    const c = noeudsDepart(G, G.X[2 * i], G.X[2 * i + 1]);
+    assert.ok(c.length && c.every(k => G.Z[k] <= G.Z[c[0]] + 5));
+  }
+});
+
+test('retour impossible à ce niveau : le message dit quoi faire', () => {
+  assert.match(texteSansRetour(3), /noire.*pisteurs/);
+  assert.match(texteSansRetour(4), /Pas de retour trouvé.*taxi/);
 });

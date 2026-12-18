@@ -3,7 +3,7 @@
  * PISTES = pistes, REMONTEES = remontées, POINTS = points (data.json), parId = index par identifiant,
  * faites / favoris / mesPoints = pistes faites, favoris, points perso (stockage local, clés « tvi3.* »),
  * REGLAGES = réglages, MA_POSITION = position GPS actuelle (null si le GPS ne répond plus), DERNIERE_POSITION = la
- * dernière reçue, gardée après une coupure pour le SOS et l'heure de retour (jamais enregistrée),
+ * dernière reçue, gardée après une coupure pour le SOS ; DERNIERE_PRECISE = la dernière assez précise pour l'heure de retour,
  * CARTE_X/CARTE_Y/CARTE_LARGEUR/CARTE_HAUTEUR = cadre de la carte.
  * Rempli au démarrage par demarrer (js/demarrage.js). Une variable modifiée depuis un autre fichier passe par sa
  * fonction changerX : un import ne se réaffecte pas.
@@ -13,6 +13,7 @@ import { $, carteSvg, choisir, estHeure, estJour, nomSur, objet, tableau } from 
 import { corrigerAvecPlan, VILLAGES } from './base/plan-officiel.js';
 import { SAISON } from './base/saison.js';
 import { ecrire, lire } from './base/stockage.js';
+import { positionFiable } from './logique/gps.js';
 /* ================= État ================= */
 export let PISTES = [],
   REMONTEES = [],
@@ -23,6 +24,7 @@ export let HEURE_SOLEIL = null,
   imageSoleil3d = null,
   MA_POSITION = null,
   DERNIERE_POSITION = null,
+  DERNIERE_PRECISE = null,
   JOURNEE,
   GUIDAGE = null,
   FAITES_LE = {};
@@ -161,9 +163,15 @@ export const changerFAITES_LE = v => (FAITES_LE = v);
 export const changerGUIDAGE = v => (GUIDAGE = v);
 export const changerMA_POSITION = v => {
   if (v) DERNIERE_POSITION = v;
+  if (positionFiable(v)) DERNIERE_PRECISE = v;
   return (MA_POSITION = v);
 };
-export const changerDERNIERE_POSITION = v => (DERNIERE_POSITION = v); // pour les tests
+export const changerDERNIERE_PRECISE = v => (DERNIERE_PRECISE = v); // pour les tests
+// position d'avant un rechargement de la page (gps/suivi.js)
+export const reprendrePosition = v => {
+  if (!DERNIERE_POSITION) DERNIERE_POSITION = v;
+  if (!DERNIERE_PRECISE && positionFiable(v)) DERNIERE_PRECISE = v;
+};
 export const changerPANNEAU = v => (PANNEAU = v);
 export const changerHEURE_SOLEIL = v => (HEURE_SOLEIL = v);
 export const changerFondCarte = v => (fondCarte = v);

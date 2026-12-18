@@ -315,7 +315,8 @@ test('vent : seuils, marge, créneau en cours compris, prévision trop vieille i
   // à 14 h 20, le créneau de 14 h compte encore ; à 15 h, il est passé
   assert.equal(risqueVent(h => (h === 14 ? 70 : 20), 860, 10).niveau, 2);
   assert.equal(risqueVent(h => (h === 14 ? 70 : 20), 900, 10).niveau, 0);
-  assert.equal(risqueVent(r(90), 600, 181).niveau, 0, 'prévision de plus de 3 h');
+  assert.equal(risqueVent(r(90), 600, 300).niveau, 2, 'prévision du matin encore utile');
+  assert.equal(risqueVent(r(90), 600, 24 * 60 + 1).niveau, 0, 'prévision de plus d’un jour');
   assert.equal(risqueVent(r(null), 600, 10).niveau, 0, 'valeurs manquantes');
   const m = masqueExposees(D.lifts, REMONTEES_EXPOSEES, cle);
   assert.equal(

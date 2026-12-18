@@ -10,8 +10,10 @@
 export const SEUIL_MODERE = 45;
 export const SEUIL_FORT = 60;
 export const MARGE_VENT = 30;
-// une prévision plus vieille que cela (minutes) ne sert pas à prévenir
-export const AGE_MAX_PREVISION = 180;
+// Une prévision reçue le matin prévient encore l'après-midi (souvent sans réseau) : mieux vaut une alerte datée que
+// pas d'alerte. Au-delà de PREVISION_ANCIENNE (minutes), son âge est affiché ; au-delà d'un jour, elle est ignorée.
+export const PREVISION_ANCIENNE = 180;
+export const AGE_MAX_PREVISION = 24 * 60;
 // heures de ski regardées (heure pleine de début de chaque créneau)
 const HEURES = [9, 10, 11, 12, 13, 14, 15, 16];
 

@@ -15,8 +15,11 @@ import {
   CARTE_X,
   CARTE_Y,
   changerMA_POSITION,
+  DERNIERE_POSITION,
+  GUIDAGE,
   MA_POSITION,
   REGLAGES,
+  reprendrePosition,
   VUE_3D
 } from '../etat.js';
 /*
@@ -267,17 +270,18 @@ export function reprendreEnregistrement() {
   if (GPS_DISPONIBLE && !GPS_REFUSE && !DECALAGE_ESSAI && d === aujourdhui()) demarrerEnregistrement(true);
   else ecrire(CLE_ENREGISTREMENT, '');
 }
-/* Écran toujours allumé pendant l'enregistrement. iOS relâche ce verrou dès que l'appli passe en arrière-plan :
+/* Écran toujours allumé pendant l'enregistrement et le guidage. iOS relâche ce verrou dès que l'appli passe en arrière-plan :
  * on le reprend au retour. Un seul verrou à la fois : en redemander un sans rendre le précédent le laissait
  * actif après « Arrêter » (l'écran ne se mettait plus en veille, batterie vidée). */
 export async function garderEcranAllume() {
   if (!('wakeLock' in navigator) || (verrouEcran && !verrouEcran.released)) return;
   try {
     verrouEcran = await navigator.wakeLock.request('screen');
-    if (!ENREGISTREMENT) liberEcran(); // arrêté pendant la demande
+    liberEcran(); // sans effet, sauf si tout s'est arrêté pendant la demande
   } catch (e) {}
 }
 export function liberEcran() {
+  if (ENREGISTREMENT || GUIDAGE) return; // l'autre en a encore besoin
   try {
     verrouEcran && verrouEcran.release();
   } catch (e) {}
@@ -285,8 +289,23 @@ export function liberEcran() {
 }
 // un seul écouteur pour toute la vie de l'appli (avant, chaque « Démarrer » en ajoutait un de plus)
 document.addEventListener('visibilitychange', () => {
-  if (ENREGISTREMENT && document.visibilityState === 'visible') garderEcranAllume();
+  if ((ENREGISTREMENT || GUIDAGE) && document.visibilityState === 'visible') garderEcranAllume();
 });
+/* Dernière position gardée pour le SOS si la page est rechargée (mise à jour, ou iOS qui la ferme pendant l'appel au
+ * 112). Dans sessionStorage : elle disparaît avec l'onglet, et n'est ni dans les sauvegardes ni envoyée. */
+const CLE_POSITION = 'tvi3.pos';
+function garderPosition() {
+  try {
+    if (DERNIERE_POSITION) sessionStorage.setItem(CLE_POSITION, JSON.stringify(DERNIERE_POSITION));
+  } catch (e) {} // stockage refusé : elle reste en mémoire
+}
+document.addEventListener('visibilitychange', () => document.hidden && garderPosition());
+window.addEventListener('pagehide', garderPosition);
+try {
+  const p = JSON.parse(sessionStorage.getItem(CLE_POSITION)),
+    nombres = p && [p.x, p.y, p.t].every(Number.isFinite) && (p.acc === null || Number.isFinite(p.acc));
+  if (nombres && Math.abs(Date.now() - p.t) < 12 * 3600e3) reprendrePosition(p);
+} catch (e) {} // rien de gardé, ou illisible
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
 export const changerENREGISTREMENT = v => (ENREGISTREMENT = v);
 export const changerSuiviGps = v => (suiviGps = v);

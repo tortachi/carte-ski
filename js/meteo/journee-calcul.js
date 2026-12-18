@@ -9,7 +9,7 @@ import { JOURNEE, parId, PISTES, REGLAGES, trouverElement } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
 import { VITESSES } from '../logique/itineraire.js';
 import { noeudProche, noeudSurPiste } from '../logique/reseau.js';
-import { dijkstra, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
+import { departDemain, dijkstra, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { raisonSansTrajet } from '../trajet/navettes.js';
 import { afficherTrajet, coordonneesTrajet } from '../trajet/trace.js';
@@ -108,7 +108,7 @@ function ordreJournee(C) {
 }
 // Réalisation de l'ordre choisi avec les horaires réels : étapes, tracé, chiffres
 function deroulerJournee(C, order) {
-  const { G, S, H, T, LN, LT, LD, dep, maxr, lunch } = C;
+  const { G, S, H, T, LN, LT, LD, dep, maxr, lunch, demain } = C;
   let t = dep,
     curN = S,
     segs = [],
@@ -128,7 +128,7 @@ function deroulerJournee(C, order) {
     warn = '';
   const GST = [];
   const leg = dst => {
-    const R = dijkstra(G, curN, dst, t, maxr);
+    const R = dijkstra(G, curN, dst, t, maxr, { demain });
     if (!R) return null;
     const Sm = resumerTrajet(G, R);
     GST.push(...Sm.steps);
@@ -155,7 +155,7 @@ function deroulerJournee(C, order) {
     if (it === 'L') {
       const Sm = leg([LN]);
       if (!Sm) {
-        warn = `Le restaurant ${raisonSansTrajet(G, curN, [LN], t, maxr)}.`;
+        warn = `Le restaurant ${raisonSansTrajet(G, curN, [LN], t, maxr, demain)}.`;
         break;
       }
       if (t < LT - 30) t = LT - 30;
@@ -179,7 +179,7 @@ function deroulerJournee(C, order) {
       const x = T[it];
       const Sm = leg([x.top]);
       if (!Sm) {
-        warn = `${x.p.n} ${raisonSansTrajet(G, curN, [x.top], t, maxr)}.`;
+        warn = `${x.p.n} ${raisonSansTrajet(G, curN, [x.top], t, maxr, demain)}.`;
         break;
       }
       n++;
@@ -208,7 +208,7 @@ function deroulerJournee(C, order) {
   if (!warn) {
     const Sm = leg(H);
     if (!Sm) {
-      const w = raisonSansTrajet(G, curN, H, t, maxr);
+      const w = raisonSansTrajet(G, curN, H, t, maxr, demain);
       warn = /cette heure/.test(w)
         ? 'Retour à la maison impossible avant la fermeture : retirez une piste ou partez plus tôt.'
         : 'La maison ' + w + '.';
@@ -265,7 +265,7 @@ export async function optimiserJournee() {
     reseauAbsent(out, optimiserJournee);
     return;
   }
-  const S = noeudsDuLieu(G, JOURNEE.from);
+  const S = noeudsDuLieu(G, JOURNEE.from, true);
   const H = noeudsDuLieu(G, 'home:');
   if (!S.length) {
     out.innerHTML = html`<div class="warn">
@@ -274,7 +274,8 @@ export async function optimiserJournee() {
     return;
   }
   const maxr = Math.max(REGLAGES.lvl, ...L.map(p => Math.min(3, RANG_COULEUR[p.c])));
-  const dep = enMinutes(JOURNEE.dep) || 540;
+  const dep = enMinutes(JOURNEE.dep) || 540,
+    demain = departDemain(dep);
   const T = L.map(p => {
     const s = segmentPrincipal(p);
     const pi = PISTES.indexOf(p);
@@ -289,13 +290,13 @@ export async function optimiserJournee() {
   const LN = lunch ? noeudProche(G, lunch.x, lunch.y) : null;
   const LT = enMinutes(JOURNEE.lt) || 750,
     LD = JOURNEE.ld;
-  const tree = src => dijkstra(G, src, [], 660, maxr, { full: true });
+  const tree = src => dijkstra(G, src, [], 660, maxr, { full: true, demain });
   const tS = tree(S),
     tB = T.map(t => tree([t.bot])),
     tL = LN !== null ? tree([LN]) : null;
   const from = o => (o === 'S' ? tS : o === 'L' ? tL : tB[o]);
   const dTo = (o, nodes) => Math.min(...nodes.map(n => from(o)[n]));
-  const C = { G, S, H, T, LN, LT, LD, dep, maxr, lunch, dTo };
+  const C = { G, S, H, T, LN, LT, LD, dep, maxr, lunch, dTo, demain };
   const P = deroulerJournee(C, ordreJournee(C));
   const { segs, marks, VST, GST, t, n, ski, desc, nl, warn } = P;
   RESULTAT_JOURNEE = { segs, marks, steps: VST, t, n, ski, desc, nl };

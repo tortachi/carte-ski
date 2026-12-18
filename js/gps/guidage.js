@@ -7,14 +7,18 @@ import { $, avertir, distanceTexte, GPS_DISPONIBLE, heureTexte } from '../base/o
 import { minutesMaintenant } from '../base/temps.js';
 import { carteBougee, centrerSur, zoom } from '../carte/deplacement.js';
 import { changerGUIDAGE, GUIDAGE, MA_POSITION, REGLAGES } from '../etat.js';
-import { noeudsProches } from '../logique/reseau.js';
+import { positionFiable } from '../logique/gps.js';
+import { noeudsDepart } from '../logique/reseau.js';
 import { masquerSoleil } from '../meteo/soleil-neige.js';
 import { estFermee } from '../ouvertures/interface.js';
 import { dijkstra, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { changerDernierTrajet, coordonneesTrajet, dernierTrajet, dessinerTrajet } from '../trajet/trace.js';
-import { demarrerGps } from './suivi.js';
+import { demarrerGps, garderEcranAllume, liberEcran } from './suivi.js';
 /* ================= Guidage GPS ================= */
+// Position actuelle utilisable : reçue il y a moins de 2 minutes, et assez précise pour savoir sur quelle piste on est
+const AGE_MAX = 120e3;
+const positionSure = () => positionFiable(MA_POSITION) && !(Date.now() - MA_POSITION.t > AGE_MAX);
 export function demarrerGuidage(steps, opt) {
   if (!GPS_DISPONIBLE) return;
   demarrerGps();
@@ -37,6 +41,7 @@ export function demarrerGuidage(steps, opt) {
     }
   });
   changerGUIDAGE({ steps, P, cum, sIdx, i: 0, off: 0, opt: opt || {}, total: steps.reduce((a, s) => a + s.sec, 0) });
+  garderEcranAllume(); // écran verrouillé : plus de GPS, donc ni guidage ni alerte de retour
   $('#gOuv').hidden = true;
   $('#guide').classList.add('on');
   $('#banner').classList.remove('on');
@@ -50,6 +55,7 @@ export function demarrerGuidage(steps, opt) {
 }
 export function arreterGuidage() {
   changerGUIDAGE(null);
+  liberEcran();
   $('#guide').classList.remove('on', 'off');
 }
 $('#gX').onclick = arreterGuidage;
@@ -62,10 +68,10 @@ async function recalculerGuidage(g) {
   try {
     G = await reseauOuNul();
     // guidage d'un trajet à skis : le nouveau trajet reste à skis
-    if (G && MA_POSITION)
+    if (G && positionSure())
       R = dijkstra(
         G,
-        noeudsProches(G, MA_POSITION.x, MA_POSITION.y),
+        noeudsDepart(G, MA_POSITION.x, MA_POSITION.y),
         g.opt.dst,
         minutesMaintenant(),
         g.opt.maxr || REGLAGES.lvl,
@@ -89,9 +95,23 @@ const consigne = s => {
   if (s.kind === 'w') return 'Suivez le ' + s.lab.toLowerCase();
   return 'Skiez ' + s.lab;
 };
+// GPS perdu ou trop imprécis : la dernière consigne reste, mais la bande passe au rouge et dit de quand elle date
+function guidageSansPosition(g) {
+  if (g.endT) return; // déjà arrivé
+  if (!g.vu) {
+    $('#gTxt').textContent = MA_POSITION ? 'GPS trop imprécis, recherche…' : 'Recherche de votre position…';
+    return;
+  }
+  const min = Math.floor((Date.now() - g.vu) / 60e3);
+  $('#guide').classList.add('off');
+  $('#gSub').textContent =
+    `⚠ GPS ${MA_POSITION && !positionFiable(MA_POSITION) ? 'trop imprécis' : 'perdu'}${min ? ' depuis ' + min + ' min' : ''} : dernière consigne connue`;
+}
 export async function suivreGuidage() {
   const g = GUIDAGE;
-  if (!g || !MA_POSITION) return;
+  if (!g) return;
+  if (!positionSure()) return guidageSansPosition(g);
+  g.vu = MA_POSITION.t || Date.now();
   const P = g.P,
     n = P.length / 2;
   // distance au SEGMENT i→i+1 du tracé (et non à ses points : une remontée de 1,5 km n'a que deux points)
@@ -204,6 +224,8 @@ export async function suivreGuidage() {
     centrerSur(MA_POSITION.x, MA_POSITION.y, Math.max(zoom, 5));
 }
 ecouter('position', () => GUIDAGE && suivreGuidage());
+// GPS devenu muet sans signaler d'erreur : l'âge de la dernière position est revu de temps en temps
+setInterval(() => GUIDAGE && !positionSure() && suivreGuidage(), 20e3);
 /* Une remontée du trajet ferme pendant le guidage (état reçu ou signalé) : bande rouge « Tovière fermée ·
  * Nouveau trajet ». Pas de recalcul automatique en pleine descente : le skieur choisit le moment. */
 function verifierOuverturesGuidage() {
@@ -220,7 +242,8 @@ $('#gOuvB').onclick = async () => {
   if (!g) return;
   $('#gOuvB').disabled = true;
   try {
-    if (!(await recalculerGuidage(g))) avertir("Pas d'autre trajet trouvé : voir l'écran Aujourd'hui");
+    if (!positionSure()) avertir('GPS perdu ou trop imprécis : nouveau trajet impossible pour le moment');
+    else if (!(await recalculerGuidage(g))) avertir("Pas d'autre trajet trouvé : voir l'écran Aujourd'hui");
   } finally {
     $('#gOuvB').disabled = false;
   }

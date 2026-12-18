@@ -24,6 +24,16 @@ export const POSITION_PERIMEE = 240;
 export const ventDepasse = (skiVent, now) => skiVent !== null && skiVent !== undefined && skiVent < now;
 
 /**
+ * Aucun retour à ce niveau : le cas qui demande le message le plus clair.
+ * @param {number} niveau niveau qui permettrait de rentrer (2 rouge, 3 noire), 4 si aucun
+ * @returns {string}
+ */
+export const texteSansRetour = niveau =>
+  niveau === 2 || niveau === 3
+    ? `Pas de retour à votre niveau : il faut passer par une ${niveau === 2 ? 'rouge' : 'noire'}. Voyez avec les pisteurs`
+    : 'Pas de retour trouvé depuis ici : voyez avec les pisteurs, une navette ou un taxi';
+
+/**
  * reste : minutes avant l'heure limite affichée, null s'il n'y en a plus ou pas ; limite : celle dont il s'agit (les
  * alertes de la limite « vent » ne remplacent pas celles de l'heure normale, qui vient plus tard).
  * @param {HeuresLimites} D
@@ -32,7 +42,7 @@ export const ventDepasse = (skiVent, now) => skiVent !== null && skiVent !== und
  * @returns {{ texte: string, classe: ''|'warn'|'late', reste: number | null, limite: 'vent'|'ski'|'bus'|'' }}
  */
 export function pastilleRetour(D, now, agePosition = 0) {
-  const age = agePosition >= POSITION_VIEILLE ? ` · GPS perdu, position d'il y a ${dureeTexte(agePosition * 60)}` : '';
+  const age = agePosition >= POSITION_VIEILLE ? ` · GPS faible, position d'il y a ${dureeTexte(agePosition * 60)}` : '';
   /** @type {(texte: string, classe: ''|'warn'|'late', reste?: number | null, limite?: 'vent'|'ski'|'bus'|'') => any} */
   const r = (texte, classe, reste = null, limite = '') => ({ texte: texte + age, classe, reste, limite });
   if (D.free) return r(`Retour : ${dureeTexte(D.skiT)} à skis, sans remontée`, '');

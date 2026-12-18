@@ -285,6 +285,14 @@ export const noeudsProches = (G, x, y) => {
   c.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
   return c.slice(0, 10).map(v => v[1]);
 };
+// Départ d'un trajet : sans les nœuds nettement plus hauts que le plus proche. On n'y remonte pas à pied, et partir de
+// là « gratuitement » annonçait un retour à skis sans remontée alors qu'il en fallait une.
+const MONTEE_MAX = 5; // mètres
+/** @type {(G: Reseau, x: number, y: number) => number[]} */
+export const noeudsDepart = (G, x, y) => {
+  const c = noeudsProches(G, x, y);
+  return c.filter(n => G.Z[n] - G.Z[c[0]] <= MONTEE_MAX);
+};
 // Nœud de la piste pi le plus proche de (x, y) ; à défaut, le nœud le plus proche
 /**
  * @param {Reseau} G

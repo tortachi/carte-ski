@@ -5,7 +5,8 @@ import { $, brut, distanceTexte, enMinutes, heureTexte, html } from '../base/out
 import { minutesMaintenant } from '../base/temps.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { MA_POSITION, REGLAGES, REMONTEES } from '../etat.js';
-import { noeudsProches } from '../logique/reseau.js';
+import { positionFiable } from '../logique/gps.js';
+import { noeudsDepart } from '../logique/reseau.js';
 import { dijkstra, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { afficherTrajet, coordonneesTrajet } from '../trajet/trace.js';
@@ -27,9 +28,9 @@ export function retourSkis(G, top) {
 }
 async function meilleureDerniereDescente() {
   const G = await reseauOuNul();
-  if (!G || !MA_POSITION) return null;
+  if (!G || !positionFiable(MA_POSITION)) return null;
   const now = minutesMaintenant(),
-    src = noeudsProches(G, MA_POSITION.x, MA_POSITION.y),
+    src = noeudsDepart(G, MA_POSITION.x, MA_POSITION.y),
     home = noeudsDuLieu(G, 'home:');
   if (src.some(s => home.includes(s))) return { atHome: true };
   const tree = dijkstra(G, src, [], now, REGLAGES.lvl, { full: true });

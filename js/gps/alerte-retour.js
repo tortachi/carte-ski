@@ -5,10 +5,11 @@ import { ecouter, signaler } from '../base/evenements.js';
 import { $, GPS_DISPONIBLE } from '../base/outils.js';
 import { aujourdhui, minutesMaintenant } from '../base/temps.js';
 import { afficherEcran } from '../ecrans/navigation.js';
-import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CARTE_Y, DERNIERE_POSITION, MA_POSITION, REGLAGES } from '../etat.js';
-import { noeudsProches } from '../logique/reseau.js';
-import { pastilleRetour, POSITION_PERIMEE } from '../logique/retour.js';
-import { dernierDepart, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
+import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CARTE_Y, DERNIERE_PRECISE, MA_POSITION, REGLAGES } from '../etat.js';
+import { positionFiable } from '../logique/gps.js';
+import { noeudsDepart } from '../logique/reseau.js';
+import { pastilleRetour, POSITION_PERIMEE, texteSansRetour } from '../logique/retour.js';
+import { dernierDepart, niveauRetour, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
 import { suiviGps } from './suivi.js';
 /* ================= Alerte retour automatique ================= */
@@ -19,9 +20,16 @@ export async function verifierRetour(force) {
   const now = minutesMaintenant();
   if (!force && Date.now() - derniereVerifRetour < 55000) return;
   const p = $('#retPill'),
-    // GPS allumé mais qui ne capte plus : on continue depuis la dernière position, son âge est affiché
-    pos = MA_POSITION || (suiviGps !== null ? DERNIERE_POSITION : null),
+    // GPS allumé mais qui ne capte plus, ou trop imprécis : on continue depuis la dernière position précise, datée
+    precise = positionFiable(MA_POSITION),
+    pos = precise ? MA_POSITION : suiviGps !== null || MA_POSITION ? DERNIERE_PRECISE : null,
     age = pos ? Math.max(0, (Date.now() - pos.t) / 60000) || 0 : 0;
+  if (!pos && MA_POSITION && now >= 11 * 60 && now <= 19 * 60) {
+    p.textContent = 'Retour : GPS trop imprécis pour calculer l’heure limite';
+    p.className = 'retpill warn';
+    p.hidden = false;
+    return;
+  }
   if (
     !pos ||
     age > POSITION_PERIMEE ||
@@ -36,10 +44,15 @@ export async function verifierRetour(force) {
     return;
   }
   derniereVerifRetour = Date.now();
+  const afficher = (texte, classe) => {
+    p.textContent = texte;
+    p.className = 'retpill ' + classe;
+    p.hidden = false;
+  };
   const G = await reseauOuNul();
   // GPS arrêté pendant le chargement du réseau
   if (!G || (!MA_POSITION && suiviGps === null)) return;
-  const src = noeudsProches(G, pos.x, pos.y),
+  const src = noeudsDepart(G, pos.x, pos.y),
     dst = noeudsDuLieu(G, 'home:');
   if (dst.some(d => Math.hypot(G.X[2 * d] - pos.x, G.X[2 * d + 1] - pos.y) < 30)) {
     p.hidden = true;
@@ -47,13 +60,13 @@ export async function verifierRetour(force) {
   }
   const D = dernierDepart(G, src, dst, REGLAGES.lvl);
   if (!D) {
-    p.hidden = true;
+    // avant : pastille cachée, justement quand on est coincé
+    const niveau = Math.min(...src.map(n => niveauRetour(G, n)));
+    afficher(texteSansRetour(niveau > REGLAGES.lvl ? niveau : 4), 'late');
     return;
   }
   const { texte, classe, reste, limite } = pastilleRetour(D, now, age);
-  p.textContent = texte;
-  p.className = 'retpill ' + classe;
-  p.hidden = false;
+  afficher(texte, classe);
   // une seule alerte même si l'appli est ouverte tard (à 10 min, les seuils 30 et 15 min sont passés tous les deux)
   const cleAlerte = th => [aujourdhui(), limite, th].join('|'),
     due = [30, 15].filter(th => reste !== null && reste <= th && !alertesDonnees[cleAlerte(th)]);
@@ -111,7 +124,7 @@ function bip() {
 }
 $('#retPill').onclick = () => {
   // position perdue : le trajet part de la dernière connue, au lieu d'attendre le GPS
-  const perdue = !MA_POSITION && DERNIERE_POSITION;
+  const perdue = !positionFiable(MA_POSITION) && DERNIERE_PRECISE;
   lieuxEnPlus.from = perdue ? ['xy:' + perdue.x + ',' + perdue.y, 'Dernière position connue'] : null;
   remplirLieux();
   $('#rFrom').value = perdue ? lieuxEnPlus.from[0] : 'gps:';

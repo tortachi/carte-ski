@@ -20,6 +20,12 @@
 // Celles demandées avec cache:'no-store' (téléchargement « Carte détaillée hors ligne ») vont directement au
 // réseau : l'appli les range elle-même dans tvi-tiles-pack, inutile d'en garder une deuxième copie ici.
 
+// Fonds de carte : EMPREINTES donne l'empreinte attendue de chaque fichier de REST ; sous la clé CLE_EMPREINTES, le
+// cache garde celle des fichiers qu'il contient vraiment. À la mise à jour, un fond inchangé est recopié de l'ancien
+// cache (rien à télécharger), et un fond qui n'arrive pas garde son ancienne image : sur un réseau faible, la carte
+// hors ligne ne perd rien. Ce qui manque est repris au lancement suivant (message « completer »).
+
+const CLE_EMPREINTES = 'sw-empreintes';
 const SKIP_MSG = 'sw-skip-msg';
 const TUILES_IGN = 'https://data.geopf.fr/wmts';
 const CACHE_TUILES = 'tvi-tiles-rt';
@@ -34,6 +40,36 @@ const DELAI_TUILE = 10000;
 async function annoncerProgres(fait, total) {
   const pages = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
   for (const p of pages) p.postMessage({ type: 'sw-progres', version: V, fait, total });
+}
+
+// empreintes des fonds d'un cache ({} pour une version d'avant ce mécanisme)
+async function lireEmpreintes(cache) {
+  try {
+    return await (await cache.match(CLE_EMPREINTES)).json();
+  } catch {
+    return {};
+  }
+}
+
+// Télécharge les fonds absents ou restés à l'ancienne image ; s'arrête à la première erreur (réseau encore faible)
+let complementEnCours = false;
+async function completer() {
+  if (complementEnCours) return;
+  complementEnCours = true;
+  try {
+    const cache = await caches.open(V),
+      presents = await lireEmpreintes(cache);
+    for (const u of REST) {
+      if (presents[u] === EMPREINTES[u]) continue;
+      await cache.add(new Request(u, { cache: 'reload' }));
+      presents[u] = EMPREINTES[u];
+      await cache.put(CLE_EMPREINTES, new Response(JSON.stringify(presents)));
+    }
+  } catch {
+    // nouvel essai au prochain lancement
+  } finally {
+    complementEnCours = false;
+  }
 }
 
 async function installer() {
@@ -53,16 +89,33 @@ async function installer() {
   await annoncerProgres(fait, total);
 
   // Fonds de carte et calques de soleil : une erreur sur l'un d'eux n'empêche pas l'installation.
+  const avant = [];
+  for (const k of anciens) {
+    const c = await caches.open(k);
+    avant.push({ c, e: await lireEmpreintes(c) });
+  }
+  const presents = {};
   for (const u of REST) {
-    try {
-      await cache.add(requete(u));
-    } catch {
-      // fichier manquant ou réseau coupé : la carte s'affichera sans ce morceau de fond
-    }
+    const copier = async a => {
+      const r = a && (await a.c.match(u));
+      if (!r) return false;
+      await cache.put(u, r);
+      presents[u] = a.e[u] || '';
+      return true;
+    };
+    if (!(await copier(avant.find(a => a.e[u] === EMPREINTES[u]))))
+      try {
+        await cache.add(requete(u));
+        presents[u] = EMPREINTES[u];
+      } catch {
+        // fichier manquant ou réseau coupé : l'ancienne image, s'il y en a une
+        for (const a of avant) if (await copier(a)) break;
+      }
     fait++;
     if (fait % 10 === 0 || fait === total) await annoncerProgres(fait, total);
   }
 
+  await cache.put(CLE_EMPREINTES, new Response(JSON.stringify(presents)));
   await cache.put(SKIP_MSG, new Response('1'));
   if (ancienneSansSkip) await self.skipWaiting();
 }
@@ -79,6 +132,7 @@ self.addEventListener('activate', e => e.waitUntil(activer()));
 
 self.addEventListener('message', e => {
   if (e.data === 'skip') self.skipWaiting();
+  else if (e.data === 'completer') e.waitUntil(completer());
   else if (e.data === 'ver' && e.ports[0]) e.ports[0].postMessage(V);
 });
 

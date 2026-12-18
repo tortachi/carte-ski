@@ -46,6 +46,16 @@ for (const f of [...CORE, ...REST]) {
   hash.update(f + '\0');
   hash.update(readFileSync(join(ROOT, f)));
 }
+// Empreinte de chaque fond : une mise à jour recopie ceux qui n'ont pas changé au lieu de les retélécharger
+const EMPREINTES = Object.fromEntries(
+  REST.map(f => [
+    f,
+    createHash('sha256')
+      .update(readFileSync(join(ROOT, f)))
+      .digest('hex')
+      .slice(0, 10)
+  ])
+);
 const version = hash.digest('hex').slice(0, 10);
 
 const sw = `// Service worker : carte utilisable hors-ligne. Version ${version}
@@ -53,6 +63,7 @@ const sw = `// Service worker : carte utilisable hors-ligne. Version ${version}
 const V='ski-${version}';
 const CORE=${JSON.stringify(['./', ...CORE])};
 const REST=${JSON.stringify(REST)};
+const EMPREINTES=${JSON.stringify(EMPREINTES)};
 ${BODY}
 `;
 

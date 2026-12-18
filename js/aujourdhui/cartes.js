@@ -30,6 +30,7 @@ import {
   POINTS_METEO,
   valeurMeteo
 } from '../meteo/meteo.js';
+import { positionFiable } from '../logique/gps.js';
 import { ventDepasse } from '../logique/retour.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { conditionsHTML } from '../meteo/soleil-neige.js';
@@ -265,8 +266,15 @@ export async function calculerHeureLimite() {
     reseauAbsent($('#tdDeadR'), calculerHeureLimite);
     return;
   }
-  const src = noeudsDuLieu(G, 'gps:'),
+  const src = noeudsDuLieu(G, 'gps:', true),
     dst = noeudsDuLieu(G, 'home:');
+  if (!positionFiable(MA_POSITION)) {
+    resumeRetourMaison(null);
+    o.innerHTML = brut(
+      '<div class="warn">Position GPS trop imprécise pour calculer l’heure de retour : réessayez à découvert.</div>'
+    );
+    return;
+  }
   if (!src.length) {
     o.innerHTML = brut('<div class="warn">Votre position est trop loin des pistes pour calculer le retour.</div>');
     return;
@@ -335,7 +343,7 @@ export async function heureLimiteMaison() {
     if (sel.value) reseauAbsent($('#tdDeadR'), heureLimiteMaison);
     return;
   }
-  const src = noeudsDuLieu(G, sel.value),
+  const src = noeudsDuLieu(G, sel.value, true),
     dst = noeudsDuLieu(G, 'home:');
   if (!src.length) {
     out.innerHTML = '';

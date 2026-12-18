@@ -6,17 +6,17 @@ import { REGLAGES, remonteeParNom } from '../etat.js';
 import { dijkstra } from './calcul.js';
 const NIVEAU_PLURIEL = ['', 'bleues', 'rouges', 'noires'],
   NIVEAU_SINGULIER = ['', 'bleue', 'rouge', 'noire'];
-export function raisonSansTrajet(G, src, dst, t, maxr) {
-  if (t > OUVERTURE && dijkstra(G, src, dst, OUVERTURE, maxr))
+export function raisonSansTrajet(G, src, dst, t, maxr, demain = false) {
+  if (t > OUVERTURE && dijkstra(G, src, dst, OUVERTURE, maxr, { demain }))
     return "n'est plus accessible à cette heure : remontées fermées";
-  if (REGLAGES.nobus && dijkstra(G, src, dst, Math.min(t, OUVERTURE), maxr, { noBus: false }))
+  if (REGLAGES.nobus && dijkstra(G, src, dst, Math.min(t, OUVERTURE), maxr, { noBus: false, demain }))
     return "n'est pas accessible sans navette : décochez « Sans navette ni train »";
   if (REGLAGES.mode && REGLAGES.mode !== 'ski')
     return REGLAGES.mode === 'pieton'
       ? "n'est pas accessible à pied : seules les remontées ouvertes aux piétons sont utilisées (mode réglable dans « Aller à… »)"
       : "n'est pas accessible en ski de fond : seules les remontées ouvertes au ski de fond sont utilisées (mode réglable dans « Aller à… »)";
   for (let l = maxr + 1; l <= 3; l++)
-    if (dijkstra(G, src, dst, OUVERTURE, l))
+    if (dijkstra(G, src, dst, OUVERTURE, l, { demain }))
       return `n'est pas accessible en restant sur les pistes ${NIVEAU_PLURIEL[maxr]} : il faut passer par une ${NIVEAU_SINGULIER[l]} (niveau réglable dans « Aller à… »)`;
   return "n'est pas accessible depuis ce point";
 }

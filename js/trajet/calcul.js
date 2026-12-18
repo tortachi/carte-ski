@@ -2,16 +2,17 @@
  * Calcul de trajet côté appli : chargement du réseau (graph.json), et appels aux calculs de js/logique/
  * avec les données de l'appli (pistes, remontées, réglages). Heure limite pour rentrer (dernierDepart).
  */
-import { OUVERTURE } from '../base/constantes.js';
+import { DEPART_MAX, OUVERTURE } from '../base/constantes.js';
 import { afficherErreur, enMinutes, EST_IOS, html } from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { segmentPrincipal } from '../carte/geometrie.js';
 import { MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
 import { plusCourtChemin, retourPossible } from '../logique/itineraire.js';
-import { masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
+import { masqueDemain, masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
 import {
   compacterReseau,
   noeudProche,
+  noeudsDepart,
   noeudsProches,
   noeudSurPiste,
   noeudsVillage,
@@ -37,19 +38,19 @@ export function reseau() {
 }
 export const reseauOuNul = () => reseau().catch(() => null);
 // Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
-export function noeudsRetour(G, lvl) {
+export function noeudsRetour(G, lvl, demain = false) {
   G.ret = G.ret || {};
-  const kk = [lvl, REGLAGES.home, !!REGLAGES.nobus, REGLAGES.mode || 'ski', signatureOuvertures()].join('|');
+  const kk = [lvl, REGLAGES.home, !!REGLAGES.nobus, REGLAGES.mode || 'ski', demain, signatureOuvertures()].join('|');
   // une remontée qui ferme ou rouvre change les points d'où l'on peut rentrer : on ne garde que la dernière liste
   if (G.retSig !== signatureOuvertures()) {
     G.ret = {};
     G.retSig = signatureOuvertures();
   }
-  return (G.ret[kk] ||= retourPossible(G, donnees(), lvl, noeudsDuLieu(G, 'home:')));
+  return (G.ret[kk] ||= retourPossible(G, donnees(demain), lvl, noeudsDuLieu(G, 'home:')));
 }
 // Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
-export const niveauRetour = (G, n) => {
-  for (const l of [1, 2, 3]) if (noeudsRetour(G, l)[n]) return l;
+export const niveauRetour = (G, n, demain) => {
+  for (const l of [1, 2, 3]) if (noeudsRetour(G, l, demain)[n]) return l;
   return 4;
 };
 export const boutonLocaliser = (cls = 'btn ghost') =>
@@ -72,9 +73,18 @@ export const reseauAbsent = (zone, relancer) =>
 // Les calculs eux-mêmes sont dans js/logique/ (sans état global, testés dans Node) ; ici, on leur passe les
 // données de l'appli. opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni
 // train (par défaut, le réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet.
-// ouv : ouvertures réelles et signalements (js/ouvertures/), null sans information
-const donnees = () => ({ pistes: PISTES, remontees: REMONTEES, reglages: REGLAGES, ouv: masqueOuvertures() });
-export const dijkstra = (G, src, dst, dep, maxr, opt) => plusCourtChemin(G, donnees(), src, dst, dep, maxr, opt);
+// ouv : ouvertures réelles et signalements (js/ouvertures/), null sans information ; pour un trajet de demain
+// (opt.demain), pas les fermetures de ce soir
+const donnees = demain => ({
+  pistes: PISTES,
+  remontees: REMONTEES,
+  reglages: REGLAGES,
+  ouv: demain ? masqueDemain() : masqueOuvertures()
+});
+// Le soir, un départ plus tôt que l'heure actuelle est pour le lendemain matin
+export const departDemain = dep => dep < minutesMaintenant() - 15 && minutesMaintenant() > DEPART_MAX;
+export const dijkstra = (G, src, dst, dep, maxr, opt) =>
+  plusCourtChemin(G, donnees(opt && opt.demain), src, dst, dep, maxr, opt);
 // le même calcul sans tenir compte des ouvertures : pour dire « évite Tovière (fermée) · +12 min »
 export const dijkstraSansOuvertures = (G, src, dst, dep, maxr, opt) =>
   plusCourtChemin(G, { ...donnees(), ouv: null }, src, dst, dep, maxr, opt);
@@ -93,6 +103,7 @@ export function dernierDepart(G, src, dst, lvl) {
     lvl,
     REGLAGES.close,
     REGLAGES.link,
+    REGLAGES.mode || 'ski',
     REGLAGES.nobus,
     REGLAGES.pace,
     REGLAGES.wait,
@@ -134,11 +145,13 @@ export function dernierDepart(G, src, dst, lvl) {
     busVent: vent && bV !== undefined && bV !== b ? (bV === null ? -1 : bV - 5) : null
   };
 }
-export function noeudsDuLieu(G, v) {
+// depart : le trajet part de ce lieu (pas de remontée à pied au départ, voir noeudsDepart)
+export function noeudsDuLieu(G, v, depart = false) {
+  const proches = depart ? noeudsDepart : noeudsProches;
   if (!v) return [];
   const [t, a] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
   if (t === 'home') return noeudsDuLieu(G, 'v:' + REGLAGES.home);
-  if (t === 'gps') return MA_POSITION ? noeudsProches(G, MA_POSITION.x, MA_POSITION.y) : [];
+  if (t === 'gps') return MA_POSITION ? proches(G, MA_POSITION.x, MA_POSITION.y) : [];
   if (t === 'v') return noeudsVillage(G, REMONTEES, a);
   if (t === 'lt' || t === 'lb') {
     const L = G.lift[+a];
@@ -146,7 +159,7 @@ export function noeudsDuLieu(G, v) {
   }
   if (t === 'xy') {
     const [x, y] = a.split(',').map(Number);
-    return noeudsProches(G, x, y);
+    return proches(G, x, y);
   }
   if (t === 'pt' || t === 'pb') {
     const p = parId[a];

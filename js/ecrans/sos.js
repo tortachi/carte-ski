@@ -15,7 +15,7 @@ import {
   squelette
 } from '../base/outils.js';
 import { pisteLaPlusProche, remonteeLaPlusProche } from '../carte/geometrie.js';
-import { altitudeEn, altitudes, deprojeter } from '../carte/relief.js';
+import { altitudeEn, ALTITUDES, altitudes, deprojeter } from '../carte/relief.js';
 import { DERNIERE_POSITION, MA_POSITION, POINTS } from '../etat.js';
 import { AIDE_GPS, changerGPS_REFUSE, demarrerGps, GPS_REFUSE } from '../gps/suivi.js';
 import { quandEcran } from './navigation.js';
@@ -65,11 +65,12 @@ export async function afficherSos() {
     }, 4000);
     return;
   }
-  await altitudes();
+  // la position ne doit pas attendre l'altitude : relief absent ou trop long à lire, on s'en passe
+  await Promise.race([altitudes().catch(() => {}), new Promise(r => setTimeout(r, 1500))]);
   const [lo, la] = deprojeter(pos.x, pos.y);
   const np = pisteLaPlusProche(pos.x, pos.y),
     nl = remonteeLaPlusProche(pos.x, pos.y);
-  const z = Math.round(altitudeEn(pos.x, pos.y));
+  const z = ALTITUDES ? Math.round(altitudeEn(pos.x, pos.y)) : null;
   const precision = pos.acc === null || !Number.isFinite(pos.acc) ? 'précision inconnue' : `±${Math.round(pos.acc)} m`;
   const secs = POINTS.filter(o => o.t === 'serv' && o.sv.includes('sec'))
     .map(o => ({ o, d: Math.hypot(o.x - pos.x, o.y - pos.y) * 10 }))
@@ -85,7 +86,7 @@ export async function afficherSos() {
     np.p && np.d < 150
       ? `${np.p.n || 'piste ' + NOM_COULEUR[np.p.c].toLowerCase() + ' sans nom'} (${NOM_COULEUR[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
-  const msg = `URGENCE ski. ${old ? releve : 'Position'} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision}), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
+  const msg = `URGENCE ski. ${old ? releve : 'Position'} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision})${z === null ? '' : `, altitude ≈ ${z} m`}. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
   o.innerHTML = html`${old ? html`<div class="warn"><b>${releve}</b> : le GPS ne capte plus. Vous avez bougé depuis ? Dites-le aux secours. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
     <p class="fs18 my4">
       <b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br /><span class="small"
@@ -93,7 +94,7 @@ export async function afficherSos() {
       >
     </p>
     <p>
-      Altitude ≈ <b>${z} m</b><br />Piste :
+      ${z === null ? '' : html`Altitude ≈ <b>${z} m</b><br />`}Piste :
       <b>${pz}</b
       >${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${Math.round(nl.d)} m` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${distanceTexte(ps.d)}` : ''}
     </p>
