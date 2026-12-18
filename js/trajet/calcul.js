@@ -3,7 +3,7 @@
  * avec les données de l'appli (pistes, remontées, réglages). Heure limite pour rentrer (dernierDepart).
  */
 import { OUVERTURE } from '../base/constantes.js';
-import { brut, enMinutes, EST_IOS, html } from '../base/outils.js';
+import { afficherErreur, enMinutes, EST_IOS, html } from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { segmentPrincipal } from '../carte/geometrie.js';
 import { MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
@@ -62,9 +62,13 @@ export function basDePiste(G, pi) {
   }
   return G.bot[pi];
 }
-export const RESEAU_ABSENT = brut(
-  '<div class="warn">Le calcul de trajet n\'a pas pu se charger. Reconnectez-vous une fois au réseau puis réessayez.</div>'
-);
+export const reseauAbsent = (zone, relancer) =>
+  afficherErreur(
+    zone,
+    "Le calcul de trajet n'a pas pu se charger",
+    "Il se télécharge une seule fois : connectez-vous au réseau, puis réessayez. La carte et l'écran SOS restent utilisables.",
+    relancer
+  );
 // Les calculs eux-mêmes sont dans js/logique/ (sans état global, testés dans Node) ; ici, on leur passe les
 // données de l'appli. opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni
 // train (par défaut, le réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet.

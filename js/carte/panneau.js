@@ -28,6 +28,7 @@ export function fermerFiche() {
   surligner(null);
 }
 
+$('#sheetX').onclick = fermerFiche;
 // glisser vers le bas pour fermer
 {
   let y0 = null;

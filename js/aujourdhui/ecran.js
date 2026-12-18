@@ -159,6 +159,8 @@ export function afficherAujourdhui() {
   const slot = momentDeLaJournee(),
     [op, fo] = ORDRE_CARTES[slot];
   // les parties que l'utilisateur a dépliées restent dépliées quand l'écran se redessine
+  // le bouton qui avait le focus est redessiné : on le lui rend (clavier, lecteur d'écran)
+  const actif = $('#vToday').contains(document.activeElement) ? document.activeElement.id : '';
   const openIds = [...document.querySelectorAll('#tdTop details[open][id], #tdOut details[open][id]')].map(d => d.id);
   $('#tdTop').innerHTML =
     html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteInstallation()}${carteSauvegarde()}${carteResume()}`;
@@ -169,6 +171,7 @@ export function afficherAujourdhui() {
     const d = document.getElementById(id);
     if (d) d.open = true;
   });
+  if (actif && document.activeElement === document.body) document.getElementById(actif)?.focus({ preventScroll: true });
   carteMesPoints();
   if (premierAffichageJour) {
     premierAffichageJour = false;
@@ -314,7 +317,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if ($('#lay').classList.contains('on')) {
-    $('#lay').classList.remove('on');
+    $('#layX').click();
     return;
   }
   if ($('#sheet').classList.contains('on')) fermerFiche();

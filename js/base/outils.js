@@ -122,10 +122,53 @@ export const dureeTexte = s => {
   return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0');
 };
 
+/* ================= États d'une zone : chargement, erreur ================= */
+/** Squelette de n lignes grises ; le texte n'est lu que par les lecteurs d'écran @type {(texte: string, n?: number) => SafeHTML} */
+export const squelette = (texte, n = 3) =>
+  html`<div class="sk" role="status">
+    <span class="vh">${texte}</span>${Array(n).fill(brut('<i class="skl"></i>'))}
+  </div>`;
+/**
+ * Erreur affichée à l'endroit où le résultat était attendu : ce qui s'est passé, quoi faire, et un bouton.
+ * @param {HTMLElement} zone
+ * @param {string} titre
+ * @param {string} texte
+ * @param {() => void} relancer
+ */
+export function afficherErreur(zone, titre, texte, relancer) {
+  zone.innerHTML = /** @type {any} */ (
+    html`<div class="warn etat" role="alert">
+      <b>${titre}</b>
+      <p>${texte}</p>
+      <button class="btn" type="button">Réessayer</button>
+    </div>`
+  );
+  const b = zone.querySelector('button');
+  if (b)
+    b.onclick = () => {
+      // le bouton disparaît avec l'erreur : le focus reste dans la zone au lieu de repartir en haut de la page
+      zone.tabIndex = -1;
+      zone.focus({ preventScroll: true });
+      relancer();
+    };
+}
+/** Phrase courte lue par les lecteurs d'écran, sans rien afficher @param {string} t */
+export function annoncer(t) {
+  const el = $('#annonce');
+  if (!el) return;
+  el.textContent = '';
+  setTimeout(() => (el.textContent = t), 50);
+}
+
 /* ================= Message bref en bas de l'écran ================= */
 let minuterieAvis = 0;
-/** @param {string} t */
-export function avertir(t) {
+/**
+ * Reste affiché le temps de le lire (selon sa longueur), ou jusqu'à ce qu'on le ferme si garder est vrai
+ * (message qui demande une action). Mise en forme : #toast dans css/app.css.
+ * @param {string} t
+ * @param {boolean} [garder]
+ */
+export function avertir(t, garder = false) {
   let el = $('#toast');
   if (!el) {
     el = document.createElement('div');
@@ -133,14 +176,19 @@ export function avertir(t) {
     // lu par VoiceOver sans déplacer le focus
     el.setAttribute('role', 'status');
     el.setAttribute('aria-live', 'polite');
-    el.style.cssText =
-      'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#10212c;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;z-index:30;max-width:90%;text-align:center;box-shadow:0 4px 16px #0005';
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.setAttribute('aria-label', 'Fermer le message');
+    x.textContent = '✕';
+    x.onclick = () => (el.hidden = true);
+    el.append(document.createElement('span'), x);
     document.body.appendChild(el);
   }
-  el.textContent = t;
-  el.style.display = 'block';
+  el.firstElementChild.textContent = t;
+  el.hidden = false;
   clearTimeout(minuterieAvis);
-  minuterieAvis = setTimeout(() => (el.style.display = 'none'), 2600);
+  // 15 caractères par seconde environ, 4 s au moins
+  if (!garder) minuterieAvis = setTimeout(() => (el.hidden = true), Math.max(4000, 1500 + t.length * 65));
 }
 
 // Fait défiler jusqu'à el seulement le panneau qui le contient : scrollIntoView décalait aussi <main>
@@ -156,6 +204,9 @@ export function faireDefilerVers(el, smooth) {
   let p = el.parentElement;
   while (p && !/(auto|scroll)/.test(getComputedStyle(p).overflowY)) p = p.parentElement;
   if (!p) return;
-  const top = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - 8;
-  p.scrollTo({ top: Math.max(0, top), behavior: smooth ? 'smooth' : 'auto' });
+  // scroll-margin-top (css/app.css) : place du sommaire qui reste en haut de Séjour
+  const marge = parseFloat(getComputedStyle(el).scrollMarginTop) || 8;
+  const top = el.getBoundingClientRect().top - p.getBoundingClientRect().top + p.scrollTop - marge;
+  const anime = smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  p.scrollTo({ top: Math.max(0, top), behavior: anime ? 'smooth' : 'auto' });
 }

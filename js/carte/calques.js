@@ -42,8 +42,12 @@ export function afficherCalques() {
   desencombrer();
 }
 $('#layBtn').onclick = () => {
-  $('#lay').classList.toggle('on');
   fermerFiche();
+  if ($('#lay').classList.toggle('on')) $('#layX').focus({ preventScroll: true });
+};
+$('#layX').onclick = () => {
+  $('#lay').classList.remove('on');
+  $('#layBtn').focus();
 };
 $('#lay').addEventListener('click', e => {
   const a = e.target.closest('[data-grp]');

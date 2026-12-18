@@ -37,23 +37,27 @@
 <meta name="apple-mobile-web-app-title" content="Ski Val-Tignes">
 </head>
 <body>
+<a class="skip" id="skip" href="#contenu">Aller au contenu</a>
+<noscript><p class="warn">Cette carte a besoin de JavaScript : activez-le dans les réglages du navigateur, puis rechargez la page.</p></noscript>
+<!-- annonces courtes pour les lecteurs d'écran (annoncer, js/base/outils.js) -->
+<div class="vh" id="annonce" role="status"></div>
 
 <header><h1>Tignes – Val d'Isère</h1><p id="hdrSub">300 km · 1550 → 3456 m</p><span id="offB" class="offb" hidden>Hors ligne</span><button id="ouvB" class="ouvb" hidden aria-haspopup="dialog"></button><button id="simB" class="simb" hidden></button></header>
 <div id="retAlert" class="retalert" role="alert" hidden><b id="retAT"></b><span id="retAS"></span><div class="row"><button class="btn acc" id="retAGo">Voir le trajet</button><button class="btn" id="retAOk">J'ai vu</button></div></div>
 
 
-<main>
+<main id="contenu" tabindex="-1">
 <section class="view on" id="vMap" aria-label="Carte">
-  <div class="loading" id="loading">Chargement de la carte…</div>
-  <svg id="map" aria-label="Carte du domaine"><g id="vp"></g></svg>
-  <div class="topl"><button class="pill sos" id="sosBtn">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
+  <div class="loading" id="loading" role="status"><div class="tc"><span class="rond" aria-hidden="true"></span><p>Chargement de la carte…</p></div></div>
+  <svg id="map" role="group" tabindex="0" aria-label="Carte du domaine. Flèches pour se déplacer, plus et moins pour zoomer. Pour ouvrir la fiche d'une piste, utilisez Chercher."><g id="vp"></g></svg>
+  <div class="topl"><button class="pill sos" id="sosBtn">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lay">Calques</button></div>
   <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i class="sw-ok"></i>neige idéale</span><span><i class="sw-mid"></i>correcte</span><span><i class="sw-bad"></i>dure ou lourde</span><span><i class="sw-shade"></i>ombre</span></div></div>
   <div class="banner" id="banner"><div class="f1 minw0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">3D ▶</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
   <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="gnext small"></div><div class="gouv" id="gOuv" role="alert" hidden><b id="gOuvT"></b><button class="btn" id="gOuvB">Nouveau trajet</button></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
   <button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button>
-  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn bsch" id="bSch" aria-label="Plan schématique, façon plan de la station">Plan</button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="fs16 mbtn" id="zfit" aria-label="Tout voir">⤢</button></div>
+  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn bsch" id="bSch" aria-label="Schéma des pistes, façon plan de la station">Schéma</button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button><button class="mbtn" id="zin" aria-label="Zoomer">+</button><button class="mbtn" id="zout" aria-label="Dézoomer">−</button><button class="fs16 mbtn" id="zfit" aria-label="Tout voir">⤢</button></div>
   <div id="v3d" aria-label="Vue 3D">
     <canvas id="c3d"></canvas><div id="lab3d"></div>
     <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
@@ -73,18 +77,21 @@
 
 <section class="view" id="vToday" aria-label="Aujourd'hui"><div class="wrap">
   <!-- Aujourd'hui réunit tout ce qui sert dans la journée (l'ancien onglet « Trajet » y est intégré) -->
-  <div id="tdTop"><p class="small">Chargement…</p></div>
+  <div id="tdTop"><div class="sk" role="status"><span class="vh">Chargement…</span><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i></div></div>
   <details class="card tdsec" id="tdGo" open><summary><h3>Aller à…</h3></summary>
   <div id="itA">
-    <div class="fld wide"><label for="rFrom">De</label><select id="rFrom"></select></div>
-    <div class="fld wide"><label for="rTo">À</label><select id="rTo"></select></div>
+    <div class="fld"><label for="rFrom">De</label><select id="rFrom"></select><button class="tg" type="button" data-chercher="from" aria-label="Chercher le départ par son nom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
+    <div class="fld"><label for="rTo">À</label><select id="rTo" aria-describedby="rToErr"></select><button class="tg" type="button" data-chercher="to" aria-label="Chercher l'arrivée par son nom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
+    <p class="champ-err" id="rToErr" hidden></p>
     <button class="lnk" id="rSwap" type="button">⇅ Inverser départ et arrivée</button>
-    <div class="fld wide"><label>Mode</label><div class="seg" id="rMode"><button data-m="ski">Ski</button><button data-m="fond">Ski de fond</button><button data-m="pieton">À pied</button></div></div>
+    <details class="more" id="rOpt"><summary>Options <span class="small" id="rOptSum"></span></summary>
+    <div class="fld wide"><span class="fl" id="rModeL">Mode</span><div class="seg" id="rMode" role="group" aria-labelledby="rModeL"><button data-m="ski">Ski</button><button data-m="fond">Ski de fond</button><button data-m="pieton">À pied</button></div></div>
     <p class="small" id="rModeNote" hidden>Sans les pistes : seulement les remontées ouvertes aux piétons ou au ski de fond (Tignes et Val d'Isère, hiver 2026-27), les passages à pied et les navettes. Forfait piéton souvent demandé.</p>
-    <div class="fld wide" id="rLvlF"><label>Niveau</label><div class="seg" id="rLvl"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div></div>
+    <div class="fld wide" id="rLvlF"><span class="fl" id="rLvlL">Niveau max.</span><div class="seg" id="rLvl" role="group" aria-labelledby="rLvlL"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div></div>
     <div class="fld txt"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="btn ghost" id="rNow" type="button" aria-label="Partir maintenant">Maintenant</button></div>
     <label class="chk"><input type="checkbox" class="noBus" id="rNoBus"> Sans navette ni train (à skis et à pied)</label>
-    <button class="btn acc w100" id="rGo">Calculer l'itinéraire</button>
+    </details>
+    <button class="btn acc w100 mt10" id="rGo">Calculer l'itinéraire</button>
     <div id="rOut"></div>
   </div>
   </details>
@@ -113,11 +120,11 @@
 
 
 <section class="view" id="vSos" aria-label="SOS"><div class="wrap">
-  <div class="row between"><h2 class="c-danger">SOS · Urgence</h2><button class="btn ghost" id="sosBack">← Carte</button></div>
+  <div class="row between"><h2 class="c-danger" tabindex="-1">SOS · Urgence</h2><button class="btn ghost" id="sosBack">← Carte</button></div>
   <a class="sosbig" href="tel:112">Appeler le 112<small>Urgences, gratuit, même sans réseau de votre opérateur</small></a>
   <a class="bg-orange sosbig" href="tel:+33479063200">Secours des pistes<small>+33 4 79 06 32 00 · numéro indiqué sur le plan des pistes officiel 2026-27</small></a>
-  <p class="sosnum small">Aussi : SAMU <a href="tel:15"><b>15</b></a> · urgences par SMS (sourds, malentendants) <a href="sms:114"><b>114</b></a></p>
-  <div class="card"><h3>Ma position à donner</h3><div id="sosPos"><p class="small">Chargement…</p></div></div>
+  <div class="row sosnum"><a class="btn ghost ibtn nodeco f1" href="tel:15">SAMU&nbsp;: 15</a><a class="btn ghost ibtn nodeco f1" href="sms:114">SMS au 114 (sourds, malentendants)</a></div>
+  <div class="card"><h3>Ma position à donner</h3><div id="sosPos"><div class="sk" role="status"><span class="vh">Chargement…</span><i class="skl"></i><i class="skl"></i></div></div></div>
   <div class="card"><h3>Que faire en cas d'accident</h3>
    <ol class="sosl"><li><b>Protéger</b> : plantez des skis en croix en amont du blessé, ou restez au-dessus pour faire ralentir les skieurs.</li>
    <li><b>Alerter</b> : donnez le nom de la piste, le <b>numéro de la balise</b> la plus proche (les balises au bord des pistes portent un numéro), le nombre de blessés et leur état, votre nom et votre numéro.</li>
@@ -126,17 +133,18 @@
   <div class="card"><h3>Avalanche et hors-piste</h3><p>Le bulletin d'estimation du risque d'avalanche (BERA) de Météo-France concerne le hors-piste, pas les pistes balisées ouvertes. Il paraît chaque jour vers 16 h pour le lendemain.</p><a class="btn ghost ibtn" href="https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche" target="_blank" rel="noopener">Bulletin Alpes du Nord (Haute-Tarentaise)</a><p class="small mt8">Hors-piste : DVA, pelle, sonde, jamais seul, idéalement avec un guide.</p></div>
 </div></section>
 <section class="view" id="vList" aria-label="Chercher"><div class="wrap">
-  <div class="row between"><h2>Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
-  <div class="mb8"><input type="search" id="q" placeholder="Face, Sache, Panoramic…" aria-label="Chercher"></div>
+  <div class="row between"><h2 id="srchT" tabindex="-1">Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
+  <div class="mb8"><input type="search" id="q" placeholder="Piste, remontée, resto…" aria-label="Chercher une piste, une remontée, un restaurant ou un de vos points"></div>
   <div class="mb10 nowrap row"><select id="kind" aria-label="Afficher" class="f13 minw0"></select><select id="sort" aria-label="Trier" class="f1 minw0"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option></select></div>
   <div class="nearbox"><p class="m006 small">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false">Toilettes</button><button data-c="manger" aria-pressed="false">Manger</button><button data-c="hs" aria-pressed="false">Hors-sac</button><button data-c="sec" aria-pressed="false">Secours</button></div><div id="nearOut"></div></div>
-  <div id="list"></div>
+  <p class="small listn" id="listN" role="status"></p>
+  <div id="list"><div class="sk" role="status"><span class="vh">Chargement de la liste…</span><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i></div></div>
 </div></section>
 
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
-  <div class="secnav" aria-label="Sections"><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Pratique</a><a href="#sReg">Réglages</a></div>
+  <div class="secnav" role="navigation" aria-label="Sections de Mon séjour"><a href="#sPlan">Planning</a><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Pratique</a><a href="#sReg">Réglages</a><a href="#sBk">Données</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
   <div class="grp" id="sPlan"><h3>Planning</h3><div id="planOut"></div></div>
@@ -164,7 +172,7 @@
     <label for="sHome">Maison</label><select id="sHome"></select>
     <label for="sFrom">Premier jour</label><input type="date" id="sFrom">
     <label for="sTo">Dernier jour</label><input type="date" id="sTo">
-    <label>Rythme</label><div class="seg" id="sPace"><button data-p="0.65">Calme</button><button data-p="1">Moyen</button><button data-p="1.4">Rapide</button></div>
+    <span class="fl" id="sPaceL">Rythme</span><div class="seg" id="sPace" role="group" aria-labelledby="sPaceL"><button data-p="0.65">Calme</button><button data-p="1">Moyen</button><button data-p="1.4">Rapide</button></div>
     <label for="sWait">Attente remontées</label><select id="sWait"><option value="1">1 min</option><option value="3">3 min</option><option value="6">6 min</option><option value="10">10 min</option></select>
     <label for="sLink">Dernières liaisons</label><input type="time" id="sLink">
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
@@ -179,9 +187,10 @@
   </div>
   <div class="grp" id="sBk"><h3>Mes données</h3>
    <p class="small">Tout reste sur ce téléphone. Exportez-le dans un fichier (Fichiers, iCloud Drive, e-mail) pour le mettre à l'abri ou le passer sur un autre téléphone.</p>
-   <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button><button class="btn ghost" id="reset">Tout effacer</button></div>
+   <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button></div>
    <input type="file" id="bkFile" accept=".json,application/json" hidden>
    <p class="small" id="bkMem" hidden></p>
+   <div class="danger"><button class="btn ghost" id="reset">Tout effacer…</button><span class="small">Supprime pistes, points, traces et planning de ce téléphone.</span></div>
   </div>
   <details class="mt18 card" id="sSim"><summary><h3>Mode essai</h3></summary>
    <p class="small">Pour essayer l'appli avant le séjour : elle se croit au jour et à l'heure choisis, puis l'heure avance normalement. Quand vous arrêtez l'essai, tout redevient comme avant (pistes cochées, planning, réglages…). Pendant l'essai, le GPS ne s'enregistre pas et la météo reste celle du vrai jour.</p>
@@ -211,13 +220,13 @@
   <button class="vers" id="verB" type="button" aria-label="Version de l'appli, toucher pour chercher une mise à jour">Version <span id="verN">…</span></button>
 </div></section>
 <div class="lay" id="lay" role="dialog" aria-label="Calques">
-  <h4 class="layt">Calques</h4>
+  <h4 class="layt">Calques<button class="tg" id="layX" type="button" aria-label="Fermer les calques">✕</button></h4>
   <h4>Pistes <button class="lnk" data-grp="P">tout masquer</button></h4><div class="chips" id="chP"></div>
   <h4>Sur la carte <button class="lnk" data-grp="O">tout masquer</button></h4><div class="chips" id="chO"></div>
-  <h4>Fond</h4><div class="seg" id="bgSeg"><button data-bg="plan">Plan IGN</button><button data-bg="ortho">Photo</button></div>
+  <h4>Fond</h4><div class="seg" id="bgSeg" role="group" aria-label="Fond de carte"><button data-bg="plan">Plan IGN</button><button data-bg="ortho">Photo</button></div>
   <div id="layOff" hidden></div>
 </div>
-<div class="sheet" id="sheet" role="dialog" aria-label="Détail"><div class="grabz" id="grab"><i></i></div><div id="sheetBody"></div></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Détail" tabindex="-1"><div class="grabz" id="grab"><i></i></div><button class="tg sheetx" id="sheetX" type="button" aria-label="Fermer la fiche">✕</button><div id="sheetBody"></div></div>
 
 </main>
 

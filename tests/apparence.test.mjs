@@ -1,4 +1,4 @@
-// Apparence : contrastes et accessibilité (axe-core), en clair et en sombre, sur les trois onglets,
+// Apparence : contrastes et accessibilité (axe-core), en clair et en sombre, sur les trois onglets, Chercher et SOS,
 // toutes les sections dépliées ; rien ne déborde en largeur sur un petit téléphone.
 // Ce test a été ajouté après une régression de contraste (jours passés du planning trop pâles).
 import { test, before, after } from 'node:test';
@@ -47,7 +47,7 @@ async function show(view, theme) {
 const audit = () =>
   page.evaluate(async () => {
     const r = await axe.run(document.querySelector('.view.on'), {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] },
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
       resultTypes: ['violations']
     });
     return r.violations.flatMap(v =>
@@ -56,14 +56,14 @@ const audit = () =>
   });
 
 for (const theme of [null, 'dark'])
-  for (const view of ['vMap', 'vToday', 'vMe'])
+  for (const view of ['vMap', 'vToday', 'vMe', 'vList', 'vSos'])
     test(`contrastes et accessibilité : ${view}, thème ${theme || 'clair'}`, async () => {
       await show(view, theme);
       assert.deepEqual(await audit(), []);
     });
 
 test('rien ne déborde en largeur sur un téléphone de 360 px', async () => {
-  for (const view of ['vToday', 'vMe']) {
+  for (const view of ['vToday', 'vMe', 'vList', 'vSos']) {
     await show(view, null);
     const trop = await page.evaluate(v => {
       const w = document.documentElement.clientWidth;

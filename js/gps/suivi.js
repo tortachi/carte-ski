@@ -3,7 +3,7 @@
  */
 import { projeter } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, avertir, brut, GPS_DISPONIBLE, html, tableau } from '../base/outils.js';
+import { $, avertir, brut, EST_IOS, GPS_DISPONIBLE, html, tableau } from '../base/outils.js';
 import { ecrire, lire, surGrosErreur } from '../base/stockage.js';
 import { aujourdhui, DECALAGE_ESSAI, secondesDe } from '../base/temps.js';
 import { ajusterIcones, centrerSur, zoom } from '../carte/deplacement.js';
@@ -25,8 +25,9 @@ import {
  */
 /* ================= GPS ================= */
 // où autoriser la position sur iPhone (même chemin pour Safari et la carte installée sur l'écran d'accueil)
-export const AIDE_GPS =
-  "Réglages › Confidentialité et sécurité › Service de localisation › Sites web Safari : « Lorsque l'app est active »";
+export const AIDE_GPS = EST_IOS
+  ? "Réglages › Confidentialité et sécurité › Service de localisation › Sites web Safari : « Lorsque l'app est active »"
+  : 'les réglages du navigateur, rubrique Autorisations du site › Position';
 export let suiviGps = null,
   ENREGISTREMENT = false,
   verrouEcran = null,
@@ -185,7 +186,7 @@ export const CLE_ENREGISTREMENT = 'tvi3.rec';
 const memPleine = () => {
   if (!ecrireTrace.warned) {
     ecrireTrace.warned = 1;
-    avertir('Mémoire du téléphone pleine : supprimez une ancienne journée GPS dans Séjour');
+    avertir('Mémoire du téléphone pleine : supprimez une ancienne journée GPS dans Séjour', true);
   }
 };
 // écriture dans IndexedDB refusée plus tard (elle se fait en différé) : même avertissement

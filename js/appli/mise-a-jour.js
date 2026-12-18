@@ -47,21 +47,29 @@ if (SERVICE_WORKER) {
  * Au premier lancement seulement (aucune version installée), un bandeau prévient (Wi-Fi conseillé) et montre
  * le pourcentage, puis confirme que la carte marche hors ligne. Une mise à jour, elle, reste discrète. */
 const premierLancement = SERVICE_WORKER && !SERVICE_WORKER.controller;
+let bandeauFerme = false; // fermé à la main : le téléchargement continue sans bandeau
 function bandeauTelechargement(fait, total) {
+  if (bandeauFerme) return;
   let el = $('#dlBar');
   if (!el) {
     el = document.createElement('div');
     el.id = 'dlBar';
     el.className = 'dlbar';
     el.setAttribute('role', 'status');
-    el.innerHTML = html`<span id="dlTxt"></span><i class="dlp"><b id="dlP" data-w="0"></b></i>`;
+    el.innerHTML = html`<span id="dlTxt"></span
+      ><button type="button" id="dlX" aria-label="Masquer, le téléchargement continue">✕</button
+      ><i class="dlp"><b id="dlP" data-w="0"></b></i>`;
     document.body.appendChild(el);
+    $('#dlX').onclick = () => {
+      bandeauFerme = true;
+      el.remove();
+    };
   }
   const pc = Math.floor((100 * fait) / total);
   if (fait >= total) {
     $('#dlTxt').textContent = 'Carte prête : elle marche maintenant sans réseau.';
     setTimeout(() => el.remove(), 4000);
-  } else $('#dlTxt').textContent = `Téléchargement de la carte hors ligne : ${pc} % (Wi-Fi conseillé, environ 14 Mo)`;
+  } else $('#dlTxt').textContent = `Carte hors ligne : ${pc} % · 14 Mo, Wi-Fi conseillé`;
   $('#dlP').dataset.w = pc;
   largeurBarres(el);
 }
@@ -87,7 +95,12 @@ export function enregistrerServiceWorker() {
           });
       });
     })
-    .catch(() => {});
+    .catch(() => {
+      // installation refusée (navigation privée, mémoire pleine) : pas de bandeau bloqué à 0 %
+      if (!$('#dlBar')) return;
+      $('#dlBar').remove();
+      avertir("La carte hors ligne n'a pas pu s'installer : l'appli marche, mais avec du réseau");
+    });
 }
 // attend la fin du téléchargement d'une nouvelle version : le service worker en attente, ou null si elle a échoué
 export const versionInstallee = reg => {

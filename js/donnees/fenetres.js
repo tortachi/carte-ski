@@ -29,6 +29,23 @@ const surveillanceFenetres = new MutationObserver(ms =>
 document
   .querySelectorAll('.dlg')
   .forEach(d => surveillanceFenetres.observe(d, { attributes: true, attributeFilter: ['class'] }));
+/* Calques et fiche : ouverts par-dessus la carte sans la bloquer (Tab peut en sortir). Le bouton « Calques » dit s'il
+ * est ouvert ; la fiche reçoit le focus quand le bouton touché a disparu (liste, autre écran), et le rend ensuite. */
+new MutationObserver(() =>
+  document
+    .getElementById('layBtn')
+    .setAttribute('aria-expanded', document.getElementById('lay').classList.contains('on'))
+).observe(document.getElementById('lay'), { attributes: true, attributeFilter: ['class'] });
+const fiche = document.getElementById('sheet');
+let ficheOuverte = false;
+new MutationObserver(() => {
+  const on = fiche.classList.contains('on'),
+    a = document.activeElement;
+  if (on === ficheOuverte) return;
+  ficheOuverte = on;
+  if (on && (a === document.body || !a.getClientRects().length)) fiche.focus({ preventScroll: true });
+  else if (!on && fiche.contains(a)) document.getElementById('map').focus({ preventScroll: true });
+}).observe(fiche, { attributes: true, attributeFilter: ['class'] });
 document.addEventListener('keydown', e => {
   if (e.key === 'Tab') {
     const d = document.querySelector('.dlg.on');

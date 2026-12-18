@@ -1153,13 +1153,18 @@ test('trajet : pas de destination imposée, la dernière est retenue ; « Choisi
     afficherEcran('vToday');
     const vide = $('#rTo').value;
     await calculerTrajet();
-    const msg = $('#rOut').textContent;
+    const msg = $('#rToErr').textContent,
+      invalide = $('#rTo').getAttribute('aria-invalid'),
+      focus = document.activeElement.id;
+    $('#rTo').blur();
     $('#rTo').value = 'v:lac';
     await calculerTrajet();
-    return { vide, msg };
+    return { vide, msg, invalide, focus, apres: $('#rToErr').hidden && !$('#rTo').hasAttribute('aria-invalid') };
   });
   assert.equal(avant.vide, '');
   assert.match(avant.msg, /Choisissez où vous allez/);
+  // l'erreur est attachée au champ, qui reçoit le focus ; elle disparaît dès que le trajet est calculé
+  assert.deepEqual([avant.invalide, avant.focus, avant.apres], ['true', 'rTo', true]);
   // « Choisir sur la carte… » : passe sur la carte en mode choix, sans changer la sélection
   await p.focus('#rTo');
   await p.selectOption('#rTo', 'pick:');

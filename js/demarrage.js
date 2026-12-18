@@ -6,7 +6,18 @@ import { enregistrerServiceWorker } from './appli/mise-a-jour.js';
 import { annoncerNouveautes } from './appli/nouveautes.js';
 import { preparerAujourdhui } from './aujourdhui/ecran.js';
 import { lireRendezVousRecu } from './aujourdhui/rendez-vous.js';
-import { $, carteSvg, choisir, EN_LIGNE_HTTPS, estHeure, GPS_DISPONIBLE, html, objet, tableau } from './base/outils.js';
+import {
+  $,
+  afficherErreur,
+  carteSvg,
+  choisir,
+  EN_LIGNE_HTTPS,
+  estHeure,
+  GPS_DISPONIBLE,
+  html,
+  objet,
+  tableau
+} from './base/outils.js';
 import { lire, ouvrirStockage } from './base/stockage.js';
 import { afficherCalques } from './carte/calques.js';
 import { centrerSur } from './carte/deplacement.js';
@@ -24,7 +35,21 @@ import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/me
 import { decorerCarte } from './ouvertures/carte-ouvertures.js';
 import { telechargerOuvertures } from './ouvertures/recuperation.js';
 import { preparerTrajet } from './trajet/lieux.js';
+// réseau très lent : au bout de 8 s, on le dit et on propose de réessayer (le chargement continue)
+const demarrageLent = setTimeout(() => {
+  const l = $('#loading');
+  if (!l) return;
+  l.firstElementChild.append(
+    Object.assign(document.createElement('p'), { textContent: "C'est plus long que prévu : le réseau est lent." }),
+    Object.assign(document.createElement('button'), {
+      className: 'btn',
+      textContent: 'Réessayer',
+      onclick: () => location.reload()
+    })
+  );
+}, 8000);
 export function echecDemarrage(code) {
+  clearTimeout(demarrageLent);
   const l = $('#loading');
   if (!l) return;
   l.innerHTML = html`<div class="tc pad20">
@@ -33,9 +58,15 @@ export function echecDemarrage(code) {
   </div>`;
   // pas de onclick="…" dans le HTML : la politique de sécurité (CSP, voir index.html) l'interdit
   $('#bootRetry').onclick = () => location.reload();
+  // les autres écrans aussi : sinon leurs squelettes d'attente resteraient affichés sans fin
+  for (const s of ['#tdTop', '#list'])
+    afficherErreur($(s), "La carte n'a pas pu se charger", 'Vérifiez le réseau, puis réessayez.', () =>
+      location.reload()
+    );
 }
 // Démarrage de l'appli, une fois data.json lu : état rempli, puis chaque écran dessiné
 export function demarrer(D) {
+  clearTimeout(demarrageLent);
   remplirEtat(D);
   $('#loading').remove();
   dessiner();

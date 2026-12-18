@@ -159,35 +159,47 @@ export function afficherPlanning() {
   if (!o) return;
   const P = preparerPlanning(),
     t = aujourdhui();
+  const carte = ([d, { S, w, manual }]) => {
+    const lbl = new Date(d + 'T12:00').toLocaleDateString('fr-FR', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long'
+    });
+    const short = new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+    const past = d < t;
+    return html`<div class="card plan${d === t ? ' today' : ''}${past ? ' past' : ''}">
+      <div class="prow">
+        <h4 class="pday">${short}${d === t ? brut("<small>aujourd'hui</small>") : ''}</h4>
+        <select data-plan="${d}" aria-label="Secteur du ${lbl}">
+          ${SECTEURS.map(s => html`<option value="${s.id}" ${s.id === S.id ? ' selected' : ''}>${s.n}</option>`)}
+          <option value="">— automatique —</option>
+        </select>
+      </div>
+      <p class="small pwhy">
+        ${w ? html`<b>${meteoCourte(w)}</b><br />` : ''}${manual ? 'Votre choix. ' : w ? raisonSecteur(S, w) + ' ' : ''}${S.s}
+        : ${S.d}.
+      </p>
+      ${past ? '' : html`<button class="lnk plnk" data-tact="planday" data-id="${S.id}">Préparer cette journée ›</button>`}
+    </div>`;
+  };
+  const passes = Object.entries(P).filter(([d]) => d < t);
   const cov = Object.values(P).filter(x => x.w).length;
   o.innerHTML = html`<p class="small">
       Un secteur par jour, choisi selon la
       météo${cov ? html` (prévision pour ${cov} jour${cov > 1 ? 's' : ''} sur ${Object.keys(P).length}, tendance au-delà de 3 jours)` : ' : provisoire tant que la prévision ne couvre pas vos dates'}.
       Changez-le si vous préférez.
     </p>
-    ${Object.entries(P).map(([d, { S, w, manual }]) => {
-      const lbl = new Date(d + 'T12:00').toLocaleDateString('fr-FR', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long'
-      });
-      const short = new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
-      const past = d < t;
-      return html`<div class="card plan${d === t ? ' today' : ''}${past ? ' past' : ''}">
-        <div class="prow">
-          <h4 class="pday">${short}${d === t ? brut("<small>aujourd'hui</small>") : ''}</h4>
-          <select data-plan="${d}" aria-label="Secteur du ${lbl}">
-            ${SECTEURS.map(s => html`<option value="${s.id}" ${s.id === S.id ? ' selected' : ''}>${s.n}</option>`)}
-            <option value="">— automatique —</option>
-          </select>
-        </div>
-        <p class="small pwhy">
-          ${w ? html`<b>${meteoCourte(w)}</b><br />` : ''}${manual ? 'Votre choix. ' : w ? raisonSecteur(S, w) + ' ' : ''}${S.s}
-          : ${S.d}.
-        </p>
-        ${past ? '' : html`<button class="lnk plnk" data-tact="planday" data-id="${S.id}">Préparer cette journée ›</button>`}
-      </div>`;
-    })}`;
+    ${
+      passes.length
+        ? html`<details class="more" id="planPasses">
+            <summary>Jours passés (${passes.length})</summary>
+            ${passes.map(carte)}
+          </details>`
+        : ''
+    }
+    ${Object.entries(P)
+      .filter(([d]) => d >= t)
+      .map(carte)}`;
 }
 document.addEventListener('change', e => {
   const s = e.target.closest('[data-plan]');

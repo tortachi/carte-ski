@@ -2,14 +2,14 @@
  * « Ma journée sur mesure » : meilleur ordre des pistes et horaires (soleil, neige, déjeuner, retour).
  */
 import { RANG_COULEUR } from '../base/constantes.js';
-import { $, brut, distanceTexte, enMinutes, GPS_DISPONIBLE, heureTexte, html } from '../base/outils.js';
+import { $, brut, distanceTexte, enMinutes, GPS_DISPONIBLE, heureTexte, html, squelette } from '../base/outils.js';
 import { ecrire } from '../base/stockage.js';
 import { segmentPrincipal } from '../carte/geometrie.js';
 import { JOURNEE, parId, PISTES, REGLAGES, trouverElement } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
 import { VITESSES } from '../logique/itineraire.js';
 import { noeudProche, noeudSurPiste } from '../logique/reseau.js';
-import { dijkstra, noeudsDuLieu, RESEAU_ABSENT, reseauOuNul } from '../trajet/calcul.js';
+import { dijkstra, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { raisonSansTrajet } from '../trajet/navettes.js';
 import { afficherTrajet, coordonneesTrajet } from '../trajet/trace.js';
@@ -253,14 +253,16 @@ export async function optimiserJournee() {
   const out = $('#dOut');
   const L = JOURNEE.list.map(id => parId[id]).filter(Boolean);
   if (!L.length) {
-    out.innerHTML = brut('<div class="warn">Ajoutez au moins une piste.</div>');
+    out.innerHTML = brut(
+      '<div class="warn etat" role="alert"><b>Aucune piste dans votre journée</b><p>Ajoutez-en une dans « Pistes à faire », ou laissez l\'appli choisir selon le soleil et la neige.</p><button class="btn" data-tact="sugg">Me suggérer des pistes</button></div>'
+    );
     return;
   }
-  out.innerHTML = brut('<p class="small">Calcul de l\'ordre et des horaires…</p>');
+  out.innerHTML = squelette("Calcul de l'ordre et des horaires…", 6);
   await new Promise(r => setTimeout(r, 30));
   const G = await reseauOuNul();
   if (!G) {
-    out.innerHTML = RESEAU_ABSENT;
+    reseauAbsent(out, optimiserJournee);
     return;
   }
   const S = noeudsDuLieu(G, JOURNEE.from);

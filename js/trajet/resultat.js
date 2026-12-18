@@ -3,15 +3,26 @@
  */
 import { DEPART_MAX, departParDefaut, NOM_COULEUR, NOM_NIVEAU, OUVERTURE } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, brut, distanceTexte, dureeTexte, enMinutes, GPS_DISPONIBLE, heureTexte, html } from '../base/outils.js';
+import {
+  $,
+  annoncer,
+  brut,
+  distanceTexte,
+  dureeTexte,
+  enMinutes,
+  GPS_DISPONIBLE,
+  heureTexte,
+  html,
+  squelette
+} from '../base/outils.js';
 import { ecrire } from '../base/stockage.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { MA_POSITION, REGLAGES } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
 import { demarrerGps } from '../gps/suivi.js';
-import { dijkstra, niveauRetour, noeudsDuLieu, RESEAU_ABSENT, reseauOuNul } from './calcul.js';
+import { dijkstra, niveauRetour, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
 import { resumerTrajet } from './etapes.js';
-import { actualiserDepart } from './lieux.js';
+import { actualiserDepart, erreurArrivee } from './lieux.js';
 import { raisonSansTrajet } from './navettes.js';
 import { changerDernierTrajet, effacerTrajet, montrerTrajet } from './trace.js';
 import { marqueEtape, ouverturesTrajetHTML, secoursSansTrajet } from '../ouvertures/trajet-ouvertures.js';
@@ -29,15 +40,22 @@ function extremitesTrajet(G, out) {
   }
   const src = noeudsDuLieu(G, fv),
     dst = noeudsDuLieu(G, tv);
+  // champ oublié : le message est sous le champ « À », et le focus y va
+  if (!tv) {
+    out.innerHTML = '';
+    erreurArrivee('Choisissez où vous allez, dans la liste ou avec la loupe.');
+    $('#rTo').focus();
+    return null;
+  }
   if (!src.length || !dst.length) {
-    out.innerHTML = html`<div class="warn">
-      ${tv ? 'Choisissez un départ et une arrivée.' : 'Choisissez où vous allez dans « À ».'}
-    </div>`;
+    out.innerHTML = html`<div class="warn" role="alert">Choisissez un départ et une arrivée.</div>`;
     return null;
   }
   if (/^(v|o|lt|lb|m|home):/.test(tv)) ecrire('tvi3.rto', tv); // proposée au prochain lancement
   if (src.some(s => dst.includes(s))) {
-    out.innerHTML = brut('<div class="warn">Vous y êtes déjà.</div>');
+    out.innerHTML = brut(
+      '<div class="warn" role="alert">Le départ et l\'arrivée sont au même endroit : changez l\'un des deux.</div>'
+    );
     return null;
   }
   return { src, dst };
@@ -128,10 +146,11 @@ export async function calculerTrajet(opt) {
     bus = !ski && !!(opt && opt.bus === true),
     optCalcul = ski ? { noBus: true } : bus ? { noBus: false } : {};
   const out = $('#rOut');
-  out.innerHTML = brut('<p class="small">Calcul…</p>');
+  erreurArrivee('');
+  out.innerHTML = squelette('Calcul…', 4);
   const G = await reseauOuNul();
   if (!G) {
-    out.innerHTML = RESEAU_ABSENT;
+    reseauAbsent(out, () => calculerTrajet(opt));
     return;
   }
   actualiserDepart();
@@ -144,7 +163,8 @@ export async function calculerTrajet(opt) {
   const R = dijkstra(G, src, dst, dep, lvl, optCalcul);
   if (!R) {
     const r2 = dijkstra(G, src, dst, OUVERTURE, lvl);
-    out.innerHTML = html`<div class="warn">
+    $('#rOpt').open = true; // l'heure, le niveau et les navettes débloquent le plus souvent
+    out.innerHTML = html`<div class="warn" role="alert">
         ${r2 ? 'Aucun trajet possible en partant à ' + heureTexte(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + raisonSansTrajet(G, src, dst, dep, lvl) + '.'}
       </div>
       ${secoursSansTrajet(G, src, dst, dep, lvl)}`;
@@ -155,6 +175,7 @@ export async function calculerTrajet(opt) {
   const S = resumerTrajet(G, R);
   changerDernierTrajet({ G, R, S, dst, maxr: lvl, ski });
   out.innerHTML = trajetHTML(G, R, S, src, dst, dep, lvl, ski, optCalcul);
+  annoncer(`Trajet trouvé : ${dureeTexte(R.t)}, arrivée à ${heureTexte(dep + R.t / 60)}.`);
   $('#rShow').onclick = () => montrerTrajet();
   if ($('#rSki')) $('#rSki').onclick = () => calculerTrajet({ ski: true });
   if ($('#rFast')) $('#rFast').onclick = () => calculerTrajet();
@@ -166,6 +187,8 @@ export async function calculerTrajet(opt) {
   signaler('heure-limite');
 }
 ecouter('trajet', calculerTrajet);
+// départ, arrivée ou option changés : le résultat affiché suit, au lieu de garder l'ancien trajet à l'écran
+ecouter('trajet-change', () => $('#rOut .res') && calculerTrajet());
 // carte de secours (js/ouvertures/trajet-ouvertures.js) : trajet avec navette ou train, ou écran SOS
 $('#rOut').addEventListener('click', e => {
   const b = e.target.closest('[data-ouvtr]');
