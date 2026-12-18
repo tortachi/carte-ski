@@ -12,39 +12,6 @@ import { VUE_3D } from '../etat.js';
 // élément de la carte surligné (classe .sel) pendant que sa fiche est ouverte
 let elementSurligne = null;
 
-// Fermeture explicite de la fiche : le geste de glissement reste disponible.
-const feuille = $('#sheet');
-const boutonFermer = document.createElement('button');
-boutonFermer.type = 'button';
-boutonFermer.className = 'sheet-close';
-boutonFermer.textContent = 'Fermer';
-boutonFermer.setAttribute('aria-label', 'Fermer la fiche détaillée');
-boutonFermer.tabIndex = -1;
-boutonFermer.addEventListener('click', fermerFiche);
-feuille.insertBefore(boutonFermer, $('#grab'));
-feuille.setAttribute('aria-hidden', 'true');
-let focusAvantFiche = null;
-new MutationObserver(() => {
-  const ouverte = feuille.classList.contains('on');
-  feuille.inert = !ouverte;
-  feuille.setAttribute('aria-hidden', String(!ouverte));
-  boutonFermer.tabIndex = ouverte ? 0 : -1;
-  if (ouverte) {
-    focusAvantFiche = document.activeElement;
-    boutonFermer.focus();
-  } else if (focusAvantFiche && focusAvantFiche !== document.body && focusAvantFiche.isConnected) {
-    focusAvantFiche.focus();
-    focusAvantFiche = null;
-  }
-}).observe(feuille, { attributes: true, attributeFilter: ['class'] });
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && feuille.classList.contains('on')) {
-    e.preventDefault();
-    fermerFiche();
-  }
-});
-
 // surligne l'élément d'id donné sur la carte (aucun si id est null)
 export function surligner(id, visible = true) {
   if (elementSurligne) elementSurligne.classList.remove('sel');
