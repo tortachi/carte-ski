@@ -52,6 +52,15 @@ test('graph.json : réseau cohérent', () => {
   }
 });
 
+test('plan officiel : télésièges à pinces fixes ralentis (pas les autres), piste Rosset bleue', () => {
+  const { pistes, lifts, pois } = structuredClone(D);
+  C.corrigerAvecPlan(pistes, lifts, pois);
+  const vitesse = n => lifts.find(l => l.t === 'Télésiège' && l.n === n).v;
+  for (const n of ['Grand Huit', 'Grand Pré', 'Datcha', 'Aiguille Percée']) assert.equal(vitesse(n), 2.3, n);
+  assert.equal(vitesse('Tommeuses'), 5);
+  assert.deepEqual([...new Set(pistes.filter(p => p.n === 'Rosset').map(p => p.c))], ['b']);
+});
+
 test('plan officiel : chaque nom corrigé existe dans les données', () => {
   const miss = [];
   const piste = n => pisteKeys.has(n) || miss.push('piste ' + n);
@@ -60,6 +69,7 @@ test('plan officiel : chaque nom corrigé existe dans les données', () => {
   C.PLAN_NATURIDE.forEach(piste);
   C.PLAN_CACHEES.forEach(lift);
   C.PLAN_DIFFICILES.forEach(lift);
+  C.PLAN_PINCES_FIXES.forEach(lift);
   Object.values(C.PLAN_DEBUTANTS).flat().forEach(lift);
   Object.values(C.PLAN_DERNIERES).flat().forEach(lift);
   C.REMONTEES_LIAISON.forEach(lift);

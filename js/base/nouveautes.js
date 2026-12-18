@@ -20,6 +20,8 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-18',
     points: [
+      'Grand Huit, Grand Pré, Datcha et Aiguille Percée sont des télésièges lents : leur montée compte 3 à 4 min de plus, dans les trajets et l’heure limite de retour.',
+      'Piste Rosset : bleue, et non verte.',
       'Aller à… : départ, arrivée, calculer ; mode, niveau et heure sont rangés dans « Options ». La loupe trouve un lieu par son nom.',
       'Changer l’arrivée, l’heure ou le niveau met à jour le trajet affiché.',
       'Chercher : groupes repliés, restaurants et vos points dans la liste, et une issue quand rien n’est trouvé.',
