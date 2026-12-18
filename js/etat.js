@@ -2,7 +2,9 @@
  * État global de l'appli :
  * PISTES = pistes, REMONTEES = remontées, POINTS = points (data.json), parId = index par identifiant,
  * faites / favoris / mesPoints = pistes faites, favoris, points perso (stockage local, clés « tvi3.* »),
- * REGLAGES = réglages, MA_POSITION = dernière position GPS, CARTE_X/CARTE_Y/CARTE_LARGEUR/CARTE_HAUTEUR = cadre de la carte.
+ * REGLAGES = réglages, MA_POSITION = position GPS actuelle (null si le GPS ne répond plus), DERNIERE_POSITION = la
+ * dernière reçue, gardée après une coupure pour le SOS et l'heure de retour (jamais enregistrée),
+ * CARTE_X/CARTE_Y/CARTE_LARGEUR/CARTE_HAUTEUR = cadre de la carte.
  * Rempli au démarrage par demarrer (js/demarrage.js). Une variable modifiée depuis un autre fichier passe par sa
  * fonction changerX : un import ne se réaffecte pas.
  */
@@ -20,6 +22,7 @@ export let PISTES = [],
 export let HEURE_SOLEIL = null,
   imageSoleil3d = null,
   MA_POSITION = null,
+  DERNIERE_POSITION = null,
   JOURNEE,
   GUIDAGE = null,
   FAITES_LE = {};
@@ -156,7 +159,11 @@ export const enregistrerChoix = () => {
 export const changerJOURNEE = v => (JOURNEE = v);
 export const changerFAITES_LE = v => (FAITES_LE = v);
 export const changerGUIDAGE = v => (GUIDAGE = v);
-export const changerMA_POSITION = v => (MA_POSITION = v);
+export const changerMA_POSITION = v => {
+  if (v) DERNIERE_POSITION = v;
+  return (MA_POSITION = v);
+};
+export const changerDERNIERE_POSITION = v => (DERNIERE_POSITION = v); // pour les tests
 export const changerPANNEAU = v => (PANNEAU = v);
 export const changerHEURE_SOLEIL = v => (HEURE_SOLEIL = v);
 export const changerFondCarte = v => (fondCarte = v);

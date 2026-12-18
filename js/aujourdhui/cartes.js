@@ -30,6 +30,7 @@ import {
   POINTS_METEO,
   valeurMeteo
 } from '../meteo/meteo.js';
+import { ventDepasse } from '../logique/retour.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { conditionsHTML } from '../meteo/soleil-neige.js';
 import { ligneFraicheur, meteoCouvre, meteoTropVieille } from '../resume/fraicheur.js';
@@ -189,8 +190,8 @@ export function heureLimiteHTML(D, gps) {
     h.push(
       html`<div class="warn ouvw">
         💨 ${texteVent()} :
-        ${D.skiVent < 0 ? 'si les liaisons ferment, plus de retour à skis : train violet ou navette.' : html`si les liaisons ferment, partir avant <b>${heureTexte(D.skiVent)}</b>.`}
-        ${D.busVent !== null && D.busVent !== undefined && D.busVent >= 0 ? html` Train violet au plus tard à ${heureTexte(D.busVent)}.` : ''}
+        ${ventDepasse(D.skiVent, minutesMaintenant()) ? 'partez dès que possible. Si les liaisons ferment, plus de retour à skis : train violet ou navette.' : html`si les liaisons ferment, partir avant <b>${heureTexte(D.skiVent)}</b>.`}
+        ${D.busVent !== null && D.busVent !== undefined && D.busVent >= minutesMaintenant() ? html` Train violet au plus tard à ${heureTexte(D.busVent)}.` : ''}
       </div>`
     );
   if (D.bus !== null && (D.ski === null || D.bus > D.ski + 10))
@@ -289,7 +290,8 @@ export function resumeRetourMaison(D) {
   if (!el) return;
   if (!D) el.textContent = '';
   else if (D.free) el.textContent = '· à skis, sans remontée';
-  else if (D.ski !== null) el.textContent = '· partir avant ' + heureTexte(D.ski);
+  else if (D.ski !== null)
+    el.textContent = '· partir avant ' + heureTexte(D.ski) + (D.skiVent != null ? ' · 💨 vent' : '');
   else if (D.bus !== null) el.textContent = '· train violet avant ' + heureTexte(D.bus);
   else el.textContent = '· retour difficile';
 }

@@ -1,43 +1,71 @@
 // @ts-check
 /*
- * Calcul pur du dernier départ possible.
- * plusCourtChemin fournit les horaires dynamiques ; ce module cherche la dernière minute réalisable.
+ * Texte de la pastille « Retour » de la carte, d'après les heures limites de dernierDepart (js/trajet/calcul.js).
+ * Sans affichage ni état global, testé dans Node (tests/logique.test.mjs).
  */
-import { plusCourtChemin } from './itineraire.js';
+import { dureeTexte, heureTexte } from '../base/outils.js';
+
+// position plus vieille que cela (minutes) : son âge est écrit dans la pastille
+export const POSITION_VIEILLE = 2;
+// au-delà (minutes), elle ne dit plus rien d'utile sur l'endroit où l'on est : pas de pastille
+export const POSITION_PERIMEE = 240;
 
 /**
- * @param {import('./reseau.js').Reseau} G
- * @param {import('./itineraire.js').Donnees} donnees
- * @param {number[]} src
- * @param {number[]} dst
- * @param {number} lvl
- * @param {number} ouverture
- * @param {number} borne
- * @returns {{ ski: number|null, skiSansSecurite: number|null, bus: number|null, free: boolean, duree: number|null }}
+ * Heures limites, en minutes depuis minuit (voir dernierDepart).
+ * @typedef {object} HeuresLimites
+ * @property {number | null} ski dernier départ à skis
+ * @property {boolean} free retour à skis sans remontée
+ * @property {number} skiT durée du trajet, en secondes
+ * @property {number | null} bus dernier départ avec le train violet
+ * @property {number | null} [skiVent] dernier départ si le vent ferme les liaisons ; -1 : déjà impossible dans ce cas
  */
-export function dernierDepartPur(G, donnees, src, dst, lvl, ouverture, borne) {
-  /** @param {{noTrain?: boolean,noBus?: boolean}} opt */
-  const trouver = opt => {
-    if (!plusCourtChemin(G, donnees, src, dst, ouverture, lvl, opt)) return null;
-    if (plusCourtChemin(G, donnees, src, dst, borne, lvl, opt)) return borne;
-    let lo = ouverture,
-      hi = borne;
-    while (hi - lo > 2) {
-      const mid = (lo + hi) >> 1;
-      if (plusCourtChemin(G, donnees, src, dst, mid, lvl, opt)) lo = mid;
-      else hi = mid;
-    }
-    return lo;
-  };
-  const ski = trouver({ noTrain: true });
-  const bus = trouver({ noBus: false });
-  const free = ski === borne;
-  const trajet = ski !== null ? plusCourtChemin(G, donnees, src, dst, ski, lvl, { noTrain: true }) : null;
-  return {
-    ski: ski !== null && !free ? Math.max(0, ski - 5) : null,
-    skiSansSecurite: ski,
-    bus: bus !== null && bus !== borne && !free ? Math.max(0, bus - 5) : null,
-    free,
-    duree: trajet ? trajet.t : null
-  };
+
+/** L'heure limite « si le vent ferme les liaisons » est-elle passée ? @type {(skiVent: number | null | undefined, now: number) => boolean} */
+export const ventDepasse = (skiVent, now) => skiVent !== null && skiVent !== undefined && skiVent < now;
+
+/**
+ * reste : minutes avant l'heure limite affichée, null s'il n'y en a plus ou pas ; limite : celle dont il s'agit (les
+ * alertes de la limite « vent » ne remplacent pas celles de l'heure normale, qui vient plus tard).
+ * @param {HeuresLimites} D
+ * @param {number} now minutes depuis minuit
+ * @param {number} [agePosition] âge de la position utilisée, en minutes
+ * @returns {{ texte: string, classe: ''|'warn'|'late', reste: number | null, limite: 'vent'|'ski'|'bus'|'' }}
+ */
+export function pastilleRetour(D, now, agePosition = 0) {
+  const age = agePosition >= POSITION_VIEILLE ? ` · GPS perdu, position d'il y a ${dureeTexte(agePosition * 60)}` : '';
+  /** @type {(texte: string, classe: ''|'warn'|'late', reste?: number | null, limite?: 'vent'|'ski'|'bus'|'') => any} */
+  const r = (texte, classe, reste = null, limite = '') => ({ texte: texte + age, classe, reste, limite });
+  if (D.free) return r(`Retour : ${dureeTexte(D.skiT)} à skis, sans remontée`, '');
+  // vent fort prévu : l'heure la plus prudente d'abord
+  if (D.skiVent !== null && D.skiVent !== undefined && D.skiVent >= now) {
+    const reste = D.skiVent - now;
+    return r(
+      `💨 Retour : partir avant ${heureTexte(D.skiVent)} si le vent ferme les liaisons`,
+      reste <= 15 ? 'late' : 'warn',
+      reste,
+      'vent'
+    );
+  }
+  if (D.ski !== null && D.ski >= now) {
+    const reste = D.ski - now;
+    // heure « vent » passée : le risque est là, la pastille reste rouge jusqu'au bout
+    if (ventDepasse(D.skiVent, now))
+      return r(
+        `💨 Retour : partez dès que possible, avant que le vent ferme les liaisons · dernière heure ${heureTexte(D.ski)}`,
+        'late',
+        reste,
+        'ski'
+      );
+    return r(
+      reste <= 1
+        ? `Retour : partez maintenant (avant ${heureTexte(D.ski)})`
+        : `Retour : partir avant ${heureTexte(D.ski)} · ${dureeTexte(reste * 60)}`,
+      reste <= 15 ? 'late' : reste <= 30 ? 'warn' : '',
+      reste,
+      'ski'
+    );
+  }
+  if (D.bus !== null && D.bus >= now)
+    return r(`Liaison ratée : train violet, partir avant ${heureTexte(D.bus)}`, 'late', D.bus - now, 'bus');
+  return r('Retour difficile : appelez une navette ou un taxi', 'late');
 }

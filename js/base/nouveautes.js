@@ -18,6 +18,14 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-19',
+    points: [
+      'SOS : si le GPS ne capte plus, votre dernière position connue reste affichée, avec son âge, et part dans le SMS.',
+      'Heure de retour : elle continue à être calculée et à alerter quand le GPS ne capte plus, depuis la dernière position connue.',
+      'Vent fort : l’alerte de retour reste rouge une fois passée l’heure prudente, au lieu de disparaître.'
+    ]
+  },
+  {
     jour: '2026-12-18',
     points: [
       'Grand Huit, Grand Pré, Datcha et Aiguille Percée sont des télésièges lents : leur montée compte 3 à 4 min de plus, dans les trajets et l’heure limite de retour.',

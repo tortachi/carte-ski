@@ -2,10 +2,21 @@
  * Écran SOS : position à donner aux secours, piste et remontée les plus proches.
  */
 import { NOM_COULEUR } from '../base/constantes.js';
-import { $, avertir, brut, distanceTexte, EST_IOS, GPS_DISPONIBLE, html, squelette } from '../base/outils.js';
+import { ecouter } from '../base/evenements.js';
+import {
+  $,
+  avertir,
+  brut,
+  distanceTexte,
+  dureeTexte,
+  EST_IOS,
+  GPS_DISPONIBLE,
+  html,
+  squelette
+} from '../base/outils.js';
 import { pisteLaPlusProche, remonteeLaPlusProche } from '../carte/geometrie.js';
 import { altitudeEn, altitudes, deprojeter } from '../carte/relief.js';
-import { MA_POSITION, POINTS } from '../etat.js';
+import { DERNIERE_POSITION, MA_POSITION, POINTS } from '../etat.js';
 import { AIDE_GPS, changerGPS_REFUSE, demarrerGps, GPS_REFUSE } from '../gps/suivi.js';
 import { quandEcran } from './navigation.js';
 const degresMinutes = (v, p, n) => {
@@ -15,6 +26,7 @@ const degresMinutes = (v, p, n) => {
     s = ((a - d) * 60 - m) * 60;
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″ ${v >= 0 ? p : n}`;
 };
+let positionPerdue = true; // ce que montre l'écran : dernière position connue (ou aucune), ou position actuelle
 export async function afficherSos() {
   const o = $('#sosPos');
   if (!GPS_DISPONIBLE) {
@@ -23,7 +35,11 @@ export async function afficherSos() {
     );
     return;
   }
-  if (!MA_POSITION && GPS_REFUSE) {
+  // GPS qui ne capte plus : la dernière position connue, avec son âge, vaut mieux que rien pour les secours
+  const pos = MA_POSITION || DERNIERE_POSITION,
+    perdue = !MA_POSITION;
+  positionPerdue = perdue;
+  if (!pos && GPS_REFUSE) {
     o.innerHTML = html`<p>
         La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la
         plus proche, ou autorisez la position (${AIDE_GPS}) puis touchez Réessayer.
@@ -35,8 +51,8 @@ export async function afficherSos() {
     };
     return;
   }
-  if (!MA_POSITION) {
-    demarrerGps();
+  if (perdue && !GPS_REFUSE) demarrerGps(); // sans effet s'il est déjà allumé
+  if (!pos) {
     // une seule fois : relancé toutes les 4 s, il ferait répéter la phrase aux lecteurs d'écran
     if (!$('#sosAttente'))
       o.innerHTML = html`<p id="sosAttente">
@@ -50,28 +66,28 @@ export async function afficherSos() {
     return;
   }
   await altitudes();
-  const [lo, la] = deprojeter(MA_POSITION.x, MA_POSITION.y);
-  const np = pisteLaPlusProche(MA_POSITION.x, MA_POSITION.y),
-    nl = remonteeLaPlusProche(MA_POSITION.x, MA_POSITION.y);
-  const z = Math.round(altitudeEn(MA_POSITION.x, MA_POSITION.y));
-  const precision =
-    MA_POSITION.acc === null || !Number.isFinite(MA_POSITION.acc)
-      ? 'précision inconnue'
-      : `±${Math.round(MA_POSITION.acc)} m`;
+  const [lo, la] = deprojeter(pos.x, pos.y);
+  const np = pisteLaPlusProche(pos.x, pos.y),
+    nl = remonteeLaPlusProche(pos.x, pos.y);
+  const z = Math.round(altitudeEn(pos.x, pos.y));
+  const precision = pos.acc === null || !Number.isFinite(pos.acc) ? 'précision inconnue' : `±${Math.round(pos.acc)} m`;
   const secs = POINTS.filter(o => o.t === 'serv' && o.sv.includes('sec'))
-    .map(o => ({ o, d: Math.hypot(o.x - MA_POSITION.x, o.y - MA_POSITION.y) * 10 }))
+    .map(o => ({ o, d: Math.hypot(o.x - pos.x, o.y - pos.y) * 10 }))
     .sort((a, b) => a.d - b.d);
   const ps = secs[0];
   // position ancienne (GPS qui ne capte plus, sous un abri, en forêt…) : on le dit, aux secours aussi
-  const age = Math.floor((Date.now() - MA_POSITION.t) / 60000),
-    old = isFinite(age) && age >= 2;
-  const qualiteGpsFaible = !Number.isFinite(MA_POSITION.acc) || MA_POSITION.acc < 0 || MA_POSITION.acc > 500;
+  const age = Math.floor((Date.now() - pos.t) / 60000),
+    old = perdue || (isFinite(age) && age >= 2),
+    ilYA = age >= 1 ? 'il y a ' + dureeTexte(age * 60) : "il y a moins d'une minute",
+    releve = (perdue ? 'Dernière position connue, relevée ' : 'Position relevée ') + ilYA;
+  const qualiteGpsFaible = !Number.isFinite(pos.acc) || pos.acc < 0 || pos.acc > 500;
   const pz =
     np.p && np.d < 150
       ? `${np.p.n || 'piste ' + NOM_COULEUR[np.p.c].toLowerCase() + ' sans nom'} (${NOM_COULEUR[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
-  const msg = `URGENCE ski. Position${old ? ` relevée il y a ${age} min` : ''} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision}), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
-  o.innerHTML = html`<p class="fs18 my4">
+  const msg = `URGENCE ski. ${old ? releve : 'Position'} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision}), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
+  o.innerHTML = html`${old ? html`<div class="warn"><b>${releve}</b> : le GPS ne capte plus. Vous avez bougé depuis ? Dites-le aux secours. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
+    <p class="fs18 my4">
       <b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br /><span class="small"
         >${degresMinutes(la, 'N', 'S')} · ${degresMinutes(lo, 'E', 'O')} · ${precision}</span
       >
@@ -81,7 +97,6 @@ export async function afficherSos() {
       <b>${pz}</b
       >${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${Math.round(nl.d)} m` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${distanceTexte(ps.d)}` : ''}
     </p>
-    ${old ? html`<div class="warn">Position relevée il y a ${age} min : le GPS ne capte plus. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
     ${qualiteGpsFaible ? html`<div class="warn">Position GPS imprécise. Donnez aussi le nom de la piste et le numéro de la balise.</div>` : ''}
     <div class="row">
       <a
@@ -111,3 +126,8 @@ export async function afficherSos() {
   $('#sosRef').onclick = afficherSos;
 }
 quandEcran('vSos', afficherSos);
+// écran SOS ouvert : redessiné quand la position se perd ou revient, pas à chaque position reçue (les boutons
+// changeraient sous le doigt)
+ecouter('position', () => {
+  if ($('#vSos').classList.contains('on') && positionPerdue !== !MA_POSITION) afficherSos();
+});
