@@ -26,6 +26,7 @@ feuille.setAttribute('aria-hidden', 'true');
 let focusAvantFiche = null;
 new MutationObserver(() => {
   const ouverte = feuille.classList.contains('on');
+  feuille.inert = !ouverte;
   feuille.setAttribute('aria-hidden', String(!ouverte));
   boutonFermer.tabIndex = ouverte ? 0 : -1;
   if (ouverte) {
