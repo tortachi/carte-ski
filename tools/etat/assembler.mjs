@@ -53,6 +53,18 @@ async function lirePage(source, exemple) {
  * @param {Record<string, Record<string, string | null>>} table correspondance nom → id (tools/etat/correspondance.json)
  * @param {Date} quand
  */
+// part minimale des remontées suivies qu'un bulletin doit donner pour être utilisé
+export const PART_MIN = 0.5;
+// même remontée lue deux fois (plusieurs lignes, plusieurs sources) : la plus prudente gagne
+const fusionner = (a, n) =>
+  !a
+    ? n
+    : {
+        e: RANG[n.e] > RANG[a.e] ? n.e : a.e,
+        ...((a.h || n.h) && { h: [a.h, n.h].filter(Boolean).sort().pop() }),
+        ...((a.fin || n.fin) && { fin: [a.fin, n.fin].filter(Boolean).sort()[0] })
+      };
+
 export function assembler(pages, table, quand) {
   const sources = {},
     remontees = {},
@@ -73,7 +85,8 @@ export function assembler(pages, table, quand) {
       continue;
     }
     const t = table[cle] || {},
-      vus = new Set();
+      vus = new Set(),
+      lues = {};
     for (const l of lignes) {
       if (!(l.nom in t)) {
         inconnus.push(`${cle} : ${l.nom}`);
@@ -82,18 +95,18 @@ export function assembler(pages, table, quand) {
       const id = t[l.nom];
       if (!id) continue; // absente de data.json, ignorée exprès
       vus.add(id);
-      const a = remontees[id],
-        n = { e: l.e, ...(l.h && { h: l.h }), ...(l.fin && { fin: l.fin }) };
-      if (!a) remontees[id] = n;
-      else
-        remontees[id] = {
-          e: RANG[n.e] > RANG[a.e] ? n.e : a.e,
-          ...((a.h || n.h) && { h: [a.h, n.h].filter(Boolean).sort().pop() }),
-          ...((a.fin || n.fin) && { fin: [a.fin, n.fin].filter(Boolean).sort()[0] })
-        };
+      lues[id] = fusionner(lues[id], { e: l.e, ...(l.h && { h: l.h }), ...(l.fin && { fin: l.fin }) });
     }
+    // page changée ou tronquée : moins de la moitié des remontées suivies lues, la source est écartée
+    // (sinon toutes les autres passeraient « ? » et le calcul de trajet les éviterait toutes)
+    const suivies = new Set(Object.values(t).filter(Boolean));
+    if (vus.size < suivies.size * PART_MIN) {
+      sources[cle] = { ok: false, erreur: `bulletin incomplet (${vus.size}/${suivies.size})` };
+      continue;
+    }
+    for (const [id, n] of Object.entries(lues)) remontees[id] = fusionner(remontees[id], n);
     // suivie par cette source mais absente du bulletin du jour : inconnue
-    for (const id of Object.values(t)) if (id && !vus.has(id) && !remontees[id]) remontees[id] = { e: '?' };
+    for (const id of suivies) if (!vus.has(id) && !remontees[id]) remontees[id] = { e: '?' };
     sources[cle] = { ok: true, lu, n: vus.size };
   }
   return { etat: { v: 1, genere: lu, sources, remontees }, inconnus };

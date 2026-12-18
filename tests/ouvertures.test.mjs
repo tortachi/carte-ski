@@ -388,6 +388,16 @@ test('fichier publié : une source en panne ou illisible ne publie rien de faux'
   assert.deepEqual(inconnus, ['tignes : TC NOUVELLE']);
 });
 
+test('fichier publié : bulletin tronqué (page changée), la source est écartée au lieu de tout marquer « ? »', () => {
+  const blocs = EXEMPLE.split('<div class="POI_info"');
+  // en-tête et 3 remontées seulement sur la vingtaine suivie
+  const tronque = blocs.slice(0, 4).join('<div class="POI_info"');
+  const { etat: e } = assembler({ tignes: tronque, val: null }, TABLE, new Date(MAINTENANT));
+  assert.equal(e.sources.tignes.ok, false);
+  assert.match(e.sources.tignes.erreur, /^bulletin incomplet \(\d+\/\d+\)$/);
+  assert.deepEqual(e.remontees, {});
+});
+
 /* ---------- Noms reçus par lien ou saisis ---------- */
 test('noms : contrôles et inversions du sens d’écriture retirés, 40 caractères, valeur par défaut', () => {
   assert.equal(nomSur('Ca\u202Ebanab\u202C  <b>x</b>\n', 40, 'P'), 'Cabanab <b>x</b>');
