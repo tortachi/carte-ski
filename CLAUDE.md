@@ -7,8 +7,7 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 
 - **Jamais en entier** : `package-lock.json`, `sw.js` (généré), `data.json`, `graph.json`, `vendor/`, `fond/`, `sun/`,
   `tools/etat/exemples/`.
-- **Par morceaux** : `css/app.css` (`grep -n "/\* ====" css/app.css` donne les parties ; lignes longues, chercher le
-  sélecteur avec `grep -o`), `index.html` (chercher l'`id`), `tests/appli.test.mjs` (`grep -n "^test("`).
+- **Par morceaux** : `index.html` (chercher l'`id`) et les tests (`grep -n "^test(" tests/appli*.mjs`).
 - Chaque fichier de `js/` commence par un commentaire qui dit son rôle : `head -5 js/<dossier>/*.js` avant d'ouvrir.
 - Les docs, seulement si le sujet le demande : `docs/developpement.md` (règles, tests, publication),
   `docs/comprendre-le-code.md` (idées, calcul de trajet, hors ligne, 3D), `docs/donnees.md`, `docs/sejour.md`.
@@ -27,7 +26,13 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Chercher, Séjour, SOS, navigation            | `js/ecrans/`                                                      |
 | Fiche, calques, déplacement de la carte      | `js/carte/`                                                       |
 | Remontées fermées, vent                      | `js/ouvertures/`, `js/logique/ouvertures.js`, `tools/etat/`       |
+| Styles                                       | un fichier par partie dans `css/` (voir ci-dessous)               |
+| Tests dans le navigateur                     | `tests/appli*.test.mjs` (un par thème), `tests/parcours.test.mjs` |
 | Hors ligne, mise à jour                      | `tools/sw-body.js` (modèle de `sw.js`), `js/appli/mise-a-jour.js` |
+
+Styles : `base` (couleurs, en-tête), `carte`, `vue3d`, `ecrans` (cartes, formulaires, listes), `panneaux` (fiche, calques,
+onglets, fenêtres, mode gants, grand écran), `utilitaires`, `schema`, `ouvertures`, `etats` (squelettes, erreurs, vide,
+message, Chercher). Trouver une règle : `grep -rno "\.sheet[^}]*}" css/`. L'ordre des `<link>` dans `index.html` compte.
 
 ## Commandes
 

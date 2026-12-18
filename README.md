@@ -28,7 +28,7 @@ npm test             # avant chaque envoi
 | Chemin                        | Rôle                                                                                                       |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `index.html`                  | Interface (structure des écrans)                                                                           |
-| `css/app.css`                 | Styles, par partie ; en fin de fichier, classes utilitaires et de couleur. Pas de `style="…"` (CSP)        |
+| `css/`                        | Styles, un fichier par partie, chargés dans l'ordre de `index.html`. Pas de `style="…"` (CSP)              |
 | `js/base/saison.js`           | **Réglages de la saison** : dates du séjour, ouverture, fermetures, navettes, train violet                 |
 | `js/…/`                       | Le code de l'appli, un dossier par thème (voir [comprendre-le-code.md](docs/comprendre-le-code.md))        |
 | `js/main.js`                  | Point d'entrée : importe les modules dans l'ordre                                                          |

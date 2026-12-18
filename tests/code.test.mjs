@@ -149,7 +149,7 @@ test('relecture ESLint du service worker (sw.js, généré depuis tools/sw-body.
 });
 
 // Politique de sécurité sans 'unsafe-inline' pour les styles : un style="…" écrit dans le HTML ou dans un
-// gabarit serait refusé par le navigateur (élément sans mise en forme). Utiliser une classe de css/app.css,
+// gabarit serait refusé par le navigateur (élément sans mise en forme). Utiliser une classe de css/utilitaires.css,
 // ou, pour une valeur calculée, le CSSOM (el.style.x = …, voir largeurBarres dans js/base/outils.js).
 test('styles : ni style="…" ni <style> écrit par le script, CSP sans unsafe-inline', () => {
   const csp = /Content-Security-Policy" content="([^"]+)"/.exec(html)[1];

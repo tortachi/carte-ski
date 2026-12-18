@@ -1,0 +1,34 @@
+/* ================= Classes utilitaires =================
+ * Remplacent les style="…" répétés dans le HTML et le JavaScript. !important : comme un style="…",
+ * elles l'emportent sur les autres règles. La politique de sécurité (CSP) refuse tout style="…" : couleurs
+ * calculées par classes (.k-*, .pt-*, plus bas), largeurs calculées par largeurBarres() (js/base/outils.js). */
+.mt0{margin-top:0!important}.m0{margin:0!important}.mt6{margin-top:6px!important}.mt8{margin-top:8px!important}
+.w100{width:100%!important}.f1{flex:1!important}.fnone{flex:none!important}
+.nowrap{flex-wrap:nowrap!important}.between{justify-content:space-between!important}
+.ink{color:var(--ink)!important}.inh{color:inherit!important}
+.dlgt{font-size:24px!important}.ibtn{display:inline-flex!important;align-items:center!important}
+.bg-r{background:var(--r)!important}.bg-head{background:var(--head)!important}.bg-n{background:#111!important}
+.resn{color:#fff!important;opacity:.9;margin-top:6px!important}.resn0{color:#fff!important;opacity:.9}
+.btn.sm{min-height:44px!important;padding:0 12px!important}
+.pick{color:var(--ink)!important;font-weight:600!important;margin:4px 0!important}
+.pill.sos{background:#c0392b;color:#fff;border-color:#c0392b}.mbtn.b3d{font-size:16px;background:var(--head);color:#fff;border-color:var(--head)}
+.mt4{margin-top:4px!important}.mt10{margin-top:10px!important}.mt12{margin-top:12px!important}.mt16{margin-top:16px!important}.mt18{margin-top:18px!important}
+.mb8{margin-bottom:8px!important}.mb10{margin-bottom:10px!important}.my4{margin:4px 0!important}.my6{margin:6px 0!important}.my8{margin:8px 0!important}
+.m400{margin:4px 0 0!important}.m600{margin:6px 0 0!important}.m004{margin:0 0 4px!important}.m006{margin:0 0 6px!important}.mlauto{margin-left:auto!important}
+.pad10{padding:10px 12px!important}.pad20{padding:20px!important}.tc{text-align:center!important}
+.w7e{width:7em!important}.w62e{width:6.2em!important}.w95e{width:9.5em!important}.f13{flex:1.3!important}.minw0{min-width:0!important}
+.astart{align-items:flex-start!important}.col{flex-direction:column!important;align-items:stretch!important}.jcenter{justify-content:center!important}
+.z4{z-index:4!important}.fs16{font-size:16px!important}.fs18{font-size:18px!important}.fs20{font-size:20px!important}.fw500{font-weight:500!important}.fw600{font-weight:600!important}
+.mh36,.mh40{min-height:44px!important}.nodeco{text-decoration:none!important}.ptr{cursor:pointer}.nopt{pointer-events:none!important}
+.gico{width:38px!important;height:38px!important;font-size:18px!important}.gnext{color:#fff!important;opacity:.85;margin-top:4px!important}
+.sosnum{margin:0 0 12px}.sosnum .btn{justify-content:center;text-align:center;min-height:52px}.rdvn{color:var(--ink)!important;font-weight:600!important;margin-bottom:4px!important}
+.chipsm{height:36px!important;font-size:13px!important}
+.sw-ok{background:#2ecc71!important}.sw-mid{background:#f1c40f!important}.sw-bad{background:#e74c3c!important}.sw-shade{background:#14234f!important;opacity:.5}
+.bg-danger{background:#c0392b!important}.bg-orange{background:var(--alerte)!important}.c-danger{color:var(--rouge)!important}.bg-gps{background:#1a73e8!important}
+.bg-resto{background:#8a3ffc!important}.bg-bus{background:#6d8b74!important}.bg-acc{background:var(--acc)!important;color:#111!important}
+.bg-snowink{background:var(--snow)!important;color:var(--ink)!important}
+/* Couleurs calculées (pistes, calques, types de points) : classes plutôt que style="…", refusé par la CSP */
+.k-v{background:var(--v)!important}.k-b{background:var(--b)!important}.k-r{background:var(--r)!important}.k-n{background:#111!important}.k-f{background:#555!important}.k-h{background:var(--h)!important}.k-x{background:#888!important}
+.k-l{background:var(--lift)!important}.k-lfx{background:#888!important}.k-resto{background:#8a3ffc!important}.k-rvil{background:#b48cff!important}.k-pique{background:#2e7d32!important}.k-vue{background:#0e8a7e!important}.k-serv{background:#0e4a5c!important}.k-mine{background:#c2185b!important}
+.pt-resto{background:#8a3ffc!important}.pt-pique{background:#2e7d32!important}.pt-banc,.pt-abri{background:#6d8b74!important}.pt-vue{background:#0e8a7e!important}.pt-info{background:#ff8a00!important}.pt-pic{background:#7a8792!important}.pt-photo{background:#c2185b!important}.pt-rdv,.pt-serv{background:#0e4a5c!important}
+.num.w{fill:#fff}
