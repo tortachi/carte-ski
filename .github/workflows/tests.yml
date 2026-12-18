@@ -50,14 +50,6 @@ jobs:
         run: npm run format:check
       - name: Types (couches base et logique)
         run: npm run types
-      - name: Régénération temporaire du service worker (PR)
-        if: github.event_name == 'pull_request'
-        run: |
-          node tools/build-sw.mjs
-          echo SW_B64_BEGIN
-          base64 -w0 sw.js
-          echo
-          echo SW_B64_END
       - name: Tests (données, trajets, hors ligne)
         run: npm test
   # Préparation du site, puis publication dans une tâche à part (forme recommandée par GitHub) :
