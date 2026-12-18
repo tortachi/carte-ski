@@ -104,21 +104,6 @@ test('coupures réseau brutales : l’état précédent reste, l’appli ne bloq
   // requête coupée net (tunnel, ascenseur…), réponse d'erreur du serveur
   assert.equal(await essai('coupe'), 'reseau');
   assert.equal(await essai('erreur500'), 'reseau');
-  // serveur muet : abandon au bout de 8 s, l'appli répond pendant l'attente
-  serveur.mode = 'muet';
-  const t0 = Date.now();
-  const attente = page.evaluate(() => telechargerOuvertures(true));
-  const pendant = await page.evaluate(async () => {
-    const t = performance.now();
-    await calculerTrajet();
-    return { ms: performance.now() - t, double: await telechargerOuvertures(true) };
-  });
-  assert.ok(pendant.ms < 4000, `trajet calculé pendant l’attente en ${Math.round(pendant.ms)} ms`);
-  assert.equal(await attente, 'reseau');
-  assert.equal(pendant.double, 'reseau', 'une seule lecture à la fois : le 2e appel attend la 1re');
-  assert.ok(Date.now() - t0 >= 7500 && Date.now() - t0 < 15000);
-  // le serveur finit par fermer la connexion : sans cela, WebKit garde la requête en suspens et la suivante échoue
-  for (const r of serveur.muettes.splice(0)) await r.abort().catch(() => {});
   // fichiers abîmés ou piégés : refusés en entier, notés discrètement dans le journal
   assert.equal(await essai('ok', '{"v":1,"genere":'), 'invalide');
   assert.equal(await essai('ok', etat(undefined, { 'l:inventee': { e: 'f' } })), 'invalide');
@@ -137,6 +122,42 @@ test('coupures réseau brutales : l’état précédent reste, l’appli ne bloq
   assert.match(apres.journal, /trop gros/);
   assert.doesNotMatch(apres.toast, /remontées/i, 'pas de message à l’écran pour un fichier refusé');
   assert.equal(await fermee(page, 'l:tufs'), 1);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+test('serveur muet : abandon au bout de 8 s, l’appli répond pendant l’attente, puis relit normalement', async () => {
+  const { page, errors, serveur } = await ouvrir();
+  serveur.mode = 'muet';
+  const t0 = Date.now();
+  const attente = page.evaluate(() => telechargerOuvertures(true));
+  const pendant = await page.evaluate(async () => {
+    const t = performance.now();
+    await calculerTrajet();
+    return { ms: performance.now() - t, double: await telechargerOuvertures(true) };
+  });
+  assert.ok(pendant.ms < 4000, `trajet calculé pendant l’attente en ${Math.round(pendant.ms)} ms`);
+  assert.equal(await attente, 'reseau');
+  assert.equal(pendant.double, 'reseau', 'une seule lecture à la fois : le 2e appel attend la 1re');
+  assert.ok(Date.now() - t0 >= 7500 && Date.now() - t0 < 15000);
+  // le serveur répond de nouveau : la lecture suivante doit marcher (sinon l'erreur exacte du navigateur)
+  for (const r of serveur.muettes.splice(0)) await r.abort().catch(() => {});
+  serveur.mode = 'ok';
+  const r = await page.evaluate(() => telechargerOuvertures(true));
+  const detail =
+    r === 'ok'
+      ? ''
+      : await page.evaluate(() =>
+          fetch(URL_ETAT_REMONTEES, {
+            cache: 'no-store',
+            credentials: 'omit',
+            referrerPolicy: 'no-referrer',
+            redirect: 'error'
+          })
+            .then(x => 'HTTP ' + x.status)
+            .catch(e => String(e))
+        );
+  assert.equal(r, 'ok', 'lecture après le délai dépassé : ' + detail);
   assert.deepEqual(errors, []);
   await page.close();
 });
