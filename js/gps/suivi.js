@@ -8,6 +8,7 @@ import { ecrire, lire, surGrosErreur } from '../base/stockage.js';
 import { aujourdhui, DECALAGE_ESSAI, secondesDe } from '../base/temps.js';
 import { ajusterIcones, centrerSur, zoom } from '../carte/deplacement.js';
 import { altitudeEn, ALTITUDES } from '../carte/relief.js';
+import { qualifierPositionGps, validerPositionGps } from '../logique/gps.js';
 import {
   CARTE_HAUTEUR,
   CARTE_LARGEUR,
@@ -32,6 +33,7 @@ export let suiviGps = null,
   dernierPoint = null,
   premiereFix = true,
   GPS_REFUSE = false,
+  GPS_QUALITE = qualifierPositionGps(null, Date.now()),
   dernierAvisGps = 0;
 export function dessinerPosition() {
   const g = $('#gMe');
@@ -54,6 +56,7 @@ export function demarrerGps() {
   if (suiviGps !== null) return;
   $('#bGps').style.color = '#1a73e8';
   premiereFix = true;
+  GPS_QUALITE = qualifierPositionGps(null, Date.now());
   suiviGps = navigator.geolocation.watchPosition(
     nouvellePosition,
     e => {
@@ -74,6 +77,9 @@ export function demarrerGps() {
         dernierAvisGps = Date.now();
         avertir('Position indisponible pour le moment');
       }
+      changerMA_POSITION(null);
+      dessinerPosition();
+      signaler('position');
     },
     { enableHighAccuracy: !REGLAGES.eco, maximumAge: REGLAGES.eco ? 30000 : 3000, timeout: 30000 }
   );
@@ -83,6 +89,7 @@ export function arreterGps() {
   signaler('gps-arret');
   if (suiviGps !== null) navigator.geolocation.clearWatch(suiviGps);
   suiviGps = null;
+  GPS_QUALITE = qualifierPositionGps(null, Date.now());
   $('#bGps').style.color = '';
   changerMA_POSITION(null);
   dessinerPosition();
@@ -90,9 +97,39 @@ export function arreterGps() {
 function nouvellePosition(pos) {
   GPS_REFUSE = false;
   const c = pos.coords;
-  if (!isFinite(c.latitude) || !isFinite(c.longitude)) return;
+  const now = Date.now();
+  const position = validerPositionGps(
+    {
+      latitude: c.latitude,
+      longitude: c.longitude,
+      altitude: c.altitude,
+      accuracy: c.accuracy,
+      altitudeAccuracy: c.altitudeAccuracy,
+      timestamp: pos.timestamp
+    },
+    now
+  );
+  if (!position) {
+    GPS_QUALITE = {
+      niveau: 'ancienne',
+      ageMs: Infinity,
+      message: 'Position GPS invalide ou trop ancienne'
+    };
+    changerMA_POSITION(null);
+    dessinerPosition();
+    signaler('position');
+    return;
+  }
+  GPS_QUALITE = qualifierPositionGps(position, now);
   const [x, y] = projeter(c.longitude, c.latitude);
-  changerMA_POSITION({ x, y, acc: c.accuracy, t: pos.timestamp });
+  changerMA_POSITION({
+    x,
+    y,
+    lat: position.latitude,
+    lon: position.longitude,
+    acc: position.accuracy,
+    t: position.timestamp
+  });
   dessinerPosition();
   if (premiereFix) {
     premiereFix = false;
@@ -106,11 +143,22 @@ function nouvellePosition(pos) {
 }
 export function ficheMaPosition() {
   if (!MA_POSITION) return;
+  const precision =
+    MA_POSITION.acc === null || !Number.isFinite(MA_POSITION.acc)
+      ? 'Précision inconnue'
+      : `Précision ± ${Math.round(MA_POSITION.acc)} m`;
   $('#sheetBody').innerHTML = html`<h3><span class="bg-gps badge">GPS</span>Ma position</h3>
     <div class="meta">
-      Précision ± ${Math.round(MA_POSITION.acc)}
-      m${ALTITUDES ? ' · altitude ≈ ' + Math.round(altitudeEn(MA_POSITION.x, MA_POSITION.y)) + ' m' : ''}
+      ${precision} · ${GPS_QUALITE.message}
+      ${ALTITUDES ? ' · altitude ≈ ' + Math.round(altitudeEn(MA_POSITION.x, MA_POSITION.y)) + ' m' : ''}
     </div>
+    <p class="small">
+      ${
+        GPS_QUALITE.niveau === 'bonne'
+          ? 'Position récente et assez précise pour démarrer ou guider un trajet.'
+          : 'Position insuffisante : choisissez un village ou une remontée avant de partir.'
+      }
+    </p>
     <div class="row">
       <button class="btn ghost" data-tact="rdv" data-id="me">Envoyer ma position à l'autre</button
       ><button class="btn ghost" data-act="mesave">Enregistrer ce point</button
@@ -180,7 +228,8 @@ export function ajouterPoint(pos) {
       (Math.hypot(x - dernierPoint[1], y - dernierPoint[2]) * 10 < 6 && sec - dernierPoint[0] < 20))
   )
     return;
-  const p = [sec, +x.toFixed(1), +y.toFixed(1), Math.round(c.accuracy)];
+  const accuracy = Number.isFinite(c.accuracy) ? Math.round(c.accuracy) : null;
+  const p = accuracy === null ? [sec, +x.toFixed(1), +y.toFixed(1)] : [sec, +x.toFixed(1), +y.toFixed(1), accuracy];
   dernierPoint = p;
   const d = aujourdhui();
   if (!traceEnMemoire || traceEnMemoire.d !== d) {
@@ -241,5 +290,6 @@ document.addEventListener('visibilitychange', () => {
 export const changerENREGISTREMENT = v => (ENREGISTREMENT = v);
 export const changerSuiviGps = v => (suiviGps = v);
 export const changerGPS_REFUSE = v => (GPS_REFUSE = v);
+export const changerGPS_QUALITE = v => (GPS_QUALITE = v);
 // toucher le point bleu de la carte ouvre la fiche « Ma position »
 ecouter('fiche', id => id === 'me' && ficheMaPosition());

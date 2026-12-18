@@ -418,6 +418,9 @@ test('suivi GPS : la trace est écrite par lots, sans perdre de point', async ()
       ajouterPoint({ timestamp: Date.now(), coords: { latitude: la, longitude: lo, accuracy: 5 } });
       seen.push(stored());
     }
+    const [unknownLo, unknownLa] = deprojeter(pts[0], pts[1]);
+    ajouterPoint({ timestamp: Date.now(), coords: { latitude: unknownLa, longitude: unknownLo, accuracy: null } });
+    n++;
     const shown = lireTrace(aujourdhui()).length;
     window.dispatchEvent(new Event('pagehide')); // l'appli passe en arrière-plan ou se ferme
     const after = stored();

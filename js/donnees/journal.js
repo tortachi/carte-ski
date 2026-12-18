@@ -20,7 +20,7 @@ function afficherJournal() {
 const texteJournal = () =>
   toutesErreurs()
     .map(e => `${dateErreur(e.t)} | ${e.m}${e.w ? ' | ' + e.w : ''}`)
-    .join('\n') + `\nVersion ${$('#verN').textContent} · ${navigator.userAgent}`;
+    .join('\n') + `\nVersion ${$('#verN').textContent}`;
 // Envoyer : feuille de partage du téléphone (Mail, Messages, WhatsApp…), sinon un e-mail prérempli.
 // Rien n'est envoyé tout seul : c'est l'utilisateur qui choisit à qui, et voit le texte avant d'envoyer.
 $('#errSend').onclick = async () => {

@@ -50,6 +50,10 @@ export async function afficherSos() {
   const np = pisteLaPlusProche(MA_POSITION.x, MA_POSITION.y),
     nl = remonteeLaPlusProche(MA_POSITION.x, MA_POSITION.y);
   const z = Math.round(altitudeEn(MA_POSITION.x, MA_POSITION.y));
+  const precision =
+    MA_POSITION.acc === null || !Number.isFinite(MA_POSITION.acc)
+      ? 'précision inconnue'
+      : `±${Math.round(MA_POSITION.acc)} m`;
   const secs = POINTS.filter(o => o.t === 'serv' && o.sv.includes('sec'))
     .map(o => ({ o, d: Math.hypot(o.x - MA_POSITION.x, o.y - MA_POSITION.y) * 10 }))
     .sort((a, b) => a.d - b.d);
@@ -57,15 +61,15 @@ export async function afficherSos() {
   // position ancienne (GPS qui ne capte plus, sous un abri, en forêt…) : on le dit, aux secours aussi
   const age = Math.floor((Date.now() - MA_POSITION.t) / 60000),
     old = isFinite(age) && age >= 2;
+  const qualiteGpsFaible = !Number.isFinite(MA_POSITION.acc) || MA_POSITION.acc < 0 || MA_POSITION.acc > 500;
   const pz =
     np.p && np.d < 150
       ? `${np.p.n || 'piste ' + NOM_COULEUR[np.p.c].toLowerCase() + ' sans nom'} (${NOM_COULEUR[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
-  const msg = `URGENCE ski. Position${old ? ` relevée il y a ${age} min` : ''} : ${la.toFixed(5)}, ${lo.toFixed(5)} (±${Math.round(MA_POSITION.acc)} m), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
+  const msg = `URGENCE ski. Position${old ? ` relevée il y a ${age} min` : ''} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision}), altitude ≈ ${z} m. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
   o.innerHTML = html`<p class="fs18 my4">
       <b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br /><span class="small"
-        >${degresMinutes(la, 'N', 'S')} · ${degresMinutes(lo, 'E', 'O')} · précision ± ${Math.round(MA_POSITION.acc)}
-        m</span
+        >${degresMinutes(la, 'N', 'S')} · ${degresMinutes(lo, 'E', 'O')} · ${precision}</span
       >
     </p>
     <p>
@@ -74,6 +78,7 @@ export async function afficherSos() {
       >${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${Math.round(nl.d)} m` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${distanceTexte(ps.d)}` : ''}
     </p>
     ${old ? html`<div class="warn">Position relevée il y a ${age} min : le GPS ne capte plus. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
+    ${qualiteGpsFaible ? html`<div class="warn">Position GPS imprécise. Donnez aussi le nom de la piste et le numéro de la balise.</div>` : ''}
     <div class="row">
       <a
         class="ibtn nodeco btn acc"
