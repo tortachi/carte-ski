@@ -8,8 +8,12 @@ import { ACCES_REMONTEES, corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../
 import { rangPiste } from '../js/base/constantes.js';
 import { cle } from '../js/base/outils.js';
 import { compacterReseau, noeudProche, noeudsProches, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
-import { plusCourtChemin, retourPossible } from '../js/logique/itineraire.js';
+import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../js/logique/itineraire.js';
 import { cheminLisse, etiquettesVisibles, projeterSchema, simplifier } from '../js/logique/schema.js';
+import { qualifierPositionGps, validerPositionGps } from '../js/logique/gps.js';
+import { fresheurCache, validerCache } from '../js/logique/cache-local.js';
+import { validerObservationLocale } from '../js/logique/conditions-locales.js';
+import { dernierDepartPur } from '../js/logique/retour.js';
 
 // données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
 const D = readJSON('data.json');
@@ -121,6 +125,18 @@ test('« sans navette ni train » : aucune navette ni train dans le trajet', () 
   const R = chemin(village('val'), village('1800'), 540, 3, { nobus: true });
   assert.ok(R);
   assert.equal(R.path.filter(j => G.ty[j] === 4 || G.ty[j] === 6).length, 0);
+});
+
+test('liaisons Tignes ↔ Val d’Isère : horaires du train violet dans le bon sens', () => {
+  assert.deepEqual(TRAIN_VIOLET[0], [495, 525, 660, 870, 995, 1055, 1110], 'Tignes 1800 vers Val d’Isère');
+  assert.deepEqual(TRAIN_VIOLET[1], [485, 515, 650, 860, 985, 1045, 1100], 'Val d’Isère vers Tignes 1800');
+
+  const e = [0, 1, 6, 0, 0];
+  const g = compacterReseau({ n: [0, 0, 1, 0], z: [1800, 1800], e, stitched: 0, joins: 0 });
+  const r = plusCourtChemin(g, PETIT, [0], [1], 526, 3);
+  assert.ok(r, 'un départ du train violet existe après 8 h 46');
+  assert.equal(r.path.length, 1);
+  assert.equal(g.ty[r.path[0]], 6);
 });
 
 /* ---------- Ski de fond et piétons (document d'accès de Tignes) ---------- */
@@ -287,4 +303,102 @@ test('plan schématique : les étiquettes gardées ne se chevauchent pas, la plu
   assert.deepEqual(etiquettesVisibles(et, 1), [false, true, true]);
   // en zoomant (plus de pixels par unité), les deux premières s'écartent et tiennent toutes
   assert.deepEqual(etiquettesVisibles(et, 8), [true, true, true]);
+});
+
+test('GPS : une position hors limites ou trop ancienne est rejetée', () => {
+  const now = Date.now();
+  assert.equal(validerPositionGps({ latitude: 91, longitude: 6.9, timestamp: now }, now), null);
+  assert.equal(validerPositionGps({ latitude: 45.5, longitude: 6.9, timestamp: now - 11 * 60 * 1000 }, now), null);
+  const p = validerPositionGps({ latitude: 45.5, longitude: 6.9, accuracy: 20, timestamp: now }, now);
+  assert.equal(qualifierPositionGps(p, now).niveau, 'bonne');
+  assert.equal(
+    qualifierPositionGps(
+      validerPositionGps({ latitude: 45.5, longitude: 6.9, accuracy: 700, timestamp: now }, now),
+      now
+    ).niveau,
+    'mauvaise'
+  );
+});
+
+test('cache local : fraîche, ancienne et expirée sont distinguées', () => {
+  const now = 1_800_000_000_000;
+  assert.equal(fresheurCache(now - 1e3, now), 'fraiche');
+  assert.equal(fresheurCache(now - 4 * 60 * 60 * 1000, now), 'anciennement');
+  assert.equal(fresheurCache(now - 8 * 60 * 60 * 1000, now), 'expiree');
+  assert.equal(fresheurCache(null, now), 'absente');
+  assert.equal(
+    validerCache({ timestamp: now, expiresAt: now + 60_000, source: 'open-meteo' }, now)?.source,
+    'open-meteo'
+  );
+  assert.equal(validerCache({ timestamp: now, source: 'open-meteo' }), null);
+  assert.equal(validerCache({ timestamp: now - 120_000, expiresAt: now - 60_000, source: 'open-meteo' }, now), null);
+});
+
+test('observations locales : les champs dangereux ou périmés sont rejetés', () => {
+  const now = 1_800_000_000_000;
+  assert.ok(
+    validerObservationLocale(
+      {
+        id: 'obs-1',
+        type: 'lift',
+        reference: 'Tovière',
+        state: 'fermee',
+        timestamp: now,
+        expiresAt: now + 60 * 60 * 1000,
+        note: 'Vent fort'
+      },
+      now
+    )
+  );
+  assert.equal(
+    validerObservationLocale(
+      {
+        id: 'obs-2',
+        type: 'script',
+        reference: 'Tovière',
+        state: 'fermee',
+        timestamp: now,
+        expiresAt: now + 60 * 60 * 1000
+      },
+      now
+    ),
+    null
+  );
+  assert.equal(
+    validerObservationLocale(
+      {
+        id: 'obs-3',
+        type: 'piste',
+        reference: 'Sache',
+        state: 'ouverte',
+        timestamp: now - 20 * 60 * 60 * 1000,
+        expiresAt: now + 60 * 60 * 1000
+      },
+      now
+    ),
+    null
+  );
+  assert.equal(
+    validerObservationLocale(
+      {
+        id: 'obs-4',
+        type: 'secteur',
+        reference: 'Grande Motte',
+        state: 'attente',
+        timestamp: now - 120_000,
+        expiresAt: now - 60_000
+      },
+      now
+    ),
+    null
+  );
+});
+
+test('dernier départ pur : sans train et avec train restent distincts', () => {
+  const g = petitReseau();
+  const data = { ...PETIT, reglages: { ...REGLAGES, close: '16:45', link: '16:15', nobus: false } };
+  const r = dernierDepartPur(g, data, [0], [3], 1, 525, 1005);
+  assert.ok(r.skiSansSecurite !== null);
+  assert.ok(r.ski === null || r.ski <= r.skiSansSecurite);
+  assert.ok(r.duree === null || r.duree > 0);
 });

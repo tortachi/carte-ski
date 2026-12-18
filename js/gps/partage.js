@@ -8,6 +8,7 @@ import { centrerSur } from '../carte/deplacement.js';
 import { ouvrirFiche } from '../carte/panneau.js';
 import { deprojeter } from '../carte/relief.js';
 import { enregistrerChoix, mesPoints, RENDEZ_VOUS_RECU } from '../etat.js';
+import { validerPositionGps } from '../logique/gps.js';
 /* ================= Partage d'un point ================= */
 export async function partagerPoint(n, x, y) {
   const [lo, la] = deprojeter(x, y);
@@ -36,7 +37,8 @@ export function lirePointPartage() {
     const pt = q.get('pt');
     if (!pt) return;
     const [la, lo] = pt.split(',').map(Number);
-    if (!isFinite(la) || !isFinite(lo)) return;
+    const now = Date.now();
+    if (!validerPositionGps({ latitude: la, longitude: lo, timestamp: now }, now)) return;
     const n = couper(q.get('n') || 'Point partagé', 40);
     const [x, y] = projeter(lo, la);
     if (x < -3000 || x > 5000 || y < -3000 || y > 5000) {
