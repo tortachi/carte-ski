@@ -34,6 +34,7 @@ import { joursAvecTrace } from '../gps/traces.js';
 import { optimiserJournee } from '../meteo/journee-calcul.js';
 import { afficherJournee } from '../meteo/journee.js';
 import { alertesMeteo, libelleTemps, METEO, telechargerMeteo, valeurMeteo } from '../meteo/meteo.js';
+import { carteLiaisonsVent } from '../ouvertures/interface.js';
 import { afficherSoleil, changerHEURE_CONDITIONS, minutesConditions } from '../meteo/soleil-neige.js';
 import { meteoCouvre } from '../resume/fraicheur.js';
 import { afficherDerniereDescente, calculerDerniereDescente } from '../ski/derniere-descente.js';
@@ -160,7 +161,7 @@ export function afficherAujourdhui() {
   // les parties que l'utilisateur a dépliées restent dépliées quand l'écran se redessine
   const openIds = [...document.querySelectorAll('#tdTop details[open][id], #tdOut details[open][id]')].map(d => d.id);
   $('#tdTop').innerHTML =
-    html`${enteteJour()}${ligneMeteoJour()}${cartePret()}${carteRendezVous()}${carteInstallation()}${carteSauvegarde()}${carteResume()}`;
+    html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteInstallation()}${carteSauvegarde()}${carteResume()}`;
   $('#tdOut').innerHTML =
     // toutes repliables comme « Aller à… » et « Ma journée » ; l'ordre suit le moment de la journée
     html`${[...op, ...fo].map(k => F[k](true))}`;

@@ -13,8 +13,9 @@ export const surErreurNotee = f => (erreurAffichee = f);
 /**
  * @param {string} msg
  * @param {string} [where] fichier et ligne
+ * @param {boolean} [discret] noter sans message à l'écran (anomalie sans conséquence pour l'utilisateur)
  */
-export function noterErreur(msg, where) {
+export function noterErreur(msg, where, discret = false) {
   // verrou : si l'affichage du journal plantait à son tour, on ne relance pas noterErreur en boucle
   if (erreurEnCours) return;
   erreurEnCours = true;
@@ -23,7 +24,7 @@ export function noterErreur(msg, where) {
     a.push({ t: Date.now(), m: couper(msg || 'Erreur inconnue', 300), w: couper(where || '', 160) });
     ecrire(CLE_ERREURS, a.slice(-20));
     // un seul message à l'écran toutes les 10 s, même si une erreur se répète en boucle
-    if (Date.now() - dernierAvisErreur > 10000) {
+    if (!discret && Date.now() - dernierAvisErreur > 10000) {
       dernierAvisErreur = Date.now();
       avertir('Un problème est survenu (détail dans Séjour › Journal des erreurs)');
     }

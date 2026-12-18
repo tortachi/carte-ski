@@ -18,6 +18,18 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-18',
+    points: [
+      'Côté Tignes, les trajets et l’heure limite de retour évitent les remontées fermées (état relevé toutes les 20 min).',
+      'Val d’Isère : pas encore d’état en direct, les heures habituelles restent utilisées.',
+      'Fiche d’une remontée : « Je la vois fermée » pour la signaler vous-même (gardé sur ce téléphone jusqu’au soir), avec Annuler.',
+      'Sur la carte et le plan, une remontée fermée est en pointillés gris avec ⛔ ; la pastille « Remontées » de l’en-tête dit de quand date l’état.',
+      'Vent fort prévu : 💨 sur les liaisons, carte « Liaisons et vent » et deuxième heure limite « si les liaisons ferment ».',
+      'Guidage : si une remontée du trajet ferme, bande rouge avec « Nouveau trajet ».',
+      'Réglages : « État des remontées en direct » et « Alerte vent » (activés par défaut).'
+    ]
+  },
+  {
     jour: '2026-12-17',
     points: [
       'Aller à… : mode Ski, Ski de fond ou À pied. Sans skis, le trajet évite les pistes et ne prend que les remontées ouvertes aux piétons ou au fond.',

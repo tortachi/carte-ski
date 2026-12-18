@@ -20,6 +20,7 @@ import { appliquerVue, centrerSur, changerDecalY, decalY, unite } from '../carte
 import { pistesIdee } from '../ecrans/idees.js';
 import { faites, GRAND_ECRAN, MA_POSITION, REGLAGES, SEJOUR } from '../etat.js';
 import { alertesMeteo, libelleTemps, METEO, meteoHeuresHTML, POINTS_METEO, valeurMeteo } from '../meteo/meteo.js';
+import { texteVent } from '../ouvertures/interface.js';
 import { conditionsHTML } from '../meteo/soleil-neige.js';
 import { ligneFraicheur, meteoCouvre, meteoTropVieille } from '../resume/fraicheur.js';
 import { dernierDepart, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
@@ -164,6 +165,15 @@ export function heureLimiteHTML(D, gps) {
           ${['', 'bleu', 'rouge', 'noir'][REGLAGES.lvl]}, marge de 5 min
           comprise${left > 0 && left < 600 ? ' · il reste ' + dureeTexte(left * 60) : left <= 0 && left > -600 ? ' · liaison probablement ratée' : ''}.
         </div>
+      </div>`
+    );
+  // vent fort prévu : deuxième heure limite, si les remontées exposées (liaisons) ferment avec le vent
+  if (D.skiVent !== null && D.skiVent !== undefined)
+    h.push(
+      html`<div class="warn ouvw">
+        💨 ${texteVent()} :
+        ${D.skiVent < 0 ? 'si les liaisons ferment, plus de retour à skis : train violet ou navette.' : html`si les liaisons ferment, partir avant <b>${heureTexte(D.skiVent)}</b>.`}
+        ${D.busVent !== null && D.busVent !== undefined && D.busVent >= 0 ? html` Train violet au plus tard à ${heureTexte(D.busVent)}.` : ''}
       </div>`
     );
   if (D.bus !== null && (D.ski === null || D.bus > D.ski + 10))

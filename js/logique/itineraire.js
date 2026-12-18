@@ -11,6 +11,7 @@
 import { FIN_NAVETTES, OUVERTURE, rangPiste, REMONTEES_LIAISON } from '../base/constantes.js';
 import { cle, enMinutes } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
+import { PENALITE_INCERTAINE } from './ouvertures.js';
 /**
  * Piste de data.json (seuls les champs utiles au calcul sont décrits).
  * @typedef {object} Piste
@@ -48,6 +49,8 @@ import { SAISON } from '../base/saison.js';
  * @property {Piste[]} pistes
  * @property {Remontee[]} remontees
  * @property {Reglages} reglages
+ * @property {import('./ouvertures.js').MasqueRemontees | null} [ouv] ouvertures réelles (js/logique/ouvertures.js) ;
+ *   absent : seules les heures des réglages comptent
  */
 /**
  * Trajet trouvé : durée en secondes, arêtes suivies, heure de départ (minutes), durées vers chaque nœud.
@@ -75,7 +78,8 @@ export function remonteePermise(l, mode, t) {
 }
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
-// le réglage ST.nobus n'est plus modifié le temps d'un calcul.
+// le réglage ST.nobus n'est plus modifié le temps d'un calcul. opt.vent : scénario « le vent ferme les
+// remontées exposées » : celles marquées dans opt.vent.exposees ne se prennent plus après opt.vent.des.
 /**
  * @param {Reseau} G
  * @param {Donnees} donnees
@@ -83,10 +87,10 @@ export function remonteePermise(l, mode, t) {
  * @param {number[]} dst nœuds d'arrivée
  * @param {number} dep heure de départ, en minutes depuis minuit
  * @param {number} maxr rang de piste le plus difficile permis (voir rangPiste)
- * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean }} [opt]
+ * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, vent?: { des: number, exposees: Uint8Array } }} [opt]
  * @returns {any} Trajet, ou null sans trajet ; avec opt.full, les durées vers chaque nœud (Float64Array)
  */
-export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, src, dst, dep, maxr, opt = {}) {
+export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ouv }, src, dst, dep, maxr, opt = {}) {
   const N = G.N,
     dist = new Float64Array(N).fill(Infinity),
     pe = new Int32Array(N).fill(-1),
@@ -132,7 +136,8 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
     cls = enMinutes(ST.close),
     lk = enMinutes(ST.link),
     mode = ST.mode || 'ski',
-    ski = mode === 'ski';
+    ski = mode === 'ski',
+    vent = opt.vent;
   let hit = -1;
   while (h.length) {
     const [d, u] = pop();
@@ -153,12 +158,16 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
         c = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       } else if (t === 1 || t === 3) {
         const l = LI[r];
-        if (!remonteePermise(l, mode, t)) continue;
-        const cl = REMONTEES_LIAISON.has(cle(l.n)) ? lk : cls;
+        if (!remonteePermise(l, mode, t) || (ouv && ouv.fermee[r])) continue;
+        // heures du jour publiées par la station : ouverture plus tardive, fermeture plus tôt que d'habitude
+        const ouvre = ouv && ouv.debut[r] >= 0 ? Math.max(OUVERTURE, ouv.debut[r]) : OUVERTURE;
+        let cl = REMONTEES_LIAISON.has(cle(l.n)) ? lk : cls;
+        if (ouv && ouv.fin[r] >= 0) cl = Math.min(cl, ouv.fin[r]);
+        if (vent && vent.exposees[r]) cl = Math.min(cl, vent.des);
         let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
-        if (clock < OUVERTURE) w += (OUVERTURE - clock) * 60;
+        if (clock < ouvre) w += (ouvre - clock) * 60;
         if (clock + w / 60 > cl) continue;
-        c = L / l.v + w;
+        c = L / l.v + w + (ouv && ouv.incertaine[r] ? PENALITE_INCERTAINE : 0);
       } else if (t === 4) {
         if (noBus || clock > FIN_NAVETTES) continue;
         c = r * 60 + 300;
@@ -198,7 +207,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST }, 
  * @param {number[]} arrivees
  * @returns {Uint8Array}
  */
-export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST }, lvl, arrivees) {
+export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST, ouv }, lvl, arrivees) {
   if (!G.rin) {
     const cnt = new Int32Array(G.N + 1);
     for (let j = 0; j < G.to.length; j++) cnt[G.to[j] + 1]++;
@@ -218,7 +227,7 @@ export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST }, l
       const j = G.rin.ix[a],
         t = G.ty[j];
       if ((t === 0 || t === 5) && (mode !== 'ski' || rangPiste(PI[G.rf[j]]) > lvl)) continue;
-      if ((t === 1 || t === 3) && !remonteePermise(LI[G.rf[j]], mode, t)) continue;
+      if ((t === 1 || t === 3) && (!remonteePermise(LI[G.rf[j]], mode, t) || (ouv && ouv.fermee[G.rf[j]]))) continue;
       if ((t === 4 || t === 6) && ST.nobus) continue;
       if (t === 7 && mode === 'ski') continue;
       const u = G.fr[j];

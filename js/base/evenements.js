@@ -24,6 +24,8 @@
  *  'position'            → nouvelle position GPS : guidage, alerte de retour (gps/)
  *  'gps-arret'           → GPS arrêté : fin du guidage (gps/guidage.js)
  *  'trace-en-cours'      → la trace de la journée a un point de plus (gps/traces.js)
+ *  'ouvertures'          → état des remontées reçu ou signalé : carte, trajet, guidage (ouvertures/)
+ *  'schema'              → plan schématique ouvert : remontées fermées marquées (ouvertures/carte-ouvertures.js)
  */
 const abonnes = new Map();
 

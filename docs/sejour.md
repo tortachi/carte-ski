@@ -10,7 +10,9 @@
 3. Revoir les textes d'horaires de l'onglet Séjour (« Infos pratiques ») dans `index.html`.
 4. Vérifier les corrections du plan officiel dans `js/base/plan-officiel.js` avec le nouveau plan des pistes.
    Le test `donnees` signale tout nom de piste ou de remontée qui n'existe pas dans `data.json`.
-5. `npm run sw` puis `npm test`.
+5. Revoir `tools/etat/correspondance.json` (noms du bulletin Lumiplan → remontées de `data.json`) : le résumé de
+   l'automatisation « État des remontées » liste les noms inconnus (nouvelle remontée, nom changé).
+6. `npm run sw` puis `npm test`.
 
 Les dates du séjour et les heures de fermeture ne sont que des valeurs par défaut : chacun peut les
 changer sur son téléphone dans Séjour › Réglages.
@@ -40,6 +42,30 @@ changer sur son téléphone dans Séjour › Réglages.
   version étiquetée. L'automatisation publie le site en quelques minutes (tests compris) ; chaque téléphone la
   reprend à sa prochaine ouverture avec du réseau (ou tout de suite avec le bouton « Version … » de l'onglet
   Séjour).
+
+## État des remontées en direct
+
+L'automatisation `.github/workflows/etat-remontees.yml` lit le bulletin de Tignes (Lumiplan) toutes les 20 minutes,
+de 7 h à 17 h, de décembre à avril, et publie `remontees.json` sur la branche **`etat`** (un seul commit, remplacé
+à chaque fois, jamais fusionné : le site ne change pas, aucune mise à jour de l'appli n'est déclenchée). Les
+téléphones le lisent à l'adresse `URL_ETAT_REMONTEES` (`js/base/constantes.js`). Val d'Isère n'a pas de source
+lisible : ses remontées gardent les heures habituelles.
+
+- **Mise en service** (une fois, après la fusion sur `main`) : onglet **Actions** › « État des remontées » ›
+  **Run workflow**. Vérifier que la branche `etat` existe et que le résumé dit « N remontées lues ». Les tâches
+  planifiées ne tournent que depuis `main`.
+- **Surveillance** : GitHub envoie un courriel au propriétaire du dépôt quand une exécution échoue. Un bulletin
+  illisible ou tronqué (moins de la moitié des remontées lues) n'est pas une erreur : rien n'est publié, l'ancien
+  fichier vieillit et les téléphones reviennent d'eux-mêmes aux heures habituelles (après 45 min en ligne,
+  3 h hors ligne). **GitHub suspend les tâches planifiées après 60 jours sans commit** : avant le séjour, vérifier
+  dans **Actions** qu'elle tourne (sinon **Enable workflow**).
+- **Coupure d'urgence** (données fausses publiées) : **Actions** › « État des remontées » › **Disable workflow**,
+  puis supprimer la branche `etat` (**Branches** › `etat` › corbeille). Les téléphones n'ont plus rien à lire et
+  reviennent aux heures habituelles au plus tard 3 h après le dernier fichier reçu. Chacun peut aussi décocher
+  tout de suite Séjour › Réglages › « État des remontées en direct ». Pour reprendre : **Enable workflow** puis
+  **Run workflow**.
+- **Essai sans publier** : `node tools/etat/assembler.mjs --sortie /tmp/remontees.json` (ou `--exemple` pour
+  l'extrait enregistré dans `tools/etat/exemples/`, sans réseau).
 
 ## Installer sur un iPhone
 

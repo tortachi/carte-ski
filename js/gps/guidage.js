@@ -9,6 +9,7 @@ import { carteBougee, centrerSur, zoom } from '../carte/deplacement.js';
 import { changerGUIDAGE, GUIDAGE, MA_POSITION, REGLAGES } from '../etat.js';
 import { noeudsProches } from '../logique/reseau.js';
 import { masquerSoleil } from '../meteo/soleil-neige.js';
+import { estFermee } from '../ouvertures/interface.js';
 import { dijkstra, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { changerDernierTrajet, coordonneesTrajet, dernierTrajet, dessinerTrajet } from '../trajet/trace.js';
@@ -36,6 +37,7 @@ export function demarrerGuidage(steps, opt) {
     }
   });
   changerGUIDAGE({ steps, P, cum, sIdx, i: 0, off: 0, opt: opt || {}, total: steps.reduce((a, s) => a + s.sec, 0) });
+  $('#gOuv').hidden = true;
   $('#guide').classList.add('on');
   $('#banner').classList.remove('on');
   masquerSoleil();
@@ -51,6 +53,36 @@ export function arreterGuidage() {
   $('#guide').classList.remove('on', 'off');
 }
 $('#gX').onclick = arreterGuidage;
+// Nouveau trajet depuis la position actuelle vers la même arrivée ; true s'il a été trouvé et lancé
+async function recalculerGuidage(g) {
+  if (!g.opt.dst || g.busy) return false;
+  g.busy = true;
+  let G = null,
+    R = null;
+  try {
+    G = await reseauOuNul();
+    // guidage d'un trajet à skis : le nouveau trajet reste à skis
+    if (G && MA_POSITION)
+      R = dijkstra(
+        G,
+        noeudsProches(G, MA_POSITION.x, MA_POSITION.y),
+        g.opt.dst,
+        minutesMaintenant(),
+        g.opt.maxr || REGLAGES.lvl,
+        g.opt.ski ? { noBus: true } : {}
+      );
+  } finally {
+    // même si le calcul plante, le recalcul reste possible à la position suivante
+    g.busy = false;
+  }
+  if (!R || GUIDAGE !== g) return false;
+  const S = resumerTrajet(G, R);
+  changerDernierTrajet({ G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski });
+  dessinerTrajet(coordonneesTrajet(dernierTrajet));
+  demarrerGuidage(S.steps, { ...g.opt, eta: minutesMaintenant() + R.t / 60 });
+  avertir('Nouveau trajet calculé');
+  return true;
+}
 const consigne = s => {
   if (s.kind === 'l') return (s.up ? 'Prenez ↑ ' : 'Descendez en ') + s.lab.replace(/^descente en /i, '');
   if (s.kind === 'bus') return s.lab;
@@ -125,34 +157,8 @@ export async function suivreGuidage() {
       return;
     }
     if (g.opt.dst && !g.busy) {
-      g.busy = true;
       $('#gTxt').textContent = 'Hors trajet · recalcul…';
-      let G = null,
-        R = null;
-      try {
-        G = await reseauOuNul();
-        // guidage d'un trajet à skis : le nouveau trajet reste à skis
-        if (G && MA_POSITION)
-          R = dijkstra(
-            G,
-            noeudsProches(G, MA_POSITION.x, MA_POSITION.y),
-            g.opt.dst,
-            minutesMaintenant(),
-            g.opt.maxr || REGLAGES.lvl,
-            g.opt.ski ? { noBus: true } : {}
-          );
-      } finally {
-        // même si le calcul plante, le recalcul reste possible à la position suivante
-        g.busy = false;
-      }
-      if (R && GUIDAGE === g) {
-        const S = resumerTrajet(G, R);
-        changerDernierTrajet({ G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski });
-        dessinerTrajet(coordonneesTrajet(dernierTrajet));
-        demarrerGuidage(S.steps, { ...g.opt, eta: minutesMaintenant() + R.t / 60 });
-        avertir('Nouveau trajet calculé');
-        return;
-      }
+      if (await recalculerGuidage(g)) return;
     }
     $('#gTxt').textContent = `Hors trajet (${Math.round(dm)} m)`;
     $('#gSub').textContent = 'Rejoignez le trait orange';
@@ -198,4 +204,26 @@ export async function suivreGuidage() {
     centrerSur(MA_POSITION.x, MA_POSITION.y, Math.max(zoom, 5));
 }
 ecouter('position', () => GUIDAGE && suivreGuidage());
+/* Une remontée du trajet ferme pendant le guidage (état reçu ou signalé) : bande rouge « Tovière fermée ·
+ * Nouveau trajet ». Pas de recalcul automatique en pleine descente : le skieur choisit le moment. */
+function verifierOuverturesGuidage() {
+  const g = GUIDAGE;
+  if (!g) return;
+  const fermee = g.steps.slice(g.sIdx[g.i] || 0).find(s => s.kind === 'l' && s.id && estFermee(s.id));
+  $('#gOuv').hidden = !fermee;
+  if (!fermee) return;
+  $('#gOuvT').textContent = '⛔ ' + fermee.lab.replace(/^descente en /i, '') + ' fermée';
+  if (navigator.vibrate) navigator.vibrate(200);
+}
+$('#gOuvB').onclick = async () => {
+  const g = GUIDAGE;
+  if (!g) return;
+  $('#gOuvB').disabled = true;
+  try {
+    if (!(await recalculerGuidage(g))) avertir("Pas d'autre trajet trouvé : voir l'écran Aujourd'hui");
+  } finally {
+    $('#gOuvB').disabled = false;
+  }
+};
+ecouter('ouvertures', verifierOuverturesGuidage);
 ecouter('gps-arret', arreterGuidage);

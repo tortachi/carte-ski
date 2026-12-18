@@ -7,7 +7,7 @@
  * aussitôt vers IndexedDB. Le reste de l'appli ne voit pas la différence : lire/ecrire, lireBrut/ecrireBrut,
  * supprimer et cles marchent pour les deux. Sans IndexedDB (navigateur ancien, mode privé), tout reste dans
  * localStorage, comme avant. */
-const GROS = k => k.startsWith('tvi3.trk.') || k === 'tvi3.wx';
+const GROS = k => k.startsWith('tvi3.trk.') || k === 'tvi3.wx' || k === 'tvi3.ouv';
 const gros = new Map(); // clé → texte JSON (copie en mémoire de IndexedDB)
 let idb = null; // base IndexedDB ouverte, ou null
 const enIdb = k => idb !== null && GROS(k);

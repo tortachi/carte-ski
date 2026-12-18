@@ -7,7 +7,7 @@
  * fonction changerX : un import ne se réaffecte pas.
  */
 import { POINTS_AJOUTES, projeter, TYPES_POINTS } from './base/constantes.js';
-import { $, carteSvg, choisir, couper, estHeure, estJour, objet, tableau } from './base/outils.js';
+import { $, carteSvg, choisir, estHeure, estJour, nomSur, objet, tableau } from './base/outils.js';
 import { corrigerAvecPlan, VILLAGES } from './base/plan-officiel.js';
 import { SAISON } from './base/saison.js';
 import { ecrire, lire } from './base/stockage.js';
@@ -70,7 +70,7 @@ export function remplirEtat(D) {
   favoris = Array.isArray(lire('tvi3.fav', null)) ? new Set(ids(lire('tvi3.fav', []))) : mig(ids(lire('tvi2.fav', [])));
   mesPoints = nettoyerPoints(lire('tvi3.pois', null) ?? lire('tvi2.pois', []));
   filtres = Object.assign(
-    { v: 1, b: 1, r: 1, n: 1, f: 1, h: 1, l: 1, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1 },
+    { v: 1, b: 1, r: 1, n: 1, f: 1, h: 1, l: 1, lfx: 1, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1 },
     objet(lire('tvi3.filt', {}))
   );
   fondCarte = lire('tvi3.bg', lire('tvi2.bg', 'plan'));
@@ -110,6 +110,9 @@ export function remplirEtat(D) {
   changerSejour();
   REGLAGES.eco = !!REGLAGES.eco;
   REGLAGES.glove = !!REGLAGES.glove;
+  // ouvertures réelles des remontées et alerte vent : actives sauf si décochées dans les réglages
+  REGLAGES.ouvLive = REGLAGES.ouvLive !== false;
+  REGLAGES.vent = REGLAGES.vent !== false;
   enregistrerChoix();
   let a = 1e9,
     b = 1e9,
@@ -136,7 +139,7 @@ export function remplirEtat(D) {
 export const nettoyerPoints = v =>
   tableau(v)
     .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
-    .map(m => ({ ...m, n: couper(m.n || 'Point', 40), t: TYPES_POINTS[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
+    .map(m => ({ ...m, n: nomSur(m.n, 40, 'Point'), t: TYPES_POINTS[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
 // pistes faites, jour par jour : { id: 'AAAA-MM-JJ' } ; une date abîmée (sauvegarde modifiée) est ignorée
 export const lireFaitesLe = () => {
   const m = objet(lire('tvi3.doneAt', {}));

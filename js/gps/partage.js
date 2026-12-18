@@ -3,7 +3,7 @@
  */
 import { projeter } from '../base/constantes.js';
 import { signaler } from '../base/evenements.js';
-import { avertir, couper, EN_LIGNE_HTTPS } from '../base/outils.js';
+import { avertir, EN_LIGNE_HTTPS, nomSur } from '../base/outils.js';
 import { centrerSur } from '../carte/deplacement.js';
 import { ouvrirFiche } from '../carte/panneau.js';
 import { deprojeter } from '../carte/relief.js';
@@ -39,7 +39,7 @@ export function lirePointPartage() {
     const [la, lo] = pt.split(',').map(Number);
     const now = Date.now();
     if (!validerPositionGps({ latitude: la, longitude: lo, timestamp: now }, now)) return;
-    const n = couper(q.get('n') || 'Point partagé', 40);
+    const n = nomSur(q.get('n'), 40, 'Point partagé');
     const [x, y] = projeter(lo, la);
     if (x < -3000 || x > 5000 || y < -3000 || y > 5000) {
       history.replaceState(null, '', location.pathname);

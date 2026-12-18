@@ -8,6 +8,7 @@ import { minutesMaintenant } from '../base/temps.js';
 import { segmentPrincipal } from '../carte/geometrie.js';
 import { MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
 import { plusCourtChemin, retourPossible } from '../logique/itineraire.js';
+import { masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
 import {
   compacterReseau,
   noeudProche,
@@ -38,7 +39,12 @@ export const reseauOuNul = () => reseau().catch(() => null);
 // Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
 export function noeudsRetour(G, lvl) {
   G.ret = G.ret || {};
-  const kk = lvl + '|' + REGLAGES.home + '|' + !!REGLAGES.nobus + '|' + (REGLAGES.mode || 'ski');
+  const kk = [lvl, REGLAGES.home, !!REGLAGES.nobus, REGLAGES.mode || 'ski', signatureOuvertures()].join('|');
+  // une remontée qui ferme ou rouvre change les points d'où l'on peut rentrer : on ne garde que la dernière liste
+  if (G.retSig !== signatureOuvertures()) {
+    G.ret = {};
+    G.retSig = signatureOuvertures();
+  }
   return (G.ret[kk] ||= retourPossible(G, donnees(), lvl, noeudsDuLieu(G, 'home:')));
 }
 // Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
@@ -62,14 +68,33 @@ export const RESEAU_ABSENT = brut(
 // Les calculs eux-mêmes sont dans js/logique/ (sans état global, testés dans Node) ; ici, on leur passe les
 // données de l'appli. opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni
 // train (par défaut, le réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet.
-const donnees = () => ({ pistes: PISTES, remontees: REMONTEES, reglages: REGLAGES });
+// ouv : ouvertures réelles et signalements (js/ouvertures/), null sans information
+const donnees = () => ({ pistes: PISTES, remontees: REMONTEES, reglages: REGLAGES, ouv: masqueOuvertures() });
 export const dijkstra = (G, src, dst, dep, maxr, opt) => plusCourtChemin(G, donnees(), src, dst, dep, maxr, opt);
+// le même calcul sans tenir compte des ouvertures : pour dire « évite Tovière (fermée) · +12 min »
+export const dijkstraSansOuvertures = (G, src, dst, dep, maxr, opt) =>
+  plusCourtChemin(G, { ...donnees(), ouv: null }, src, dst, dep, maxr, opt);
 // Les heures limites ne dépendent que du lieu, du niveau et des réglages : gardées en mémoire, l'alerte de
 // retour (une fois par minute pendant le suivi GPS) ne refait pas ses ~20 calculs tant qu'on ne bouge pas.
 export const departsMemo = { G: null, m: new Map() };
+// Avec un risque de vent fort (js/ouvertures/etat-ouvertures.js, scenarioVent), deux heures de plus :
+// skiVent et busVent, les mêmes heures si les remontées exposées ferment avec le vent (null : pas plus tôt
+// que l’heure normale ; -1 : plus de retour possible dans ce scénario).
 export function dernierDepart(G, src, dst, lvl) {
-  const H0 = enMinutes(REGLAGES.close) + 150;
-  const kk = [src, dst, lvl, REGLAGES.close, REGLAGES.link, REGLAGES.nobus, REGLAGES.pace, REGLAGES.wait].join('|');
+  const H0 = enMinutes(REGLAGES.close) + 150,
+    vent = scenarioVent();
+  const kk = [
+    src,
+    dst,
+    lvl,
+    REGLAGES.close,
+    REGLAGES.link,
+    REGLAGES.nobus,
+    REGLAGES.pace,
+    REGLAGES.wait,
+    signatureOuvertures(),
+    vent ? vent.des : ''
+  ].join('|');
   if (departsMemo.G !== G) departsMemo.m.clear();
   departsMemo.G = G;
   let ab = departsMemo.m.get(kk);
@@ -87,10 +112,11 @@ export function dernierDepart(G, src, dst, lvl) {
   };
   if (!ab) {
     ab = [f({ noTrain: true }), f({ noBus: false })];
+    if (vent) ab.push(f({ noTrain: true, vent }), f({ noBus: false, vent }));
     if (departsMemo.m.size > 50) departsMemo.m.clear();
     departsMemo.m.set(kk, ab);
   }
-  const [a, b] = ab;
+  const [a, b, aV, bV] = ab;
   if (a === null && b === null) return null;
   const R = dijkstra(G, src, dst, a !== null ? Math.min(a, minutesMaintenant()) : OUVERTURE, lvl, { noTrain: true });
   const free = a === H0;
@@ -98,7 +124,10 @@ export function dernierDepart(G, src, dst, lvl) {
     ski: a !== null && !free ? a - 5 : null,
     free,
     skiT: R ? R.t : 0,
-    bus: b !== null && b !== H0 && !free ? b - 5 : null
+    bus: b !== null && b !== H0 && !free ? b - 5 : null,
+    // scénario vent : heure plus tôt que l'heure normale, sinon rien à signaler (null)
+    skiVent: vent && aV !== undefined && aV !== a ? (aV === null ? -1 : aV - 5) : null,
+    busVent: vent && bV !== undefined && bV !== b ? (bV === null ? -1 : bV - 5) : null
   };
 }
 export function noeudsDuLieu(G, v) {

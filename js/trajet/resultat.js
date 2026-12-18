@@ -14,6 +14,7 @@ import { resumerTrajet } from './etapes.js';
 import { actualiserDepart } from './lieux.js';
 import { raisonSansTrajet } from './navettes.js';
 import { changerDernierTrajet, effacerTrajet, montrerTrajet } from './trace.js';
+import { marqueEtape, ouverturesTrajetHTML, secoursSansTrajet } from '../ouvertures/trajet-ouvertures.js';
 // opt.ski : trajet à skis demandé depuis le résultat (bouton « Voir le trajet à skis »)
 // Départ et arrivée choisis, en nœuds du réseau ; null (et l'explication affichée) s'ils ne conviennent pas
 function extremitesTrajet(G, out) {
@@ -74,7 +75,7 @@ function avertissementTrajet(G, dst, lvl) {
     : '';
 }
 // Résultat du calcul : durée, chiffres, étapes
-function trajetHTML(G, R, S, src, dst, dep, lvl, ski) {
+function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
   const ico = s => {
     if (s.kind === 'l') return html`<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`;
     if (s.kind === 'bus') return brut('<span class="bg-bus ic2">Bus</span>');
@@ -107,9 +108,10 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski) {
             : brut('<div class="small resn">Sans piste ni remontée : trajet en navette et à pied.</div>')
       }
     </div>
+    ${ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt)}
     ${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, dst, lvl)}
     <ol class="steps">
-      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<a class="inh" href="#" data-act="show" data-id="${s.id}">${s.lab}</a>` : s.lab}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`)}
+      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<a class="inh" href="#" data-act="show" data-id="${s.id}">${s.lab}</a>` : s.lab}${marqueEtape(s)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`)}
     </ol>
     <p class="small">
       Rythme ${REGLAGES.pace < 1 ? 'calme' : REGLAGES.pace > 1 ? 'rapide' : 'moyen'}, ${REGLAGES.wait} min d'attente par
@@ -121,7 +123,10 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski) {
     </div>`;
 }
 export async function calculerTrajet(opt) {
-  const ski = !!(opt && opt.ski === true);
+  const ski = !!(opt && opt.ski === true),
+    // « Voir ce trajet » de la carte de secours (remontées fermées) : navettes et train permis cette fois
+    bus = !ski && !!(opt && opt.bus === true),
+    optCalcul = ski ? { noBus: true } : bus ? { noBus: false } : {};
   const out = $('#rOut');
   out.innerHTML = brut('<p class="small">Calcul…</p>');
   const G = await reseauOuNul();
@@ -136,19 +141,20 @@ export async function calculerTrajet(opt) {
   const dep = enMinutes($('#rDep').value) ?? departParDefaut(),
     lvl = REGLAGES.lvl;
   // calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
-  const R = dijkstra(G, src, dst, dep, lvl, ski ? { noBus: true } : {});
+  const R = dijkstra(G, src, dst, dep, lvl, optCalcul);
   if (!R) {
     const r2 = dijkstra(G, src, dst, OUVERTURE, lvl);
     out.innerHTML = html`<div class="warn">
-      ${r2 ? 'Aucun trajet possible en partant à ' + heureTexte(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + raisonSansTrajet(G, src, dst, dep, lvl) + '.'}
-    </div>`;
+        ${r2 ? 'Aucun trajet possible en partant à ' + heureTexte(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + raisonSansTrajet(G, src, dst, dep, lvl) + '.'}
+      </div>
+      ${secoursSansTrajet(G, src, dst, dep, lvl)}`;
     effacerTrajet();
     signaler('heure-limite');
     return;
   }
   const S = resumerTrajet(G, R);
   changerDernierTrajet({ G, R, S, dst, maxr: lvl, ski });
-  out.innerHTML = trajetHTML(G, R, S, src, dst, dep, lvl, ski);
+  out.innerHTML = trajetHTML(G, R, S, src, dst, dep, lvl, ski, optCalcul);
   $('#rShow').onclick = () => montrerTrajet();
   if ($('#rSki')) $('#rSki').onclick = () => calculerTrajet({ ski: true });
   if ($('#rFast')) $('#rFast').onclick = () => calculerTrajet();
@@ -160,3 +166,10 @@ export async function calculerTrajet(opt) {
   signaler('heure-limite');
 }
 ecouter('trajet', calculerTrajet);
+// carte de secours (js/ouvertures/trajet-ouvertures.js) : trajet avec navette ou train, ou écran SOS
+$('#rOut').addEventListener('click', e => {
+  const b = e.target.closest('[data-ouvtr]');
+  if (!b) return;
+  if (b.dataset.ouvtr === 'bus') calculerTrajet({ bus: true });
+  else $('#sosBtn').click();
+});
