@@ -10,6 +10,9 @@ import { joursAvecTrace } from '../gps/traces.js';
 // gardés hors des sauvegardes : propres à ce téléphone ou recalculés (mode essai, GPS déjà autorisé…)
 export const CLES_NON_SAUVEGARDEES = new Set([
   'tvi3.wx',
+  // ouvertures des remontées (recalculées) et signalements (valables le jour même seulement)
+  'tvi3.ouv',
+  'tvi3.sig',
   'tvi3.todaySeen',
   'tvi3.bkT',
   'tvi3.err',

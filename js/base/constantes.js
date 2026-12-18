@@ -94,6 +94,13 @@ export const NOTES_REMONTEES = {
   "vallon de l'iseran": "Nouvelle télécabine mise en service pour l'hiver 2024-25."
 };
 export const REMONTEES_LIAISON = new Set(['toviere', 'fresse', 'tufs', 'tommeuses', 'borsat']);
+/* Remontées qui ferment les premières avec le vent (js/logique/vent.js) : pour l'instant les liaisons seules.
+ * À compléter d'après l'expérience (sommets : Grande Motte, Aiguille Percée, Leisse…), noms « clés » comme
+ * ci-dessus. */
+export const REMONTEES_EXPOSEES = new Set([...REMONTEES_LIAISON]);
+/* État des remontées publié par l'automatisation « État des remontées » (.github/workflows/etat-remontees.yml)
+ * sur la branche « etat » du dépôt : le téléphone ne contacte jamais la station, seulement GitHub. */
+export const URL_ETAT_REMONTEES = 'https://raw.githubusercontent.com/tortachi/carte-ski/etat/remontees.json';
 /* Prix des restaurants d'altitude, pour un plat : 1 = moins de 20 €, 2 = 20 à 30 €, 3 = 30 à 45 €,
  * 4 = plus de 45 €. Clé : nom du restaurant en minuscules, sans accents (voir cle). À remplir seulement
  * avec une information vérifiée (carte du restaurant, ticket) : null = non renseigné, rien n'est affiché.

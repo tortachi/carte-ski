@@ -1,0 +1,50 @@
+# État des remontées : lit les bulletins des stations (tools/etat/assembler.mjs) et publie
+# remontees.json sur la branche « etat », lue par l'appli à l'adresse URL_ETAT_REMONTEES
+# (js/base/constantes.js). Les téléphones ne contactent ainsi que GitHub, jamais la station.
+#
+# La branche « etat » ne garde qu'un seul commit, remplacé à chaque fois. Elle n'est jamais fusionnée :
+# le site publié sur GitHub Pages ne change pas, donc aucune mise à jour de l'appli n'est déclenchée.
+# Si aucune source n'est lisible, rien n'est publié : l'ancien fichier vieillit et l'appli revient d'elle-même
+# aux heures habituelles (voir js/logique/ouvertures.js).
+#
+# Toutes les 20 minutes de 7 h à 17 h (heure d'hiver de Paris), de décembre à avril. GitHub peut retarder
+# les tâches planifiées de quelques minutes, et les suspend après 60 jours sans activité sur le dépôt.
+name: État des remontées
+on:
+  schedule:
+    - cron: '*/20 6-15 * 1-4,12 *'
+  workflow_dispatch:
+permissions:
+  contents: write # pousser la branche « etat »
+concurrency:
+  group: etat-remontees
+  cancel-in-progress: false
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Lire les bulletins
+        id: lire
+        run: |
+          set +e
+          node tools/etat/assembler.mjs --sortie "$RUNNER_TEMP/remontees.json"
+          code=$?
+          set -e
+          if [ "$code" = 3 ]; then echo "publier=non" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [ "$code" = 0 ] || exit "$code"
+          echo "publier=oui" >> "$GITHUB_OUTPUT"
+      - name: Publier sur la branche etat
+        if: steps.lire.outputs.publier == 'oui'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan etat-publication
+          cp "$RUNNER_TEMP/remontees.json" remontees.json
+          git add remontees.json
+          git commit -q -m "État des remontées"
+          git push -f origin HEAD:refs/heads/etat

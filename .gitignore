@@ -24,3 +24,6 @@ Thumbs.db
 # Secrets : l'appli n'en utilise aucun, mais un fichier .env ne doit jamais être publié
 .env
 .env.*
+
+# état des remontées fabriqué par tools/etat/assembler.mjs (publié sur la branche « etat », pas ici)
+/etat/

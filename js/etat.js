@@ -110,6 +110,9 @@ export function remplirEtat(D) {
   changerSejour();
   REGLAGES.eco = !!REGLAGES.eco;
   REGLAGES.glove = !!REGLAGES.glove;
+  // ouvertures réelles des remontées et alerte vent : actives sauf si décochées dans les réglages
+  REGLAGES.ouvLive = REGLAGES.ouvLive !== false;
+  REGLAGES.vent = REGLAGES.vent !== false;
   enregistrerChoix();
   let a = 1e9,
     b = 1e9,

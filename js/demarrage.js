@@ -21,6 +21,7 @@ import { changerJOURNEE, JOURNEE, parId, remplirEtat } from './etat.js';
 import { lirePointPartage } from './gps/partage.js';
 import { reprendreEnregistrement } from './gps/suivi.js';
 import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/meteo.js';
+import { telechargerOuvertures } from './ouvertures/recuperation.js';
 import { preparerTrajet } from './trajet/lieux.js';
 export function echecDemarrage(code) {
   const l = $('#loading');
@@ -75,8 +76,10 @@ export function preparerReste() {
   altitudes().catch(() => {});
   afficherMeteo();
   if (EN_LIGNE_HTTPS && navigator.onLine && (!METEO || Date.now() - METEO.t > 3600e3)) telechargerMeteo();
+  telechargerOuvertures();
   window.addEventListener('online', () => {
     if (!METEO || Date.now() - METEO.t > 3600e3) telechargerMeteo();
+    telechargerOuvertures();
   });
   lireRendezVousRecu();
   lirePointPartage();
