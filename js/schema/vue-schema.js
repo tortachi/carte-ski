@@ -3,7 +3,7 @@
  * déplacement (défilement natif), étiquettes qui restent lisibles, toucher = fiche, position GPS.
  * Le dessin lui-même est fait une fois, à la première ouverture (dessin-schema.js).
  */
-import { ecouter } from '../base/evenements.js';
+import { ecouter, signaler } from '../base/evenements.js';
 import { $, avertir, html } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { centreVue } from '../carte/deplacement.js';
@@ -90,6 +90,7 @@ export async function ouvrirSchema() {
   appliquerFiltres();
   placerEtiquettes();
   dessinerPosition();
+  signaler('schema'); // remontées fermées marquées sur le plan (js/ouvertures/carte-ouvertures.js)
 }
 export function fermerSchema() {
   vue.classList.remove('on');

@@ -26,6 +26,7 @@ import { afficherListe } from '../ecrans/chercher.js';
 import { afficherIdees, modeIdees, montrerIdee } from '../ecrans/idees.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { afficherSejour } from '../ecrans/reglages.js';
+import { blocOuvertureFiche } from '../ouvertures/interface.js';
 import {
   changerMesPoints,
   enregistrerChoix,
@@ -158,6 +159,7 @@ function ficheRemontee(it, id) {
       </div>`;
   });
   return html`<h3><span class="badge bg-head">${it.t}</span>${it.n}</h3>
+    ${blocOuvertureFiche(it)}
     <div class="kv4">
       <div><b>+${it.top - it.bot} m</b>montée</div>
       <div><b>${distanceTexte(it.L)}</b>longueur</div>

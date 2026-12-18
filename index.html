@@ -38,7 +38,7 @@
 </head>
 <body>
 
-<header><h1>Tignes – Val d'Isère</h1><p id="hdrSub">300 km · 1550 → 3456 m</p><span id="offB" class="offb" hidden>Hors ligne</span><button id="simB" class="simb" hidden></button></header>
+<header><h1>Tignes – Val d'Isère</h1><p id="hdrSub">300 km · 1550 → 3456 m</p><span id="offB" class="offb" hidden>Hors ligne</span><button id="ouvB" class="ouvb" hidden aria-haspopup="dialog"></button><button id="simB" class="simb" hidden></button></header>
 <div id="retAlert" class="retalert" role="alert" hidden><b id="retAT"></b><span id="retAS"></span><div class="row"><button class="btn acc" id="retAGo">Voir le trajet</button><button class="btn" id="retAOk">J'ai vu</button></div></div>
 
 
@@ -49,7 +49,7 @@
   <div class="topl"><button class="pill sos" id="sosBtn">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog">Calques</button></div>
   <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i class="sw-ok"></i>neige idéale</span><span><i class="sw-mid"></i>correcte</span><span><i class="sw-bad"></i>dure ou lourde</span><span><i class="sw-shade"></i>ombre</span></div></div>
   <div class="banner" id="banner"><div class="f1 minw0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">3D ▶</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
-  <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="gnext small"></div></div>
+  <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="gnext small"></div><div class="gouv" id="gOuv" role="alert" hidden><b id="gOuvT"></b><button class="btn" id="gOuvB">Nouveau trajet</button></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
   <button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button>
@@ -170,6 +170,8 @@
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
     <label for="sEco">Économie de batterie</label><label class="chk m0"><input type="checkbox" id="sEco"> thème sombre, GPS espacé, sans 3D</label>
     <label for="sGlove">Mode gants et soleil</label><label class="chk m0"><input type="checkbox" id="sGlove"> gros boutons, textes contrastés</label>
+    <label for="sOuv">État des remontées en direct</label><label class="chk m0"><input type="checkbox" id="sOuv"> relayé par le site de l'appli, sans contacter la station</label>
+    <label for="sVent">Alerte vent</label><label class="chk m0"><input type="checkbox" id="sVent"> prévenir si les liaisons risquent de fermer</label>
    </div>
    <details class="more"><summary>Comment l'appli estime les durées</summary>
     <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
@@ -193,7 +195,7 @@
     <h4 class="sub">Sécurité</h4>
     <p class="small">L'appli ne sait pas quelles pistes et remontées sont ouvertes aujourd'hui, ni le risque d'avalanche, et ses durées sont des estimations. Elle ne remplace ni le balisage, ni les panneaux d'information des stations, ni les consignes des pisteurs-secouristes. Le hors-piste se pratique hors de toute sécurisation. En cas d'accident : écran <a href="#" data-tact="sos">SOS</a> (bouton rouge sur la carte).</p>
     <h4 class="sub">Confidentialité</h4>
-    <p class="small">Pas de compte, pas de cookie, pas de mesure d'audience. Vos pistes, points, traces GPS et réglages restent sur ce téléphone (sauf si vous les exportez). Votre position GPS n'est envoyée à personne : la météo est demandée pour des points fixes du domaine. Pour la météo et la carte détaillée, le téléphone contacte Open-Meteo et l'IGN, qui voient alors son adresse IP, comme pour tout site web. Un rendez-vous envoyé par lien contient la position du point choisi : ne l'envoyez qu'aux personnes concernées.</p>
+    <p class="small">Pas de compte, pas de cookie, pas de mesure d'audience. Vos pistes, points, traces GPS et réglages restent sur ce téléphone (sauf si vous les exportez). Votre position GPS n'est envoyée à personne : la météo est demandée pour des points fixes du domaine. Pour la météo et la carte détaillée, le téléphone contacte Open-Meteo et l'IGN, qui voient alors son adresse IP, comme pour tout site web. L'état des remontées est relevé sur le bulletin de la station par une tâche automatique de GitHub et lu par le téléphone sur GitHub (qui héberge déjà l'appli) : la station ne voit jamais votre téléphone. Vos signalements « Je la vois fermée » restent sur ce téléphone. Un rendez-vous envoyé par lien contient la position du point choisi : ne l'envoyez qu'aux personnes concernées.</p>
     <h4 class="sub">Sources et licences</h4>
     <p class="small">tracés des pistes, remontées, sommets et restaurants © contributeurs OpenStreetMap ; fonds de carte et relief © IGN ; météo <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) ; numéro des secours, plus longue noire, points photo et naturides : plan des pistes officiel Tignes – Val d'Isère ; navettes et train violet : valdisere.com (hiver 2026-27) ; pente de la Face : presse spécialisée ; restaurants : valdisere.com, skiresort.info, refuges.info. Ensoleillement et état de la neige : calculs de l'application, pas des observations.</p>
     <p class="small">Tracés OpenStreetMap : quelques pistes n'y ont pas de nom, et les funiculaires Funival et Perce-Neige sont tracés de façon approximative. Toilettes, salles hors-sac, postes de secours et points info : d'après la légende du plan officiel 2026-27, placés à la gare la plus proche (calque « WC, secours, infos »).</p>
@@ -257,6 +259,8 @@
   <p id="rdvInTxt" class="my8"></p>
   <div class="mt12 row"><button class="btn acc" id="rdvInYes" type="button">Remplacer</button><button class="btn ghost" id="rdvInNo" type="button">Garder le mien</button></div>
 </div></div>
+<div class="dlg" id="dlgOuv" role="dialog" aria-modal="true" aria-labelledby="dlgOuvT"><div id="dlgOuvC"></div></div>
+<div class="ouvundo" id="ouvUndo" role="status" hidden><span id="ouvUndoT"></span><button class="btn acc" id="ouvUndoB" type="button">Annuler</button></div>
 <div class="dlg" id="dlgReset" role="dialog" aria-modal="true" aria-labelledby="dlgResetT"><form id="fReset">
   <h3 class="dlgt" id="dlgResetT">Tout effacer ?</h3>
   <p>Pistes faites, favoris, points, traces GPS, rendez-vous, journée prévue, planning et liste d'affaires seront supprimés de ce téléphone. Vos réglages sont gardés. Pensez à exporter avant.</p>

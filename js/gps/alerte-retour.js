@@ -45,7 +45,13 @@ export async function verifierRetour(force) {
   let txt,
     cls = '',
     left;
-  if (D.free) {
+  // vent fort prévu : l'heure la plus prudente (si les liaisons ferment avec le vent), avec 💨 devant
+  const venteux = D.skiVent !== null && D.skiVent !== undefined && D.skiVent >= now;
+  if (venteux) {
+    left = D.skiVent - now;
+    txt = `💨 Retour : partir avant ${heureTexte(D.skiVent)} si le vent ferme les liaisons`;
+    cls = left <= 15 ? 'late' : 'warn';
+  } else if (D.free) {
     txt = `Retour : ${dureeTexte(D.skiT)} à skis, sans remontée`;
     left = 999;
   } else if (D.ski !== null && D.ski >= now) {

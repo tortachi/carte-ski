@@ -76,6 +76,8 @@ function changement() {
   version++;
   signaler('ouvertures');
 }
+// réglage changé (Séjour › Réglages) : tout ce qui dépend des ouvertures ou du vent est recalculé
+export const ouverturesChangees = changement;
 // Recalculé au plus une fois par minute (l'état publié vieillit) ou après un changement.
 function calculer() {
   const minute = Math.floor(maintenant() / 60e3),

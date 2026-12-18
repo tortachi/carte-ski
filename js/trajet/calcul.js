@@ -71,6 +71,9 @@ export const RESEAU_ABSENT = brut(
 // ouv : ouvertures réelles et signalements (js/ouvertures/), null sans information
 const donnees = () => ({ pistes: PISTES, remontees: REMONTEES, reglages: REGLAGES, ouv: masqueOuvertures() });
 export const dijkstra = (G, src, dst, dep, maxr, opt) => plusCourtChemin(G, donnees(), src, dst, dep, maxr, opt);
+// le même calcul sans tenir compte des ouvertures : pour dire « évite Tovière (fermée) · +12 min »
+export const dijkstraSansOuvertures = (G, src, dst, dep, maxr, opt) =>
+  plusCourtChemin(G, { ...donnees(), ouv: null }, src, dst, dep, maxr, opt);
 // Les heures limites ne dépendent que du lieu, du niveau et des réglages : gardées en mémoire, l'alerte de
 // retour (une fois par minute pendant le suivi GPS) ne refait pas ses ~20 calculs tant qu'on ne bouge pas.
 export const departsMemo = { G: null, m: new Map() };

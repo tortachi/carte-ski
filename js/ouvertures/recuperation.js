@@ -51,19 +51,19 @@ async function lire() {
     return 'reseau'; // pas de réseau, délai dépassé : rien d'anormal en montagne
   }
   if (texte.length > TAILLE_MAX) {
-    noterErreur('État des remontées refusé : fichier trop gros', 'ouvertures');
+    noterErreur('État des remontées refusé : fichier trop gros', 'ouvertures', true);
     return 'invalide';
   }
   let json;
   try {
     json = JSON.parse(texte);
   } catch (e) {
-    noterErreur('État des remontées refusé : fichier illisible', 'ouvertures');
+    noterErreur('État des remontées refusé : fichier illisible', 'ouvertures', true);
     return 'invalide';
   }
   const v = validerEtat(json, idsRemontees(), Date.now());
   if (!v.ok) {
-    noterErreur('État des remontées refusé : ' + v.raison, 'ouvertures');
+    noterErreur('État des remontées refusé : ' + v.raison, 'ouvertures', true);
     return 'invalide';
   }
   return enregistrerEtatPublie(v.etat) ? 'ok' : 'ancien';
