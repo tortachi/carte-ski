@@ -24,9 +24,16 @@ export const ouvrirFiche = id => signaler('fiche', id);
 export function fermerFiche() {
   if (VUE_3D && VUE_3D.sel) VUE_3D.select(null);
   $('#sheet').classList.remove('on');
+  $('#sheet').setAttribute('aria-hidden', 'true');
   $('#sheet').style.transform = '';
   surligner(null);
 }
+
+$('#sheetClose').addEventListener('click', fermerFiche);
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !$('#sheet').classList.contains('on') || document.querySelector('.dlg.on')) return;
+  fermerFiche();
+});
 
 // glisser vers le bas pour fermer
 {
