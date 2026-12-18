@@ -238,7 +238,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .lay .seg{margin:4px 0 0}#layOff{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}#layOff .small{margin:0 0 8px}
 .offbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.offbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:flex;align-items:center;gap:6px;height:36px;padding:0 11px;border-radius:18px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
+.chip{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 11px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
 .chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
 .chip[aria-pressed=false]{opacity:.45}
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:11}
