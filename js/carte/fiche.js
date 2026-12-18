@@ -209,6 +209,7 @@ export function ecrireFiche(id) {
   $('#sheetBody').innerHTML = h;
   $('#sheet').dataset.id = id;
   if (more && $('#sheetBody .plus')) $('#sheetBody .plus').open = true;
+  $('#sheet').setAttribute('aria-hidden', 'false');
   $('#sheet').classList.add('on');
 }
 document.addEventListener('click', e => {
