@@ -27,12 +27,13 @@ const etat = (genere = '2027-03-22T10:25:00+01:00', remontees = { 'l:tufs': { e:
 
 // Ouvre l'appli et sert le fichier publié selon `mode` : 'ok' (corps donné), 'coupe', 'muet', 'erreur500'
 async function ouvrir(opts) {
-  const { page, errors } = await openApp(browser, server.url, opts);
+  // sans service worker : voir openApp (tests/aide.mjs) ; il est testé à part (hors-ligne.test.mjs)
+  const { page, errors } = await openApp(browser, server.url, { ...opts, serviceWorkers: 'block' });
   const serveur = { mode: 'ok', corps: etat(), requetes: 0, muettes: [] };
   await page.route(/raw\.githubusercontent\.com/, r => {
     serveur.requetes++;
     if (serveur.mode === 'coupe') return r.abort('internetdisconnected');
-    if (serveur.mode === 'muet') return void serveur.muettes.push(r); // ne répond pas (voir relacher)
+    if (serveur.mode === 'muet') return void serveur.muettes.push(r); // ne répond pas (relâchée à la fin du test)
     r.fulfill({
       status: serveur.mode === 'erreur500' ? 500 : 200,
       contentType: 'text/plain; charset=utf-8',

@@ -131,9 +131,16 @@ export async function pret(page) {
 export async function openApp(
   browser,
   url,
-  { date = '2027-03-22T10:30:00+01:00', viewport = { width: 390, height: 800 }, timezoneId = 'Europe/Paris' } = {}
+  {
+    date = '2027-03-22T10:30:00+01:00',
+    viewport = { width: 390, height: 800 },
+    timezoneId = 'Europe/Paris',
+    serviceWorkers = 'allow'
+  } = {}
 ) {
-  const page = await browser.newPage({ viewport, timezoneId });
+  // serviceWorkers: 'block' pour un test qui sert lui-même des requêtes (page.route) : sous WebKit, Playwright ne
+  // voit plus les requêtes d'une page dès que le service worker la contrôle (elles partiraient sur le vrai réseau)
+  const page = await browser.newPage({ viewport, timezoneId, serviceWorkers });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => {
