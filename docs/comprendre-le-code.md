@@ -25,7 +25,7 @@ Les dossiers de `js/` forment des couches. Une couche n'importe que les couches 
 | `trajet/`, `gps/` | calcul de trajet côté appli, suivi et guidage GPS                                |
 | `meteo/`, `ski/`  | météo, soleil et neige, planning, « le plus proche »                             |
 | `vue3d/`          | vue 3D (three.js)                                                                |
-| `schema/`         | plan schématique, façon plan de la station (bouton « Plan » de la carte)         |
+| `schema/`         | plan schématique, façon plan de la station (bouton « Schéma » de la carte)       |
 | `ecrans/`, …      | écrans (Aujourd'hui, Chercher, Séjour, SOS…), résumé, sauvegarde                 |
 | `demarrage.js`    | démarrage                                                                        |
 
@@ -132,7 +132,7 @@ Le détail est en tête de `tools/sw-body.js`.
 
 ## Plan schématique (`js/schema/`)
 
-Le bouton « Plan » de la carte ouvre un plan dessiné par l'appli, dans l'esprit du plan des pistes de la
+Le bouton « Schéma » de la carte ouvre un plan dessiné par l'appli, dans l'esprit du plan des pistes de la
 station : vue « cavalière » depuis le nord, l'ouest à gauche comme sur la carte, et plus un point est haut ou
 au sud, plus il monte à l'écran (`projeterSchema`, `js/logique/schema.js`). Les villages sont donc en bas, les
 glaciers en haut. Le relief est une suite de lignes de crête tirées de `relief.png`, de la plus lointaine à la

@@ -50,6 +50,7 @@ requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle versio
 | Commande                | Rôle                                                                          |
 | ----------------------- | ----------------------------------------------------------------------------- |
 | `npm test`              | tous les tests                                                                |
+| `npm run test:court`    | les tests, échecs seulement (`-- tests/parcours.test.mjs` : un seul fichier)   |
 | `npm run format`        | remet le code en forme (`format:check` vérifie seulement)                     |
 | `npm run types`         | vérifie les types de `js/base` et `js/logique` (TypeScript, sans compilation) |
 | `npm run sw`            | régénère `sw.js`                                                              |

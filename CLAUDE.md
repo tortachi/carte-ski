@@ -1,0 +1,55 @@
+# Carte Tignes – Val d'Isère
+
+Site statique en français (HTML, CSS, modules ES, sans compilation), hors ligne, publié sur GitHub Pages quand les
+tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, réseau faible.
+
+## Lire peu
+
+- **Jamais en entier** : `package-lock.json`, `sw.js` (généré), `data.json`, `graph.json`, `vendor/`, `fond/`, `sun/`,
+  `tools/etat/exemples/`.
+- **Par morceaux** : `css/app.css` (`grep -n "/\* ====" css/app.css` donne les parties ; lignes longues, chercher le
+  sélecteur avec `grep -o`), `index.html` (chercher l'`id`), `tests/appli.test.mjs` (`grep -n "^test("`).
+- Chaque fichier de `js/` commence par un commentaire qui dit son rôle : `head -5 js/<dossier>/*.js` avant d'ouvrir.
+- Les docs, seulement si le sujet le demande : `docs/developpement.md` (règles, tests, publication),
+  `docs/comprendre-le-code.md` (idées, calcul de trajet, hors ligne, 3D), `docs/donnees.md`, `docs/sejour.md`.
+
+## Où chercher
+
+| Sujet                                        | Fichiers                                                          |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| Dates, horaires, navettes                    | `js/base/saison.js`                                               |
+| Corrections d'après le plan officiel         | `js/base/plan-officiel.js`                                        |
+| Outils (`$`, `html`, `avertir`, `squelette`) | `js/base/outils.js`                                               |
+| État partagé, événements                     | `js/etat.js`, `js/base/evenements.js`                             |
+| Écran Aujourd'hui                            | `js/aujourdhui/ecran.js`, `cartes.js`                             |
+| Aller à… : formulaire, calcul, résultat      | `js/trajet/lieux.js`, `calcul.js`, `resultat.js`                  |
+| Dijkstra, réseau, soleil (sans page)         | `js/logique/`                                                     |
+| Chercher, Séjour, SOS, navigation            | `js/ecrans/`                                                      |
+| Fiche, calques, déplacement de la carte      | `js/carte/`                                                       |
+| Remontées fermées, vent                      | `js/ouvertures/`, `js/logique/ouvertures.js`, `tools/etat/`       |
+| Hors ligne, mise à jour                      | `tools/sw-body.js` (modèle de `sw.js`), `js/appli/mise-a-jour.js` |
+
+## Commandes
+
+```sh
+npm ci && npm run fonds                        # une fois (les fonds ne sont pas dans Git)
+npm run test:court -- tests/parcours.test.mjs  # un fichier, échecs seulement
+npm run test:court                             # tout (2 min), échecs seulement
+npm run format && npm run sw                   # avant chaque commit ; sans « sw », le test hors-ligne échoue
+```
+
+Pendant le travail, lancer seulement les tests concernés ; tout lancer une fois à la fin.
+
+## Règles (vérifiées par les tests)
+
+- Français partout : noms, commentaires, messages. 400 lignes au plus par fichier de `js/`, aucun cycle d'imports ;
+  `js/base` et `js/logique` sans accès à la page (sauf outils de base) et avec `// @ts-check`.
+- HTML par le gabarit `` html`…` `` ; ni `style="…"`, ni `onclick="…"`, ni site externe hors CSP (`index.html`).
+- Zones tactiles de 44 px, contraste AA en clair et en sombre, échec affiché sur place avec `afficherErreur`.
+- Nouveau fichier de `js/` : l'ajouter dans `js/main.js`. Changement visible : une ligne dans `js/base/nouveautes.js`.
+
+## À ne pas faire
+
+- Pousser sur `main` ou fusionner sans accord : une fusion publie le site sur les téléphones.
+- Ajouter des données des stations (horaires, ouvertures) sans vérifier le droit de les réutiliser : le dépôt est public.
+- Renommer les clés `tvi3.*` du stockage : les données des téléphones seraient perdues.
