@@ -145,7 +145,7 @@ function ligneMeteoJour() {
     ><span aria-hidden="true">›</span>
   </button>`;
 }
-// Dans la carte « Gestion de l'itinéraire » : Où skier et Rentrer à la maison, selon le moment
+// Dans la carte « Itinéraire » : Où skier et Rentrer à la maison, selon le moment
 const ORDRE_ITIN = {
   am: ['best', 'home'],
   day: ['best', 'home'],
@@ -169,7 +169,7 @@ export function afficherAujourdhui() {
   // titre de la carte, lisible repliée : le mode et l'heure de départ choisis dans « Options »
   const mode = $('#rOptSum').textContent;
   $('#tdItinSum').textContent = mode ? '· ' + mode : '';
-  // la météo : après la carte « Gestion de l'itinéraire », sauf le soir où elle passe devant
+  // la météo : après la carte « Itinéraire », sauf le soir où elle passe devant
   $('#tdOut').innerHTML = carteMeteoJour(true);
   if (slot === 'eve') $('#tdItin').before($('#tdOut'));
   else $('#tdItin').after($('#tdOut'));

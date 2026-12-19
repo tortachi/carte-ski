@@ -160,7 +160,7 @@ export function carteMeteoJour(fold) {
     fold
   );
 }
-// Un bloc de la carte « Gestion de l'itinéraire » : sous-titre et contenu, sans repli
+// Un bloc de la carte « Itinéraire » : sous-titre et contenu, sans repli
 const bloc = (t, b, id) =>
   html`<div class="itb" id="${id}">
     <h4 class="sub">${t}</h4>
@@ -226,7 +226,7 @@ export function carteHeureLimite() {
       >${GPS_DISPONIBLE ? brut('<button class="btn ghost mt8" data-tact="gps">Utiliser ma position</button>') : ''}`;
   }
   return bloc(
-    html`Rentrer à la maison <small class="small" id="tdHomeSum"></small>`,
+    html`Rentrer à la maison <small class="resume" id="tdHomeSum"></small>`,
     html`<p class="small mt0">
         Vers <b>${home}</b> : liaisons jusqu'à ${REGLAGES.link}, autres remontées jusqu'à ${REGLAGES.close} au plus tard
         (réglables dans « Séjour »). Certaines ferment plus tôt : heure sur leur fiche, à vérifier sur place.

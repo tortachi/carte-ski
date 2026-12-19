@@ -21,7 +21,7 @@ export const NOUVEAUTES = [
     jour: '2026-12-19',
     points: [
       'Aujourd’hui : la dernière carte ne reste plus cachée sous la barre du bas ni sous les messages.',
-      'Aujourd’hui : « Aller à… », « Où skier » et « Rentrer à la maison » ne forment plus qu’une carte : « Gestion de l’itinéraire ».',
+      'Aujourd’hui : « Aller à… », « Où skier » et « Rentrer à la maison » ne forment plus qu’une carte, « Itinéraire ».',
       '« Ma journée » se trouve maintenant dans Séjour, après le planning.',
       'Heure de retour plus sûre : côté Tignes, chaque remontée a sa propre heure de fermeture (Tovière 15:30), même sans réseau.',
       'Retour en navette : il n’est plus annoncé comme un retour à skis sans heure limite quand la fermeture est réglée à 16:30 ou plus tôt.',
