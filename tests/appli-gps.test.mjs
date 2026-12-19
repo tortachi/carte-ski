@@ -441,3 +441,36 @@ test('retour : sans retour possible la pastille le dit ; pastille orange lisible
   await p.close();
   assert.deepEqual(errs, []);
 });
+
+test('SOS hors du domaine : position seule, sans piste, remontée ni altitude fausses', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const r = await p.evaluate(async () => {
+    const lire = async (lon, lat) => {
+      const [x, y] = projeter(lon, lat);
+      changerMA_POSITION({ x, y, acc: 8, t: Date.now() });
+      await afficherSos();
+      const sms = decodeURIComponent($('#sosPos a[href^="sms:"]').getAttribute('href'));
+      return { sms, texte: $('#sosPos').textContent };
+    };
+    return { lyon: await lire(4.8357, 45.764), tignes: await lire(6.906, 45.468) };
+  });
+  assert.match(r.lyon.sms, /URGENCE\. Position : 45\.76400, 4\.83570/);
+  assert.doesNotMatch(r.lyon.sms, /altitude|remontée|piste|Domaine/);
+  assert.match(r.lyon.texte, /hors du domaine/);
+  assert.match(r.tignes.sms, /URGENCE ski.*altitude ≈ \d{4} m.*remontée.*Domaine Tignes/);
+  // « Tout effacer » efface aussi la position gardée pour le SOS
+  const garde = await p.evaluate(() => {
+    window.dispatchEvent(new Event('pagehide'));
+    const avant = !!sessionStorage.getItem('tvi3.pos');
+    oublierPosition();
+    window.dispatchEvent(new Event('pagehide'));
+    return [avant, !!sessionStorage.getItem('tvi3.pos')];
+  });
+  assert.deepEqual(garde, [true, false]);
+  assert.equal(
+    await p.evaluate(() => $('#train-versVal').textContent),
+    '8:15, 8:45, 11:00, 14:30, 16:35, 17:35, 18:30'
+  );
+  await p.close();
+  assert.deepEqual(errs, []);
+});

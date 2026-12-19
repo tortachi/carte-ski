@@ -15,10 +15,11 @@ import {
   squelette
 } from '../base/outils.js';
 import { pisteLaPlusProche, remonteeLaPlusProche } from '../carte/geometrie.js';
-import { altitudeEn, ALTITUDES, altitudes, deprojeter } from '../carte/relief.js';
+import { altitudeEn, ALTITUDES, altitudes, deprojeter, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { DERNIERE_POSITION, MA_POSITION, POINTS } from '../etat.js';
 import { AIDE_GPS, changerGPS_REFUSE, demarrerGps, GPS_REFUSE } from '../gps/suivi.js';
 import { quandEcran } from './navigation.js';
+const LOIN = 3000; // mètres de la piste la plus proche
 const degresMinutes = (v, p, n) => {
   const a = Math.abs(v),
     d = Math.floor(a),
@@ -70,7 +71,11 @@ export async function afficherSos() {
   const [lo, la] = deprojeter(pos.x, pos.y);
   const np = pisteLaPlusProche(pos.x, pos.y),
     nl = remonteeLaPlusProche(pos.x, pos.y);
-  const z = ALTITUDES ? Math.round(altitudeEn(pos.x, pos.y)) : null;
+  // loin des pistes (trajet en voiture, autre station) : ni piste, ni remontée, ni nom du domaine, qui tromperaient
+  // les secours ; hors du cadre du relief, pas d'altitude non plus
+  const horsDomaine = !(np.d < LOIN),
+    relief = ALTITUDES && pos.x > X_OUEST && pos.x < X_EST && pos.y > Z_NORD && pos.y < Z_SUD;
+  const z = relief ? Math.round(altitudeEn(pos.x, pos.y)) : null;
   const precision = pos.acc === null || !Number.isFinite(pos.acc) ? 'précision inconnue' : `±${Math.round(pos.acc)} m`;
   const secs = POINTS.filter(o => o.t === 'serv' && o.sv.includes('sec'))
     .map(o => ({ o, d: Math.hypot(o.x - pos.x, o.y - pos.y) * 10 }))
@@ -86,7 +91,7 @@ export async function afficherSos() {
     np.p && np.d < 150
       ? `${np.p.n || 'piste ' + NOM_COULEUR[np.p.c].toLowerCase() + ' sans nom'} (${NOM_COULEUR[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
-  const msg = `URGENCE ski. ${old ? releve : 'Position'} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision})${z === null ? '' : `, altitude ≈ ${z} m`}. Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + Math.round(nl.d) + ' m' : ''}. Domaine Tignes – Val d'Isère. https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
+  const msg = `URGENCE${horsDomaine ? '' : ' ski'}. ${old ? releve : 'Position'} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision})${z === null ? '' : `, altitude ≈ ${z} m`}. ${horsDomaine ? '' : `Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + distanceTexte(nl.d) : ''}. Domaine Tignes – Val d'Isère. `}https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
   o.innerHTML = html`${old ? html`<div class="warn"><b>${releve}</b> : le GPS ne capte plus. Vous avez bougé depuis ? Dites-le aux secours. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
     <p class="fs18 my4">
       <b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br /><span class="small"
@@ -94,11 +99,9 @@ export async function afficherSos() {
       >
     </p>
     <p>
-      ${z === null ? '' : html`Altitude ≈ <b>${z} m</b><br />`}Piste :
-      <b>${pz}</b
-      >${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${Math.round(nl.d)} m` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${distanceTexte(ps.d)}` : ''}
+      ${z === null ? '' : html`Altitude ≈ <b>${z} m</b><br />`}${horsDomaine ? html`Vous êtes <b>hors du domaine Tignes – Val d'Isère</b> : appelez le 112.` : html`Piste : <b>${pz}</b>${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${distanceTexte(nl.d)}` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${distanceTexte(ps.d)}` : ''}`}
     </p>
-    ${qualiteGpsFaible ? html`<div class="warn">Position GPS imprécise. Donnez aussi le nom de la piste et le numéro de la balise.</div>` : ''}
+    ${qualiteGpsFaible ? html`<div class="warn">Position GPS imprécise. ${horsDomaine ? 'Décrivez aussi le lieu.' : 'Donnez aussi le nom de la piste et le numéro de la balise.'}</div>` : ''}
     <div class="row">
       <a
         class="ibtn nodeco btn acc"
@@ -107,9 +110,7 @@ export async function afficherSos() {
       ><button class="btn ghost" id="sosShare">Partager</button
       ><button class="btn ghost" id="sosRef">Actualiser</button>
     </div>
-    <p class="small">
-      Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.
-    </p>`;
+    ${horsDomaine ? '' : html`<p class="small">Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.</p>`}`;
   $('#sosShare').onclick = async () => {
     try {
       if (navigator.share) {

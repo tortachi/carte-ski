@@ -10,7 +10,7 @@ qui charge `js/main.js`, qui importe tous les modules de `js/` dans l'ordre. `js
 dernier, lit `data.json` et le stockage du téléphone, remplit l'état (`js/etat.js`), puis dessine les écrans.
 
 Les seuls échanges réseau sont : les fichiers du site (GitHub Pages), la météo (Open-Meteo), les tuiles IGN en
-direct quand on zoome. Tout le reste (calcul de trajet, soleil, GPS) se fait sur le téléphone.
+direct quand on zoome, et l'état des remontées (`remontees.json` de ce dépôt, sur raw.githubusercontent.com). Tout le reste (calcul de trajet, soleil, GPS) se fait sur le téléphone.
 
 ## Couches
 

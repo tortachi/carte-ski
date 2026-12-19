@@ -12,7 +12,8 @@
 name: État des remontées
 on:
   schedule:
-    - cron: '*/20 6-15 * 1-4,12 *'
+    # minutes 7, 27 et 47 : à l'heure pile, GitHub est surchargé et saute ou retarde des exécutions
+    - cron: '7,27,47 6-15 * 1-4,12 *'
   workflow_dispatch:
 permissions:
   contents: write # pousser la branche « etat »
