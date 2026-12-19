@@ -269,3 +269,50 @@ test('alerte de retour : heures limites gardées en mémoire par lieu et réglag
   });
   assert.deepEqual(r, { same: true, n1: 1, n2: 2, plusVite: true });
 });
+
+test('heure limite : recalculée quand le mode change (ski, à pied)', async () => {
+  const r = await page.evaluate(async () => {
+    const G = await reseau(),
+      src = [G.lift[REMONTEES.findIndex(l => /Boisses/.test(l.n))][0]],
+      dst = noeudsDuLieu(G, 'v:valdaille'),
+      mode = REGLAGES.mode,
+      lire = m => ((REGLAGES.mode = m), JSON.stringify(dernierDepart(G, src, dst, 2)));
+    const ski = lire('ski'),
+      pieton = lire('pieton');
+    departsMemo.m.clear();
+    const seul = lire('pieton');
+    REGLAGES.mode = mode;
+    return { ski, pieton, seul };
+  });
+  assert.equal(r.pieton, r.seul);
+  assert.notEqual(r.ski, r.pieton);
+});
+
+test('le soir : le trajet de demain matin ignore les fermetures de ce soir', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url, { date: '2027-03-22T17:10:00+01:00' });
+  const r = await p.evaluate(async () => {
+    const remontees = Object.fromEntries(REMONTEES.map(l => [l.id, { e: 'f' }]));
+    enregistrerEtatPublie({ v: 1, genere: new Date().toISOString(), sources: { tignes: { ok: true } }, remontees });
+    $('#rFrom').value = 'v:lac';
+    REGLAGES.home = 'valdaille';
+    $('#rTo').value = 'home:';
+    changerDepart(540);
+    await calculerTrajet();
+    const demain = $('#rOut').textContent;
+    changerDepart(1031);
+    await calculerTrajet();
+    const soir = $('#rOut').textContent;
+    // remontée fermée pour la période : encore fermée demain
+    remontees[REMONTEES[0].id] = { e: 'x' };
+    enregistrerEtatPublie({ v: 1, genere: new Date().toISOString(), sources: { tignes: { ok: true } }, remontees });
+    const m = masqueDemain();
+    return { demain, soir, fermees: m.fermee.reduce((a, b) => a + b, 0) };
+  });
+  assert.match(r.demain, /demain matin/);
+  assert.match(r.demain, /Demain : heures habituelles/);
+  assert.doesNotMatch(r.demain, /Plus de liaison/);
+  assert.doesNotMatch(r.soir, /demain matin/);
+  assert.equal(r.fermees, 1);
+  await p.close();
+  assert.deepEqual(errs, []);
+});

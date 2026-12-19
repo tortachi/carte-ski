@@ -20,8 +20,6 @@ import './logique/itineraire.js';
 import './logique/soleil.js';
 import './logique/schema.js';
 import './logique/gps.js';
-import './logique/cache-local.js';
-import './logique/conditions-locales.js';
 import './logique/retour.js';
 import './etat.js';
 import './carte/geometrie.js';

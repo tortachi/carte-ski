@@ -2,83 +2,77 @@
  * Alerte de retour : prévient quand il est temps de rentrer (son, vibration, bandeau).
  */
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, dureeTexte, GPS_DISPONIBLE, heureTexte } from '../base/outils.js';
+import { $, GPS_DISPONIBLE } from '../base/outils.js';
 import { aujourdhui, minutesMaintenant } from '../base/temps.js';
 import { afficherEcran } from '../ecrans/navigation.js';
-import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CARTE_Y, MA_POSITION, REGLAGES } from '../etat.js';
-import { noeudsProches } from '../logique/reseau.js';
-import { dernierDepart, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
+import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CARTE_Y, DERNIERE_PRECISE, MA_POSITION, REGLAGES } from '../etat.js';
+import { positionFiable } from '../logique/gps.js';
+import { noeudsDepart } from '../logique/reseau.js';
+import { pastilleRetour, POSITION_PERIMEE, texteSansRetour } from '../logique/retour.js';
+import { dernierDepart, niveauRetour, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
+import { suiviGps } from './suivi.js';
 /* ================= Alerte retour automatique ================= */
 let derniereVerifRetour = 0,
   alertesDonnees = {};
 export async function verifierRetour(force) {
-  if (!GPS_DISPONIBLE || !MA_POSITION) return;
+  if (!GPS_DISPONIBLE) return;
   const now = minutesMaintenant();
   if (!force && Date.now() - derniereVerifRetour < 55000) return;
-  derniereVerifRetour = Date.now();
-  const p = $('#retPill');
+  const p = $('#retPill'),
+    // GPS allumé mais qui ne capte plus, ou trop imprécis : on continue depuis la dernière position précise, datée
+    precise = positionFiable(MA_POSITION),
+    pos = precise ? MA_POSITION : suiviGps !== null || MA_POSITION ? DERNIERE_PRECISE : null,
+    age = pos ? Math.max(0, (Date.now() - pos.t) / 60000) || 0 : 0;
+  if (!pos && MA_POSITION && now >= 11 * 60 && now <= 19 * 60) {
+    p.textContent = 'Retour : GPS trop imprécis pour calculer l’heure limite';
+    p.className = 'retpill warn';
+    p.hidden = false;
+    return;
+  }
   if (
+    !pos ||
+    age > POSITION_PERIMEE ||
     now < 11 * 60 ||
     now > 19 * 60 ||
-    MA_POSITION.x < CARTE_X ||
-    MA_POSITION.x > CARTE_X + CARTE_LARGEUR ||
-    MA_POSITION.y < CARTE_Y ||
-    MA_POSITION.y > CARTE_Y + CARTE_HAUTEUR
+    pos.x < CARTE_X ||
+    pos.x > CARTE_X + CARTE_LARGEUR ||
+    pos.y < CARTE_Y ||
+    pos.y > CARTE_Y + CARTE_HAUTEUR
   ) {
     p.hidden = true;
     return;
   }
+  derniereVerifRetour = Date.now();
+  const afficher = (texte, classe) => {
+    p.textContent = texte;
+    p.className = 'retpill ' + classe;
+    p.hidden = false;
+  };
   const G = await reseauOuNul();
-  if (!G || !MA_POSITION) return;
-  const src = noeudsProches(G, MA_POSITION.x, MA_POSITION.y),
+  // GPS arrêté pendant le chargement du réseau
+  if (!G || (!MA_POSITION && suiviGps === null)) return;
+  const src = noeudsDepart(G, pos.x, pos.y),
     dst = noeudsDuLieu(G, 'home:');
-  if (dst.some(d => Math.hypot(G.X[2 * d] - MA_POSITION.x, G.X[2 * d + 1] - MA_POSITION.y) < 30)) {
+  if (dst.some(d => Math.hypot(G.X[2 * d] - pos.x, G.X[2 * d + 1] - pos.y) < 30)) {
     p.hidden = true;
     return;
   }
   const D = dernierDepart(G, src, dst, REGLAGES.lvl);
   if (!D) {
-    p.hidden = true;
+    // avant : pastille cachée, justement quand on est coincé
+    const niveau = Math.min(...src.map(n => niveauRetour(G, n)));
+    afficher(texteSansRetour(niveau > REGLAGES.lvl ? niveau : 4), 'late');
     return;
   }
-  let txt,
-    cls = '',
-    left;
-  // vent fort prévu : l'heure la plus prudente (si les liaisons ferment avec le vent), avec 💨 devant
-  const venteux = D.skiVent !== null && D.skiVent !== undefined && D.skiVent >= now;
-  if (venteux) {
-    left = D.skiVent - now;
-    txt = `💨 Retour : partir avant ${heureTexte(D.skiVent)} si le vent ferme les liaisons`;
-    cls = left <= 15 ? 'late' : 'warn';
-  } else if (D.free) {
-    txt = `Retour : ${dureeTexte(D.skiT)} à skis, sans remontée`;
-    left = 999;
-  } else if (D.ski !== null && D.ski >= now) {
-    left = D.ski - now;
-    txt =
-      left <= 1
-        ? `Retour : partez maintenant (avant ${heureTexte(D.ski)})`
-        : `Retour : partir avant ${heureTexte(D.ski)} · ${dureeTexte(left * 60)}`;
-    cls = left <= 15 ? 'late' : left <= 30 ? 'warn' : '';
-  } else if (D.bus !== null && D.bus >= now) {
-    left = D.bus - now;
-    txt = `Liaison ratée : train violet, partir avant ${heureTexte(D.bus)}`;
-    cls = 'late';
-  } else {
-    txt = 'Retour difficile : appelez une navette ou un taxi';
-    cls = 'late';
-    left = -1;
-  }
-  p.textContent = txt;
-  p.className = 'retpill ' + cls;
-  p.hidden = false;
+  const { texte, classe, reste, limite } = pastilleRetour(D, now, age);
+  afficher(texte, classe);
   // une seule alerte même si l'appli est ouverte tard (à 10 min, les seuils 30 et 15 min sont passés tous les deux)
-  const day = aujourdhui(),
-    due = [30, 15].filter(th => left >= 0 && left <= th && !alertesDonnees[day + th]);
+  const cleAlerte = th => [aujourdhui(), limite, th].join('|'),
+    due = [30, 15].filter(th => reste !== null && reste <= th && !alertesDonnees[cleAlerte(th)]);
   if (due.length) {
-    due.forEach(th => (alertesDonnees[day + th] = 1));
-    alerteRetour(left, txt);
+    due.forEach(th => (alertesDonnees[cleAlerte(th)] = 1));
+    alerteRetour(reste, texte);
   }
 }
 /* Alerte qui reste à l'écran jusqu'à « J'ai vu » (un message de 3 s passe inaperçu sur les pistes),
@@ -129,13 +123,17 @@ function bip() {
   } catch (e) {}
 }
 $('#retPill').onclick = () => {
-  lieuxEnPlus.from = null;
+  // position perdue : le trajet part de la dernière connue, au lieu d'attendre le GPS
+  const perdue = !positionFiable(MA_POSITION) && DERNIERE_PRECISE;
+  lieuxEnPlus.from = perdue ? ['xy:' + perdue.x + ',' + perdue.y, 'Dernière position connue'] : null;
   remplirLieux();
-  $('#rFrom').value = 'gps:';
+  $('#rFrom').value = perdue ? lieuxEnPlus.from[0] : 'gps:';
   $('#rTo').value = 'home:';
   changerDepart(minutesMaintenant());
   afficherEcran('vToday');
   signaler('calculer-trajet');
 };
 setInterval(() => verifierRetour(), 60000);
-ecouter('position', verifierRetour);
+// sans argument : une position reçue n'oblige pas à recalculer (une fois par minute suffit)
+ecouter('position', () => verifierRetour());
+ecouter('gps-arret', () => ($('#retPill').hidden = true));

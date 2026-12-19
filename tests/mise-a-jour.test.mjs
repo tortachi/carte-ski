@@ -8,13 +8,22 @@ import { lancerNavigateur, openApp, serve } from './aide.mjs';
 // mécanisme, qui ne sait pas attendre (pas de marque SKIP_MSG dans son cache)
 let ver = 'aaaaaaaaaa',
   legacy = false,
+  fondsCoupes = false, // les fonds de carte ne se téléchargent plus (réseau faible)
+  fondChange = false, // un fond a changé dans la nouvelle version
   ignMuet = false; // tuiles IGN envoyées vers un serveur qui ne répond jamais
-let server, browser;
+let server,
+  browser,
+  fondsDemandes = 0;
 before(async () => {
   server = await serve({
     rewrite: (p, body) => {
+      if (p.startsWith('/fond/') || p.startsWith('/sun/')) {
+        fondsDemandes++;
+        if (fondsCoupes) throw new Error('coupé');
+      }
       if (p !== '/sw.js') return body;
       let s = String(body).replace(/ski-[0-9a-f]{10}/g, 'ski-' + ver);
+      if (fondChange) s = s.replace(/("fond\/plan_lo\.webp":")[0-9a-f]{10}/, '$10123456789');
       if (legacy) s = s.replace("await cache.put(SKIP_MSG, new Response('1'));", '');
       if (ignMuet) s = s.replace("'https://data.geopf.fr/wmts'", `'${server.url}sans-reponse/wmts'`);
       return Buffer.from(s);
@@ -162,5 +171,54 @@ test('une tuile IGN qui ne répond pas est abandonnée au bout de 10 s', { timeo
   assert.equal(r.statut, 504);
   assert.ok(r.secondes >= 9 && r.secondes < 20, `abandonnée au bout de ${r.secondes} s`);
   assert.equal(server.sansReponse() > 0, true);
+  await page.context().close();
+});
+
+const fondsEnCache = page =>
+  page.evaluate(async () => {
+    const c = await caches.open('ski-' + (await versionActuelle()));
+    return {
+      fonds: (await c.keys()).filter(r => /\/(fond|sun)\//.test(r.url)).length,
+      planLo: (await (await c.match('sw-empreintes')).json())['fond/plan_lo.webp']
+    };
+  });
+test('mise à jour sur réseau faible : fonds gardés, rien à retélécharger, complétés ensuite', DUREE_TEST, async () => {
+  ver = '3333333333';
+  legacy = false;
+  const { page } = await ouvrir();
+  const avant = await fondsEnCache(page);
+  assert.ok(avant.fonds > 130);
+  fondsCoupes = fondChange = true;
+  fondsDemandes = 0;
+  await nouvelleVersion(page, '4444444444');
+  assert.ok(
+    await page.evaluate(async () => !!(await versionInstallee(await navigator.serviceWorker.getRegistration())))
+  );
+  assert.equal(fondsDemandes, 1, 'seul le fond changé est demandé');
+  // écran SOS ouvert : pas de rechargement
+  await page.evaluate(() => {
+    afficherEcran('vSos');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(500);
+  assert.equal((await etat(page)).version, '3333333333');
+  await page.evaluate(() => {
+    afficherEcran('vMap');
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await attendreRechargement(page);
+  await versionEnService(page, '4444444444');
+  assert.deepEqual(await fondsEnCache(page), avant, 'ancienne image gardée, aucun fond perdu');
+  // réseau revenu : le fond manqué est repris au lancement suivant
+  fondsCoupes = false;
+  await page.reload();
+  let apres;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(250);
+    apres = await fondsEnCache(page).catch(() => ({}));
+    if (apres.planLo === '0123456789') break;
+  }
+  assert.deepEqual(apres, { fonds: avant.fonds, planLo: '0123456789' });
+  fondChange = false;
   await page.context().close();
 });

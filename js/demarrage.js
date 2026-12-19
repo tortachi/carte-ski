@@ -114,6 +114,11 @@ export function preparerReste() {
     if (!METEO || Date.now() - METEO.t > 3600e3) telechargerMeteo();
     telechargerOuvertures();
   });
+  // appli gardée ouverte (guidage, écran allumé) : la météo, donc l'alerte vent, est rafraîchie toutes les heures
+  setInterval(() => {
+    const vue = document.visibilityState === 'visible';
+    if (vue && EN_LIGNE_HTTPS && navigator.onLine && (!METEO || Date.now() - METEO.t > 3600e3)) telechargerMeteo();
+  }, 600e3);
   lireRendezVousRecu();
   lirePointPartage();
   enregistrerServiceWorker(); // mise à jour de l'appli : js/appli/mise-a-jour.js

@@ -25,7 +25,7 @@ import {
   REGLAGES,
   trouverElement
 } from '../etat.js';
-import { noeudsProches } from '../logique/reseau.js';
+import { noeudsDepart, noeudsProches } from '../logique/reseau.js';
 import { dijkstra, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
@@ -64,7 +64,7 @@ export async function afficherPlusProches() {
         const c = centreDeLaVue();
         return { x: c[0], y: c[1], lab: 'le centre de la carte' };
       })();
-  const src = noeudsProches(G, from.x, from.y),
+  const src = noeudsDepart(G, from.x, from.y),
     now = minutesMaintenant(),
     tree = dijkstra(G, src, [], now, REGLAGES.lvl, { full: true });
   if (categorieProche !== cat0) return;

@@ -30,6 +30,8 @@ import {
   POINTS_METEO,
   valeurMeteo
 } from '../meteo/meteo.js';
+import { positionFiable } from '../logique/gps.js';
+import { ventDepasse } from '../logique/retour.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { conditionsHTML } from '../meteo/soleil-neige.js';
 import { ligneFraicheur, meteoCouvre, meteoTropVieille } from '../resume/fraicheur.js';
@@ -189,8 +191,8 @@ export function heureLimiteHTML(D, gps) {
     h.push(
       html`<div class="warn ouvw">
         💨 ${texteVent()} :
-        ${D.skiVent < 0 ? 'si les liaisons ferment, plus de retour à skis : train violet ou navette.' : html`si les liaisons ferment, partir avant <b>${heureTexte(D.skiVent)}</b>.`}
-        ${D.busVent !== null && D.busVent !== undefined && D.busVent >= 0 ? html` Train violet au plus tard à ${heureTexte(D.busVent)}.` : ''}
+        ${ventDepasse(D.skiVent, minutesMaintenant()) ? 'partez dès que possible. Si les liaisons ferment, plus de retour à skis : train violet ou navette.' : html`si les liaisons ferment, partir avant <b>${heureTexte(D.skiVent)}</b>.`}
+        ${D.busVent !== null && D.busVent !== undefined && D.busVent >= minutesMaintenant() ? html` Train violet au plus tard à ${heureTexte(D.busVent)}.` : ''}
       </div>`
     );
   if (D.bus !== null && (D.ski === null || D.bus > D.ski + 10))
@@ -264,8 +266,15 @@ export async function calculerHeureLimite() {
     reseauAbsent($('#tdDeadR'), calculerHeureLimite);
     return;
   }
-  const src = noeudsDuLieu(G, 'gps:'),
+  const src = noeudsDuLieu(G, 'gps:', true),
     dst = noeudsDuLieu(G, 'home:');
+  if (!positionFiable(MA_POSITION)) {
+    resumeRetourMaison(null);
+    o.innerHTML = brut(
+      '<div class="warn">Position GPS trop imprécise pour calculer l’heure de retour : réessayez à découvert.</div>'
+    );
+    return;
+  }
   if (!src.length) {
     o.innerHTML = brut('<div class="warn">Votre position est trop loin des pistes pour calculer le retour.</div>');
     return;
@@ -289,7 +298,8 @@ export function resumeRetourMaison(D) {
   if (!el) return;
   if (!D) el.textContent = '';
   else if (D.free) el.textContent = '· à skis, sans remontée';
-  else if (D.ski !== null) el.textContent = '· partir avant ' + heureTexte(D.ski);
+  else if (D.ski !== null)
+    el.textContent = '· partir avant ' + heureTexte(D.ski) + (D.skiVent != null ? ' · 💨 vent' : '');
   else if (D.bus !== null) el.textContent = '· train violet avant ' + heureTexte(D.bus);
   else el.textContent = '· retour difficile';
 }
@@ -333,7 +343,7 @@ export async function heureLimiteMaison() {
     if (sel.value) reseauAbsent($('#tdDeadR'), heureLimiteMaison);
     return;
   }
-  const src = noeudsDuLieu(G, sel.value),
+  const src = noeudsDuLieu(G, sel.value, true),
     dst = noeudsDuLieu(G, 'home:');
   if (!src.length) {
     out.innerHTML = '';

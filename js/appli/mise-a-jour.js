@@ -4,7 +4,7 @@
  *  - au démarrage (version téléchargée lors d'une visite précédente) ;
  *  - quand l'appli passe en arrière-plan ou en revient (le rechargement passe inaperçu) ;
  *  - avec le bouton « Version … » en bas de Séjour.
- * Jamais pendant un guidage GPS. La page se recharge aussitôt : elle ne mélange jamais son code avec les fichiers
+ * Jamais pendant un guidage GPS ni sur l'écran SOS. La page se recharge aussitôt : elle ne mélange jamais son code avec les fichiers
  * d'une autre version (avant, la nouvelle version prenait la main pendant que l'ancien code tournait encore,
  * et la vue 3D chargeait alors les fichiers de la nouvelle). */
 import { $, avertir, EN_LIGNE_HTTPS, html, largeurBarres } from '../base/outils.js';
@@ -16,9 +16,11 @@ const SERVICE_WORKER = EN_LIGNE_HTTPS && 'serviceWorker' in navigator ? navigato
 let swControleur = SERVICE_WORKER && SERVICE_WORKER.controller,
   swEnregistrement = null,
   rechargementEnCours = false;
+// un rechargement ferait perdre le guidage, ou quitter l'écran SOS pendant l'appel aux secours
+const momentSensible = () => GUIDAGE || $('#vSos').classList.contains('on');
 function appliquerMiseAJour(force) {
   const w = swEnregistrement && swEnregistrement.waiting;
-  if (!w || !SERVICE_WORKER.controller || (!force && GUIDAGE)) return false;
+  if (!w || !SERVICE_WORKER.controller || (!force && momentSensible())) return false;
   ecrireTrace(); // trace GPS en cours : écrite avant le rechargement (l'enregistrement reprend ensuite tout seul)
   w.postMessage('skip');
   return true;
@@ -82,6 +84,8 @@ if (SERVICE_WORKER && premierLancement)
 // appelé une fois l'appli affichée : le premier téléchargement (14 Mo) ne ralentit pas le démarrage
 export function enregistrerServiceWorker() {
   if (!SERVICE_WORKER) return;
+  // fonds de carte manqués pendant une mise à jour sur réseau faible : repris maintenant, s'il y en a
+  if (SERVICE_WORKER.controller && navigator.onLine) SERVICE_WORKER.controller.postMessage('completer');
   if (premierLancement) bandeauTelechargement(0, 1);
   SERVICE_WORKER.register('sw.js')
     .then(r => {

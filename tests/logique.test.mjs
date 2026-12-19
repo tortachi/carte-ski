@@ -7,13 +7,18 @@ import { readJSON } from './aide.mjs';
 import { ACCES_REMONTEES, corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../js/base/plan-officiel.js';
 import { rangPiste } from '../js/base/constantes.js';
 import { cle } from '../js/base/outils.js';
-import { compacterReseau, noeudProche, noeudsProches, noeudsVillage, reparerReseau } from '../js/logique/reseau.js';
+import {
+  compacterReseau,
+  noeudProche,
+  noeudsDepart,
+  noeudsProches,
+  noeudsVillage,
+  reparerReseau
+} from '../js/logique/reseau.js';
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../js/logique/itineraire.js';
 import { cheminLisse, etiquettesVisibles, projeterSchema, simplifier } from '../js/logique/schema.js';
 import { qualifierPositionGps, validerPositionGps } from '../js/logique/gps.js';
-import { fresheurCache, validerCache } from '../js/logique/cache-local.js';
-import { validerObservationLocale } from '../js/logique/conditions-locales.js';
-import { dernierDepartPur } from '../js/logique/retour.js';
+import { pastilleRetour, texteSansRetour } from '../js/logique/retour.js';
 
 // données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
 const D = readJSON('data.json');
@@ -320,85 +325,51 @@ test('GPS : une position hors limites ou trop ancienne est rejetée', () => {
   );
 });
 
-test('cache local : fraîche, ancienne et expirée sont distinguées', () => {
-  const now = 1_800_000_000_000;
-  assert.equal(fresheurCache(now - 1e3, now), 'fraiche');
-  assert.equal(fresheurCache(now - 4 * 60 * 60 * 1000, now), 'anciennement');
-  assert.equal(fresheurCache(now - 8 * 60 * 60 * 1000, now), 'expiree');
-  assert.equal(fresheurCache(null, now), 'absente');
-  assert.equal(
-    validerCache({ timestamp: now, expiresAt: now + 60_000, source: 'open-meteo' }, now)?.source,
-    'open-meteo'
-  );
-  assert.equal(validerCache({ timestamp: now, source: 'open-meteo' }), null);
-  assert.equal(validerCache({ timestamp: now - 120_000, expiresAt: now - 60_000, source: 'open-meteo' }, now), null);
+const LIMITES = { ski: 947, free: false, skiT: 1800, bus: 1010, skiVent: null };
+test('pastille de retour : heure limite, urgence, train violet, puis plus rien', () => {
+  const p = (now, d = {}) => pastilleRetour({ ...LIMITES, ...d }, now);
+  assert.deepEqual(p(900), { texte: 'Retour : partir avant 15:47 · 47 min', classe: '', reste: 47, limite: 'ski' });
+  assert.equal(p(920).classe, 'warn');
+  assert.equal(p(935).classe, 'late');
+  assert.match(p(947).texte, /partez maintenant/);
+  assert.equal(p(948).limite, 'bus');
+  assert.equal(p(1011).reste, null);
+  assert.equal(p(900, { free: true }).reste, null);
 });
 
-test('observations locales : les champs dangereux ou périmés sont rejetés', () => {
-  const now = 1_800_000_000_000;
-  assert.ok(
-    validerObservationLocale(
-      {
-        id: 'obs-1',
-        type: 'lift',
-        reference: 'Tovière',
-        state: 'fermee',
-        timestamp: now,
-        expiresAt: now + 60 * 60 * 1000,
-        note: 'Vent fort'
-      },
-      now
-    )
-  );
-  assert.equal(
-    validerObservationLocale(
-      {
-        id: 'obs-2',
-        type: 'script',
-        reference: 'Tovière',
-        state: 'fermee',
-        timestamp: now,
-        expiresAt: now + 60 * 60 * 1000
-      },
-      now
-    ),
-    null
-  );
-  assert.equal(
-    validerObservationLocale(
-      {
-        id: 'obs-3',
-        type: 'piste',
-        reference: 'Sache',
-        state: 'ouverte',
-        timestamp: now - 20 * 60 * 60 * 1000,
-        expiresAt: now + 60 * 60 * 1000
-      },
-      now
-    ),
-    null
-  );
-  assert.equal(
-    validerObservationLocale(
-      {
-        id: 'obs-4',
-        type: 'secteur',
-        reference: 'Grande Motte',
-        state: 'attente',
-        timestamp: now - 120_000,
-        expiresAt: now - 60_000
-      },
-      now
-    ),
-    null
+test('pastille de retour : l’heure limite « vent » passée, l’alerte reste rouge', () => {
+  const p = (now, skiVent = 782) => pastilleRetour({ ...LIMITES, skiVent }, now);
+  assert.equal(p(720).classe, 'warn');
+  assert.equal(p(780).classe, 'late');
+  for (const r of [p(783), p(860), p(700, -1)]) {
+    assert.equal(r.classe, 'late');
+    assert.match(r.texte, /💨.*dès que possible.*dernière heure 15:47/);
+    assert.equal(r.limite, 'ski');
+  }
+  assert.equal(p(950).limite, 'bus', 'les deux heures passées : train violet');
+});
+
+test('pastille de retour : une position ancienne est signalée', () => {
+  assert.doesNotMatch(pastilleRetour(LIMITES, 900, 1).texte, /position/);
+  assert.match(
+    pastilleRetour(LIMITES, 900, 38).texte,
+    /partir avant 15:47 · 47 min · GPS faible, position d'il y a 38 min$/
   );
 });
 
-test('dernier départ pur : sans train et avec train restent distincts', () => {
-  const g = petitReseau();
-  const data = { ...PETIT, reglages: { ...REGLAGES, close: '16:45', link: '16:15', nobus: false } };
-  const r = dernierDepartPur(g, data, [0], [3], 1, 525, 1005);
-  assert.ok(r.skiSansSecurite !== null);
-  assert.ok(r.ski === null || r.ski <= r.skiSansSecurite);
-  assert.ok(r.duree === null || r.duree > 0);
+test('départ : pas de nœud de départ plus haut que soi (retour « sans remontée » trop optimiste)', () => {
+  const n = 3244,
+    [x, y] = [G.X[2 * n], G.X[2 * n + 1]],
+    libre = src => !!chemin(src, village('valdaille'), 1155, 2, {}, { noTrain: true });
+  assert.equal(libre([n]), false, 'après la fermeture, plus de retour depuis ce point exact');
+  assert.equal(libre(noeudsDepart(G, x, y)), false);
+  for (let i = 0; i < G.N; i += 37) {
+    const c = noeudsDepart(G, G.X[2 * i], G.X[2 * i + 1]);
+    assert.ok(c.length && c.every(k => G.Z[k] <= G.Z[c[0]] + 5));
+  }
+});
+
+test('retour impossible à ce niveau : le message dit quoi faire', () => {
+  assert.match(texteSansRetour(3), /noire.*pisteurs/);
+  assert.match(texteSansRetour(4), /Pas de retour trouvé.*taxi/);
 });

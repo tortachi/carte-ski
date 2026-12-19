@@ -31,7 +31,7 @@ header h1{font-size:21px;white-space:nowrap;min-width:0;overflow:hidden;text-ove
 .rdy div>b{display:block}.rdy small{display:block;color:var(--mute);font-size:14px}.rdy .btn{margin-top:8px}
 .rdyi{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--mute)}
 .rdy.ok .rdyi{background:var(--v)}.rdy.ko .rdyi{background:#c0392b}.rdy.info .rdyi{background:var(--head)}
-.retalert{position:fixed;z-index:60;left:10px;right:10px;top:calc(48px + env(safe-area-inset-top));background:#c0392b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 16px #0006;font-size:16px}
+.retalert{position:fixed;z-index:60;left:10px;right:10px;top:calc(112px + env(safe-area-inset-top));background:#c0392b;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 16px #0006;font-size:16px}
 .retalert b{display:block;font:700 22px/1.2 "Barlow Condensed"}.retalert .row{margin-top:8px}.retalert .btn{color:#10212c;background:#fff;border-color:#fff}.retalert .btn.acc{background:#ffb347;border-color:#ffb347}
 @media (min-width:900px) and (min-height:560px){.retalert{left:auto;width:min(420px,calc(100% - 20px))}}
 .dlbar{position:fixed;z-index:55;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));background:#10212c;color:#fff;border-radius:12px;padding:10px 14px;font:600 14px Barlow;box-shadow:0 4px 16px #0005}

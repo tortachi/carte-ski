@@ -144,3 +144,300 @@ test('SOS : position et piste proche affichées ; une position ancienne est sign
   assert.equal(r.ancien.alerte, true);
   assert.match(r.ancien.sms, /Position relevée il y a 5 min/);
 });
+
+// Vraie suite d'événements : GPS simulé qui donne une position au bas des Boisses, puis ne répond plus
+async function avecGps(date) {
+  const r = await openApp(browser, server.url, { date });
+  await r.page.evaluate(async () => {
+    const i = REMONTEES.findIndex(l => /Boisses/.test(l.n)),
+      n = (await reseau()).lift[i][0],
+      [longitude, latitude] = deprojeter(RESEAU.X[2 * n], RESEAU.X[2 * n + 1]);
+    let recue, erreur;
+    Object.defineProperty(navigator.geolocation, 'watchPosition', {
+      configurable: true,
+      value: (a, b) => ((recue = a), (erreur = b), 1)
+    });
+    window.capter = (accuracy = 8, dLat = 0) =>
+      recue({ coords: { latitude: latitude + dLat, longitude, accuracy }, timestamp: Date.now() });
+    window.perdre = (code = 3) => erreur({ code });
+    demarrerGps();
+    capter();
+  });
+  return r;
+}
+const a = (p, heure) => p.clock.setFixedTime(new Date(`2027-03-22T${heure}:00+01:00`));
+
+test('SOS : GPS perdu, la dernière position connue reste, datée, jusqu’au retour du signal', async () => {
+  const { page: p, errors: errs } = await avecGps('2027-03-22T15:20:00+01:00');
+  const lire = () =>
+    p.evaluate(async () => {
+      await new Promise(r => setTimeout(r, 200));
+      const lien = $('#sosPos a[href^="sms:"]');
+      return { texte: $('#sosPos').textContent, sms: lien && decodeURIComponent(lien.getAttribute('href')) };
+    });
+  await p.evaluate(() => afficherEcran('vSos'));
+  assert.match((await lire()).sms, /ski\. Position : 45/);
+  await a(p, '15:32');
+  await p.evaluate(() => perdre()); // l'écran ouvert se met à jour tout seul
+  let r = await lire();
+  assert.match(r.texte, /Dernière position connue, relevée il y a 12 min/);
+  assert.match(r.sms, /Dernière position connue, relevée il y a 12 min : 45\.\d{5}/);
+  await p.evaluate(() => capter());
+  r = await lire();
+  assert.doesNotMatch(r.texte, /Dernière position/);
+  // autorisation retirée : la dernière position reste utile
+  await p.evaluate(() => perdre(1));
+  await p.evaluate(() => afficherSos());
+  assert.match((await lire()).sms, /Dernière position connue/);
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('retour : GPS perdu, la pastille et les alertes continuent depuis la dernière position', async () => {
+  const { page: p, errors: errs } = await avecGps('2027-03-22T15:00:00+01:00');
+  const verifier = () =>
+    p.evaluate(async () => {
+      await verifierRetour(true);
+      const r = { pastille: $('#retPill').textContent, cachee: $('#retPill').hidden, alerte: !$('#retAlert').hidden };
+      $('#retAlert').hidden = true;
+      return r;
+    });
+  let r = await verifier();
+  assert.match(r.pastille, /partir avant 15:47 · 47 min$/);
+  assert.equal(r.alerte, false);
+  await p.evaluate(() => perdre());
+  await a(p, '15:20');
+  r = await verifier();
+  assert.match(r.pastille, /27 min · GPS faible, position d'il y a 20 min/);
+  assert.equal(r.alerte, true, 'alerte des 30 min');
+  await a(p, '15:35');
+  r = await verifier();
+  assert.match(r.pastille, /12 min · GPS faible, position d'il y a 35 min/);
+  assert.equal(r.alerte, true, 'alerte des 15 min');
+  await a(p, '15:58');
+  assert.doesNotMatch((await verifier()).pastille, /partir avant 15:47/);
+  // « Voir le trajet » part de la dernière position au lieu d'attendre le GPS
+  await p.evaluate(() => $('#retPill').click());
+  assert.match(await p.evaluate(() => $('#rFrom').value), /^xy:/);
+  // GPS arrêté exprès : plus de pastille
+  await p.evaluate(() => arreterGps());
+  assert.equal((await verifier()).cachee, true);
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('retour : vent fort, l’alerte reste rouge après l’heure prudente et l’heure normale alerte encore', async () => {
+  const { page: p, errors: errs } = await avecGps('2027-03-22T12:50:00+01:00');
+  const verifier = () =>
+    p.evaluate(async () => {
+      const time = [...Array(24).keys()].map(i => `2027-03-22T${String(i).padStart(2, '0')}:00`),
+        z = time.map(() => 0),
+        g = time.map((_, i) => (i >= 14 ? 85 : 20)),
+        h = { time, temperature_2m: z, wind_speed_10m: g, wind_gusts_10m: g, cloud_cover: z, visibility: z };
+      Object.assign(h, { freezing_level_height: z, snowfall: z, weather_code: z });
+      // reçue à 9 h 30, plus de réseau ensuite
+      changerMETEO({ t: +new Date('2027-03-22T09:30:00+01:00'), d: [h, h, h] });
+      capter();
+      await verifierRetour(true);
+      const r = {
+        pastille: $('#retPill').textContent,
+        classe: $('#retPill').className,
+        alerte: !$('#retAlert').hidden
+      };
+      $('#retAlert').hidden = true;
+      return r;
+    });
+  let r = await verifier();
+  assert.match(r.pastille, /avant 13:02 si le vent/);
+  assert.match(await p.evaluate(() => texteVent()), /85 km\/h.*reçue il y a 3 h/);
+  assert.equal(r.alerte, true);
+  for (const h of ['13:29', '14:20', '15:05']) {
+    await a(p, h);
+    r = await verifier();
+    assert.match(r.pastille, /💨.*dès que possible.*dernière heure 15:47/, h);
+    assert.match(r.classe, /late/, h);
+    // texte long : entier, et pas sous les boutons de zoom
+    const place = await p.evaluate(() => {
+      afficherEcran('vMap');
+      const b = $('#retPill'),
+        z = $('#zout').getBoundingClientRect();
+      return { entier: b.scrollHeight <= b.clientHeight + 1, libre: b.getBoundingClientRect().right <= z.left };
+    });
+    assert.deepEqual(place, { entier: true, libre: true });
+  }
+  await a(p, '15:20');
+  assert.equal((await verifier()).alerte, true, 'l’heure normale a ses propres alertes');
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+const pastille = p =>
+  p.evaluate(async () => {
+    await verifierRetour(true);
+    return { texte: $('#retPill').textContent, cachee: $('#retPill').hidden };
+  });
+
+test('GPS imprécis : ni heure limite, ni trajet, ni recalcul du guidage sur une position à 2 km près', async () => {
+  const { page: p, errors: errs } = await avecGps('2027-03-22T14:00:00+01:00');
+  await p.evaluate(() => capter(3000, 0.03));
+  assert.match((await pastille(p)).texte, /avant 15:47/, 'dernière position précise gardée');
+  // guidage : trois positions fantaisistes ne changent pas le trajet
+  const r = await p.evaluate(async () => {
+    capter();
+    const dst = noeudsDuLieu(RESEAU, 'v:lac'),
+      R = dijkstra(RESEAU, noeudsDuLieu(RESEAU, 'gps:', true), dst, minutesMaintenant(), 2);
+    demarrerGuidage(resumerTrajet(RESEAU, R).steps, { dst });
+    const g = GUIDAGE;
+    for (let i = 0; i < 4; i++) {
+      capter(2500, 0.03);
+      await new Promise(r => setTimeout(r, 80));
+    }
+    const apres = { meme: GUIDAGE === g, sous: $('#gSub').textContent, rouge: $('#guide').classList.contains('off') };
+    arreterGuidage();
+    $('#rFrom').value = 'gps:';
+    $('#rTo').value = 'v:lac';
+    await calculerTrajet();
+    return { ...apres, trajet: $('#rOut').textContent };
+  });
+  assert.equal(r.meme, true);
+  assert.equal(r.rouge, true);
+  assert.match(r.sous, /trop imprécis/);
+  assert.match(r.trajet, /trop imprécise/);
+  await p.evaluate(() => (changerMA_POSITION(null), changerDERNIERE_PRECISE(null), capter(3000)));
+  assert.match((await pastille(p)).texte, /trop imprécis/, 'jamais eu mieux : on le dit');
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('guidage : GPS perdu signalé avec son âge, puis reprise ; écran gardé allumé jusqu’à l’arrêt', async () => {
+  const { page: p, errors: errs } = await avecGps('2027-03-22T14:00:00+01:00');
+  await p.evaluate(() => {
+    window.verrous = 0;
+    Object.defineProperty(navigator, 'wakeLock', {
+      configurable: true,
+      value: {
+        request: async () => {
+          verrous++;
+          const s = { released: false, release: async () => !s.released && ((s.released = true), verrous--) };
+          return s;
+        }
+      }
+    });
+    const dst = noeudsDuLieu(RESEAU, 'v:lac'),
+      R = dijkstra(RESEAU, noeudsDuLieu(RESEAU, 'gps:', true), dst, minutesMaintenant(), 2);
+    demarrerGuidage(resumerTrajet(RESEAU, R).steps, { dst });
+  });
+  const lire = () =>
+    p.evaluate(async () => {
+      await new Promise(r => setTimeout(r, 50));
+      return { consigne: $('#gTxt').textContent, sous: $('#gSub').textContent, verrous };
+    });
+  const avant = await lire();
+  assert.match(avant.sous, /arrivée vers/);
+  assert.equal(avant.verrous, 1);
+  await a(p, '14:06');
+  await p.evaluate(() => perdre());
+  const perdu = await lire();
+  assert.equal(perdu.consigne, avant.consigne);
+  assert.match(perdu.sous, /GPS perdu depuis 6 min/);
+  await p.evaluate(() => capter());
+  assert.match((await lire()).sous, /arrivée vers/);
+  // GPS muet sans erreur : la position vieillit
+  await a(p, '14:12');
+  await p.evaluate(() => suivreGuidage());
+  assert.match((await lire()).sous, /GPS perdu depuis 6 min/);
+  // un enregistrement arrêté pendant le guidage ne rend pas l'écran à sa veille
+  await p.evaluate(() => liberEcran());
+  assert.equal((await lire()).verrous, 1);
+  await p.evaluate(() => arreterGuidage());
+  assert.equal((await lire()).verrous, 0);
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('SOS : position gardée après un rechargement, et donnée même sans le relief', async () => {
+  const { page: p, errors: errs } = await avecGps('2027-03-22T14:00:00+01:00');
+  await p.reload();
+  await pret(p);
+  const sms = await p.evaluate(async () => {
+    Object.defineProperty(navigator.geolocation, 'watchPosition', { configurable: true, value: () => 1 });
+    await afficherSos();
+    return decodeURIComponent($('#sosPos a[href^="sms:"]').getAttribute('href'));
+  });
+  assert.match(sms, /Dernière position connue/);
+  await p.close();
+  const q = await browser.newPage({ serviceWorkers: 'block', viewport: { width: 390, height: 800 } });
+  await q.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await q.route('**/relief.png', r => r.abort());
+  await q.addInitScript(() => {
+    const pos = { coords: { latitude: 45.45, longitude: 6.95, accuracy: 8 }, timestamp: Date.now() };
+    Object.defineProperty(navigator.geolocation, 'watchPosition', { configurable: true, value: f => (f(pos), 1) });
+  });
+  await q.goto(server.url);
+  await q.waitForSelector('#loading', { state: 'detached' });
+  await q.click('nav button:first-child');
+  await q.click('#sosBtn');
+  const lien = await q.waitForSelector('#sosPos a[href^="sms:"]', { timeout: 10000 });
+  const texte = decodeURIComponent(await lien.getAttribute('href'));
+  assert.match(texte, /45\.45000, 6\.95000/);
+  assert.doesNotMatch(texte, /altitude/);
+  await q.close();
+  assert.deepEqual(errs, []);
+});
+
+test('retour : sans retour possible la pastille le dit ; pastille orange lisible ; alerte sans cacher SOS', async () => {
+  const { page: p, errors: errs } = await avecGps('2027-03-22T15:00:00+01:00');
+  const r = await p.evaluate(async () => {
+    const lum = c => {
+        const [r, g, b] = c
+          .match(/[\d.]+/g)
+          .slice(0, 3)
+          .map(v => ((v /= 255), v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      },
+      b = $('#retPill'),
+      contrastes = [];
+    for (const theme of ['light', 'dark'])
+      for (const c of ['', 'warn', 'late']) {
+        document.documentElement.dataset.theme = theme;
+        b.className = 'retpill ' + c;
+        const s = getComputedStyle(b),
+          [x, y] = [lum(s.color), lum(s.backgroundColor)].sort((m, n) => n - m);
+        contrastes.push((x + 0.05) / (y + 0.05));
+      }
+    afficherEcran('vMap');
+    const libre = [];
+    for (const gants of [false, true]) {
+      document.body.classList.toggle('gloves', gants);
+      alerteRetour(15, 'Retour : partir avant 15:47');
+      const s = $('#sosBtn').getBoundingClientRect();
+      libre.push($('#sosBtn').contains(document.elementFromPoint(s.x + s.width / 2, s.bottom - 3)));
+      $('#retAlert').hidden = true;
+    }
+    document.body.classList.remove('gloves');
+    // niveau bleu, au départ d'une noire sans échappatoire
+    REGLAGES.lvl = 1;
+    const n = [...Array(RESEAU.N).keys()].find(i => {
+      const [x, y] = [RESEAU.X[2 * i], RESEAU.X[2 * i + 1]];
+      const src = noeudsDepart(RESEAU, x, y);
+      return (
+        !src.some(k => noeudsRetour(RESEAU, 1)[k]) &&
+        Math.min(...src.map(k => niveauRetour(RESEAU, k))) === 3 &&
+        x > CARTE_X &&
+        y > CARTE_Y
+      );
+    });
+    changerMA_POSITION({ x: RESEAU.X[2 * n], y: RESEAU.X[2 * n + 1], acc: 8, t: Date.now() });
+    await verifierRetour(true);
+    return { contrastes, libre, texte: b.textContent, cachee: b.hidden };
+  });
+  assert.ok(
+    r.contrastes.every(c => c >= 4.5),
+    r.contrastes.map(c => c.toFixed(1)).join(' ')
+  );
+  assert.deepEqual(r.libre, [true, true]);
+  assert.equal(r.cachee, false);
+  assert.match(r.texte, /Pas de retour à votre niveau : il faut passer par une noire/);
+  await p.close();
+  assert.deepEqual(errs, []);
+});

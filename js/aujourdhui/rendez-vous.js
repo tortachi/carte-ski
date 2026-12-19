@@ -28,6 +28,7 @@ import { afficherEcran } from '../ecrans/navigation.js';
 import { changerRENDEZ_VOUS_RECU, MA_POSITION, REGLAGES, trouverElement } from '../etat.js';
 import { partagerPoint } from '../gps/partage.js';
 import { boutonLocaliser, dijkstra, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
+import { positionFiable } from '../logique/gps.js';
 import { changerDepart, choisirLieuDepuis, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
 /* ================= Rendez-vous à deux ================= */
@@ -191,9 +192,13 @@ export async function calculerRendezVous() {
   }
   const G = await reseauOuNul();
   if (!G || !MA_POSITION || !RENDEZ_VOUS) return;
-  const src = noeudsDuLieu(G, 'gps:'),
+  const src = noeudsDuLieu(G, 'gps:', true),
     dst = noeudsDuLieu(G, 'xy:' + RENDEZ_VOUS.x + ',' + RENDEZ_VOUS.y);
   if (!src.length || !dst.length) return;
+  if (!positionFiable(MA_POSITION)) {
+    o.innerHTML = brut('<p class="small">Position GPS trop imprécise pour dire quand partir.</p>');
+    return;
+  }
   if (src.some(s => dst.includes(s)) || Math.hypot(MA_POSITION.x - RENDEZ_VOUS.x, MA_POSITION.y - RENDEZ_VOUS.y) < 15) {
     o.innerHTML = brut('<p><b>Vous y êtes.</b></p>');
     return;

@@ -102,6 +102,12 @@ function calculer() {
 }
 // Masque pour js/logique/itineraire.js (null : seules les heures des réglages comptent)
 export const masqueOuvertures = () => calculer().masque;
+// Trajet prévu pour demain matin : les fermetures de ce soir et mes signalements du jour ne comptent plus, seules
+// restent les remontées fermées pour la période
+export function masqueDemain() {
+  const x = new Map([...calculer().retenus].filter(([, r]) => r.e === 'x'));
+  return x.size ? masqueRemontees(REMONTEES, x) : null;
+}
 // Change dès que le masque change : à mettre dans les clés des calculs gardés en mémoire
 export const signatureOuvertures = () => calculer().signature;
 // État retenu d'une remontée (fiche, carte) : { e, h, fin, source } ou undefined
@@ -126,7 +132,8 @@ let exposees = null;
 // Risque de vent du jour (logique/vent.js), d'après les rafales prévues aux sommets (point météo 2)
 export function risqueVentDuJour() {
   if (!REGLAGES.vent || !METEO) return { niveau: 0 };
-  return risqueVent(h => valeurMeteo(2, 'wind_gusts_10m', h * 60), minutesMaintenant(), (Date.now() - METEO.t) / 60e3);
+  const age = (Date.now() - METEO.t) / 60e3;
+  return { ...risqueVent(h => valeurMeteo(2, 'wind_gusts_10m', h * 60), minutesMaintenant(), age), age };
 }
 // Option du calcul de trajet pour le scénario « le vent ferme les remontées exposées », ou null
 export function scenarioVent() {

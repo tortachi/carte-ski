@@ -43,6 +43,11 @@ export function validerPositionGps(v, now, ageMaximumMs = 10 * 60 * 1000) {
   return { latitude, longitude, altitude, accuracy, altitudeAccuracy, timestamp };
 }
 
+// Au-delà (mètres), une position ne dit plus sur quelle piste on est : ni guidage, ni heure limite
+export const PRECISION_MAX = 500;
+/** Position assez précise pour un calcul de trajet ? Précision inconnue : oui. @type {(p: { acc?: number | null } | null | undefined) => boolean} */
+export const positionFiable = p => !!p && !(Number(p.acc) > PRECISION_MAX);
+
 /**
  * @param {PositionGps | null} p
  * @param {number} now
@@ -56,7 +61,7 @@ export function qualifierPositionGps(p, now) {
   }
   if (p.accuracy === null)
     return { niveau: 'acceptable', ageMs, message: 'Position GPS disponible, précision inconnue' };
-  if (p.accuracy > 500)
+  if (p.accuracy > PRECISION_MAX)
     return { niveau: 'mauvaise', ageMs, message: 'Position GPS imprécise : choisissez une piste ou un village' };
   if (p.accuracy <= 30) return { niveau: 'bonne', ageMs, message: 'Position GPS précise' };
   return { niveau: 'acceptable', ageMs, message: 'Position GPS acceptable' };

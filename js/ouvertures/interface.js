@@ -11,6 +11,7 @@ import { FUSEAU } from '../base/temps.js';
 import { quandEcran } from '../ecrans/navigation.js';
 import { parId, REGLAGES, REMONTEES } from '../etat.js';
 import { CODES_FERMES } from '../logique/ouvertures.js';
+import { PREVISION_ANCIENNE } from '../logique/vent.js';
 import {
   annulerSignalement,
   etatRemontee,
@@ -44,7 +45,8 @@ const ageTexte = m => (m < 60 ? `il y a ${Math.max(1, Math.round(m))} min` : `il
 export function texteVent() {
   const v = risqueVentDuJour();
   if (!v.niveau) return '';
-  return `Rafales ${Math.round(v.rafale)} km/h prévues vers ${heureTexte(v.heure)}`;
+  const date = v.age > PREVISION_ANCIENNE ? ` (prévision reçue ${ageTexte(v.age)})` : '';
+  return `Rafales ${Math.round(v.rafale)} km/h prévues vers ${heureTexte(v.heure)}${date}`;
 }
 
 /* ================= Pastille de l'en-tête ================= */
