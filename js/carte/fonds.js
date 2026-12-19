@@ -6,7 +6,7 @@ import { CADRE_GEO, METRES_PAR_LAT, METRES_PAR_LON, projeter } from '../base/con
 import { ecouter } from '../base/evenements.js';
 import { $, avertir, brut, carteSvg, EN_LIGNE_HTTPS, html, largeurBarres } from '../base/outils.js';
 import { CARTE_X, fondCarte, PISTES, REGLAGES, REMONTEES } from '../etat.js';
-import { ajusterTextes, decalX, decalY, unite, versSvg, zoom } from './deplacement.js';
+import { ajusterTextes, unite, versCarte, versSvg, zoom } from './deplacement.js';
 
 /* fond IGN */
 export const NB_TUILES = 4,
@@ -45,11 +45,24 @@ export function dessinerFond() {
   fondDetaille();
   document.querySelectorAll('#bgSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.bg === fondCarte));
 }
+// rectangle de la carte vu à l'écran : les quatre coins, car une carte tournée montre un rectangle incliné
 function zoneVisible() {
-  const r = carteSvg.getBoundingClientRect();
-  const a = versSvg(r.left, r.top),
-    b = versSvg(r.right, r.bottom);
-  return [(a.x - decalX) / zoom, (a.y - decalY) / zoom, (b.x - decalX) / zoom, (b.y - decalY) / zoom];
+  const r = carteSvg.getBoundingClientRect(),
+    coins = [
+      [r.left, r.top],
+      [r.right, r.top],
+      [r.left, r.bottom],
+      [r.right, r.bottom]
+    ].map(([x, y]) => {
+      const s = versSvg(x, y);
+      return versCarte(s.x, s.y);
+    });
+  return [
+    Math.min(...coins.map(p => p.x)),
+    Math.min(...coins.map(p => p.y)),
+    Math.max(...coins.map(p => p.x)),
+    Math.max(...coins.map(p => p.y))
+  ];
 }
 function fondDetaille() {
   const eco = REGLAGES && REGLAGES.eco;

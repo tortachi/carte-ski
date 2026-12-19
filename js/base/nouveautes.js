@@ -20,6 +20,9 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-19',
     points: [
+      'Carte : le menu « Affichage » disparaît ; Schéma et 3D sont des boutons à côté du GPS.',
+      'Carte : la carte peut tourner avec deux doigts, ou suivre la boussole du téléphone (bouton « Boussole »).',
+      'Calques : textes plus petits, la liste tient sur un écran d’iPhone sans défiler.',
       'Schéma : le fond n’est plus blanc, les pistes ont un contour et le relief se lit d’un coup d’œil.',
       'Schéma : vue en relief peinte, comme le plan des pistes, avec forêts, eau, routes, neige, sommets et légende.',
       'Messages : un seul à la fois, en haut ; l’état de la carte hors ligne s’affiche dans l’en-tête, sans couvrir l’écran.',

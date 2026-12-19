@@ -1,6 +1,6 @@
 /*
- * Carte 2D : zoom, déplacement au doigt ou à la souris, taille des étiquettes, toucher la carte, ajout d'un
- * point perso.
+ * Carte 2D : zoom, rotation, déplacement au doigt ou à la souris, taille des étiquettes, toucher la carte, ajout
+ * d'un point perso.
  */
 import { ecouter, signaler } from '../base/evenements.js';
 import { $, calqueCarte, carteSvg, EN_LIGNE_HTTPS, nomSur } from '../base/outils.js';
@@ -15,17 +15,34 @@ import {
   mesPoints
 } from '../etat.js';
 import { fermerFiche, ouvrirFiche } from './panneau.js';
-/* ================= Zoom, déplacement, étiquettes ================= */
+/* ================= Zoom, rotation, déplacement, étiquettes ================= */
+// La carte tourne autour du centre de la vue (CENTRE_X, CENTRE_Y) : le centre reste donc fixe à l'écran.
+// Le point de la carte (x, y) est à l'écran en CENTRE + tourner(decal + zoom × (x, y) − CENTRE).
 export let zoom = 1,
   decalX = 0,
   decalY = 0,
+  rotation = 0, // degrés, sens horaire à l'écran ; 0 = nord en haut
   imageDemandee = 0,
   minuterieDeplacement = 0;
 export const unite = () =>
   Math.max(CARTE_LARGEUR / (carteSvg.clientWidth || 1), CARTE_HAUTEUR / (carteSvg.clientHeight || 1));
+// vecteur tourné de la rotation de la carte (inverse = true : dans le sens inverse, de l'écran vers la carte)
+const tourner = (x, y, inverse) => {
+  const a = ((inverse ? -rotation : rotation) * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  return [x * c - y * s, x * s + y * c];
+};
+const centreX = () => CENTRE_X || 0,
+  centreY = () => CENTRE_Y || 0;
 export function ajusterIcones() {
-  const s = `scale(${(unite() / zoom).toFixed(4)})`;
-  calqueCarte.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', s));
+  // icônes et étiquettes gardent le sens du téléphone : elles sont contre-tournées de la rotation de la carte
+  const s = `scale(${(unite() / zoom).toFixed(4)})`,
+    a = (-rotation).toFixed(2);
+  calqueCarte.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', `rotate(${a}) ${s}`));
+  calqueCarte
+    .querySelectorAll('#gLab text')
+    .forEach(t => t.setAttribute('transform', `rotate(${a} ${t.getAttribute('x')} ${t.getAttribute('y')})`));
 }
 // Taille des étiquettes selon le zoom : variables CSS posées sur la carte (CSSOM, permis par la CSP ; une
 // feuille <style> écrite par le script serait refusée sans 'unsafe-inline'). Règles dans css/carte.css (.lbl).
@@ -38,7 +55,10 @@ export function ajusterTextes() {
   carteSvg.style.setProperty('--lsv', (4 * u * f).toFixed(3) + 'px');
 }
 export const appliquerVue = () => {
-  calqueCarte.setAttribute('transform', `translate(${decalX} ${decalY}) scale(${zoom})`);
+  calqueCarte.setAttribute(
+    'transform',
+    `rotate(${rotation.toFixed(2)} ${centreX()} ${centreY()}) translate(${decalX} ${decalY}) scale(${zoom})`
+  );
   if (!imageDemandee)
     imageDemandee = requestAnimationFrame(() => {
       imageDemandee = 0;
@@ -47,6 +67,8 @@ export const appliquerVue = () => {
       ajusterIcones();
       ajusterTextes();
     });
+  // la boussole suit la rotation sans attendre la fin du déplacement
+  signaler('carte-vue');
   clearTimeout(minuterieDeplacement);
   minuterieDeplacement = setTimeout(() => {
     signaler('carte-bougee');
@@ -58,14 +80,31 @@ export const versSvg = (cx, cy) => {
   pt.y = cy;
   return pt.matrixTransform(carteSvg.getScreenCTM().inverse());
 };
-export let carteBougee = 0;
-const zoomerEn = (px, py, f) => {
-  const nk = Math.min(EN_LIGNE_HTTPS ? 40 : 14, Math.max(0.8, zoom * f));
-  decalX = px - ((px - decalX) * nk) / zoom;
-  decalY = py - ((py - decalY) * nk) / zoom;
-  zoom = nk;
+// point de la vue (coordonnées SVG, comme versSvg) → point de la carte (coordonnées des données)
+export const versCarte = (sx, sy) => {
+  const [rx, ry] = tourner(sx - centreX(), sy - centreY(), true);
+  return { x: (centreX() + rx - decalX) / zoom, y: (centreY() + ry - decalY) / zoom };
+};
+// déplace la carte de dx, dy (unités SVG, dans le sens de l'écran)
+export const deplacerEcran = (dx, dy) => {
+  const [x, y] = tourner(dx, dy, true);
+  decalX += x;
+  decalY += y;
   appliquerVue();
 };
+export let carteBougee = 0;
+const bornesZoom = z => Math.min(EN_LIGNE_HTTPS ? 40 : 14, Math.max(0.8, z));
+// Garde le point de la carte sous (px, py) à la même place pendant un zoom ou une rotation
+const ancrer = (px, py, nouveauZoom, nouvelleRotation) => {
+  const m = versCarte(px, py);
+  zoom = nouveauZoom;
+  rotation = ((nouvelleRotation % 360) + 360) % 360;
+  const [rx, ry] = tourner(px - centreX(), py - centreY(), true);
+  decalX = centreX() + rx - zoom * m.x;
+  decalY = centreY() + ry - zoom * m.y;
+  appliquerVue();
+};
+const zoomerEn = (px, py, f) => ancrer(px, py, bornesZoom(zoom * f), rotation);
 const toutVoir = () => {
   zoom = 1;
   decalX = 0;
@@ -78,14 +117,14 @@ export const centrerSur = (x, y, z = 4.5) => {
   decalY = CENTRE_Y - y * zoom;
   appliquerVue();
 };
+// tourne la carte autour du centre de la vue (degrés, sens horaire) ; 0 remet le nord en haut
+export const tournerCarte = deg => ancrer(centreX(), centreY(), zoom, deg);
 // Suit la position GPS : la carte ne bouge que si le point sort du quart central de l'écran. Recentrer à chaque
 // fix relançait tout le dessin de la carte (étiquettes, tuiles, flèches) toutes les 1 à 3 s, même sans mouvement.
 export function suivreSurCarte(x, y) {
   const niveau = Math.max(zoom, 5),
-    dedans =
-      niveau === zoom &&
-      Math.abs(x * zoom + decalX - CENTRE_X) < CARTE_LARGEUR / 4 &&
-      Math.abs(y * zoom + decalY - CENTRE_Y) < CARTE_HAUTEUR / 4;
+    [ex, ey] = tourner(x * zoom + decalX - CENTRE_X, y * zoom + decalY - CENTRE_Y, false),
+    dedans = niveau === zoom && Math.abs(ex) < CARTE_LARGEUR / 4 && Math.abs(ey) < CARTE_HAUTEUR / 4;
   if (!dedans) centrerSur(x, y, niveau);
 }
 export function cadrer(a, b, c, d) {
@@ -97,6 +136,8 @@ export let debutGeste = null,
   cibleAppui = null,
   deplacementGeste = 0,
   pincement = null;
+// angle, en degrés, de la droite qui relie deux doigts
+const angleDoigts = (a, b) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
 carteSvg.addEventListener('pointerdown', e => {
   doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (doigts.size === 1) {
@@ -105,7 +146,13 @@ carteSvg.addEventListener('pointerdown', e => {
     deplacementGeste = 0;
   } else if (doigts.size === 2) {
     const [a, b] = [...doigts.values()];
-    pincement = { d: Math.hypot(a.x - b.x, a.y - b.y), k: zoom };
+    pincement = {
+      d: Math.hypot(a.x - b.x, a.y - b.y),
+      k: zoom,
+      angle: angleDoigts(a, b),
+      rot: rotation,
+      tourne: false
+    };
   }
 });
 window.addEventListener('pointermove', e => {
@@ -115,7 +162,13 @@ window.addEventListener('pointermove', e => {
     const [a, b] = [...doigts.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     const m = versSvg((a.x + b.x) / 2, (a.y + b.y) / 2);
-    zoomerEn(m.x, m.y, (pincement.k * d) / pincement.d / zoom);
+    // deux doigts : pincer = zoom, tourner les doigts = rotation (autour du point entre les doigts)
+    const ecart = ((angleDoigts(a, b) - pincement.angle + 540) % 360) - 180;
+    if (Math.abs(ecart) > 2 && !pincement.tourne) {
+      pincement.tourne = true;
+      signaler('rotation-main');
+    }
+    ancrer(m.x, m.y, bornesZoom((pincement.k * d) / pincement.d), pincement.rot + ecart);
     deplacementGeste = 99;
     carteBougee = Date.now();
   } else if (doigts.size === 1 && debutGeste) {
@@ -123,9 +176,10 @@ window.addEventListener('pointermove', e => {
     if (deplacementGeste > 6) {
       carteBougee = Date.now();
       const p0 = versSvg(debutGeste.x, debutGeste.y),
-        p1 = versSvg(e.clientX, e.clientY);
-      decalX = debutGeste.tx + p1.x - p0.x;
-      decalY = debutGeste.ty + p1.y - p0.y;
+        p1 = versSvg(e.clientX, e.clientY),
+        [ux, uy] = tourner(p1.x - p0.x, p1.y - p0.y, true);
+      decalX = debutGeste.tx + ux;
+      decalY = debutGeste.ty + uy;
       appliquerVue();
     }
   }
@@ -172,10 +226,10 @@ carteSvg.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const pas = (carteSvg.clientWidth / 6) * unite(),
     actions = {
-      ArrowLeft: () => (decalX += pas),
-      ArrowRight: () => (decalX -= pas),
-      ArrowUp: () => (decalY += pas),
-      ArrowDown: () => (decalY -= pas),
+      ArrowLeft: () => deplacerEcran(pas, 0),
+      ArrowRight: () => deplacerEcran(-pas, 0),
+      ArrowUp: () => deplacerEcran(0, pas),
+      ArrowDown: () => deplacerEcran(0, -pas),
       '+': () => zoomerAuCentre(1.6),
       '=': () => zoomerAuCentre(1.6),
       '-': () => zoomerAuCentre(1 / 1.6),
@@ -194,8 +248,9 @@ export let modeAjout = false,
   pointEnAttente = null,
   modeChoix = null;
 function pointCarte(e) {
-  const p = versSvg(e.clientX, e.clientY);
-  return { x: +((p.x - decalX) / zoom).toFixed(1), y: +((p.y - decalY) / zoom).toFixed(1) };
+  const s = versSvg(e.clientX, e.clientY),
+    p = versCarte(s.x, s.y);
+  return { x: +p.x.toFixed(1), y: +p.y.toFixed(1) };
 }
 export function toucher(e) {
   if (modeChoix) {
@@ -248,9 +303,8 @@ $('#fAdd').addEventListener('submit', e => {
 });
 $('#pCancel').onclick = () => $('#dlgAdd').classList.remove('on');
 
-// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+// modifiée depuis d'autres fichiers (un import ne peut pas être réaffecté)
 export const changerModeChoix = v => (modeChoix = v);
-export const changerDecalY = v => (decalY = v);
 // en quittant la carte (téléphone) : fin du choix d'un lieu ; en y revenant : recadrer
 ecouter('ecran', (pv, v) => {
   const wide = GRAND_ECRAN.matches;
