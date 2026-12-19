@@ -186,7 +186,11 @@ test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', 
 });
 
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
-  await page.evaluate(() => afficherEcran('vMe'));
+  // une piste faite : sinon Séjour affiche la phrase du nouvel utilisateur, pas les chiffres
+  await page.evaluate(() => {
+    faites.add(PISTES[0].id);
+    afficherEcran('vMe');
+  });
   await page.waitForSelector('#stats .stat');
   const r = await page.evaluate(() => {
     return {

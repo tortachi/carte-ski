@@ -76,14 +76,18 @@ export async function afficherCarnet() {
   // un seul bloc de chiffres pour tout le séjour, en haut de l'écran Séjour
   const dp = PISTES.filter(p => faites.has(p.id) && p.n),
     dz = ks.length ? tot.dz : dp.reduce((s, p) => s + p.dz, 0); // pistes cochées sans date : on compte leur dénivelé
-  $('#stats').innerHTML = html`<div class="stat">
-      <b>${ks.length}</b><span>jour${ks.length > 1 ? 's' : ''} de ski</span>
-    </div>
-    <div class="stat">
-      <b>${dp.length}</b><span>piste${dp.length > 1 ? 's' : ''} faite${dp.length > 1 ? 's' : ''}</span>
-    </div>
-    <div class="stat bg-n"><b>${(dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div>
-    <div class="stat bg-r"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div>`;
+  // nouvel utilisateur : pas de zéros, une phrase qui dit ce qui apparaîtra
+  $('#stats').innerHTML =
+    !ks.length && !dp.length
+      ? html`<p class="small">
+          Vos chiffres apparaîtront ici après votre première journée de ski : jours, pistes faites, dénivelé et vitesse.
+        </p>`
+      : html`<div class="stat"><b>${ks.length}</b><span>jour${ks.length > 1 ? 's' : ''} de ski</span></div>
+          <div class="stat">
+            <b>${dp.length}</b><span>piste${dp.length > 1 ? 's' : ''} faite${dp.length > 1 ? 's' : ''}</span>
+          </div>
+          <div class="stat bg-n"><b>${(dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div>
+          <div class="stat bg-r"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div>`;
   $('#carnet').innerHTML = ks.length
     ? html`${best ? html`<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows}<button
           class="w100 mt4 btn acc"

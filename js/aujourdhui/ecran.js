@@ -42,13 +42,11 @@ import { afficherPlusProches, allerAuPlusProche, categorieProche, changerCategor
 import { boutonLocaliser, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, remplirLieux } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
+import { calculerHeureLimite, carteHeureLimite, departHeureLimite } from './heure-limite.js';
 import {
-  calculerHeureLimite,
-  carteHeureLimite,
   carteJour,
   carteMeilleuresPistes,
   carteMeteoJour,
-  departHeureLimite,
   ecartJours,
   enteteJour,
   ideeDuJour,
