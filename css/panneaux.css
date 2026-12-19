@@ -33,6 +33,8 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 .dlg input,.dlg select{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 /* Aujourd'hui */
 .tdh::first-letter{text-transform:uppercase}
+/* la dernière carte reste accessible au-dessus de la barre d'onglets et des messages */
+#vToday{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 details.more{margin-top:6px;border-top:1px solid var(--line)}details.more>summary{cursor:pointer;list-style:none;font-weight:600;padding:10px 0;min-height:44px;color:var(--ink)}details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:"▸ ";color:var(--mute)}details.more[open]>summary::before{content:"▾ "}
 .cthead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}.cthead input{width:7.2em;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
 .tdwx{display:grid;grid-template-columns:minmax(0,1fr) 3em;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
