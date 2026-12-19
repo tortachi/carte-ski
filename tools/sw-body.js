@@ -34,6 +34,9 @@ const MAX_TUILES = 2500;
 // limite, une requête bloquée par un réseau de montagne retenait aussi la mise à jour de l'appli : Chromium
 // n'active pas la nouvelle version tant que l'ancienne a une requête en cours.
 const DELAI_TUILE = 10000;
+// Un fond (fichier entier, plusieurs centaines de Ko) : au-delà, on le laisse et on passe au suivant. Sans cette
+// limite, un fond qui pend bloquait toute la mise à jour (et « completer » restait marqué « en cours »).
+const DELAI_FOND = 30000;
 
 // Progression du premier téléchargement, envoyée aux pages ouvertes : { type: 'sw-progres', fait, total }.
 // L'appli l'affiche (« Carte hors ligne : 40 % ») ; sans page ouverte, le message est simplement perdu.
@@ -51,6 +54,13 @@ async function lireEmpreintes(cache) {
   }
 }
 
+// Télécharge un fond entier dans le cache, dans la limite de DELAI_FOND ; une réponse en erreur lève une exception
+async function telechargerFond(cache, u) {
+  const res = await fetch(u, { cache: 'reload', signal: AbortSignal.timeout(DELAI_FOND) });
+  if (!res.ok) throw new Error(u);
+  await cache.put(u, res);
+}
+
 // Télécharge les fonds absents ou restés à l'ancienne image ; s'arrête à la première erreur (réseau encore faible)
 let complementEnCours = false;
 async function completer() {
@@ -61,7 +71,7 @@ async function completer() {
       presents = await lireEmpreintes(cache);
     for (const u of REST) {
       if (presents[u] === EMPREINTES[u]) continue;
-      await cache.add(new Request(u, { cache: 'reload' }));
+      await telechargerFond(cache, u);
       presents[u] = EMPREINTES[u];
       await cache.put(CLE_EMPREINTES, new Response(JSON.stringify(presents)));
     }
@@ -105,7 +115,7 @@ async function installer() {
     };
     if (!(await copier(avant.find(a => a.e[u] === EMPREINTES[u]))))
       try {
-        await cache.add(requete(u));
+        await telechargerFond(cache, u);
         presents[u] = EMPREINTES[u];
       } catch {
         // fichier manquant ou réseau coupé : l'ancienne image, s'il y en a une
@@ -143,13 +153,19 @@ async function tuile(url) {
   if (enCache) return enCache;
   const res = await fetch(url, { mode: 'cors', signal: AbortSignal.timeout(DELAI_TUILE) });
   if (res.ok) {
-    const cache = await caches.open(CACHE_TUILES);
-    await cache.put(url, res.clone());
-    // toutes les 50 tuiles, on retire les plus anciennes au-delà de MAX_TUILES
-    if (++tuilesAjoutees % 50 === 0) {
-      const cles = await cache.keys();
-      for (let i = 0; i < cles.length - MAX_TUILES; i++) await cache.delete(cles[i]);
-    }
+    // rangée en arrière-plan : la page reçoit la tuile dès qu'elle arrive, sans attendre son enregistrement
+    const copie = res.clone();
+    caches
+      .open(CACHE_TUILES)
+      .then(async cache => {
+        await cache.put(url, copie);
+        // toutes les 50 tuiles, on retire les plus anciennes au-delà de MAX_TUILES
+        if (++tuilesAjoutees % 50 === 0) {
+          const cles = await cache.keys();
+          for (let i = 0; i < cles.length - MAX_TUILES; i++) await cache.delete(cles[i]);
+        }
+      })
+      .catch(() => {});
   }
   return res;
 }
@@ -165,7 +181,7 @@ async function fichierDuSite(req) {
   if (enCache) return enCache;
   try {
     const res = await fetch(req);
-    if (res.ok) cache.put(cle.href, res.clone());
+    if (res.ok) cache.put(cle.href, res.clone()).catch(() => {}); // place pleine : pas de copie, sans bruit
     return res;
   } catch {
     return req.mode === 'navigate' ? cache.match('./') : Response.error();

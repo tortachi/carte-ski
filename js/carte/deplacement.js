@@ -78,6 +78,16 @@ export const centrerSur = (x, y, z = 4.5) => {
   decalY = CENTRE_Y - y * zoom;
   appliquerVue();
 };
+// Suit la position GPS : la carte ne bouge que si le point sort du quart central de l'écran. Recentrer à chaque
+// fix relançait tout le dessin de la carte (étiquettes, tuiles, flèches) toutes les 1 à 3 s, même sans mouvement.
+export function suivreSurCarte(x, y) {
+  const niveau = Math.max(zoom, 5),
+    dedans =
+      niveau === zoom &&
+      Math.abs(x * zoom + decalX - CENTRE_X) < CARTE_LARGEUR / 4 &&
+      Math.abs(y * zoom + decalY - CENTRE_Y) < CARTE_HAUTEUR / 4;
+  if (!dedans) centrerSur(x, y, niveau);
+}
 export function cadrer(a, b, c, d) {
   const z = Math.min(9, 0.8 * Math.min(CARTE_LARGEUR / Math.max(c - a, 30), CARTE_HAUTEUR / Math.max(d - b, 30)));
   centrerSur((a + c) / 2, (b + d) / 2, z);

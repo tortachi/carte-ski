@@ -18,7 +18,7 @@ import {
 import { ecouter, signaler } from '../base/evenements.js';
 import { $, avertir, cle, distanceTexte, enMinutes, heureTexte, html } from '../base/outils.js';
 import { NOM_SECTEUR, NOM_SERVICE } from '../base/plan-officiel.js';
-import { ecrire, supprimer } from '../base/stockage.js';
+import { ecrire } from '../base/stockage.js';
 import { aujourdhui, minutesMaintenant } from '../base/temps.js';
 import { afficherCarnet } from '../ecrans/carnet.js';
 import { afficherListe } from '../ecrans/chercher.js';
@@ -40,7 +40,7 @@ import {
   REGLAGES,
   trouverElement
 } from '../etat.js';
-import { arreterGps, oublierTrace } from '../gps/suivi.js';
+import { arreterGps, supprimerTrace } from '../gps/suivi.js';
 import { afficherTraces, exporterGpx, montrerTrace } from '../gps/traces.js';
 import { basculerDansJournee } from '../meteo/journee.js';
 import { ligneNeige } from '../meteo/soleil-neige.js';
@@ -288,8 +288,7 @@ document.addEventListener('click', e => {
     exporterGpx(id);
     return;
   } else if (a === 'trkdel') {
-    oublierTrace(id);
-    supprimer('tvi3.trk.' + id);
+    supprimerTrace(id);
     afficherTraces();
     afficherCarnet();
     $('#gTrk').innerHTML = '';

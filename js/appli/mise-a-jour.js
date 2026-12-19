@@ -9,7 +9,7 @@
  * et la vue 3D chargeait alors les fichiers de la nouvelle). */
 import { $, avertir, EN_LIGNE_HTTPS, html, largeurBarres } from '../base/outils.js';
 import { GUIDAGE } from '../etat.js';
-import { ecrireTrace } from '../gps/suivi.js';
+import { ecrireTrace, ENREGISTREMENT } from '../gps/suivi.js';
 const SERVICE_WORKER = EN_LIGNE_HTTPS && 'serviceWorker' in navigator ? navigator.serviceWorker : null;
 // version qui gère la page : quand elle est remplacée par une autre, la page se recharge. Au tout premier
 // lancement, il n'y en a pas encore : cette première prise en main ne recharge pas (rien à remplacer).
@@ -17,7 +17,7 @@ let swControleur = SERVICE_WORKER && SERVICE_WORKER.controller,
   swEnregistrement = null,
   rechargementEnCours = false;
 // un rechargement ferait perdre le guidage, ou quitter l'écran SOS pendant l'appel aux secours
-const momentSensible = () => GUIDAGE || $('#vSos').classList.contains('on');
+const momentSensible = () => GUIDAGE || ENREGISTREMENT || $('#vSos').classList.contains('on');
 function appliquerMiseAJour(force) {
   const w = swEnregistrement && swEnregistrement.waiting;
   if (!w || !SERVICE_WORKER.controller || (!force && momentSensible())) return false;
