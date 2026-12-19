@@ -1,9 +1,8 @@
 // @ts-check
 /*
- * Plan schématique, façon plan des pistes de la station : calculs sans affichage (testés dans Node).
- * Projection « cavalière » vue du nord : l'ouest à gauche, l'est à droite comme sur la carte, et plus un point
- * est haut ou loin vers le sud (les glaciers), plus il monte à l'écran. Les villages sont donc en bas, les
- * sommets en haut. Puis simplification et lissage des tracés, et choix des étiquettes qui ne se chevauchent pas.
+ * Plan schématique, façon plan officiel des pistes : calculs sans affichage (testés dans Node). Projection penchée
+ * (vue du nord : l'ouest à gauche, et plus un point est haut ou loin vers le sud, plus il monte à l'écran). Puis
+ * simplification et lissage des tracés, et choix des étiquettes qui ne se chevauchent pas.
  */
 
 // réglages de la vue : inclinaison du regard (degrés au-dessus de l'horizon), exagération du relief,
