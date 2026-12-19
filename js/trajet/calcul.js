@@ -24,7 +24,7 @@ export let RESEAU = null,
 export function reseau() {
   if (RESEAU) return Promise.resolve(RESEAU);
   if (!chargementReseau)
-    chargementReseau = fetch('graph.json')
+    chargementReseau = fetch('graph.json', { signal: AbortSignal.timeout(30e3) })
       .then(r => {
         if (!r.ok) throw new Error('graph');
         return r.json();

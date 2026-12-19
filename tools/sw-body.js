@@ -158,11 +158,14 @@ async function tuile(url) {
 // Hors réseau, une page demandée (navigation) reçoit l'accueil « ./ ».
 async function fichierDuSite(req) {
   const cache = await caches.open(V);
-  const enCache = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
+  // sans la partie « ?… » : un lien de partage (?pt=…&n=…) ne laisse pas une copie de plus dans le cache
+  const cle = new URL(req.url);
+  cle.search = '';
+  const enCache = await cache.match(cle.href);
   if (enCache) return enCache;
   try {
     const res = await fetch(req);
-    if (res.ok) cache.put(req, res.clone());
+    if (res.ok) cache.put(cle.href, res.clone());
     return res;
   } catch {
     return req.mode === 'navigate' ? cache.match('./') : Response.error();

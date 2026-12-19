@@ -2,7 +2,7 @@
 import { carteJour, momentDeLaJournee } from '../aujourdhui/cartes.js';
 import { signaler } from '../base/evenements.js';
 import { $, avertir, html, objet, tableau } from '../base/outils.js';
-import { cles, ecrire, ecrireBrut, lire, lireBrut, supprimer } from '../base/stockage.js';
+import { cles, ecrire, ecrireBrut, lire, lireBrut, lireJson, supprimer } from '../base/stockage.js';
 import { aujourdhui } from '../base/temps.js';
 import { faites, mesPoints } from '../etat.js';
 import { changerENREGISTREMENT, ecrireTrace, oublierTrace } from '../gps/suivi.js';
@@ -30,13 +30,7 @@ export function clesSauvegarde() {
   return ks.sort();
 }
 function resumeSauvegarde(data) {
-  const J = k2 => {
-    try {
-      return JSON.parse(data[k2]);
-    } catch (e) {
-      return null;
-    }
-  };
+  const J = k2 => lireJson(data[k2]);
   const n = v => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
   const days = Object.keys(data).filter(k2 => k2.startsWith('tvi3.trk.')).length;
   return (
@@ -142,14 +136,7 @@ export async function choisirSauvegarde(file) {
 export function appliquerSauvegarde(mode) {
   const data = sauvegardeEnAttente;
   if (!data) return;
-  const J = (s, d) => {
-    try {
-      const v = JSON.parse(s);
-      return v ?? d;
-    } catch (e) {
-      return d;
-    }
-  };
+  const J = lireJson;
   const cur = lireBrut;
   const put = (k2, v) => ecrireBrut(k2, typeof v === 'string' ? v : JSON.stringify(v));
   ecrireTrace(); // trace GPS en cours : écrite maintenant, pour qu'elle soit fusionnée avec celle du fichier

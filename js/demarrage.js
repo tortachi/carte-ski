@@ -127,7 +127,7 @@ export function preparerReste() {
 /* ================= Démarrage ================= */
 // Lancé en dernier : tous les modules sont chargés.
 // data.json et le stockage (IndexedDB : traces GPS, météo) sont lus en même temps
-const lireDonnees = fetch('data.json').then(r => {
+const lireDonnees = fetch('data.json', { signal: AbortSignal.timeout(20e3) }).then(r => {
   if (!r.ok) throw 0;
   return r.json();
 });
