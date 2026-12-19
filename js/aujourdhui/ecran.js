@@ -13,7 +13,7 @@ import { preparerEssai } from '../donnees/essai.js';
 import { gererRetour } from '../donnees/retour.js';
 import { carteSauvegarde, exporterSauvegarde } from '../donnees/sauvegarde.js';
 import { appliquerGants } from '../ecrans/affaires.js';
-import { afficherIdees, modeIdees } from '../ecrans/idees.js';
+import { modeIdees } from '../ecrans/idees.js';
 import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
 import {
   changerIDEE_DU_JOUR,
@@ -32,7 +32,6 @@ import {
 import { demarrerGps, suiviGps } from '../gps/suivi.js';
 import { joursAvecTrace } from '../gps/traces.js';
 import { optimiserJournee } from '../meteo/journee-calcul.js';
-import { afficherJournee } from '../meteo/journee.js';
 import { alertesMeteo, libelleTemps, METEO, telechargerMeteo, valeurMeteo } from '../meteo/meteo.js';
 import { carteLiaisonsVent } from '../ouvertures/interface.js';
 import { afficherSoleil, changerHEURE_CONDITIONS, minutesConditions } from '../meteo/soleil-neige.js';
@@ -146,33 +145,36 @@ function ligneMeteoJour() {
     ><span aria-hidden="true">›</span>
   </button>`;
 }
-// Trois cartes, chacune une seule fois : Où skier, Météo (avec demain), Rentrer à la maison
-const ORDRE_CARTES = {
-  am: [['best'], ['home', 'wx']],
-  day: [['best'], ['home', 'wx']],
-  pm: [['home', 'best'], ['wx']],
-  eve: [['wx'], ['best', 'home']]
+// Dans la carte « Gestion de l'itinéraire » : Où skier et Rentrer à la maison, selon le moment
+const ORDRE_ITIN = {
+  am: ['best', 'home'],
+  day: ['best', 'home'],
+  pm: ['home', 'best'],
+  eve: ['home', 'best']
 };
 let premierAffichageJour = true;
 export function afficherAujourdhui() {
-  const F = { wx: carteMeteoJour, best: carteMeilleuresPistes, home: carteHeureLimite };
+  const F = { best: carteMeilleuresPistes, home: carteHeureLimite };
   const slot = momentDeLaJournee(),
-    [op, fo] = ORDRE_CARTES[slot];
+    itin = ORDRE_ITIN[slot];
   // les parties que l'utilisateur a dépliées restent dépliées quand l'écran se redessine
   // le bouton qui avait le focus est redessiné : on le lui rend (clavier, lecteur d'écran)
   const actif = $('#vToday').contains(document.activeElement) ? document.activeElement.id : '';
-  const openIds = [...document.querySelectorAll('#tdTop details[open][id], #tdOut details[open][id]')].map(d => d.id);
+  const openIds = [
+    ...document.querySelectorAll('#tdTop details[open][id], #tdOut details[open][id], #tdItinOut details[open][id]')
+  ].map(d => d.id);
   $('#tdTop').innerHTML =
     html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteInstallation()}${carteSauvegarde()}${carteResume()}`;
-  $('#tdOut').innerHTML =
-    // toutes repliables comme « Aller à… » et « Ma journée » ; l'ordre suit le moment de la journée
-    html`${[...op, ...fo].map(k => F[k](true))}`;
+  $('#tdItinOut').innerHTML = html`${itin.map(k => F[k]())}`;
+  // la météo : après la carte « Gestion de l'itinéraire », sauf le soir où elle passe devant
+  $('#tdOut').innerHTML = carteMeteoJour(true);
+  if (slot === 'eve') $('#tdItin').before($('#tdOut'));
+  else $('#tdItin').after($('#tdOut'));
   openIds.forEach(id => {
     const d = document.getElementById(id);
     if (d) d.open = true;
   });
   if (actif && document.activeElement === document.body) document.getElementById(actif)?.focus({ preventScroll: true });
-  carteMesPoints();
   if (premierAffichageJour) {
     premierAffichageJour = false;
     // À l'ouverture, la carte utile à ce moment est dépliée (les autres restent à un toucher) :
@@ -180,13 +182,9 @@ export function afficherAujourdhui() {
     // le soir, la météo de demain ; sinon la journée prévue, ou à défaut « Aller à… ».
     const t = aujourdhui(),
       out = t < SEJOUR.from || t > SEJOUR.to,
-      first = out ? null : { pm: 'tdHome', eve: 'tdWx' }[slot] || (JOURNEE.list.length ? 'tdDay' : 'tdGo');
-    $('#tdGo').open = first === 'tdGo';
-    if (first && first !== 'tdGo' && $('#' + first)) $('#' + first).open = true;
-    if (first === 'tdDay') {
-      afficherJournee();
-      afficherIdees();
-    }
+      first = out ? null : { eve: 'tdWx' }[slot] || 'tdItin';
+    $('#tdItin').open = first === 'tdItin';
+    if (first === 'tdWx' && $('#tdWx')) $('#tdWx').open = true;
   }
   calculerHeureLimite();
   calculerRendezVous();
@@ -281,11 +279,11 @@ document.addEventListener('click', e => {
     modeIdees('A');
     calculerTrajet();
   } else if (a === 'day') {
-    afficherEcran('vToday');
+    afficherEcran('vMe');
     modeIdees('J');
     if (JOURNEE.list.length) optimiserJournee();
   } else if (a === 'sugg') {
-    afficherEcran('vToday');
+    afficherEcran('vMe');
     modeIdees('J');
     $('#dSugg').click();
     optimiserJournee();
@@ -354,4 +352,7 @@ quandEcran('vToday', afficherAujourdhui);
 // redessiner l'écran s'il est affiché, quand la météo, la journée prévue, un rendez-vous… changent
 ecouter('aujourdhui', () => {
   if ($('#vToday').classList.contains('on') && PISTES.length) afficherAujourdhui();
+  if ($('#vMe').classList.contains('on') && PISTES.length) carteMesPoints();
 });
+// « Ma journée » vit dans Séjour : son idée du jour et son résumé se mettent à jour à l'ouverture de Séjour
+quandEcran('vMe', carteMesPoints);

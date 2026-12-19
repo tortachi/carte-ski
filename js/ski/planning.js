@@ -219,7 +219,7 @@ export function planifierJour(id) {
     montrerIdee(t.id);
     return;
   }
-  afficherEcran('vToday');
+  afficherEcran('vMe');
   modeIdees('J');
   avertir('Secteur ' + S.n + ' : ajoutez-y des pistes, ou touchez Suggérer');
 }

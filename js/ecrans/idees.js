@@ -58,13 +58,13 @@ export function montrerIdee(id) {
   avertir('Journée chargée dans « Ma journée »');
 }
 export function modeIdees(m) {
-  const d = $(m === 'J' ? '#tdDay' : '#tdGo');
+  const d = $(m === 'J' ? '#tdDay' : '#tdItin');
   d.open = true;
   if (m === 'J' && PISTES.length) {
     afficherJournee();
     afficherIdees();
   }
-  if ($('#vToday').classList.contains('on')) requestAnimationFrame(() => faireDefilerVers(d));
+  if (d.closest('.view')?.classList.contains('on')) requestAnimationFrame(() => faireDefilerVers(d));
 }
 // « Ma journée » ouverte à la main : le planificateur se remplit à ce moment-là
 $('#tdDay').addEventListener('toggle', () => {

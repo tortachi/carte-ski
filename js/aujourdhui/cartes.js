@@ -160,9 +160,15 @@ export function carteMeteoJour(fold) {
     fold
   );
 }
-// Carte « Où skier » unique (contenu : conditionsHTML, js/meteo/soleil-neige.js)
-export function carteMeilleuresPistes(fold) {
-  return carteJour('Où skier', conditionsHTML(), 'tdBest', fold);
+// Un bloc de la carte « Gestion de l'itinéraire » : sous-titre et contenu, sans repli
+const bloc = (t, b, id) =>
+  html`<div class="itb" id="${id}">
+    <h4 class="sub">${t}</h4>
+    ${b}
+  </div>`;
+// Partie « Où skier » (contenu : conditionsHTML, js/meteo/soleil-neige.js)
+export function carteMeilleuresPistes() {
+  return bloc('Où skier', conditionsHTML(), 'tdBest');
 }
 // « Partir avant 16:05 » : même affichage depuis la position GPS ou depuis un point choisi
 function heureLimiteHTML(D, gps) {
@@ -204,7 +210,7 @@ function heureLimiteHTML(D, gps) {
     );
   return html`${h}`;
 }
-export function carteHeureLimite(fold) {
+export function carteHeureLimite() {
   const home = (VILLAGES.find(v => v[0] === REGLAGES.home) || VILLAGES[0])[1],
     m = minutesMaintenant(),
     last = m >= 840 && m <= enMinutes(REGLAGES.close) + 10;
@@ -219,7 +225,7 @@ export function carteHeureLimite(fold) {
         ${o.map(x => html`<option value="${x.value}" ${x.value === departHeureLimite ? ' selected' : ''}>${x.textContent}</option>`)}</select
       >${GPS_DISPONIBLE ? brut('<button class="btn ghost mt8" data-tact="gps">Utiliser ma position</button>') : ''}`;
   }
-  return carteJour(
+  return bloc(
     html`Rentrer à la maison <small class="small" id="tdHomeSum"></small>`,
     html`<p class="small mt0">
         Vers <b>${home}</b> : liaisons jusqu'à ${REGLAGES.link}, autres remontées jusqu'à ${REGLAGES.close} au plus tard
@@ -235,8 +241,7 @@ export function carteHeureLimite(fold) {
               </div>`
           : ''
       }`,
-    'tdHome',
-    fold
+    'tdHome'
   );
 }
 export let departHeureLimite = '';
