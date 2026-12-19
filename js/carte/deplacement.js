@@ -162,15 +162,11 @@ export const centreVue = () => {
   const r = carteSvg.getBoundingClientRect();
   return versSvg(r.left + r.width / 2, r.top + r.height / 2);
 };
-$('#zin').onclick = () => {
+// zoom au centre de la vue (clavier : + et −)
+const zoomerAuCentre = f => {
   const c = centreVue();
-  zoomerEn(c.x, c.y, 1.6);
+  zoomerEn(c.x, c.y, f);
 };
-$('#zout').onclick = () => {
-  const c = centreVue();
-  zoomerEn(c.x, c.y, 1 / 1.6);
-};
-$('#zfit').onclick = toutVoir;
 // au clavier : flèches pour se déplacer (un sixième d'écran), + et − pour zoomer, 0 pour tout voir
 carteSvg.addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -180,9 +176,9 @@ carteSvg.addEventListener('keydown', e => {
       ArrowRight: () => (decalX -= pas),
       ArrowUp: () => (decalY += pas),
       ArrowDown: () => (decalY -= pas),
-      '+': () => $('#zin').click(),
-      '=': () => $('#zin').click(),
-      '-': () => $('#zout').click(),
+      '+': () => zoomerAuCentre(1.6),
+      '=': () => zoomerAuCentre(1.6),
+      '-': () => zoomerAuCentre(1 / 1.6),
       0: toutVoir
     };
   if (!actions[e.key]) return;

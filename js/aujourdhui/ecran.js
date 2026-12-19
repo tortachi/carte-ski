@@ -42,7 +42,7 @@ import { afficherPlusProches, allerAuPlusProche, categorieProche, changerCategor
 import { boutonLocaliser, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, remplirLieux } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
-import { calculerHeureLimite, carteHeureLimite, departHeureLimite } from './heure-limite.js';
+import { calculerHeureLimite, carteHeureLimite, positionConnue } from './heure-limite.js';
 import {
   carteJour,
   carteMeilleuresPistes,
@@ -265,19 +265,16 @@ document.addEventListener('click', e => {
     }
   } else if (a === 'homego') {
     remplirLieux();
-    $('#rFrom').value = MA_POSITION ? 'gps:' : departHeureLimite || $('#rFrom').value;
-    $('#rTo').value = 'home:';
-    // sans GPS ni point choisi, le départ serait déjà la maison : on demande d'où l'on part
-    if ($('#rFrom').value === 'home:') {
-      modeIdees('A');
+    modeIdees('A');
+    if (!positionConnue()) {
       $('#rOut').innerHTML = brut(
-        '<div class="warn">D\'où partez-vous ? Choisissez le départ ci-dessus (ou « Choisir sur la carte… »), puis « Calculer ».</div>'
+        '<div class="warn">Pas encore de position : le GPS la fournit dès qu’il capte, puis touchez « Créer le trajet retour ».</div>'
       );
-      $('#rFrom').focus();
       return;
     }
+    $('#rFrom').value = 'gps:';
+    $('#rTo').value = 'home:';
     changerDepart(departParDefaut());
-    modeIdees('A');
     calculerTrajet();
   } else if (a === 'day') {
     afficherEcran('vMe');

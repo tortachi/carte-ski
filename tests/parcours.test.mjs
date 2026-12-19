@@ -60,7 +60,16 @@ test('retour et dernière descente : graph.json introuvable puis retrouvé', asy
   await page.route('**/graph.json', r => (coupe ? r.abort() : r.continue()));
   await page.goto(srv.url);
   await page.waitForSelector('#loading', { state: 'detached' });
-  await page.selectOption('#tdFrom', 'v:lac');
+  // le départ est la dernière position connue : on la fixe au centre d'un village, puis on affiche la carte
+  await page.evaluate(async () => {
+    // même module que l'appli (import dynamique) : on accède à ses fonctions sans les exposer aux tests
+    const g = await import('./js/carte/geometrie.js'),
+      e = await import('./js/etat.js'),
+      ecran = await import('./js/aujourdhui/ecran.js');
+    const [x, y] = g.centreDe(e.parId[e.REMONTEES[0].id]);
+    e.changerMA_POSITION({ x, y, acc: 8, t: Date.now() });
+    ecran.afficherAujourdhui();
+  });
   await page.waitForSelector('#tdDeadR .etat');
   coupe = false;
   await page.click('#tdDeadR .etat button');
