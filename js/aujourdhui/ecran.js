@@ -166,6 +166,9 @@ export function afficherAujourdhui() {
   $('#tdTop').innerHTML =
     html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteInstallation()}${carteSauvegarde()}${carteResume()}`;
   $('#tdItinOut').innerHTML = html`${itin.map(k => F[k]())}`;
+  // titre de la carte, lisible repliée : le mode et l'heure de départ choisis dans « Options »
+  const mode = $('#rOptSum').textContent;
+  $('#tdItinSum').textContent = mode ? '· ' + mode : '';
   // la météo : après la carte « Gestion de l'itinéraire », sauf le soir où elle passe devant
   $('#tdOut').innerHTML = carteMeteoJour(true);
   if (slot === 'eve') $('#tdItin').before($('#tdOut'));
