@@ -33,7 +33,8 @@ const CORE = sorted([
 const REST = sorted([
   ...walk('fond').filter(f => f.endsWith('.webp')),
   ...walk('sun').filter(f => f.endsWith('.png')),
-  'schema-fond.webp'
+  'schema-fond.webp',
+  'schema-fond.json'
 ]);
 
 // Partie fixe du service worker (sans sa ligne de commentaire d'en-tête)

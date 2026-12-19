@@ -1,19 +1,29 @@
 // @ts-check
 /*
- * Plan schématique, façon plan officiel des pistes : calculs sans affichage (testés dans Node). Projection plate
- * (le nord en haut, comme la carte). Puis simplification et lissage des tracés, et choix des étiquettes qui ne
- * se chevauchent pas.
+ * Plan schématique, façon plan officiel des pistes : calculs sans affichage (testés dans Node). Projection penchée
+ * (vue du nord : l'ouest à gauche, et plus un point est haut ou loin vers le sud, plus il monte à l'écran). Puis
+ * simplification et lissage des tracés, et choix des étiquettes qui ne se chevauchent pas.
  */
 
+// réglages de la vue : inclinaison du regard (degrés au-dessus de l'horizon), exagération du relief,
+// décalage vers la gauche des points situés plus au sud (pour que les vallées ne s'empilent pas)
+const VUE_SCHEMA = { inclinaison: 40, exageration: 1.6, decalage: -0.3 };
+const T = (VUE_SCHEMA.inclinaison * Math.PI) / 180,
+  PROFONDEUR = Math.sin(T),
+  HAUTEUR = (Math.cos(T) * VUE_SCHEMA.exageration) / 10,
+  Y_CENTRE = 800,
+  Y_NORD = 260;
 /**
- * Point de carte (x, y en unités de 10 m) → point du plan [x, y], y vers le bas comme en SVG (le nord en haut,
- * comme sur le plan officiel). L'altitude n'est plus utilisée : le plan est vu du dessus.
+ * Point de carte (x, y en unités de 10 m) à l'altitude z (m) → point du schéma [x, y], y vers le bas comme en SVG.
  * @param {number} x
  * @param {number} y
- * @param {number} _z altitude (m), ignorée
+ * @param {number} z
  * @returns {[number, number]}
  */
-export const projeterSchema = (x, y, _z) => [x, y];
+export const projeterSchema = (x, y, z) => [
+  x + VUE_SCHEMA.decalage * (y - Y_CENTRE),
+  -((y - Y_NORD) * PROFONDEUR + z * HAUTEUR)
+];
 
 /**
  * Simplifie un tracé (Douglas-Peucker) : garde les points qui s'écartent de plus de eps de la ligne droite.

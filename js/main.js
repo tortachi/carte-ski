@@ -58,6 +58,7 @@ import './vue3d/toucher.js';
 import './vue3d/survol.js';
 import './vue3d/details.js';
 import './vue3d/vue-3d.js';
+import './schema/fond-schema.js';
 import './schema/dessin-schema.js';
 import './schema/vue-schema.js';
 import './meteo/journee-calcul.js';
