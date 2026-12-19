@@ -142,7 +142,7 @@ export function conditionsHTML() {
         value="${heureTexte(m)}"
         step="900"
       />${HEURE_CONDITIONS !== null ? brut('<button class="mh40 btn ghost" data-tact="ctnow">Maintenant</button>') : ''}<button
-        class="mh40 mlauto btn"
+        class="mh40 mlauto btn ghost"
         data-tact="sun"
       >
         Voir sur la carte

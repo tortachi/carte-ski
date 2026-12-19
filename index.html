@@ -129,7 +129,7 @@
   <div class="row between"><h2 id="srchT" tabindex="-1">Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
   <div class="mb8"><input type="search" id="q" placeholder="Piste, remontée, resto…" aria-label="Chercher une piste, une remontée, un restaurant ou un de vos points"></div>
   <div class="mb10 nowrap row"><select id="kind" aria-label="Afficher" class="f13 minw0"></select><select id="sort" aria-label="Trier" class="f1 minw0"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option></select></div>
-  <div class="nearbox"><p class="m006 small">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false">Toilettes</button><button data-c="manger" aria-pressed="false">Manger</button><button data-c="hs" aria-pressed="false">Hors-sac</button><button data-c="sec" aria-pressed="false">Secours</button></div><div id="nearOut"></div></div>
+  <div class="nearbox"><p class="m006 small">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Toilettes</button><button data-c="manger" aria-pressed="false"><i class="pastille k-resto" aria-hidden="true">R</i>Manger</button><button data-c="hs" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Hors-sac</button><button data-c="sec" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Secours</button></div><div id="nearOut"></div></div>
   <p class="small listn" id="listN" role="status"></p>
   <div id="list"><div class="sk" role="status"><span class="vh">Chargement de la liste…</span><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i></div></div>
 </div></section>
@@ -140,6 +140,7 @@
   <div class="secnav" role="navigation" aria-label="Sections de Mon séjour"><a href="#sPlan">Planning</a><a href="#sJournee">Ma journée</a><a href="#sJours">Carnet</a><a href="#sLieux">Mes lieux</a><a href="#sInfos">Infos pratiques</a><a href="#sReg">Réglages</a><a href="#sBk">Données</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
+  <h2 class="sgrp">Maintenant</h2>
   <div class="grp" id="sPlan"><h3>Planning</h3><div id="planOut"></div></div>
   <div class="grp" id="sJournee">
   <details class="card tdsec" id="tdDay"><summary><h3>Ma journée <small class="resume" id="tdDaySum"></small></h3></summary>
@@ -161,6 +162,7 @@
   </div>
   </details>
   </div>
+  <h2 class="sgrp">Souvenirs</h2>
   <div class="grp" id="sJours"><h3>Carnet des journées</h3>
    <div class="pad10 card" id="gpsCard" hidden><div class="row between"><h4 class="sub m0">Enregistrer ma journée au GPS</h4><button class="btn acc" id="trkB">Démarrer</button></div>
     <p id="trkNote">L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe.</p>
@@ -168,6 +170,7 @@
    <div id="carnet"></div>
    <details class="more" id="bdgBox"><summary>Défis <span class="small" id="bdgN"></span></summary><div class="badges mt6" id="badges"></div></details>
   </div>
+  <h2 class="sgrp">Lieux et réglages</h2>
   <div class="grp" id="sLieux"><h3>Mes lieux</h3>
    <h4 class="sub">Favoris</h4><div id="favs"></div>
    <h4 class="sub">Mes points</h4><div id="mypts"></div>
