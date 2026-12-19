@@ -3,7 +3,7 @@
  * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
  * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
  */
-import { carteSvg } from '../base/outils.js';
+import { carteSvg, chevauche } from '../base/outils.js';
 import { ecrire } from '../base/stockage.js';
 import { filtres, VUE_3D } from '../etat.js';
 import { camera3dGardee, CLE_QUALITE_3D, message3d } from './commun.js';
@@ -42,7 +42,7 @@ export function installerRendu(V) {
           if (ok) {
             const bw = l.el.textContent.length * 6.5 + 12,
               bx = [sx - bw / 2, sy - 20, sx + bw / 2, sy];
-            if (placed.some(p => !(bx[2] < p[0] || bx[0] > p[2] || bx[3] < p[1] || bx[1] > p[3]))) ok = false;
+            if (placed.some(p => chevauche(bx, p))) ok = false;
             else placed.push(bx);
           }
           l.el.style.display = ok ? '' : 'none';
@@ -68,12 +68,7 @@ export function installerRendu(V) {
         if (ok) {
           const bw = isP && !op ? 24 : l.el.textContent.length * 7 + 12,
             bx = isP ? [sx - bw / 2, sy - 12, sx + bw / 2, sy + 12, 1] : [sx - bw / 2, sy - 20, sx + bw / 2, sy, 0];
-          if (
-            (isP && !op ? placed.filter(p => p[4]) : placed).some(
-              p => !(bx[2] < p[0] || bx[0] > p[2] || bx[3] < p[1] || bx[1] > p[3])
-            )
-          )
-            ok = false;
+          if ((isP && !op ? placed.filter(p => p[4]) : placed).some(p => chevauche(bx, p))) ok = false;
           else placed.push(bx);
         }
         l.el.style.display = ok ? '' : 'none';

@@ -59,6 +59,9 @@ const morceauHtml = v => {
 export const html = (str, ...vals) => new SafeHTML(str.reduce((a, s, i) => a + morceauHtml(vals[i - 1]) + s));
 // clé de recherche : sans accents, en minuscules (« Tovière » → « toviere »)
 /** @type {(s: unknown) => string} */
+// deux rectangles [x0, y0, x1, y1] se recouvrent-ils ? (étiquettes qui ne doivent pas se marcher dessus)
+/** @type {(a: number[], b: number[]) => boolean} */
+export const chevauche = (a, b) => !(a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
 export const cle = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 /** « HH:MM » valide ? @type {(t: unknown) => boolean} */
 export const estHeure = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
