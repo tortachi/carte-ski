@@ -17,6 +17,7 @@ main:has(#vsch.on) .sheet{max-height:55%}
 #vsch .sk-v rect{fill:var(--v)}#vsch .sk-b rect{fill:var(--b)}#vsch .sk-r rect{fill:var(--r)}#vsch .sk-n rect,#vsch .sk-f rect{fill:#111}#vsch .sk-h rect{fill:var(--h)}
 #vsch .sk-l rect{fill:#ffffffe6;stroke:#1d2b33}#vsch .sk-l text{fill:#1d2b33;font-weight:600;font-size:10.5px}
 #vsch .sk-vil rect,#vsch .sk-pic rect{fill:none;stroke:none}#vsch .sk-pic text{fill:#1d2b33;font-size:10px;font-weight:600;stroke:#fff;stroke-width:3px;paint-order:stroke}#vsch .sk-vil text{fill:#0e4a5c;font-size:15px;font-weight:800;text-transform:uppercase;stroke:#fff;stroke-width:3.5px;paint-order:stroke;letter-spacing:.03em}
+#vsch .sf{stroke:none}#vsch .sf-e{fill:#7fb3dc}#vsch .sf-r{fill:#e0a040}#vsch .sf-f{fill:#7fa873;fill-opacity:.85}#vsch .sf-g{fill:#f4f9fb}
 #vsch .sc-moi{fill:#1a73e8;stroke:#fff;stroke-width:3}
 .hide-l .sl{display:none}
 .mbtn.bsch{font:700 13px "Barlow Condensed";padding:0;letter-spacing:-.01em}

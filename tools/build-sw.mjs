@@ -23,6 +23,7 @@ const CORE = sorted([
   'manifest.webmanifest',
   'data.json',
   'graph.json',
+  'schema-fond.json',
   'relief.png',
   ...walk('js').filter(f => f.endsWith('.js')),
   ...walk('css'),
