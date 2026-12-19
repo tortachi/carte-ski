@@ -29,6 +29,14 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Styles                                       | un fichier par partie dans `css/` (voir ci-dessous)               |
 | Tests dans le navigateur                     | `tests/appli*.test.mjs` (un par thème), `tests/parcours.test.mjs` |
 | Hors ligne, mise à jour                      | `tools/sw-body.js` (modèle de `sw.js`), `js/appli/mise-a-jour.js` |
+| Mode essai, sauvegarde, journal, fenêtres    | `js/donnees/`                                                     |
+| Suivi GPS, traces, partage, alerte de retour | `js/gps/`                                                         |
+| Météo, « Ma journée sur mesure »             | `js/meteo/`                                                       |
+| Dernière descente, planning de la journée    | `js/ski/`                                                         |
+| Plan schématique (dessin SVG)                | `js/schema/`, `js/logique/schema.js`                              |
+| Vue 3D (relief, calques, toucher)            | `js/vue3d/`                                                       |
+| Résumé, image partagée, fraîcheur            | `js/resume/`                                                      |
+| Démarrage de l'appli                         | `js/demarrage.js`, `js/main.js` (liste des modules)               |
 
 Styles : `base` (couleurs, en-tête), `carte`, `vue3d`, `ecrans` (cartes, formulaires, listes), `panneaux` (fiche, calques,
 onglets, fenêtres, mode gants, grand écran), `utilitaires`, `schema`, `ouvertures`, `etats` (squelettes, erreurs, vide,
