@@ -19,6 +19,7 @@ import { demarrerGps, garderEcranAllume, liberEcran } from './suivi.js';
 // Position actuelle utilisable : reçue il y a moins de 2 minutes, et assez précise pour savoir sur quelle piste on est
 const AGE_MAX = 120e3;
 const positionSure = () => positionFiable(MA_POSITION) && !(Date.now() - MA_POSITION.t > AGE_MAX);
+let minuterieGuidage = 0;
 export function demarrerGuidage(steps, opt) {
   if (!GPS_DISPONIBLE) return;
   demarrerGps();
@@ -41,6 +42,9 @@ export function demarrerGuidage(steps, opt) {
     }
   });
   changerGUIDAGE({ steps, P, cum, sIdx, i: 0, off: 0, opt: opt || {}, total: steps.reduce((a, s) => a + s.sec, 0) });
+  // GPS devenu muet sans signaler d'erreur : l'âge de la dernière position est revu tant que le guidage dure
+  clearInterval(minuterieGuidage);
+  minuterieGuidage = setInterval(() => GUIDAGE && !positionSure() && suivreGuidage(), 20e3);
   garderEcranAllume(); // écran verrouillé : plus de GPS, donc ni guidage ni alerte de retour
   $('#gOuv').hidden = true;
   $('#guide').classList.add('on');
@@ -55,6 +59,7 @@ export function demarrerGuidage(steps, opt) {
 }
 export function arreterGuidage() {
   changerGUIDAGE(null);
+  clearInterval(minuterieGuidage);
   liberEcran();
   $('#guide').classList.remove('on', 'off');
 }
@@ -224,8 +229,6 @@ export async function suivreGuidage() {
     centrerSur(MA_POSITION.x, MA_POSITION.y, Math.max(zoom, 5));
 }
 ecouter('position', () => GUIDAGE && suivreGuidage());
-// GPS devenu muet sans signaler d'erreur : l'âge de la dernière position est revu de temps en temps
-setInterval(() => GUIDAGE && !positionSure() && suivreGuidage(), 20e3);
 /* Une remontée du trajet ferme pendant le guidage (état reçu ou signalé) : bande rouge « Tovière fermée ·
  * Nouveau trajet ». Pas de recalcul automatique en pleine descente : le skieur choisit le moment. */
 function verifierOuverturesGuidage() {

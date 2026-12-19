@@ -55,6 +55,7 @@ export function demarrerEssai(d, m) {
   location.reload();
 }
 export function arreterEssai(quiet) {
+  clearInterval(minuterieEssai);
   const bk = objet(lire(CLE_ESSAI_SAUVEGARDE, null));
   if (lireBrut(CLE_ESSAI_SAUVEGARDE) !== null) {
     clesEssai().forEach(k2 => {
@@ -107,6 +108,7 @@ function afficherEssai() {
     $('#simH').value = DECALAGE_ESSAI ? heureTexte(minutesMaintenant()) : '12:30';
   }
 }
+let minuterieEssai = 0; // texte du bouton « Essai » rafraîchi ; arrêtée avec l'essai
 export function preparerEssai() {
   // garde-fou : le vrai séjour a commencé, l'essai s'arrête tout seul
   if (DECALAGE_ESSAI && jourDe(Date.now()) >= SEJOUR.from) {
@@ -114,8 +116,13 @@ export function preparerEssai() {
     return true;
   }
   afficherEssai();
-  if (DECALAGE_ESSAI)
-    setInterval(() => ($('#simB').hidden ? 0 : ($('#simB').textContent = 'Essai · ' + texteEssaiCourt())), 30000);
+  if (DECALAGE_ESSAI) {
+    clearInterval(minuterieEssai);
+    minuterieEssai = setInterval(
+      () => ($('#simB').hidden ? 0 : ($('#simB').textContent = 'Essai · ' + texteEssaiCourt())),
+      30000
+    );
+  }
   $('#simQuick').onclick = e => {
     const b = e.target.closest('[data-simd]');
     if (b) demarrerEssai(b.dataset.simd, +b.dataset.simm);

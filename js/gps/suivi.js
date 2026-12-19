@@ -56,37 +56,62 @@ export function dessinerPosition() {
   ajusterIcones();
   if (VUE_3D && VUE_3D.me) VUE_3D.me(MA_POSITION.x, MA_POSITION.y);
 }
+// GPS en précision maximale, ou allégé à l'immobilité (carte ouverte, sans enregistrement ni guidage)
+let precisionAllegee = false,
+  dernierPointFixe = null,
+  dernierDeplacement = 0;
+function erreurGps(e) {
+  if (e.code === 1) {
+    GPS_REFUSE = true;
+    avertir('Localisation refusée : autorisez-la dans ' + AIDE_GPS);
+    // enregistrement en cours : on garde ce qui a été enregistré et on rend l'écran à sa veille normale
+    ENREGISTREMENT = false;
+    ecrire(CLE_ENREGISTREMENT, '');
+    ecrireTrace();
+    liberEcran();
+    $('#trkB').textContent = 'Démarrer';
+    $('#trkB').classList.add('acc');
+    arreterGps();
+    return;
+  }
+  if (Date.now() - dernierAvisGps > 120000) {
+    dernierAvisGps = Date.now();
+    avertir('Position indisponible pour le moment');
+  }
+  changerMA_POSITION(null);
+  dessinerPosition();
+  signaler('position');
+}
+// (re)lance la surveillance : précise, ou allégée (une position plus ancienne est acceptée)
+function regler(precise) {
+  if (suiviGps !== null) navigator.geolocation.clearWatch(suiviGps);
+  suiviGps = navigator.geolocation.watchPosition(nouvellePosition, erreurGps, {
+    enableHighAccuracy: precise,
+    maximumAge: precise ? 3000 : 30000,
+    timeout: 30000
+  });
+  precisionAllegee = !precise;
+}
+// revient en précision maximale dès qu'un enregistrement ou un guidage en a besoin
+const precisionMaximale = () => precisionAllegee && !REGLAGES.eco && regler(true);
+// après deux minutes sans bouger de plus de 15 m : allégée ; au premier déplacement : précise
+function suivreMouvement(x, y) {
+  const now = Date.now(),
+    immobile = !!dernierPointFixe && Math.hypot(x - dernierPointFixe[0], y - dernierPointFixe[1]) <= 15;
+  if (!immobile) {
+    dernierPointFixe = [x, y];
+    dernierDeplacement = now;
+    precisionMaximale();
+  } else if (!precisionAllegee && !REGLAGES.eco && !ENREGISTREMENT && !GUIDAGE && now - dernierDeplacement > 120000)
+    regler(false);
+}
 export function demarrerGps() {
-  if (suiviGps !== null) return;
+  if (suiviGps !== null) return precisionMaximale();
   $('#bGps').style.color = '#1a73e8';
   premiereFix = true;
   GPS_QUALITE = qualifierPositionGps(null, Date.now());
-  suiviGps = navigator.geolocation.watchPosition(
-    nouvellePosition,
-    e => {
-      if (e.code === 1) {
-        GPS_REFUSE = true;
-        avertir('Localisation refusée : autorisez-la dans ' + AIDE_GPS);
-        // enregistrement en cours : on garde ce qui a été enregistré et on rend l'écran à sa veille normale
-        ENREGISTREMENT = false;
-        ecrire(CLE_ENREGISTREMENT, '');
-        ecrireTrace();
-        liberEcran();
-        $('#trkB').textContent = 'Démarrer';
-        $('#trkB').classList.add('acc');
-        arreterGps();
-        return;
-      }
-      if (Date.now() - dernierAvisGps > 120000) {
-        dernierAvisGps = Date.now();
-        avertir('Position indisponible pour le moment');
-      }
-      changerMA_POSITION(null);
-      dessinerPosition();
-      signaler('position');
-    },
-    { enableHighAccuracy: !REGLAGES.eco, maximumAge: REGLAGES.eco ? 30000 : 3000, timeout: 30000 }
-  );
+  dernierPointFixe = null;
+  regler(!REGLAGES.eco);
 }
 export function arreterGps() {
   if (ENREGISTREMENT) return;
@@ -126,6 +151,7 @@ function nouvellePosition(pos) {
   }
   GPS_QUALITE = qualifierPositionGps(position, now);
   const [x, y] = projeter(c.longitude, c.latitude);
+  suivreMouvement(x, y);
   changerMA_POSITION({
     x,
     y,
