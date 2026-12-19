@@ -12,7 +12,6 @@ import { altitudeEn, altitudes } from '../carte/relief.js';
 import { filtres, MA_POSITION } from '../etat.js';
 import { etiquettesVisibles, projeterSchema } from '../logique/schema.js';
 import { dessinerSchema } from './dessin-schema.js';
-import { chargerFondSchema } from './fond-schema.js';
 
 const vue = $('#vsch'),
   zone = $('#schScroll'),
@@ -72,9 +71,9 @@ export async function ouvrirSchema() {
   vue.classList.add('on');
   if (!dessin) {
     $('#msgsch').textContent = 'Dessin du plan…';
-    const [, fond] = await Promise.all([altitudes(), chargerFondSchema()]);
+    await altitudes();
     if (!vue.classList.contains('on')) return;
-    dessin = dessinerSchema(svg, fond);
+    dessin = dessinerSchema(svg);
     $('#msgsch').textContent = '';
     // au départ : tout le domaine en hauteur, centré sur l'endroit que montrait la carte
     const c = centreVue(),

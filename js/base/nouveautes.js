@@ -21,7 +21,7 @@ export const NOUVEAUTES = [
     jour: '2026-12-19',
     points: [
       'Schéma : le fond n’est plus blanc, les pistes ont un contour et le relief se lit d’un coup d’œil.',
-      'Schéma : le fond montre l’eau, les routes, les forêts et les zones de neige ; les sommets sont nommés avec leur altitude.',
+      'Schéma : vue plate, comme le plan des pistes, avec relief ombré, forêts, eau, routes et neige ; sommets nommés avec leur altitude.',
       'Messages : un seul à la fois, en haut ; l’état de la carte hors ligne s’affiche dans l’en-tête, sans couvrir l’écran.',
       'SOS : les consignes « Que faire en cas d’accident » passent avant la position à donner.',
       'Fiche de piste : « Y aller » est le bouton principal, pleine largeur ; les autres actions sont en dessous.',

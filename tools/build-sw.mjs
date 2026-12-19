@@ -23,7 +23,6 @@ const CORE = sorted([
   'manifest.webmanifest',
   'data.json',
   'graph.json',
-  'schema-fond.json',
   'relief.png',
   ...walk('js').filter(f => f.endsWith('.js')),
   ...walk('css'),
@@ -31,7 +30,11 @@ const CORE = sorted([
   ...walk('vendor')
 ]);
 // Fonds de carte et calques de soleil : téléchargés un par un, une erreur n'empêche pas l'installation.
-const REST = sorted([...walk('fond').filter(f => f.endsWith('.webp')), ...walk('sun').filter(f => f.endsWith('.png'))]);
+const REST = sorted([
+  ...walk('fond').filter(f => f.endsWith('.webp')),
+  ...walk('sun').filter(f => f.endsWith('.png')),
+  'schema-fond.webp'
+]);
 
 // Partie fixe du service worker (sans sa ligne de commentaire d'en-tête)
 const BODY = readFileSync(new URL('./sw-body.js', import.meta.url), 'utf8')

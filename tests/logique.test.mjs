@@ -269,11 +269,11 @@ test('point le plus proche : la grille donne le même résultat qu’un parcours
   assert.deepEqual(out, []);
 });
 
-test('plan schématique : l’est à droite, l’altitude et le sud vers le haut', () => {
+test('plan schématique : vue plate, le nord en haut, l’est à droite, l’altitude ignorée', () => {
   const [x0, y0] = projeterSchema(500, 800, 2000);
   assert.ok(projeterSchema(600, 800, 2000)[0] > x0, 'plus à l’est = plus à droite');
-  assert.ok(projeterSchema(500, 800, 2500)[1] < y0, 'plus haut = plus haut à l’écran');
-  assert.ok(projeterSchema(500, 900, 2000)[1] < y0, 'plus au sud = plus haut à l’écran');
+  assert.ok(projeterSchema(500, 700, 2000)[1] < y0, 'plus au nord = plus haut à l’écran');
+  assert.deepEqual(projeterSchema(500, 800, 2500), [x0, y0], 'l’altitude ne change pas la position');
 });
 
 test('plan schématique : un tracé simplifié garde ses bouts et ses virages, et le chemin lissé passe par eux', () => {
