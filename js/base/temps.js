@@ -4,7 +4,7 @@
  * (l'appli se croit un autre jour). Horaires des remontées, météo et traces GPS restent justes même si le
  * téléphone est réglé sur un autre fuseau horaire.
  */
-import { lireBrut } from './stockage.js';
+import { lireBrut, lireJson } from './stockage.js';
 /* ---- Heure de la station (Europe/Paris), quel que soit le fuseau réglé sur le téléphone ---- */
 export const FUSEAU = 'Europe/Paris';
 const FORMAT_PARIS = new Intl.DateTimeFormat('en-GB', {
@@ -22,10 +22,10 @@ const FORMAT_PARIS = new Intl.DateTimeFormat('en-GB', {
  * Seules la date et l'heure « de la station » sont décalées : les délais (météo vieille d'une heure,
  * dernière sauvegarde…) restent comptés en vrai temps. */
 export let DECALAGE_ESSAI = 0;
-try {
-  const s = JSON.parse(lireBrut('tvi3.sim'));
+{
+  const s = lireJson(lireBrut('tvi3.sim'));
   if (s && Number.isFinite(s.off)) DECALAGE_ESSAI = s.off;
-} catch (e) {}
+}
 /** heure du téléphone en millisecondes, décalée en mode essai @type {() => number} */
 export const maintenant = () => Date.now() + DECALAGE_ESSAI;
 // { year, month, day, hour, minute, second } à Paris pour l'instant t (millisecondes)

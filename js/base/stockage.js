@@ -108,14 +108,15 @@ export const placeOccupee = () => {
   for (const [k, v] of gros) grosses += k.length + (v || '').length;
   return { petites, grosses };
 };
-/** valeur JSON enregistrée sous k, ou d si absente ou illisible @type {(k: string, d?: any) => any} */
-export const lire = (k, d) => {
+/** texte JSON → valeur, ou d si absent ou illisible @type {(s: string | null, d?: any) => any} */
+export const lireJson = (s, d = null) => {
   try {
-    const v = JSON.parse(lireBrut(k));
-    return v ?? d;
+    return JSON.parse(s) ?? d;
   } catch (e) {
     return d;
   }
 };
+/** valeur JSON enregistrée sous k, ou d si absente ou illisible @type {(k: string, d?: any) => any} */
+export const lire = (k, d) => lireJson(lireBrut(k), d);
 /** @type {(k: string, v: any) => void} */
 export const ecrire = (k, v) => ecrireBrut(k, JSON.stringify(v));
