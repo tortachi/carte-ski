@@ -3,7 +3,7 @@
  */
 import { TYPES_POINTS, VILLAGES_CARTE } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
-import { $, calqueCarte, carteSvg, html } from '../base/outils.js';
+import { $, calqueCarte, carteSvg, chevauche, html } from '../base/outils.js';
 import {
   CARTE_HAUTEUR,
   CARTE_LARGEUR,
@@ -147,7 +147,7 @@ export function desencombrer() {
       const oy = l.dy === '-0.5em' ? -fs * 0.9 : l.dy === '0.35em' ? 0 : fs * 1.1;
       const bx = [sx - w / 2, sy + oy - h / 2, sx + w / 2, sy + oy + h / 2];
       if (bx[2] < r.left - 20 || bx[0] > r.right + 20 || bx[3] < r.top - 20 || bx[1] > r.bottom + 20) show = false;
-      else if (placed.some(p => !(bx[2] < p[0] || bx[0] > p[2] || bx[3] < p[1] || bx[1] > p[3]))) show = false;
+      else if (placed.some(p => chevauche(bx, p))) show = false;
       else placed.push(bx);
     }
     if (l.el.classList.contains('off') === show) l.el.classList.toggle('off', !show);
