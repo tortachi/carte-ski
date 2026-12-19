@@ -7,7 +7,7 @@ import { VILLAGES_CARTE } from '../base/constantes.js';
 import { html } from '../base/outils.js';
 import { ORDRE_COULEURS } from '../carte/geometrie.js';
 import { altitudeEn, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
-import { PISTES, REMONTEES } from '../etat.js';
+import { PISTES, POINTS, REMONTEES } from '../etat.js';
 import { cheminLisse, projeterSchema, simplifier } from '../logique/schema.js';
 
 const P = (x, y, z = altitudeEn(x, y)) => projeterSchema(x, y, z);
@@ -37,6 +37,11 @@ function relief() {
 const pastille = (x, y, t, cls, id) =>
   html`<g class="se ${cls}" data-x="${f1(x)}" data-y="${f1(y)}" ${id ? html`data-id="${id}"` : ''}
     ><rect /><text text-anchor="middle" dy=".35em">${t}</text></g
+  >`;
+// nom d'un sommet et son altitude, sans cadre (texte sombre, halo blanc)
+const sommet = (x, y, n, e) =>
+  html`<g class="se sk-pic" data-x="${f1(x)}" data-y="${f1(y)}"
+    ><rect /><text text-anchor="middle" dy=".35em">${n} · ${e} m</text></g
   >`;
 /**
  * Dessine le schéma dans svg ; renvoie les étiquettes (éléments et priorités) et le cadre du dessin.
@@ -99,6 +104,12 @@ export function dessinerSchema(svg) {
   for (const [n, x, y] of VILLAGES_CARTE) {
     const [a, b] = P(x, y);
     etiquettes.push({ html: pastille(a, b + 14, n, 'sk-vil'), pr: 1000 });
+  }
+  // sommets nommés avec leur altitude, comme sur le plan officiel des pistes
+  for (const o of POINTS) {
+    if (o.t !== 'pic' || !o.n || !o.e) continue;
+    const [a, b] = P(o.x, o.y, +o.e);
+    etiquettes.push({ html: sommet(a, b, o.n, o.e), pr: 40 });
   }
   const xs = tous.map(p => p[0]),
     ys = tous.map(p => p[1]),
