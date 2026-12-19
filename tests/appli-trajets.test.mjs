@@ -55,6 +55,45 @@ test('heure limite de retour : on peut encore partir à l’heure trouvée, plus
   assert.ok(!r.okAfter, 'un trajet existe encore après l’heure limite');
 });
 
+test('heure limite : un retour en navette n’est jamais annoncé « à skis, sans remontée »', async () => {
+  const r = await page.evaluate(async () => {
+    const G = await reseau(),
+      close = REGLAGES.close,
+      link = REGLAGES.link,
+      noms = VILLAGES.map(v => v[0]),
+      faux = [],
+      duree = [];
+    const roule = R => R.path.some(j => [1, 3, 4, 6].includes(G.ty[j]));
+    const limites = {};
+    let libres = 0;
+    for (const h of ['15:00', '16:00', '16:30', '16:45', '17:30']) {
+      REGLAGES.close = h;
+      for (const de of [...noms.map(n => 'v:' + n), ...G.lift.map((L, i) => L && 'lt:' + i).filter(Boolean)])
+        for (const a of ['fornet', 'val', 'lac']) {
+          const src = noeudsDuLieu(G, de, true),
+            dst = noeudsDuLieu(G, 'v:' + a);
+          if (src.some(s => dst.includes(s))) continue;
+          const D = dernierDepart(G, src, dst, 2);
+          if (h === '16:30' && de === 'v:val' && a === 'fornet') limites.val = D;
+          if (!D || !D.free) continue;
+          libres++;
+          // 20:00 : plus rien ne roule ; sans navette, le trajet doit exister et durer ce qui est annoncé
+          const R = dijkstra(G, src, dst, 1200, 2, { noBus: true });
+          if (!R || roule(R)) faux.push([h, de, a]);
+          else if (Math.abs(R.t - D.skiT) > 1) duree.push([h, de, a]);
+        }
+    }
+    REGLAGES.close = close;
+    REGLAGES.link = link;
+    return { faux, duree, libres, val: limites.val };
+  });
+  assert.deepEqual(r.faux, []);
+  assert.deepEqual(r.duree, []);
+  assert.ok(r.libres > 0, 'de vrais retours à skis restent reconnus');
+  assert.equal(r.val.free, false);
+  assert.ok(r.val.ski > 1120 && r.val.ski <= 1140, `dernière navette vers 19:00, trouvé ${r.val.ski}`);
+});
+
 test('navettes : tracé le long des routes, arrêts traversés, option « sans navette »', async () => {
   const r = await page.evaluate(async () => {
     const G = await reseau(),

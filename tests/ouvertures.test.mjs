@@ -9,7 +9,7 @@ import { readJSON, ROOT } from './aide.mjs';
 import { REMONTEES_EXPOSEES, REMONTEES_LIAISON } from '../js/base/constantes.js';
 import { cle, nomSur } from '../js/base/outils.js';
 import { corrigerAvecPlan } from '../js/base/plan-officiel.js';
-import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../js/logique/itineraire.js';
+import { heureFermeture, plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../js/logique/itineraire.js';
 import {
   ajouterSignalement,
   etatFrais,
@@ -248,7 +248,27 @@ test('trajet (petit réseau) : scénario vent, la remontée exposée ne se prend
   assert.equal(tPetit(null, 600, { vent: { des: 590, exposees: Uint8Array.of(0) } }), 600);
 });
 
+test('heure de fermeture : réglages, heure de la saison, et état du jour qui la remplace', () => {
+  const tov = D.lifts.find(l => l.id === 'l:toviere'),
+    borsat = D.lifts.find(l => cle(l.n) === 'borsat'),
+    ST = { link: '16:15', close: '16:45' };
+  assert.equal(heureFermeture(tov, ST), 930, 'sans état : 15:30, bulletin du 18 décembre');
+  assert.equal(heureFermeture(tov, ST, 960), 960, 'état du jour plus tardif : il remplace l’heure de la saison');
+  assert.equal(heureFermeture(tov, ST, 1000), 975, 'jamais après l’heure des réglages');
+  assert.equal(heureFermeture(tov, { ...ST, link: '15:00' }), 900, 'réglage plus tôt : prioritaire');
+  assert.equal(heureFermeture(borsat, ST), 975, 'remontée sans heure propre : réglages');
+});
+
 /* ---------- Calcul de trajet : vrai réseau ---------- */
+test('Tovière sans état en direct : plus de montée après 15:30', () => {
+  const [bas, haut] = G.lift[D.lifts.findIndex(l => l.id === 'l:toviere')];
+  const prise = dep => {
+    const R = chemin([bas], [haut], dep, null);
+    return !!R && remonteesPrises(R).has('l:toviere');
+  };
+  assert.ok(prise(920));
+  assert.ok(!prise(931));
+});
 test('liaisons : Tufs et Tovière fermées, Val Claret → La Daille passe par une autre liaison', () => {
   const R0 = chemin(village('claret'), village('daille'), 600, null);
   const R = chemin(village('claret'), village('daille'), 600, masque(fermer(['l:tufs', 'l:toviere'])));

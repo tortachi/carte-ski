@@ -86,6 +86,11 @@ test('plan officiel : chaque nom corrigé existe dans les données', () => {
 
 test('saison : horaires valides', () => {
   const S = C.SAISON;
+  const ids = new Set(D.lifts.map(l => l.id));
+  for (const [id, h] of Object.entries(S.fermetures)) {
+    assert.ok(ids.has(id), 'fermetures : remontée inconnue ' + id);
+    assert.match(h, /^1[3-7]:[0-5]\d$/, id);
+  }
   for (const h of [S.ouverture, S.departMax, S.liaisons, S.fermeture, S.navettes])
     assert.match(h, /^([01]\d|2[0-3]):[0-5]\d$/);
   assert.ok(S.sejour.du <= S.sejour.au, 'le séjour finit avant de commencer');

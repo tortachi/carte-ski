@@ -12,6 +12,8 @@ import { minutesMaintenant } from './temps.js';
 export const OUVERTURE = enMinutes(SAISON.ouverture),
   DEPART_MAX = enMinutes(SAISON.departMax),
   FIN_NAVETTES = enMinutes(SAISON.navettes);
+// heures de fermeture propres à une remontée (id de data.json -> minutes)
+export const FERMETURES = new Map(Object.entries(SAISON.fermetures).map(([id, h]) => [id, enMinutes(h)]));
 // heure de départ proposée : maintenant, ou 9:00 hors des heures de ski
 export const departParDefaut = () => {
   const m = minutesMaintenant();

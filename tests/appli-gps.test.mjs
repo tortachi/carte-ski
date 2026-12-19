@@ -203,19 +203,19 @@ test('retour : GPS perdu, la pastille et les alertes continuent depuis la derni�
       return r;
     });
   let r = await verifier();
-  assert.match(r.pastille, /partir avant 15:47 · 47 min$/);
+  assert.match(r.pastille, /partir avant 15:31 · 31 min$/);
   assert.equal(r.alerte, false);
   await p.evaluate(() => perdre());
-  await a(p, '15:20');
+  await a(p, '15:04');
   r = await verifier();
-  assert.match(r.pastille, /27 min · GPS faible, position d'il y a 20 min/);
+  assert.match(r.pastille, /27 min · GPS faible, position d'il y a 4 min/);
   assert.equal(r.alerte, true, 'alerte des 30 min');
-  await a(p, '15:35');
+  await a(p, '15:19');
   r = await verifier();
-  assert.match(r.pastille, /12 min · GPS faible, position d'il y a 35 min/);
+  assert.match(r.pastille, /12 min · GPS faible, position d'il y a 19 min/);
   assert.equal(r.alerte, true, 'alerte des 15 min');
   await a(p, '15:58');
-  assert.doesNotMatch((await verifier()).pastille, /partir avant 15:47/);
+  assert.doesNotMatch((await verifier()).pastille, /partir avant 15:31/);
   // « Voir le trajet » part de la dernière position au lieu d'attendre le GPS
   await p.evaluate(() => $('#retPill').click());
   assert.match(await p.evaluate(() => $('#rFrom').value), /^xy:/);
@@ -254,7 +254,7 @@ test('retour : vent fort, l’alerte reste rouge après l’heure prudente et l�
   for (const h of ['13:29', '14:20', '15:05']) {
     await a(p, h);
     r = await verifier();
-    assert.match(r.pastille, /💨.*dès que possible.*dernière heure 15:47/, h);
+    assert.match(r.pastille, /💨.*dès que possible.*dernière heure 15:31/, h);
     assert.match(r.classe, /late/, h);
     // texte long : entier, et pas sous les boutons de zoom
     const place = await p.evaluate(() => {
@@ -280,7 +280,7 @@ const pastille = p =>
 test('GPS imprécis : ni heure limite, ni trajet, ni recalcul du guidage sur une position à 2 km près', async () => {
   const { page: p, errors: errs } = await avecGps('2027-03-22T14:00:00+01:00');
   await p.evaluate(() => capter(3000, 0.03));
-  assert.match((await pastille(p)).texte, /avant 15:47/, 'dernière position précise gardée');
+  assert.match((await pastille(p)).texte, /avant 15:31/, 'dernière position précise gardée');
   // guidage : trois positions fantaisistes ne changent pas le trajet
   const r = await p.evaluate(async () => {
     capter();

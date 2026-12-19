@@ -8,7 +8,7 @@
  * l'heure à laquelle on y arrive (attente, ouverture et fermeture des remontées, horaires des navettes et du
  * train), du niveau (pistes trop difficiles ignorées) et du rythme du skieur.
  */
-import { FIN_NAVETTES, OUVERTURE, rangPiste, REMONTEES_LIAISON } from '../base/constantes.js';
+import { FERMETURES, FIN_NAVETTES, OUVERTURE, rangPiste, REMONTEES_LIAISON } from '../base/constantes.js';
 import { cle, enMinutes } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
 import { PENALITE_INCERTAINE } from './ouvertures.js';
@@ -76,6 +76,19 @@ export function remonteePermise(l, mode, t) {
   if (!mode || mode === 'ski') return !(t === 3 && l.descP);
   return !!(l.acc && l.acc[mode] && !(t === 3 && mode === 'pieton' && l.acc.montee));
 }
+// Heure de fermeture d'une remontée, en minutes : celle des réglages (liaisons ou autres), ou plus tôt si la station
+// l'a publiée : finPubliee (état du jour, -1 sans information), à défaut l'heure de la saison (js/base/saison.js).
+/**
+ * @param {{ id: string, n: string }} l
+ * @param {{ link: string, close: string }} ST
+ * @param {number} [finPubliee]
+ * @returns {number}
+ */
+export function heureFermeture(l, ST, finPubliee = -1) {
+  const reglage = enMinutes(REMONTEES_LIAISON.has(cle(l.n)) ? ST.link : ST.close),
+    station = finPubliee >= 0 ? finPubliee : FERMETURES.get(l.id);
+  return station === undefined ? reglage : Math.min(reglage, station);
+}
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
 // le réglage ST.nobus n'est plus modifié le temps d'un calcul. opt.vent : scénario « le vent ferme les
@@ -133,8 +146,6 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
     noTrain = noBus || !!opt.noTrain,
     pace = ST.pace,
     wait = ST.wait * 60,
-    cls = enMinutes(ST.close),
-    lk = enMinutes(ST.link),
     mode = ST.mode || 'ski',
     ski = mode === 'ski',
     vent = opt.vent;
@@ -161,8 +172,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
         if (!remonteePermise(l, mode, t) || (ouv && ouv.fermee[r])) continue;
         // heures du jour publiées par la station : ouverture plus tardive, fermeture plus tôt que d'habitude
         const ouvre = ouv && ouv.debut[r] >= 0 ? Math.max(OUVERTURE, ouv.debut[r]) : OUVERTURE;
-        let cl = REMONTEES_LIAISON.has(cle(l.n)) ? lk : cls;
-        if (ouv && ouv.fin[r] >= 0) cl = Math.min(cl, ouv.fin[r]);
+        let cl = heureFermeture(l, ST, ouv ? ouv.fin[r] : -1);
         if (vent && vent.exposees[r]) cl = Math.min(cl, vent.des);
         let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
         if (clock < ouvre) w += (ouvre - clock) * 60;
