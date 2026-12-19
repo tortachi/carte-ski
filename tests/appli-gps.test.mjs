@@ -21,7 +21,12 @@ test('suivi GPS : la trace est écrite par lots, sans perdre de point', async ()
     supprimer(key);
     ENREGISTREMENT = true;
     const pts = PISTES[0].s[0];
-    const stored = () => JSON.parse(lireBrut(key) || '[]').length;
+    // ce qui est enregistré : la trace complète, plus la file des derniers points (voir js/gps/suivi.js)
+    const stored = () => {
+      const complete = JSON.parse(lireBrut(key) || '[]');
+      const file = JSON.parse(lireBrut('tvi3.trkq.' + aujourdhui()) || 'null');
+      return file ? Math.min(file.k, complete.length) + file.a.length : complete.length;
+    };
     const seen = [];
     let n = 0;
     for (let i = 0; i + 1 < pts.length && n < 8; i += 2, n++) {
@@ -38,6 +43,7 @@ test('suivi GPS : la trace est écrite par lots, sans perdre de point', async ()
     ENREGISTREMENT = false;
     oublierTrace();
     supprimer(key);
+    supprimer('tvi3.trkq.' + aujourdhui());
     return { seen, shown, after, n };
   });
   await p.close();
@@ -472,5 +478,58 @@ test('SOS hors du domaine : position seule, sans piste, remontée ni altitude fa
     '8:15, 8:45, 11:00, 14:30, 16:35, 17:35, 18:30'
   );
   await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('trace GPS : la file des derniers points se fusionne avec la trace complète, sans doublon', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const r = await p.evaluate(() => {
+    const d = aujourdhui();
+    const pt = i => {
+      const [lo, la] = deprojeter(1000 + i * 20, 500000 + i * 20);
+      return { timestamp: Date.now() + i * 60000, coords: { latitude: la, longitude: lo, accuracy: 5 } };
+    };
+    supprimer('tvi3.trk.' + d);
+    supprimer('tvi3.trkq.' + d);
+    oublierTrace();
+    ENREGISTREMENT = true;
+    ajouterPoint(pt(0)); // premier point : trace complète écrite tout de suite
+    ajouterPoint(pt(1));
+    ajouterPoint(pt(2));
+    ecrireFileTrace(); // les derniers points vont dans la file (petite, écrite à part)
+    const apresFile = {
+      complete: JSON.parse(lireBrut('tvi3.trk.' + d)).length,
+      file: JSON.parse(lireBrut('tvi3.trkq.' + d)).a.length,
+      fusion: lireTraceStockee(d).length
+    };
+    ecrireTrace(); // consolidation : la trace complète reprend tout, la file disparaît
+    const apresConsolidation = {
+      complete: JSON.parse(lireBrut('tvi3.trk.' + d)).length,
+      file: lireBrut('tvi3.trkq.' + d),
+      fusion: lireTraceStockee(d).length
+    };
+    ENREGISTREMENT = false;
+    supprimerTrace(d);
+    return { apresFile, apresConsolidation };
+  });
+  await p.close();
+  assert.deepEqual(r.apresFile, { complete: 1, file: 2, fusion: 3 });
+  assert.deepEqual(r.apresConsolidation, { complete: 3, file: null, fusion: 3 });
+  assert.deepEqual(errs, []);
+});
+
+test('suivi GPS : la carte ne se recentre pas à chaque position, seulement quand le point sort du centre', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const r = await p.evaluate(() => {
+    centrerSur(5000, 5000, 5);
+    const avant = decalX;
+    suivreSurCarte(5002, 5002); // petit déplacement : rien ne bouge
+    const petit = decalX === avant;
+    suivreSurCarte(5000 + 100000, 5000); // sort de l'écran : la carte suit
+    const grand = decalX !== avant;
+    return { petit, grand };
+  });
+  await p.close();
+  assert.deepEqual(r, { petit: true, grand: true });
   assert.deepEqual(errs, []);
 });

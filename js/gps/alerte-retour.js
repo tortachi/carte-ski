@@ -133,7 +133,15 @@ $('#retPill').onclick = () => {
   afficherEcran('vToday');
   signaler('calculer-trajet');
 };
-setInterval(() => verifierRetour(), 60000);
 // sans argument : une position reçue n'oblige pas à recalculer (une fois par minute suffit)
-ecouter('position', () => verifierRetour());
-ecouter('gps-arret', () => ($('#retPill').hidden = true));
+// minuterie : ne tourne que tant que le GPS donne des positions (sans GPS, il n'y a rien à revoir)
+let minuterieRetour = 0;
+ecouter('position', () => {
+  verifierRetour();
+  if (!minuterieRetour) minuterieRetour = setInterval(() => verifierRetour(), 60000);
+});
+ecouter('gps-arret', () => {
+  clearInterval(minuterieRetour);
+  minuterieRetour = 0;
+  $('#retPill').hidden = true;
+});

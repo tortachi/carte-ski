@@ -5,7 +5,13 @@ import { $, avertir, html, objet, tableau } from '../base/outils.js';
 import { cles, ecrire, ecrireBrut, lire, lireBrut, lireJson, supprimer } from '../base/stockage.js';
 import { aujourdhui } from '../base/temps.js';
 import { faites, mesPoints } from '../etat.js';
-import { changerENREGISTREMENT, ecrireTrace, oublierTrace } from '../gps/suivi.js';
+import {
+  changerENREGISTREMENT,
+  ecrireTrace,
+  lireTraceStockee,
+  oublierTrace,
+  supprimerFileTrace
+} from '../gps/suivi.js';
 import { joursAvecTrace } from '../gps/traces.js';
 // gardés hors des sauvegardes : propres à ce téléphone ou recalculés (mode essai, GPS déjà autorisé…)
 export const CLES_NON_SAUVEGARDEES = new Set([
@@ -26,7 +32,8 @@ export const CLES_NON_SAUVEGARDEES = new Set([
 ]);
 export function clesSauvegarde() {
   const ks = [];
-  for (const k2 of cles()) if (k2.startsWith('tvi3.') && !CLES_NON_SAUVEGARDEES.has(k2)) ks.push(k2);
+  for (const k2 of cles())
+    if (k2.startsWith('tvi3.') && !k2.startsWith('tvi3.trkq.') && !CLES_NON_SAUVEGARDEES.has(k2)) ks.push(k2);
   return ks.sort();
 }
 function resumeSauvegarde(data) {
@@ -151,10 +158,12 @@ export function appliquerSauvegarde(mode) {
     clesSauvegarde().forEach(k2 => {
       supprimer(k2);
     });
+    cles().forEach(k2 => k2.startsWith('tvi3.trkq.') && supprimer(k2)); // file d'attente GPS : hors sauvegarde
     for (const [k2, v] of Object.entries(data)) ok = put(k2, v) && ok;
   } else
     for (const [k2, v] of Object.entries(data)) {
-      const c = cur(k2);
+      // journée GPS : trace complète et file d'attente de ce téléphone, fusionnées avec celles du fichier
+      const c = k2.startsWith('tvi3.trk.') ? JSON.stringify(lireTraceStockee(k2.slice(9))) : cur(k2);
       if (c === null) {
         ok = put(k2, v) && ok;
         continue;
@@ -174,6 +183,7 @@ export function appliquerSauvegarde(mode) {
             .filter(p => Array.isArray(p) && !seen.has(p[0]) && seen.add(p[0]))
             .sort((x, y) => x[0] - y[0]);
         ok = put(k2, m) && ok;
+        supprimerFileTrace(k2.slice(9));
       }
       // réglages, journée prévue, calques, affaires, rendez-vous : on garde ceux de ce téléphone
     }

@@ -287,7 +287,8 @@ export async function telechargerHorsLigne(tiles = tuilesHorsLigne()) {
           // cache: 'no-store' : le service worker laisse passer la requête sans garder sa propre copie
           // (sinon chaque tuile était stockée deux fois)
           const r = await fetch(u, { mode: 'cors', cache: 'no-store', signal: ab.signal });
-          if (r.ok) {
+          // une réponse 200 qui n'est pas une image (page d'erreur, XML) n'est pas gardée hors ligne
+          if (r.ok && (r.headers.get('content-type') || '').startsWith('image/')) {
             await c.put(u, r);
             ok++;
           } else ko++;

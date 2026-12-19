@@ -41,6 +41,10 @@ if (typeof window !== 'undefined' && window.addEventListener) {
       .pop();
     noterErreur(e.message, f ? f + ':' + e.lineno : '');
   });
+  // une règle de la CSP qui bloque quelque chose : sur le téléphone elle serait invisible, on la note au journal
+  document.addEventListener('securitypolicyviolation', e =>
+    noterErreur('Bloqué par la CSP : ' + e.violatedDirective + ' ← ' + (e.blockedURI || 'en ligne'), 'csp', true)
+  );
   window.addEventListener('unhandledrejection', e => {
     const r = e.reason;
     // AbortError : partage ou requête annulée volontairement, ce n'est pas une panne
