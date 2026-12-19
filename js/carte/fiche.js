@@ -11,13 +11,12 @@ import {
   NOTES_REMONTEES,
   SECURITE,
   PRIX_RESTOS,
-  REMONTEES_LIAISON,
   TEXTE_PRIX,
   TYPES_DAMAGE,
   TYPES_POINTS
 } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, avertir, cle, distanceTexte, heureTexte, html } from '../base/outils.js';
+import { $, avertir, cle, distanceTexte, enMinutes, heureTexte, html } from '../base/outils.js';
 import { NOM_SECTEUR, NOM_SERVICE } from '../base/plan-officiel.js';
 import { ecrire, supprimer } from '../base/stockage.js';
 import { aujourdhui, minutesMaintenant } from '../base/temps.js';
@@ -26,6 +25,8 @@ import { afficherListe } from '../ecrans/chercher.js';
 import { afficherIdees, modeIdees, montrerIdee } from '../ecrans/idees.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { afficherSejour } from '../ecrans/reglages.js';
+import { heureFermeture } from '../logique/itineraire.js';
+import { etatRemontee } from '../ouvertures/etat-ouvertures.js';
 import { blocOuvertureFiche } from '../ouvertures/interface.js';
 import {
   changerMesPoints,
@@ -101,7 +102,11 @@ function profilSvg(p) {
     </text>
   </svg>`;
 }
-const fermetureRemontee = l => (REMONTEES_LIAISON.has(cle(l.n)) ? REGLAGES.link : REGLAGES.close);
+// la même heure que dans le calcul de trajet
+function fermetureRemontee(l) {
+  const r = etatRemontee(l.id);
+  return heureTexte(heureFermeture(l, REGLAGES, r && r.fin ? enMinutes(r.fin) : -1));
+}
 /* Fiche détail : une fonction par sorte d'élément (piste, remontée, point), chacune renvoie son HTML */
 function fichePiste(it, id) {
   const nt = NOTES_PISTES[cle(it.n)],
@@ -170,7 +175,7 @@ function ficheRemontee(it, id) {
     <div class="meta">${accesRemontee(it)}</div>
     <p class="note">
       ${it.ap && 'Funiculaire souterrain : tracé approximatif. '}${NOTES_REMONTEES[cle(it.n)] || ''}
-      <span class="small">*Heure indicative, réglable dans Séjour › Réglages.</span>
+      <span class="small">*Heure indicative, à vérifier sur place.</span>
     </p>
     ${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
     <div id="liftRet"></div>

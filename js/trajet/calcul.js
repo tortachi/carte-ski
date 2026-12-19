@@ -2,12 +2,12 @@
  * Calcul de trajet côté appli : chargement du réseau (graph.json), et appels aux calculs de js/logique/
  * avec les données de l'appli (pistes, remontées, réglages). Heure limite pour rentrer (dernierDepart).
  */
-import { DEPART_MAX, OUVERTURE } from '../base/constantes.js';
+import { DEPART_MAX, FIN_NAVETTES, OUVERTURE } from '../base/constantes.js';
 import { afficherErreur, enMinutes, EST_IOS, html } from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { segmentPrincipal } from '../carte/geometrie.js';
 import { MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
-import { plusCourtChemin, retourPossible } from '../logique/itineraire.js';
+import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../logique/itineraire.js';
 import { masqueDemain, masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
 import {
   compacterReseau,
@@ -95,7 +95,10 @@ export const departsMemo = { G: null, m: new Map() };
 // skiVent et busVent, les mêmes heures si les remontées exposées ferment avec le vent (null : pas plus tôt
 // que l’heure normale ; -1 : plus de retour possible dans ce scénario).
 export function dernierDepart(G, src, dst, lvl) {
-  const H0 = enMinutes(REGLAGES.close) + 150,
+  // H0 : plus rien ne roule (remontées, navettes, train). Un trajet qui existe encore à cette heure-là se fait donc
+  // à skis seulement. Avant, « fermeture + 150 min » : avec une fermeture réglée à 16:30 ou plus tôt, les navettes
+  // roulaient encore, et un retour en navette passait pour un retour à skis sans heure limite.
+  const H0 = 1 + Math.max(enMinutes(REGLAGES.close), enMinutes(REGLAGES.link), FIN_NAVETTES, ...TRAIN_VIOLET.flat()),
     vent = scenarioVent();
   const kk = [
     src,
@@ -133,8 +136,10 @@ export function dernierDepart(G, src, dst, lvl) {
   }
   const [a, b, aV, bV] = ab;
   if (a === null && b === null) return null;
-  const R = dijkstra(G, src, dst, a !== null ? Math.min(a, minutesMaintenant()) : OUVERTURE, lvl, { noTrain: true });
   const free = a === H0;
+  // retour à skis : durée de ce trajet-là, pas celle d'un trajet en remontée ou en navette, plus rapide à cette heure
+  const dep = free ? H0 : a !== null ? Math.min(a, minutesMaintenant()) : OUVERTURE,
+    R = dijkstra(G, src, dst, dep, lvl, { noTrain: true });
   return {
     ski: a !== null && !free ? a - 5 : null,
     free,

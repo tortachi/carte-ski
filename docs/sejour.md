@@ -4,7 +4,8 @@
 
 1. Revoir `js/base/saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
    Le dépôt est public : n'y mettez pas votre logement (`maison: null`), réglez-le dans l'appli sur votre
-   téléphone.
+   téléphone. `fermetures` donne l'heure de chaque remontée côté Tignes, relevée dans le bulletin du 18 décembre
+   2026. Avant le séjour, la comparer au bulletin du moment : au printemps, les remontées peuvent fermer plus tard.
 2. Si le séjour change de période, changer `calquesSoleil` (milieu du séjour) dans le même fichier, puis
    refaire les calques d'ombre (voir [donnees.md](donnees.md#calques-de-soleil)).
 3. Revoir les textes d'horaires de l'onglet Séjour (« Infos pratiques ») dans `index.html`.

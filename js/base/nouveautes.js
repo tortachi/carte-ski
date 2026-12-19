@@ -20,6 +20,8 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-19',
     points: [
+      'Heure de retour plus sûre : côté Tignes, chaque remontée a sa propre heure de fermeture (Tovière 15:30), même sans réseau.',
+      'Retour en navette : il n’est plus annoncé comme un retour à skis sans heure limite quand la fermeture est réglée à 16:30 ou plus tôt.',
       'SOS : si le GPS ne capte plus, votre dernière position connue reste affichée, avec son âge, et part dans le SMS.',
       'Heure de retour : elle continue à être calculée et à alerter quand le GPS ne capte plus, depuis la dernière position connue.',
       'Vent fort : l’alerte de retour reste rouge une fois passée l’heure prudente.',

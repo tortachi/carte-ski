@@ -22,6 +22,44 @@ export const SAISON = {
   // Fermeture par défaut des liaisons Val d'Isère ↔ Tignes et des autres remontées
   liaisons: '16:15',
   fermeture: '16:45',
+  // Fermeture remontée par remontée, côté Tignes (identifiants de data.json) : heures du bulletin du 18 décembre
+  // 2026. Elles servent sans état en direct (pas de réseau, état trop ancien, mode essai) ; un état récent les
+  // remplace. Une heure plus tôt dans les réglages reste prioritaire. Une remontée absente (tout Val d'Isère)
+  // garde les deux heures ci-dessus.
+  fermetures: {
+    'l:grande motte': '15:30',
+    'l:toviere': '15:30',
+    'l:perce-neige': '16:00',
+    'l:vanoise': '16:00',
+    'l:grand huit': '16:10',
+    'l:aiguille percee': '16:15',
+    'l:fresse': '16:15',
+    'l:lanches': '16:15',
+    'l:tkd1 col du palet': '16:15',
+    'l:tsd6 grattalu': '16:15',
+    'l:merles': '16:20',
+    'l:combe folle': '16:30',
+    'l:palafour': '16:30',
+    'l:paquis': '16:30',
+    'l:replat': '16:30',
+    'l:tcd10 des boisses': '16:30',
+    'l:tkd1 chardonnet': '16:30',
+    'l:tommeuses': '16:30',
+    'l:tsd6 aiguille rouge': '16:30',
+    'l:tsd6 chaudannes': '16:30',
+    'l:tsd6 tichot': '16:30',
+    'l:tufs': '16:30',
+    'l:almes': '16:40',
+    'l:lavachet': '16:40',
+    'l:rosset': '16:40',
+    'l:tapis 1 tignes 1800': '16:40',
+    'l:tapis 2 tignes 1800': '16:40',
+    'l:tcd8 des brevieres': '16:40',
+    'l:tsd6 bollin': '16:40',
+    'l:val claret': '16:40',
+    'l:tke grande parei': '16:45',
+    'l:centre': '16:50'
+  },
   // Dernière navette gratuite prise en compte par le calcul de trajet
   navettes: '19:00',
   // Train violet : heures de départ (horaires publiés par Val d'Isère)
