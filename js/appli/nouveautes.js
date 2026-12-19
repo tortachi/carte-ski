@@ -8,12 +8,12 @@ import { NOUVEAUTES } from '../base/nouveautes.js';
 import { $, avertir, html } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 
-export const CLE_NOUVEAUTES = 'tvi3.nouv';
+const CLE_NOUVEAUTES = 'tvi3.nouv';
 
 const dateTexte = jour =>
   new Date(jour + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-export function afficherNouveautes() {
+function afficherNouveautes() {
   const el = $('#nouvListe');
   if (!el) return;
   el.innerHTML = html`${NOUVEAUTES.map(

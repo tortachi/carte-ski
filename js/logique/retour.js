@@ -6,7 +6,7 @@
 import { dureeTexte, heureTexte } from '../base/outils.js';
 
 // position plus vieille que cela (minutes) : son âge est écrit dans la pastille
-export const POSITION_VIEILLE = 2;
+const POSITION_VIEILLE = 2;
 // au-delà (minutes), elle ne dit plus rien d'utile sur l'endroit où l'on est : pas de pastille
 export const POSITION_PERIMEE = 240;
 

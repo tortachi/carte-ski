@@ -37,7 +37,7 @@ export const idsRemontees = () => {
 // { recu: heure de réception (ms), etat: EtatPublie } ; revalidé à la lecture (stockage modifiable à la main)
 let auto = null,
   autoLu = false;
-export function etatPublie() {
+function etatPublie() {
   if (!autoLu && REMONTEES.length) {
     autoLu = true;
     const b = lire(CLE_ETAT, null);

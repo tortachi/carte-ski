@@ -48,7 +48,7 @@ const demarrageLent = setTimeout(() => {
     })
   );
 }, 8000);
-export function echecDemarrage(code) {
+function echecDemarrage(code) {
   clearTimeout(demarrageLent);
   const l = $('#loading');
   if (!l) return;
@@ -84,7 +84,7 @@ export function demarrer(D) {
   annoncerNouveautes();
 }
 /* ================= Démarrage des extras ================= */
-export function preparerReste() {
+function preparerReste() {
   changerJOURNEE(
     Object.assign(
       { list: [], lunch: '', lt: '12:30', ld: 60, from: 'home:', dep: '09:00', snow: true },

@@ -23,7 +23,7 @@ import {
 } from './etat-ouvertures.js';
 import { telechargerOuvertures } from './recuperation.js';
 
-export const LIBELLES_ETAT = {
+const LIBELLES_ETAT = {
   o: 'ouverte',
   f: 'fermée',
   p: 'prévue',

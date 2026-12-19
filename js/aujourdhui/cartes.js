@@ -165,7 +165,7 @@ export function carteMeilleuresPistes(fold) {
   return carteJour('Où skier', conditionsHTML(), 'tdBest', fold);
 }
 // « Partir avant 16:05 » : même affichage depuis la position GPS ou depuis un point choisi
-export function heureLimiteHTML(D, gps) {
+function heureLimiteHTML(D, gps) {
   if (D.free)
     return html`<div class="res">
       <div class="big">Retour à skis, sans remontée</div>
@@ -293,7 +293,7 @@ export async function calculerHeureLimite() {
   o.innerHTML = heureLimiteHTML(D, true);
 }
 // L'essentiel du retour dans le titre de la carte « Rentrer à la maison », lisible même repliée
-export function resumeRetourMaison(D) {
+function resumeRetourMaison(D) {
   const el = $('#tdHomeSum');
   if (!el) return;
   if (!D) el.textContent = '';
@@ -323,7 +323,6 @@ export const listePistesIdee = t =>
 // Idée du jour (planning de la semaine, ou idée de journée de l'appli) : affichée dans « Ma journée » tant que rien n'est prévu
 // idée déjà proposée en tête de « Ma journée » : on ne la répète pas dans « Autres idées de journée »
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
-export const changerDepartHeureLimite = v => (departHeureLimite = v); // pour les tests
 // Ordre des cartes selon le moment de la journée (toutes repliées, l'utilisateur ouvre ce qu'il veut)
 export function momentDeLaJournee(m = minutesMaintenant()) {
   const cl = enMinutes(REGLAGES.close) || 1020;
@@ -333,7 +332,7 @@ export function momentDeLaJournee(m = minutesMaintenant()) {
 }
 // Pourquoi aucun trajet n'existe : l'heure, l'option « sans navette » ou le niveau (le premier qui débloque).
 // Renvoie la fin d'une phrase : « <lieu> n'est pas accessible sans navette… »
-export async function heureLimiteMaison() {
+async function heureLimiteMaison() {
   const out = $('#tdDeadR'),
     sel = $('#tdFrom');
   if (!out || !sel || MA_POSITION) return;
@@ -362,3 +361,4 @@ export async function heureLimiteMaison() {
   out.innerHTML = heureLimiteHTML(D, false); // affichage commun avec le calcul depuis la position GPS
 }
 ecouter('heure-limite', heureLimiteMaison);
+export const changerDepartHeureLimite = v => (departHeureLimite = v); // pour les tests

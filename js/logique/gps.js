@@ -44,7 +44,7 @@ export function validerPositionGps(v, now, ageMaximumMs = 10 * 60 * 1000) {
 }
 
 // Au-delà (mètres), une position ne dit plus sur quelle piste on est : ni guidage, ni heure limite
-export const PRECISION_MAX = 500;
+const PRECISION_MAX = 500;
 /** Position assez précise pour un calcul de trajet ? Précision inconnue : oui. @type {(p: { acc?: number | null } | null | undefined) => boolean} */
 export const positionFiable = p => !!p && !(Number(p.acc) > PRECISION_MAX);
 

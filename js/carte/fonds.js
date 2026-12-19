@@ -51,7 +51,7 @@ function zoneVisible() {
     b = versSvg(r.right, r.bottom);
   return [(a.x - decalX) / zoom, (a.y - decalY) / zoom, (b.x - decalX) / zoom, (b.y - decalY) / zoom];
 }
-export function fondDetaille() {
+function fondDetaille() {
   const eco = REGLAGES && REGLAGES.eco;
   tuilesIgn();
   if (!detailsFaits && zoom >= 1.8) {
@@ -107,7 +107,7 @@ export const lonVersTuile = (lo, z) => Math.floor(((lo + 180) / 360) * 2 ** z),
     return Math.floor(((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2) * 2 ** z);
   };
 export const projeterExact = (lo, la) => [(lo - 6.85) * METRES_PAR_LON, (45.53 - la) * METRES_PAR_LAT];
-export function tuilesIgn() {
+function tuilesIgn() {
   const gp = $('#gWp'),
     gc = $('#gWc');
   if (!gp) return;
@@ -192,7 +192,7 @@ window.addEventListener('online', () => {
   if (CARTE_X !== undefined) tuilesIgn();
 });
 /* détail hors ligne : plan + courbes au niveau 17 le long des pistes et remontées */
-export function tuilesHorsLigne() {
+function tuilesHorsLigne() {
   const S = new Set();
   const add = (x, y) => {
     const lo = x / METRES_PAR_LON + 6.85,
@@ -327,5 +327,5 @@ $('#layBtn').addEventListener('click', () =>
   }, 0)
 );
 
-export const changerDELAI_TUILE = v => (DELAI_TUILE = v); // pour les tests
 ecouter('carte-bougee', fondDetaille);
+export const changerDELAI_TUILE = v => (DELAI_TUILE = v); // pour les tests

@@ -58,7 +58,7 @@ export function dessinerTrajet(segs, marks) {
   ajusterIcones();
   dessinerFleches();
 }
-export function dessinerFleches() {
+function dessinerFleches() {
   const g = $('#gArr');
   if (!g || !TRAJET || !carteSvg.clientWidth) return;
   const sp = Math.max(1, (70 * unite()) / zoom);

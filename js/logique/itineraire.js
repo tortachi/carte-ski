@@ -71,7 +71,7 @@ export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.t
  * @param {string | undefined} mode
  * @param {number} t
  */
-export function remonteePermise(l, mode, t) {
+function remonteePermise(l, mode, t) {
   if (l.hide) return false;
   if (!mode || mode === 'ski') return !(t === 3 && l.descP);
   return !!(l.acc && l.acc[mode] && !(t === 3 && mode === 'pieton' && l.acc.montee));

@@ -8,7 +8,7 @@
 
 // réglages de la vue : inclinaison du regard (degrés au-dessus de l'horizon), exagération du relief,
 // décalage vers la gauche des points situés plus au sud (pour que les vallées ne s'empilent pas)
-export const VUE_SCHEMA = { inclinaison: 40, exageration: 1.6, decalage: -0.3 };
+const VUE_SCHEMA = { inclinaison: 40, exageration: 1.6, decalage: -0.3 };
 const T = (VUE_SCHEMA.inclinaison * Math.PI) / 180,
   PROFONDEUR = Math.sin(T),
   HAUTEUR = (Math.cos(T) * VUE_SCHEMA.exageration) / 10,

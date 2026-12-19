@@ -145,7 +145,7 @@ function nouvellePosition(pos) {
   // guidage pas à pas, alerte de retour (gps/guidage.js, gps/alerte-retour.js)
   signaler('position');
 }
-export function ficheMaPosition() {
+function ficheMaPosition() {
   if (!MA_POSITION) return;
   const precision =
     MA_POSITION.acc === null || !Number.isFinite(MA_POSITION.acc)
@@ -320,6 +320,6 @@ try {
 export const changerENREGISTREMENT = v => (ENREGISTREMENT = v);
 export const changerSuiviGps = v => (suiviGps = v);
 export const changerGPS_REFUSE = v => (GPS_REFUSE = v);
-export const changerGPS_QUALITE = v => (GPS_QUALITE = v);
 // toucher le point bleu de la carte ouvre la fiche « Ma position »
 ecouter('fiche', id => id === 'me' && ficheMaPosition());
+export const changerGPS_QUALITE = v => (GPS_QUALITE = v);

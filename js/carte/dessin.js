@@ -19,7 +19,7 @@ import {
 } from '../etat.js';
 import { ajusterIcones, zoom } from './deplacement.js';
 import { cheminSvg, milieuDe, ORDRE_COULEURS } from './geometrie.js';
-export let ETIQUETTES = [];
+let ETIQUETTES = [];
 export function dessiner() {
   const ps = [...PISTES].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDRE_COULEURS[a.c] - ORDRE_COULEURS[b.c]);
   const pist = ps.map(p => {
