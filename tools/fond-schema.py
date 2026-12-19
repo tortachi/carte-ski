@@ -23,7 +23,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-LARGEUR = 1600  # pixels de l'image finale
+LARGEUR = 2000  # pixels de l'image finale (assez net à l'agrandissement)
 # emprise de la carte (js/base/constantes.js : CADRE_GEO et projeter), en unités de 10 m
 X_OUEST, X_EST = -78.1, 2030.1
 Z_NORD, Z_SUD = -55.6, 1612.6
@@ -35,7 +35,7 @@ HAUT = math.cos(math.radians(INCLINAISON)) * EXAGERATION / 10
 
 # couleurs de la peinture (plan officiel : neige claire et bleutée à l'ombre, forêts vertes, eau bleue)
 NEIGE = np.array([244, 248, 251.0])
-NEIGE_OMBRE = np.array([128, 152, 172.0])
+NEIGE_OMBRE = np.array([112, 140, 164.0])  # ombres plus franches que la neige claire
 ROCHE = np.array([150, 150, 146.0])
 FORET = np.array([70, 128, 70.0])
 EAU = np.array([72, 142, 206.0])
@@ -94,8 +94,9 @@ def couleurs(alt, m, dx, dy):
     ombre = np.clip(n @ lum, 0, 1)[..., None]
     pente = np.degrees(np.arccos(np.clip(n[..., 2], 0, 1)))[..., None]
     # neige : claire au soleil, bleutée à l'ombre ; roche sur les pentes raides, au-dessus de 2200 m
-    t = 1 - ombre
-    col = NEIGE * (1 - t) + NEIGE_OMBRE * t
+    # neige : contraste franc entre le soleil et l'ombre, et grain léger (texture de neige damée)
+    t = np.clip(ombre, 0, 1) ** 0.8
+    col = NEIGE_OMBRE + (NEIGE - NEIGE_OMBRE) * t
     roche = ((pente > 38) & (alt[..., None] > 2200)).astype(np.float64)
     col = col * (1 - roche) + ROCHE * (0.7 + 0.3 * ombre) * roche
     for nom, couleur, seuil in [("glace", NEIGE, 0.5), ("foret", FORET, 0.45), ("eau", EAU, 0.35), ("route", ROUTE, 0.15)]:
@@ -103,6 +104,27 @@ def couleurs(alt, m, dx, dy):
         cou = couleur * (0.6 + 0.4 * ombre)
         col = np.where(ok, cou, col)
     return np.clip(col, 0, 255)
+
+
+def bordure_fondue(img, ciel):
+    """Les côtés et le bas du relief s'effacent dans le ciel, comme un dessin à la main, au lieu d'une coupe nette."""
+    a = np.array(img).astype(np.float64)
+    c = np.array(ciel).astype(np.float64)
+    h, w = a.shape[:2]
+    marge = 0.07 * w
+    yy, xx = np.mgrid[0:h, 0:w]
+    dist = np.minimum(np.minimum(xx, w - 1 - xx), h - 1 - yy).astype(np.float64)
+    t = np.clip(dist / marge, 0, 1)
+    t = t * t * (3 - 2 * t)  # fondu doux
+    out = a * t[..., None] + c * (1 - t[..., None])
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
+def grain(img):
+    """Grain fin et stable (même bruit à chaque fabrication) : évite les aplats trop lisses."""
+    a = np.array(img).astype(np.float64)
+    bruit = np.random.default_rng(7).normal(0, 2.2, a.shape[:2])[..., None]
+    return Image.fromarray(np.clip(a + bruit, 0, 255).astype(np.uint8))
 
 
 def main():
@@ -136,6 +158,7 @@ def main():
     for yy in range(hauteur):
         t = yy / max(1, hauteur - 1)
         d.line([(0, yy), (largeur, yy)], fill=tuple(int(v) for v in CIEL_HAUT * (1 - t) + CIEL_BAS * t))
+    ciel = img.copy()
     P = np.zeros((ny, nx, 2))
     for j in range(ny):
         for i in range(nx):
@@ -146,6 +169,8 @@ def main():
             c = col[j, i]
             d.polygon([tuple(p) for p in q], fill=tuple(int(v) for v in c))
     img = img.filter(ImageFilter.GaussianBlur(0.6))
+    img = bordure_fondue(img, ciel)
+    img = grain(img)
 
     sortie = os.path.join(ROOT, "schema-fond.webp")
     img.save(sortie, "WEBP", quality=84, method=6)

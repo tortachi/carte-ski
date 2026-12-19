@@ -65,16 +65,20 @@ export function dessinerSchema(svg, fond = null) {
       a = P(s[0], s[1], l.bot),
       b = P(s[s.length - 2], s[s.length - 1], l.top);
     tous.push(a, b);
+    // trois styles de tracé : téléski en pointillé, télécabine avec une cabine au milieu, télésiège plein
+    const genre = l.t === 'Téléski' ? 't' : l.t === 'Télésiège' ? 's' : 'c';
     lifts.push(
-      html`<g class="sl" data-id="${l.id}"
+      html`<g class="sl sl-${genre}" data-id="${l.id}"
         ><path class="sc-lf" d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}" /><circle
           class="sc-gare"
           cx="${f1(a[0])}"
           cy="${f1(a[1])}"
-          r="3" /><circle class="sc-gare h" cx="${f1(b[0])}" cy="${f1(b[1])}" r="3" /><path
+          r="3"
+        /><circle class="sc-gare h" cx="${f1(b[0])}" cy="${f1(b[1])}" r="3" /><path
           class="sc-hit"
           d="M${f1(a[0])} ${f1(a[1])}L${f1(b[0])} ${f1(b[1])}"
-      /></g>`
+        />${genre === 'c' ? html`<circle class="sc-cab" cx="${f1((a[0] + b[0]) / 2)}" cy="${f1((a[1] + b[1]) / 2)}" r="2.6" />` : ''}</g
+      >`
     );
     etiquettes.push({
       html: pastille((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, l.n, 'sk-l', l.id),
