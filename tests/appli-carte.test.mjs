@@ -247,13 +247,14 @@ test('restaurants : lien vers les avis, et prix indicatif seulement s’il est r
   assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
 });
 
-test('menu Vue : Schéma, 3D et zoom regroupés ; le zoom le laisse ouvert, Échap le ferme', async () => {
+test('menu Vue : seulement Schéma et 3D ; Échap le ferme', async () => {
   await page.evaluate(() => afficherEcran('vMap'));
   await page.click('#bVue');
-  const ouvert = await page.evaluate(() => !$('#vueM').hidden && $('#bVue').getAttribute('aria-expanded') === 'true');
-  await page.click('#zin');
-  const apresZoom = await page.evaluate(() => !$('#vueM').hidden);
+  const r = await page.evaluate(() => ({
+    ouvert: !$('#vueM').hidden && $('#bVue').getAttribute('aria-expanded') === 'true',
+    boutons: [...$('#vueM').querySelectorAll('button')].map(b => b.id)
+  }));
   await page.keyboard.press('Escape');
   const ferme = await page.evaluate(() => $('#vueM').hidden && $('#bVue').getAttribute('aria-expanded') === 'false');
-  assert.deepEqual({ ouvert, apresZoom, ferme }, { ouvert: true, apresZoom: true, ferme: true });
+  assert.deepEqual({ ...r, ferme }, { ouvert: true, boutons: ['bSch', 'b3d'], ferme: true });
 });

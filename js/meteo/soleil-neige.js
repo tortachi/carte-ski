@@ -100,7 +100,7 @@ export function meilleuresPistes(m, n, excl) {
     .sort((a, b) => b.o.s - a.o.s || b.s - a.s || b.p.dz - a.p.dz)
     .slice(0, n);
 }
-/* ---- Carte « Où skier » : une heure au choix (maintenant par défaut), les meilleures pistes, le plan soleil ---- */
+/* ---- Carte « Où skier » : une heure au choix (maintenant par défaut), les meilleures pistes, ---- */
 let HEURE_CONDITIONS = null; // heure choisie en minutes ; null = maintenant (suit l'heure qui passe)
 const heureConditionsParDefaut = () => Math.min(Math.max(minutesMaintenant(), 540), 1020);
 export const minutesConditions = () => (HEURE_CONDITIONS === null ? heureConditionsParDefaut() : HEURE_CONDITIONS);
@@ -121,33 +121,12 @@ export function conditionsHTML() {
     L = meilleuresPistes(m, 12),
     top = L.slice(0, 5),
     more = L.slice(5);
-  const used = new Set();
-  const plan = [
-    [570, 'Début de matinée', 'Versants est : ils prennent le soleil en premier et décaillent vers 10 h.'],
-    [690, 'Fin de matinée', 'Plein sud et altitude moyenne : la neige est à point.'],
-    [810, "Début d'après-midi", 'Montez en altitude et visez les versants ouest et nord.'],
-    [900, 'Fin de journée', "Évitez le bas des pistes exposées : neige lourde. Les versants à l'ombre regèlent vite."]
-  ].map(([t, h, d]) => {
-    const b = meilleuresPistes(t, 4, used);
-    b.forEach(x => used.add(x.p.id));
-    return html`<h4 class="sub">${heureTexte(t)} · ${h}</h4>
-      <p class="m004 small">${d}</p>
-      ${b.map(x => ligneConditions(x, false))}`;
-  });
   return html`<div class="cthead">
-      <label for="cT">À</label
-      ><input
-        type="time"
-        id="cT"
-        value="${heureTexte(m)}"
-        step="900"
-      />${HEURE_CONDITIONS !== null ? brut('<button class="mh40 btn ghost" data-tact="ctnow">Maintenant</button>') : ''}<button
-        class="mh40 mlauto btn ghost"
-        data-tact="sun"
-      >
-        Voir sur la carte
-      </button>
+      <label for="cT">À</label><input type="time" id="cT" value="${heureTexte(m)}" step="900" />${
+        HEURE_CONDITIONS !== null ? brut('<button class="mh40 btn ghost" data-tact="ctnow">Maintenant</button>') : ''
+      }
     </div>
+    <button class="btn ghost w100 mt6" data-tact="sun">Voir sur la carte</button>
     <p class="small m0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>
     ${top.map(x => ligneConditions(x, true))}${
       more.length
@@ -156,16 +135,7 @@ export function conditionsHTML() {
             ${more.map(x => ligneConditions(x, true))}
           </details>`
         : ''
-    }
-    <details class="more" id="cPlanD">
-      <summary>Plan soleil de la journée</summary>
-      ${plan}
-      <p class="small">
-        Neige : estimation à partir de l'orientation, de l'altitude, des heures de soleil calculées sur le relief IGN
-        pour fin mars et, si disponible, de la météo. C'est une aide, pas une observation : fiez-vous à ce que vous
-        voyez sur place.
-      </p>
-    </details>`;
+    }`;
 }
 document.addEventListener('change', e => {
   if (!e.target || e.target.id !== 'cT') return;

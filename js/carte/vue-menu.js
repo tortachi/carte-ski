@@ -1,6 +1,6 @@
 /*
- * Menu « Vue » de la carte : ouvre et ferme le groupe Schéma, 3D et zoom. Un choix de Schéma ou de 3D le ferme ;
- * le zoom le laisse ouvert ; Échap, un toucher ailleurs ou le bouton lui-même le ferment.
+ * Menu « Vue » de la carte : ouvre et ferme le groupe Schéma et 3D. Un choix le ferme ; Échap, un toucher
+ * ailleurs ou le bouton lui-même le ferment.
  */
 import { $ } from '../base/outils.js';
 
@@ -11,9 +11,7 @@ const ouvrir = on => {
   bouton.setAttribute('aria-expanded', String(on));
 };
 bouton.addEventListener('click', () => ouvrir(menu.hidden));
-menu.addEventListener('click', e => {
-  if (!e.target.closest('#zin, #zout, #zfit')) ouvrir(false);
-});
+menu.addEventListener('click', () => ouvrir(false));
 document.addEventListener('click', e => {
   if (!menu.hidden && !e.target.closest('#vueM, #bVue')) ouvrir(false);
 });

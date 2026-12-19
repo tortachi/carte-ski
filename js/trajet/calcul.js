@@ -6,7 +6,7 @@ import { DEPART_MAX, FIN_NAVETTES, OUVERTURE } from '../base/constantes.js';
 import { afficherErreur, enMinutes, EST_IOS, html } from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { segmentPrincipal } from '../carte/geometrie.js';
-import { MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
+import { DERNIERE_POSITION, MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../logique/itineraire.js';
 import { masqueDemain, masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
 import {
@@ -156,7 +156,11 @@ export function noeudsDuLieu(G, v, depart = false) {
   if (!v) return [];
   const [t, a] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
   if (t === 'home') return noeudsDuLieu(G, 'v:' + REGLAGES.home);
-  if (t === 'gps') return MA_POSITION ? proches(G, MA_POSITION.x, MA_POSITION.y) : [];
+  if (t === 'gps') {
+    // la position fraîche, sinon la dernière connue
+    const P = MA_POSITION || DERNIERE_POSITION;
+    return P ? proches(G, P.x, P.y) : [];
+  }
   if (t === 'v') return noeudsVillage(G, REMONTEES, a);
   if (t === 'lt' || t === 'lb') {
     const L = G.lift[+a];

@@ -1,20 +1,23 @@
 /*
- * « Rentrer à la maison » : l'heure limite pour rentrer (depuis la position GPS ou un point choisi),
- * la dernière descente idéale et l'itinéraire vers la maison.
+ * « Rentrer à la maison » : l'heure limite pour rentrer depuis la dernière position connue, un seul bouton
+ * pour créer le trajet retour, et la dernière descente idéale quand il est l'heure.
  */
 import { ecouter } from '../base/evenements.js';
-import { $, brut, dureeTexte, enMinutes, GPS_DISPONIBLE, heureTexte, html, squelette } from '../base/outils.js';
+import { $, brut, dureeTexte, enMinutes, heureTexte, html, squelette } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
 import { minutesMaintenant } from '../base/temps.js';
-import { MA_POSITION, REGLAGES } from '../etat.js';
+import { DERNIERE_POSITION, MA_POSITION, REGLAGES } from '../etat.js';
 import { positionFiable } from '../logique/gps.js';
 import { ventDepasse } from '../logique/retour.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { dernierDepart, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { bloc } from './cartes.js';
 
+// la position utilisée : la position fraîche, sinon la dernière connue (le GPS peut avoir perdu le signal)
+export const positionConnue = () => MA_POSITION || DERNIERE_POSITION;
+
 // « Partir avant 16:05 » : même affichage depuis la position GPS ou depuis un point choisi
-function heureLimiteHTML(D, gps) {
+function heureLimiteHTML(D) {
   if (D.free)
     return html`<div class="res">
       <div class="big">Retour à skis, sans remontée</div>
@@ -29,8 +32,8 @@ function heureLimiteHTML(D, gps) {
       html`<div class="res ${left < 30 && left > -600 ? 'bg-r' : 'bg-head'}">
         <div class="big">Partir avant ${heureTexte(D.ski)}</div>
         <div class="small resn">
-          ${gps ? 'Depuis votre position' : 'Depuis ce point'}, trajet ${dureeTexte(D.skiT)} au niveau
-          ${['', 'bleu', 'rouge', 'noir'][REGLAGES.lvl]}, marge de 5 min
+          Depuis votre position, trajet ${dureeTexte(D.skiT)} au niveau ${['', 'bleu', 'rouge', 'noir'][REGLAGES.lvl]},
+          marge de 5 min
           comprise${left > 0 && left < 600 ? ' · il reste ' + dureeTexte(left * 60) : left <= 0 && left > -600 ? ' · liaison probablement ratée' : ''}.
         </div>
       </div>`
@@ -57,58 +60,38 @@ export function carteHeureLimite() {
   const home = (VILLAGES.find(v => v[0] === REGLAGES.home) || VILLAGES[0])[1],
     m = minutesMaintenant(),
     last = m >= 840 && m <= enMinutes(REGLAGES.close) + 10;
-  let from = '';
-  if (!MA_POSITION) {
-    const o = [...$('#rFrom').options].filter(x => x.value && !/^(gps|home|pick):$/.test(x.value));
-    if (!o.some(x => x.value === departHeureLimite)) departHeureLimite = '';
-    // pas de point imposé par défaut : sinon la carte affichait une erreur avant tout choix
-    from = html`<label for="tdFrom">Depuis</label
-      ><select id="tdFrom">
-        <option value="">Choisir un point de départ…</option>
-        ${o.map(x => html`<option value="${x.value}" ${x.value === departHeureLimite ? ' selected' : ''}>${x.textContent}</option>`)}</select
-      >${GPS_DISPONIBLE ? brut('<button class="btn ghost mt8" data-tact="gps">Utiliser ma position</button>') : ''}`;
-  }
   return bloc(
     html`Rentrer à la maison <small class="resume" id="tdHomeSum"></small>`,
     html`<p class="small mt0">
-        Vers <b>${home}</b> : liaisons jusqu'à ${REGLAGES.link}, autres remontées jusqu'à ${REGLAGES.close} au plus tard
-        (réglables dans « Séjour »). Certaines ferment plus tôt : heure sur leur fiche, à vérifier sur place.
+        Vers <b>${home}</b>, depuis votre dernière position connue. Liaisons jusqu'à ${REGLAGES.link}, autres remontées
+        jusqu'à ${REGLAGES.close} au plus tard (réglables dans « Séjour »).
       </p>
-      ${from}
-      <div id="tdDead"><div id="tdDeadR">${MA_POSITION ? squelette('Calcul…', 2) : ''}</div></div>
-      <button class="btn ghost w100 mt8" data-tact="homego">Itinéraire vers la maison</button>${
+      <div id="tdDead">
+        <div id="tdDeadR">
+          ${
+            positionConnue()
+              ? squelette('Calcul…', 2)
+              : brut('<p class="small">Pas encore de position : le GPS la fournit dès qu’il capte.</p>')
+          }
+        </div>
+      </div>
+      <button class="btn acc w100 mt8" data-tact="homego">Créer le trajet retour</button>${
         last
           ? html`<h4 class="sub">Dernière descente idéale</h4>
               <div id="tdLast">
-                ${MA_POSITION ? squelette('Calcul…', 2) : brut('<p class="small">La plus belle descente qui finit à la maison : elle se calcule depuis votre position GPS.</p>')}
+                ${positionConnue() ? squelette('Calcul…', 2) : brut('<p class="small">La plus belle descente qui finit à la maison : elle se calcule depuis votre position GPS.</p>')}
               </div>`
           : ''
       }`,
     'tdHome'
   );
 }
-export let departHeureLimite = '';
-document.addEventListener('change', e => {
-  if (e.target && e.target.id === 'tdFrom') {
-    departHeureLimite = e.target.value;
-    heureLimiteMaison();
-  }
-});
 export async function calculerHeureLimite() {
-  if (!MA_POSITION) {
-    heureLimiteMaison();
-    return;
-  }
-  const o = $('#tdDeadR');
-  if (!o) return;
-  const f = $('#tdFrom');
-  if (f) {
-    f.previousElementSibling.remove();
-    if (f.nextElementSibling && f.nextElementSibling.dataset.tact === 'gps') f.nextElementSibling.remove();
-    f.remove();
-  }
+  const o = $('#tdDeadR'),
+    P = positionConnue();
+  if (!o || !P) return;
   const G = await reseauOuNul();
-  if (!MA_POSITION || !$('#tdDeadR')) return;
+  if (!$('#tdDeadR') || !positionConnue()) return;
   // avant : « Calcul… » restait affiché sans fin
   if (!G) {
     reseauAbsent($('#tdDeadR'), calculerHeureLimite);
@@ -116,7 +99,7 @@ export async function calculerHeureLimite() {
   }
   const src = noeudsDuLieu(G, 'gps:', true),
     dst = noeudsDuLieu(G, 'home:');
-  if (!positionFiable(MA_POSITION)) {
+  if (!positionFiable(P)) {
     resumeRetourMaison(null);
     o.innerHTML = brut(
       '<div class="warn">Position GPS trop imprécise pour calculer l’heure de retour : réessayez à découvert.</div>'
@@ -138,7 +121,7 @@ export async function calculerHeureLimite() {
     o.innerHTML = brut('<div class="warn">Pas de trajet vers la maison à votre niveau depuis votre position.</div>');
     return;
   }
-  o.innerHTML = heureLimiteHTML(D, true);
+  o.innerHTML = heureLimiteHTML(D);
 }
 // L'essentiel du retour dans le titre de la carte « Rentrer à la maison », lisible même repliée
 function resumeRetourMaison(D) {
@@ -151,34 +134,4 @@ function resumeRetourMaison(D) {
   else if (D.bus !== null) el.textContent = '· train violet avant ' + heureTexte(D.bus);
   else el.textContent = '· retour difficile';
 }
-export const changerDepartHeureLimite = v => (departHeureLimite = v); // pour les tests
-
-export async function heureLimiteMaison() {
-  const out = $('#tdDeadR'),
-    sel = $('#tdFrom');
-  if (!out || !sel || MA_POSITION) return;
-  const G = await reseauOuNul();
-  if (!$('#tdDeadR')) return;
-  if (!G) {
-    if (sel.value) reseauAbsent($('#tdDeadR'), heureLimiteMaison);
-    return;
-  }
-  const src = noeudsDuLieu(G, sel.value, true),
-    dst = noeudsDuLieu(G, 'home:');
-  if (!src.length) {
-    out.innerHTML = '';
-    return;
-  }
-  if (src.some(s => dst.includes(s))) {
-    out.innerHTML = brut('<p class="small">Le départ choisi est déjà à la maison.</p>');
-    return;
-  }
-  const D = dernierDepart(G, src, dst, REGLAGES.lvl);
-  resumeRetourMaison(D);
-  if (!D) {
-    out.innerHTML = brut('<div class="warn">Pas de trajet vers la maison à ce niveau depuis ce point.</div>');
-    return;
-  }
-  out.innerHTML = heureLimiteHTML(D, false); // affichage commun avec le calcul depuis la position GPS
-}
-ecouter('heure-limite', heureLimiteMaison);
+ecouter('heure-limite', calculerHeureLimite);

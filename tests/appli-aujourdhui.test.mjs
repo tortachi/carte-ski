@@ -151,22 +151,21 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
     wx: 1,
     heure: 1,
     actualiser: 1,
-    depart: '',
+    depart: 'absent',
     erreur: false
   });
 });
 
-test('Aujourd’hui : « Itinéraire vers la maison » remplit « Aller à… »', async () => {
+test('Aujourd’hui : « Créer le trajet retour » remplit « Aller à… » depuis la dernière position', async () => {
   const r = await page.evaluate(() => {
     afficherEcran('vToday');
-    departHeureLimite = '';
+    const [x, y] = centreDe(parId[REMONTEES[0].id]);
+    changerMA_POSITION({ x, y, acc: 8, t: Date.now() });
+    afficherAujourdhui();
     $('[data-tact=homego]').click();
-    const sansDepart = /D'où partez-vous/.test($('#rOut').textContent);
-    departHeureLimite = 'v:lac';
-    $('[data-tact=homego]').click();
-    return { sansDepart, de: $('#rFrom').value, a: $('#rTo').value, ouvert: $('#tdItin').open };
+    return { de: $('#rFrom').value, a: $('#rTo').value, ouvert: $('#tdItin').open };
   });
-  assert.deepEqual(r, { sansDepart: true, de: 'v:lac', a: 'home:', ouvert: true });
+  assert.deepEqual(r, { de: 'gps:', a: 'home:', ouvert: true });
   await page.waitForFunction(() => !/Calcul…/.test($('#rOut').textContent));
   assert.match(await page.evaluate(() => $('#rOut').textContent), /arrivée/);
 });
@@ -313,4 +312,17 @@ test('Aujourd’hui : la carte utile au moment de la journée s’ouvre d’elle
   assert.deepEqual(await ouvert('2027-03-22T15:40:00+01:00'), ['tdItin']); // l'après-midi : rentrer (dans la même carte)
   assert.deepEqual(await ouvert('2027-03-22T20:00:00+01:00'), ['tdWx']); // le soir : la météo de demain
   assert.deepEqual(await ouvert('2027-02-10T19:00:00+01:00'), []); // avant le séjour : rien d'imposé
+});
+
+test('Aujourd’hui : « Maintenant » revient à l’heure actuelle ; plus de plan soleil de la journée', async () => {
+  const r = await page.evaluate(() => {
+    afficherEcran('vToday');
+    const c = $('#cT');
+    c.value = '15:00';
+    c.dispatchEvent(new Event('change', { bubbles: true }));
+    const avant = !!$('[data-tact=ctnow]');
+    $('[data-tact=ctnow]').click();
+    return { avant, apres: !$('[data-tact=ctnow]'), plan: !!$('#cPlanD') };
+  });
+  assert.deepEqual(r, { avant: true, apres: true, plan: false });
 });
