@@ -71,7 +71,8 @@ requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle versio
 ### Sécurité
 
 `index.html` déclare une politique de sécurité (CSP). Elle n'autorise que les scripts du site (pas de
-`onclick="…"` ni de `<script>` écrit dans la page) et ne laisse contacter qu'Open-Meteo et l'IGN. Pour un
+`onclick="…"` ni de `<script>` écrit dans la page) et ne laisse contacter qu'Open-Meteo, l'IGN et le
+fichier `remontees.json` de ce dépôt (raw.githubusercontent.com). Pour un
 nouveau site externe, l'ajouter dans la balise `Content-Security-Policy`, sinon il sera bloqué.
 
 Les styles aussi ne viennent que des fichiers du site : pas de `style="…"` dans le HTML ni dans les gabarits

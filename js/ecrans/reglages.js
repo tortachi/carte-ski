@@ -5,9 +5,10 @@ import { NOM_COULEUR, NOM_GROUPE, TYPES_POINTS } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
 import { $, avertir, brut, choisir, estHeure, estJour, html, largeurBarres } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
+import { SAISON } from '../base/saison.js';
 import { cles, ecrire, supprimer } from '../base/stockage.js';
 import { changerSejour, faites, favoris, mesPoints, PISTES, REGLAGES, SEJOUR, trouverElement } from '../etat.js';
-import { changerENREGISTREMENT, oublierTrace } from '../gps/suivi.js';
+import { changerENREGISTREMENT, oublierPosition, oublierTrace } from '../gps/suivi.js';
 import { afficherPlanning } from '../ski/planning.js';
 import { remplirLieux } from '../trajet/lieux.js';
 import { afficherCarnet } from './carnet.js';
@@ -113,6 +114,9 @@ $('#sPace').onclick = e => {
   enregistrerReglages();
   afficherSejour();
 };
+// Infos pratiques : horaires du train violet, ceux du calcul de trajet (js/base/saison.js)
+for (const sens of ['versVal', 'versTignes'])
+  $('#train-' + sens).textContent = SAISON.trainViolet[sens].map(h => h.replace(/^0/, '')).join(', ');
 $('#reset').onclick = () => $('#dlgReset').classList.add('on');
 $('#rCancel').onclick = () => $('#dlgReset').classList.remove('on');
 // Tout effacer : toutes les données du séjour (aussi les anciennes clés tvi2.*, sinon la migration
@@ -137,6 +141,7 @@ $('#fReset').addEventListener('submit', e => {
   // la trace GPS gardée en mémoire ne doit pas être réécrite juste avant le rechargement
   changerENREGISTREMENT(false);
   oublierTrace();
+  oublierPosition();
   clesAEffacer().forEach(supprimer);
   $('#dlgReset').classList.remove('on');
   avertir('Données effacées, rechargement…');

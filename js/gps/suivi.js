@@ -160,7 +160,9 @@ export function ficheMaPosition() {
       ${
         GPS_QUALITE.niveau === 'bonne'
           ? 'Position récente et assez précise pour démarrer ou guider un trajet.'
-          : 'Position insuffisante : choisissez un village ou une remontée avant de partir.'
+          : GPS_QUALITE.niveau === 'acceptable'
+            ? 'Position utilisable, mais pas très précise : vérifiez qu’elle tombe sur la bonne piste.'
+            : 'Position insuffisante : choisissez un village ou une remontée avant de partir.'
       }
     </p>
     <div class="row">
@@ -294,9 +296,17 @@ document.addEventListener('visibilitychange', () => {
 /* Dernière position gardée pour le SOS si la page est rechargée (mise à jour, ou iOS qui la ferme pendant l'appel au
  * 112). Dans sessionStorage : elle disparaît avec l'onglet, et n'est ni dans les sauvegardes ni envoyée. */
 const CLE_POSITION = 'tvi3.pos';
+let positionOubliee = false;
+// « Tout effacer » : la position gardée aussi, et elle n'est pas réécrite pendant le rechargement
+export function oublierPosition() {
+  positionOubliee = true;
+  try {
+    sessionStorage.removeItem(CLE_POSITION);
+  } catch (e) {}
+}
 function garderPosition() {
   try {
-    if (DERNIERE_POSITION) sessionStorage.setItem(CLE_POSITION, JSON.stringify(DERNIERE_POSITION));
+    if (DERNIERE_POSITION && !positionOubliee) sessionStorage.setItem(CLE_POSITION, JSON.stringify(DERNIERE_POSITION));
   } catch (e) {} // stockage refusé : elle reste en mémoire
 }
 document.addEventListener('visibilitychange', () => document.hidden && garderPosition());

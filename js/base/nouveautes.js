@@ -26,6 +26,7 @@ export const NOUVEAUTES = [
       'Sans réseau, la prévision de vent du matin compte encore l’après-midi ; son âge est affiché.',
       'GPS trop imprécis ou perdu : le guidage et l’heure de retour le disent, au lieu de calculer depuis un mauvais endroit.',
       'Guidage : l’écran reste allumé.',
+      'SOS loin du domaine : le message ne cite plus de piste ni de remontée, seulement votre position.',
       'Aucun retour possible à votre niveau : la carte vous prévient.',
       'Le soir, un trajet pour demain matin ne tient plus compte des remontées fermées pour la nuit.',
       'Mises à jour plus légères, sans perdre la carte hors ligne sur un réseau faible, et jamais pendant un SOS.'
