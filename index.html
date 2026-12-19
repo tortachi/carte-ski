@@ -87,7 +87,8 @@
 <section class="view" id="vToday" aria-label="Aujourd'hui"><div class="wrap">
   <!-- Aujourd'hui réunit tout ce qui sert dans la journée (l'ancien onglet « Trajet » y est intégré) -->
   <div id="tdTop"><div class="sk" role="status"><span class="vh">Chargement…</span><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i></div></div>
-  <details class="card tdsec" id="tdGo" open><summary><h3>Aller à…</h3></summary>
+  <details class="card tdsec" id="tdItin" open><summary><h3>Gestion de l'itinéraire <small class="small" id="tdItinSum"></small></h3></summary>
+  <h4 class="sub">Aller à…</h4>
   <div id="itA">
     <div class="fld"><label for="rFrom">De</label><select id="rFrom"></select><button class="tg" type="button" data-chercher="from" aria-label="Chercher le départ par son nom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
     <div class="fld"><label for="rTo">À</label><select id="rTo" aria-describedby="rToErr"></select><button class="tg" type="button" data-chercher="to" aria-label="Chercher l'arrivée par son nom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
@@ -103,24 +104,7 @@
     <button class="btn acc w100 mt10" id="rGo">Calculer l'itinéraire</button>
     <div id="rOut"></div>
   </div>
-  </details>
-  <details class="card tdsec" id="tdDay"><summary><h3>Ma journée <small id="tdDaySum" class="small"></small></h3></summary>
-  <div id="itJ">
-    <div id="tdIdeaBox"></div>
-    <details class="more" id="itIdeas"><summary>Autres idées de journée</summary><div class="mt8" id="itList"></div></details>
-    <h4 class="sub">Ma journée sur mesure</h4>
-    <div class="fld"><label for="dFrom">De</label><select id="dFrom"></select><input type="time" id="dDep" class="w62e" aria-label="Heure de départ"></div>
-    <h4 class="sub">Pistes à faire <span class="small" id="dCount"></span></h4>
-    <div id="dList"></div>
-    <div class="nowrap mt6 row"><select id="dAdd" aria-label="Ajouter une piste"></select><button class="btn ghost fnone" id="dAddB">Ajouter</button></div>
-    <div class="row mt6"><button class="btn ghost" id="dSugg">Suggérer selon la neige</button><button class="btn ghost" id="dClear">Vider</button></div>
-    <h4 class="sub">Déjeuner</h4>
-    <select id="dLunch" aria-label="Restaurant" class="mb8"></select><div class="row nowrap"><label for="dLunchT" class="small fnone">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" class="w7e fnone" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
-    <label class="chk"><input type="checkbox" id="dSnow" checked> Tenir compte du soleil et de la neige</label>
-    <label class="chk"><input type="checkbox" class="noBus" id="dNoBus"> Sans navette ni train (à skis et à pied)</label>
-    <button class="w100 mt10 btn acc" id="dGo">Calculer l'ordre et les horaires</button>
-    <div id="dOut"></div>
-  </div>
+  <div id="tdItinOut"></div>
   </details>
   <div id="tdOut"></div>
 </div></section>
@@ -153,10 +137,30 @@
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
-  <div class="secnav" role="navigation" aria-label="Sections de Mon séjour"><a href="#sPlan">Planning</a><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Pratique</a><a href="#sReg">Réglages</a><a href="#sBk">Données</a></div>
+  <div class="secnav" role="navigation" aria-label="Sections de Mon séjour"><a href="#sPlan">Planning</a><a href="#sJournee">Ma journée</a><a href="#sJours">Journées</a><a href="#sLieux">Lieux</a><a href="#sInfos">Pratique</a><a href="#sReg">Réglages</a><a href="#sBk">Données</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
   <div class="grp" id="sPlan"><h3>Planning</h3><div id="planOut"></div></div>
+  <div class="grp" id="sJournee">
+  <details class="card tdsec" id="tdDay"><summary><h3>Ma journée <small id="tdDaySum" class="small"></small></h3></summary>
+  <div id="itJ">
+    <div id="tdIdeaBox"></div>
+    <details class="more" id="itIdeas"><summary>Autres idées de journée</summary><div class="mt8" id="itList"></div></details>
+    <h4 class="sub">Ma journée sur mesure</h4>
+    <div class="fld"><label for="dFrom">De</label><select id="dFrom"></select><input type="time" id="dDep" class="w62e" aria-label="Heure de départ"></div>
+    <h4 class="sub">Pistes à faire <span class="small" id="dCount"></span></h4>
+    <div id="dList"></div>
+    <div class="nowrap mt6 row"><select id="dAdd" aria-label="Ajouter une piste"></select><button class="btn ghost fnone" id="dAddB">Ajouter</button></div>
+    <div class="row mt6"><button class="btn ghost" id="dSugg">Suggérer selon la neige</button><button class="btn ghost" id="dClear">Vider</button></div>
+    <h4 class="sub">Déjeuner</h4>
+    <select id="dLunch" aria-label="Restaurant" class="mb8"></select><div class="row nowrap"><label for="dLunchT" class="small fnone">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" class="w7e fnone" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
+    <label class="chk"><input type="checkbox" id="dSnow" checked> Tenir compte du soleil et de la neige</label>
+    <label class="chk"><input type="checkbox" class="noBus" id="dNoBus"> Sans navette ni train (à skis et à pied)</label>
+    <button class="w100 mt10 btn acc" id="dGo">Calculer l'ordre et les horaires</button>
+    <div id="dOut"></div>
+  </div>
+  </details>
+  </div>
   <div class="grp" id="sJours"><h3>Mes journées</h3>
    <div class="pad10 card" id="gpsCard" hidden><div class="row between"><h4 class="sub m0">Enregistrer ma journée au GPS</h4><button class="btn acc" id="trkB">Démarrer</button></div>
     <p id="trkNote">L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe.</p>

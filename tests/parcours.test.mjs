@@ -119,7 +119,7 @@ test('trajet : arrivée choisie par son nom, résultat qui suit les changements'
   const { page, errors } = await ouvrir();
   await page.evaluate(() => {
     afficherEcran('vToday');
-    $('#tdGo').open = true;
+    $('#tdItin').open = true;
   });
   await page.click('[data-chercher=to]');
   assert.equal(await page.textContent('#srchT'), "Choisir l'arrivée");

@@ -15,6 +15,7 @@ export function carteInstallation() {
     lire('tvi3.instOk', false)
   )
     return '';
+  // repliée : la consigne se lit d'un toucher, sans encombrer l'écran à chaque ouverture
   return carteJour(
     'Installer la carte',
     html`<p>
@@ -27,7 +28,9 @@ export function carteInstallation() {
         }
         Elle marchera sans réseau ; ouvrez-la ensuite toujours depuis l'icône.
       </p>
-      <button class="btn ghost" data-tact="instok">C'est fait</button>`
+      <button class="btn ghost" data-tact="instok">C'est fait</button>`,
+    'tdInstall',
+    true
   );
 }
 

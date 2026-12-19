@@ -129,10 +129,10 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
     afficherEcran('vToday');
     const n = q => document.querySelectorAll(q).length;
     return {
-      aller: n('#tdGo'),
+      aller: n('#tdItin'),
       mine: n('#tdDay'),
       // « Aller à… » est ouvert d'office pendant le séjour seulement (un test précédent a changé les dates)
-      ouvert: $('#tdGo').open === (aujourdhui() >= SEJOUR.from && aujourdhui() <= SEJOUR.to),
+      ouvert: $('#tdItin').open === (aujourdhui() >= SEJOUR.from && aujourdhui() <= SEJOUR.to),
       best: n('#tdBest'),
       wx: n('#tdWx'),
       heure: n('#cT'),
@@ -164,7 +164,7 @@ test('Aujourd’hui : « Itinéraire vers la maison » remplit « Aller à… »
     const sansDepart = /D'où partez-vous/.test($('#rOut').textContent);
     departHeureLimite = 'v:lac';
     $('[data-tact=homego]').click();
-    return { sansDepart, de: $('#rFrom').value, a: $('#rTo').value, ouvert: $('#tdGo').open };
+    return { sansDepart, de: $('#rFrom').value, a: $('#rTo').value, ouvert: $('#tdItin').open };
   });
   assert.deepEqual(r, { sansDepart: true, de: 'v:lac', a: 'home:', ouvert: true });
   await page.waitForFunction(() => !/Calcul…/.test($('#rOut').textContent));
@@ -177,12 +177,12 @@ test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', 
     modeIdees('J');
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)));
     return {
-      repliables: ['#tdHome', '#tdBest', '#tdWx'].map(q => $(q) && $(q).tagName),
+      repliables: ['#tdItin', '#tdWx'].map(q => $(q) && $(q).tagName),
       main: document.querySelector('main').scrollTop,
       journee: $('#tdDay').open
     };
   });
-  assert.deepEqual(r, { repliables: ['DETAILS', 'DETAILS', 'DETAILS'], main: 0, journee: true });
+  assert.deepEqual(r, { repliables: ['DETAILS', 'DETAILS'], main: 0, journee: true });
 });
 
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
@@ -300,13 +300,13 @@ test('Aujourd’hui : la carte utile au moment de la journée s’ouvre d’elle
     const { page: p } = await openApp(browser, server.url, { date });
     const r = await p.evaluate(() => {
       afficherEcran('vToday');
-      return ['tdGo', 'tdDay', 'tdHome', 'tdWx'].filter(id => $('#' + id) && $('#' + id).open);
+      return ['tdItin', 'tdWx'].filter(id => $('#' + id) && $('#' + id).open);
     });
     await p.close();
     return r;
   };
-  assert.deepEqual(await ouvert('2027-03-22T10:30:00+01:00'), ['tdGo']); // en journée : aller quelque part
-  assert.deepEqual(await ouvert('2027-03-22T15:40:00+01:00'), ['tdHome']); // l'après-midi : rentrer
+  assert.deepEqual(await ouvert('2027-03-22T10:30:00+01:00'), ['tdItin']); // en journée : aller quelque part
+  assert.deepEqual(await ouvert('2027-03-22T15:40:00+01:00'), ['tdItin']); // l'après-midi : rentrer (dans la même carte)
   assert.deepEqual(await ouvert('2027-03-22T20:00:00+01:00'), ['tdWx']); // le soir : la météo de demain
   assert.deepEqual(await ouvert('2027-02-10T19:00:00+01:00'), []); // avant le séjour : rien d'imposé
 });
