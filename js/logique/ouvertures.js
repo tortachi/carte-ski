@@ -49,7 +49,7 @@ import { enMinutes, estHeure } from '../base/outils.js';
  * @property {Uint8Array} incertaine 1 = état douteux : petite pénalité pour préférer un trajet sûr
  */
 
-export const CODES_ETAT = /** @type {CodeEtat[]} */ (['o', 'f', 'p', 'r', 's', 'x', '?']);
+const CODES_ETAT = /** @type {CodeEtat[]} */ (['o', 'f', 'p', 'r', 's', 'x', '?']);
 // codes qui rendent une remontée inutilisable pour le calcul de trajet
 export const CODES_FERMES = new Set(['f', 's', 'x']);
 // âge maximal de l'état publié, en minutes, pour s'y fier (les tâches planifiées de GitHub ont du retard)

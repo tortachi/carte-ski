@@ -92,11 +92,11 @@ export async function ouvrirSchema() {
   dessinerPosition();
   signaler('schema'); // remontées fermées marquées sur le plan (js/ouvertures/carte-ouvertures.js)
 }
-export function fermerSchema() {
+function fermerSchema() {
   vue.classList.remove('on');
   fermerFiche();
 }
-export const schemaOuvert = () => vue.classList.contains('on');
+const schemaOuvert = () => vue.classList.contains('on');
 
 $('#bSch').onclick = ouvrirSchema;
 $('#xsch').onclick = fermerSchema;

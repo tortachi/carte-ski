@@ -56,7 +56,7 @@ export async function statsTrace(pts) {
   }
   return { dist, desc, asc, vmax, dur: pts.length ? pts[pts.length - 1][0] - pts[0][0] : 0 };
 }
-export async function reconnaitrePistes(day) {
+async function reconnaitrePistes(day) {
   const all = lireTrace(day);
   if (all.length < 10) return 0;
   try {
@@ -117,7 +117,7 @@ export function noteEnregistrement() {
           )
     }`;
 }
-export async function afficherTraceEnCours() {
+async function afficherTraceEnCours() {
   // chiffres de l'enregistrement en cours seulement ; ceux du séjour sont en haut de l'écran Séjour
   $('#trkStats').hidden = !ENREGISTREMENT;
   if (!ENREGISTREMENT) return;

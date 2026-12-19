@@ -150,7 +150,6 @@ export const SENTIERS_PIETONS = [
   ['cema', 'top', "vallon de l'iseran", 'top']
 ];
 /** Façons de se déplacer : seul le ski emprunte les pistes ; les autres ne prennent que les remontées permises. */
-export const MODES = { ski: 'Ski', fond: 'Ski de fond', pieton: 'Piéton' };
 // corrige pistes, remontées et points (data.json) d'après le plan officiel ; appelé par remplirEtat (js/etat.js)
 export function corrigerAvecPlan(PI, LI, PO) {
   PI.forEach(p => {

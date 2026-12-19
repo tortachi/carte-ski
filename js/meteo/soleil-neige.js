@@ -101,7 +101,7 @@ export function meilleuresPistes(m, n, excl) {
     .slice(0, n);
 }
 /* ---- Carte « Où skier » : une heure au choix (maintenant par défaut), les meilleures pistes, le plan soleil ---- */
-export let HEURE_CONDITIONS = null; // heure choisie en minutes ; null = maintenant (suit l'heure qui passe)
+let HEURE_CONDITIONS = null; // heure choisie en minutes ; null = maintenant (suit l'heure qui passe)
 const heureConditionsParDefaut = () => Math.min(Math.max(minutesMaintenant(), 540), 1020);
 export const minutesConditions = () => (HEURE_CONDITIONS === null ? heureConditionsParDefaut() : HEURE_CONDITIONS);
 const ligneConditions = ({ p, o, s }, sunTxt) =>

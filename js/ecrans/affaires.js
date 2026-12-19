@@ -23,7 +23,7 @@ const AFFAIRES = [
   "Pièce d'identité, carte bancaire",
   'DVA, pelle, sonde (hors-piste uniquement)'
 ];
-export function afficherAffaires() {
+function afficherAffaires() {
   const P = objet(lire('tvi3.pack', {}));
   const packN = () => {
     const n = AFFAIRES.filter((t, i) => P[i]).length;
