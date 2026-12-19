@@ -113,7 +113,7 @@ export function dessinerSchema(svg) {
       ><linearGradient id="scCiel" x1="0" y1="0" x2="0" y2="1"
         ><stop offset="0" stop-color="#b9dcf3" /><stop offset="1" stop-color="#eef7fd" /></linearGradient
       ><linearGradient id="scNeige" x1="0" y1="0" x2="0" y2="1"
-        ><stop offset="0" stop-color="#ffffff" /><stop offset="1" stop-color="#e2ebf1" /></linearGradient
+        ><stop offset="0" stop-color="#eef5f9" /><stop offset="1" stop-color="#b3c7d4" /></linearGradient
     ></defs>
     <rect class="sc-ciel" x="${f1(cadre.x)}" y="${f1(cadre.y)}" width="${f1(cadre.l)}" height="${f1(cadre.h)}" />
     <g>${relief()}</g>

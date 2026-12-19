@@ -5,9 +5,9 @@ main:has(#vsch.on) .sheet{max-height:55%}
 #schScroll{position:absolute;inset:0;overflow:auto;display:flex;touch-action:pan-x pan-y;overscroll-behavior:contain}
 #schSvg{display:block;flex:none;margin:auto;font-family:Barlow,sans-serif}
 #schSvg path,#schSvg circle{vector-effect:non-scaling-stroke}
-#vsch .sc-ciel{fill:url(#scCiel)}#vsch .sc-fond{fill:url(#scNeige)}#vsch .sc-crete{fill:none;stroke:#a9bccb;stroke-width:.7}
+#vsch .sc-ciel{fill:url(#scCiel)}#vsch .sc-fond{fill:url(#scNeige)}#vsch .sc-crete{fill:none;stroke:#6f8898;stroke-width:.9}
 #vsch .sp path,#vsch .sl path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-#vsch .sc-case{stroke:#fff;stroke-width:6}#vsch .sc-pz{stroke-width:3}
+#vsch .sc-case{stroke:#10212c;stroke-opacity:.55;stroke-width:7}#vsch .sc-pz{stroke-width:4}
 #vsch .pv .sc-pz{stroke:var(--v)}#vsch .pb .sc-pz{stroke:var(--b)}#vsch .pr .sc-pz{stroke:var(--r)}#vsch .pn .sc-pz{stroke:var(--n);stroke-width:3.4}
 #vsch .pf .sc-pz{stroke:var(--n);stroke-dasharray:6 4}#vsch .ph .sc-pz{stroke:var(--h);stroke-dasharray:0 6;stroke-width:3.6}
 #vsch .sc-lf{stroke:#1d2b33;stroke-width:1.8}#vsch .sc-gare{fill:#fff;stroke:#1d2b33;stroke-width:1.5}#vsch .sc-gare.h{fill:#1d2b33}
