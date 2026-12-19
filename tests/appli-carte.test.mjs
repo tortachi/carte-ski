@@ -50,6 +50,7 @@ test('Chercher : le menu « Afficher » ne garde qu’une couleur de piste ou un
 
 test('plan schématique : s’ouvre, étiquettes sans chevauchement, toucher = fiche, calques respectés, retour', async () => {
   await page.evaluate(() => afficherEcran('vMap'));
+  await page.click('#bVue');
   await page.click('#bSch');
   await page.waitForSelector('#schE .se', { state: 'attached' });
   const r = await page.evaluate(() => {
@@ -244,4 +245,15 @@ test('restaurants : lien vers les avis, et prix indicatif seulement s’il est r
   );
   assert.equal(r.prix0, false);
   assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
+});
+
+test('menu Vue : Schéma, 3D et zoom regroupés ; le zoom le laisse ouvert, Échap le ferme', async () => {
+  await page.evaluate(() => afficherEcran('vMap'));
+  await page.click('#bVue');
+  const ouvert = await page.evaluate(() => !$('#vueM').hidden && $('#bVue').getAttribute('aria-expanded') === 'true');
+  await page.click('#zin');
+  const apresZoom = await page.evaluate(() => !$('#vueM').hidden);
+  await page.keyboard.press('Escape');
+  const ferme = await page.evaluate(() => $('#vueM').hidden && $('#bVue').getAttribute('aria-expanded') === 'false');
+  assert.deepEqual({ ouvert, apresZoom, ferme }, { ouvert: true, apresZoom: true, ferme: true });
 });

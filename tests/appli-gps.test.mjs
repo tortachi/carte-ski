@@ -266,7 +266,7 @@ test('retour : vent fort, l’alerte reste rouge après l’heure prudente et l�
     const place = await p.evaluate(() => {
       afficherEcran('vMap');
       const b = $('#retPill'),
-        z = $('#zout').getBoundingClientRect();
+        z = $('#bVue').getBoundingClientRect();
       return { entier: b.scrollHeight <= b.clientHeight + 1, libre: b.getBoundingClientRect().right <= z.left };
     });
     assert.deepEqual(place, { entier: true, libre: true });

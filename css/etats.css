@@ -11,7 +11,7 @@
 .vide{text-align:center;padding:28px 12px;border:2px dashed var(--line);border-radius:14px;margin-top:8px}.vide b{font-size:17px;overflow-wrap:anywhere}.vide p{color:var(--mute);margin:6px 0 14px}
 .card .champ-err{margin:-2px 0 8px calc(3.2em + 8px);font-weight:600;font-size:15px;color:var(--rouge)}[aria-invalid=true]{border:2px solid var(--rouge)!important}
 #toast{position:fixed;left:10px;right:10px;margin:0 auto;width:fit-content;max-width:min(480px,calc(100% - 20px));bottom:calc(66px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;background:#10212c;color:#fff;border-radius:12px;padding:2px 2px 2px 16px;font-weight:600;line-height:1.35;box-shadow:0 4px 16px #0005}#toast span{padding:8px 0}
-body:has(#dlBar) #toast{bottom:calc(146px + env(safe-area-inset-bottom))}body.gloves #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+body:has(#dlBar) #toast{bottom:calc(146px + env(safe-area-inset-bottom))}body:has(#vMap.on) #toast{right:70px}body:has(#vMap.on) #dlBar{right:70px}body.gloves #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
 
 /* ================= Chercher : groupes repliés ================= */
 #list details.grp{border-bottom:1px solid var(--line)}#list details.grp>summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;list-style:none}#list summary::-webkit-details-marker{display:none}#list summary h3{margin:0}

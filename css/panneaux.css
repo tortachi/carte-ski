@@ -34,7 +34,7 @@ nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 /* Aujourd'hui */
 .tdh::first-letter{text-transform:uppercase}
 /* la dernière carte reste accessible au-dessus de la barre d'onglets et des messages */
-#vToday{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#vToday,#vMe,#vList{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 details.more{margin-top:6px;border-top:1px solid var(--line)}details.more>summary{cursor:pointer;list-style:none;font-weight:600;padding:10px 0;min-height:44px;color:var(--ink)}details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:"▸ ";color:var(--mute)}details.more[open]>summary::before{content:"▾ "}
 .cthead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}.cthead input{width:7.2em;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
 .tdwx{display:grid;grid-template-columns:minmax(0,1fr) 3em;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
@@ -92,3 +92,10 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
  #toast{right:calc(var(--pw) + 10px);bottom:40px}
 }
 @media (min-width:1400px) and (min-height:560px){:root{--pw:480px}}
+/* pastille de couleur : même couleur et même lettre que le point sur la carte */
+.pastille{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;color:#fff;font:700 12px/1 "Barlow Condensed";font-style:normal;margin-right:6px;flex:none}
+/* titres des trois groupes de Séjour */
+#vMe h2.sgrp{margin:24px 0 0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.stats>p{grid-column:1/-1;margin:0}
+/* filtres « le plus proche » : pastille au-dessus du nom, le nom tient sur une ligne */
+#nearTabs button{flex-direction:column;justify-content:center;gap:4px;height:auto;min-height:60px;padding:6px 2px;font-size:13px}#nearTabs .pastille{margin:0}
