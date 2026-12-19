@@ -59,19 +59,18 @@ function boutonFavori(id) {
 // Même disposition pour toutes les fiches : « Y aller », puis les 2 actions propres à l'élément,
 // le reste (favori d'une piste, partir d'ici, envoyer) sous « Plus… »
 function boutonsFiche(id, main) {
-  const vis = [html`<button class="btn acc" data-act="goto" data-id="${id}">Y aller</button>`, ...main.slice(0, 2)],
+  const vis = main.slice(0, 2),
     more = [
       ...main.slice(2),
       html`<button class="btn ghost" data-act="from" data-id="${id}">Partir d'ici</button>`,
       html`<button class="btn ghost" data-tact="rdv" data-id="${id}">Envoyer à l'autre</button>`
     ];
-  return html`<div class="row">
-    ${vis}
+  return html`<button class="btn acc w100" data-act="goto" data-id="${id}">Y aller</button>
+    ${vis.length ? html`<div class="row fiche-sec mt6">${vis}</div>` : ''}
     <details class="plus">
       <summary class="btn ghost">Plus…</summary>
       <div class="row">${more}</div>
-    </details>
-  </div>`;
+    </details>`;
 }
 function profilSvg(p) {
   const z = p.pr;

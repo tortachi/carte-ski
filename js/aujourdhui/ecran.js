@@ -53,7 +53,7 @@ import {
   listePistesIdee,
   momentDeLaJournee
 } from './cartes.js';
-import { carteInstallation, etiquetteReseau } from './installation.js';
+import { afficherInstallation, etiquetteReseau } from './installation.js';
 import { cartePret, pretGps, verifierPret } from './pret.js';
 import {
   actionRendezVous,
@@ -162,11 +162,9 @@ export function afficherAujourdhui() {
     ...document.querySelectorAll('#tdTop details[open][id], #tdOut details[open][id], #tdItinOut details[open][id]')
   ].map(d => d.id);
   $('#tdTop').innerHTML =
-    html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteInstallation()}${carteSauvegarde()}${carteResume()}`;
+    html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteSauvegarde()}${carteResume()}`;
   $('#tdItinOut').innerHTML = html`${itin.map(k => F[k]())}`;
-  // titre de la carte, lisible repliée : le mode et l'heure de départ choisis dans « Options »
-  const mode = $('#rOptSum').textContent;
-  $('#tdItinSum').textContent = mode ? '· ' + mode : '';
+
   // la météo : après la carte « Itinéraire », sauf le soir où elle passe devant
   $('#tdOut').innerHTML = carteMeteoJour(true);
   if (slot === 'eve') $('#tdItin').before($('#tdOut'));
@@ -247,6 +245,7 @@ document.addEventListener('click', e => {
   if (a === 'instok') {
     ecrire('tvi3.instOk', true);
     afficherAujourdhui();
+    afficherInstallation();
     return;
   }
   if (a === 'wx') telechargerMeteo(true);
@@ -354,3 +353,4 @@ ecouter('aujourdhui', () => {
 });
 // « Ma journée » vit dans Séjour : son idée du jour et son résumé se mettent à jour à l'ouverture de Séjour
 quandEcran('vMe', carteMesPoints);
+quandEcran('vMe', afficherInstallation);

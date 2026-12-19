@@ -4,7 +4,7 @@
  */
 import { CADRE_GEO, projeter, RANG_COULEUR } from '../base/constantes.js';
 import { signaler } from '../base/evenements.js';
-import { $, brut, calqueCarte, carteSvg, enMinutes, heureTexte, html } from '../base/outils.js';
+import { $, calqueCarte, carteSvg, enMinutes, heureTexte, html } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { orientationTexte } from '../carte/relief.js';
@@ -122,13 +122,20 @@ export function conditionsHTML() {
     top = L.slice(0, 5),
     more = L.slice(5);
   return html`<div class="cthead">
-      <label for="cT">À</label><input type="time" id="cT" value="${heureTexte(m)}" step="900" />${
-        HEURE_CONDITIONS !== null ? brut('<button class="mh40 btn ghost" data-tact="ctnow">Maintenant</button>') : ''
-      }
+      <label for="cT">À</label><input type="time" id="cT" value="${heureTexte(m)}" step="900" /><button
+        class="mh40 btn ghost"
+        data-tact="ctnow"
+      >
+        Maintenant
+      </button>
     </div>
     <button class="btn ghost w100 mt6" data-tact="sun">Voir sur la carte</button>
     <p class="small m0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>
-    ${top.map(x => ligneConditions(x, true))}${
+    <details class="more" id="cTopD">
+      <summary>Voir les ${top.length} meilleures pistes</summary>
+      ${top.map(x => ligneConditions(x, true))}
+    </details>
+    ${
       more.length
         ? html`<details class="more" id="cMoreD">
             <summary>${more.length} autres pistes</summary>

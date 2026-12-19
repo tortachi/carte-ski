@@ -20,6 +20,12 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-19',
     points: [
+      'Messages : un seul à la fois, en haut ; l’état de la carte hors ligne s’affiche dans l’en-tête, sans couvrir l’écran.',
+      'SOS : les consignes « Que faire en cas d’accident » passent avant la position à donner.',
+      'Fiche de piste : « Y aller » est le bouton principal, pleine largeur ; les autres actions sont en dessous.',
+      'Aujourd’hui : l’installation de la carte se trouve dans Séjour, « Réglages ».',
+      'Où skier : les 5 meilleures pistes se déplient sur demande, rien n’est ouvert par défaut.',
+      'Séjour : les barres de progression n’apparaissent qu’à partir de la première piste faite.',
       'Aujourd’hui : la dernière carte ne reste plus cachée sous la barre du bas ni sous les messages.',
       'Aujourd’hui : « Aller à… », « Où skier » et « Rentrer à la maison » ne forment plus qu’une carte, « Itinéraire ».',
       '« Ma journée » se trouve maintenant dans Séjour, après le planning.',

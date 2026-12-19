@@ -3,17 +3,7 @@
  */
 import { NOM_COULEUR } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
-import {
-  $,
-  avertir,
-  brut,
-  distanceTexte,
-  dureeTexte,
-  EST_IOS,
-  GPS_DISPONIBLE,
-  html,
-  squelette
-} from '../base/outils.js';
+import { $, avertir, brut, distanceTexte, dureeTexte, EST_IOS, GPS_DISPONIBLE, html } from '../base/outils.js';
 import { pisteLaPlusProche, remonteeLaPlusProche } from '../carte/geometrie.js';
 import { altitudeEn, ALTITUDES, altitudes, deprojeter, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { DERNIERE_POSITION, MA_POSITION, POINTS } from '../etat.js';
@@ -60,7 +50,7 @@ export async function afficherSos() {
           Recherche de votre position… <b>N'attendez pas pour appeler</b> : donnez le nom de la piste et le numéro de la
           balise la plus proche.
         </p>
-        ${squelette('Recherche de votre position…', 2)}`;
+        <p class="small">Position en cours : elle apparaîtra ici dès qu'elle est trouvée.</p>`;
     setTimeout(() => {
       if ($('#vSos').classList.contains('on')) afficherSos();
     }, 4000);

@@ -100,3 +100,5 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 /* filtres « le plus proche » : pastille au-dessus du nom, le nom tient sur une ligne */
 #nearTabs button{flex-direction:column;justify-content:center;gap:4px;height:auto;min-height:60px;padding:6px 2px;font-size:13px}#nearTabs .pastille{margin:0}
 .cthead .btn{flex:none}
+
+.fiche-sec>.btn{flex:1 1 0;min-width:0}
