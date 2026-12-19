@@ -7,7 +7,7 @@
  * Jamais pendant un guidage GPS ni sur l'écran SOS. La page se recharge aussitôt : elle ne mélange jamais son code avec les fichiers
  * d'une autre version (avant, la nouvelle version prenait la main pendant que l'ancien code tournait encore,
  * et la vue 3D chargeait alors les fichiers de la nouvelle). */
-import { $, avertir, EN_LIGNE_HTTPS, html, largeurBarres } from '../base/outils.js';
+import { $, avertir, EN_LIGNE_HTTPS } from '../base/outils.js';
 import { GUIDAGE } from '../etat.js';
 import { ecrireFileTrace, ENREGISTREMENT } from '../gps/suivi.js';
 const SERVICE_WORKER = EN_LIGNE_HTTPS && 'serviceWorker' in navigator ? navigator.serviceWorker : null;
@@ -49,31 +49,16 @@ if (SERVICE_WORKER) {
  * Au premier lancement seulement (aucune version installée), un bandeau prévient (Wi-Fi conseillé) et montre
  * le pourcentage, puis confirme que la carte marche hors ligne. Une mise à jour, elle, reste discrète. */
 const premierLancement = SERVICE_WORKER && !SERVICE_WORKER.controller;
-let bandeauFerme = false; // fermé à la main : le téléchargement continue sans bandeau
+// progression du téléchargement : une ligne dans l'en-tête (pas de message flottant par-dessus l'appli)
 function bandeauTelechargement(fait, total) {
-  if (bandeauFerme) return;
-  let el = $('#dlBar');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'dlBar';
-    el.className = 'dlbar';
-    el.setAttribute('role', 'status');
-    el.innerHTML = html`<span id="dlTxt"></span
-      ><button type="button" id="dlX" aria-label="Masquer, le téléchargement continue">✕</button
-      ><i class="dlp"><b id="dlP" data-w="0"></b></i>`;
-    document.body.appendChild(el);
-    $('#dlX').onclick = () => {
-      bandeauFerme = true;
-      el.remove();
-    };
-  }
+  const el = $('#hstat');
+  if (!el) return;
   const pc = Math.floor((100 * fait) / total);
+  el.hidden = false;
   if (fait >= total) {
-    $('#dlTxt').textContent = 'Carte prête : elle marche maintenant sans réseau.';
-    setTimeout(() => el.remove(), 4000);
-  } else $('#dlTxt').textContent = `Carte hors ligne : ${pc} % · 14 Mo, Wi-Fi conseillé`;
-  $('#dlP').dataset.w = pc;
-  largeurBarres(el);
+    el.textContent = 'Carte prête hors ligne';
+    setTimeout(() => (el.hidden = true), 4000);
+  } else el.textContent = `Carte hors ligne ${pc} %`;
 }
 if (SERVICE_WORKER && premierLancement)
   SERVICE_WORKER.addEventListener('message', e => {
@@ -101,8 +86,7 @@ export function enregistrerServiceWorker() {
     })
     .catch(() => {
       // installation refusée (navigation privée, mémoire pleine) : pas de bandeau bloqué à 0 %
-      if (!$('#dlBar')) return;
-      $('#dlBar').remove();
+      $('#hstat').hidden = true;
       avertir("La carte hors ligne n'a pas pu s'installer : l'appli marche, mais avec du réseau");
     });
 }

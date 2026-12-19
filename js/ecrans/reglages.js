@@ -25,6 +25,7 @@ export function afficherSejour() {
       ><span class="t"><i class="k-${c}" data-w="${t ? (d / t) * 100 : 0}"></i></span><span class="num">${d}/${t}</span>
     </div>`;
   })}`;
+  $('#bars').hidden = !faites.size; // rien de fait : pas de barres à zéro
   largeurBarres($('#bars'));
   const fv = [...favoris].map(trouverElement).filter(Boolean);
   $('#favs').innerHTML = fv.length

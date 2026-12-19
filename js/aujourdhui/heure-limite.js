@@ -63,8 +63,8 @@ export function carteHeureLimite() {
   return bloc(
     html`Rentrer à la maison <small class="resume" id="tdHomeSum"></small>`,
     html`<p class="small mt0">
-        Vers <b>${home}</b>, depuis votre dernière position connue. Liaisons jusqu'à ${REGLAGES.link}, autres remontées
-        jusqu'à ${REGLAGES.close} au plus tard (réglables dans « Séjour »).
+        Vers <b>${home}</b> depuis votre dernière position. Liaisons jusqu'à ${REGLAGES.link}, autres remontées jusqu'à
+        ${REGLAGES.close}.
       </p>
       <div id="tdDead">
         <div id="tdDeadR">

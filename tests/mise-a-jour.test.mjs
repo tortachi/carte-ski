@@ -74,10 +74,9 @@ test('premier lancement : un bandeau montre le téléchargement de la carte hors
   ver = 'aaaaaaaaaa';
   legacy = false;
   const { page, errors } = await openApp(browser, server.url);
-  await page.waitForFunction(() => /Carte prête/.test(document.querySelector('#dlTxt')?.textContent || ''), null, {
+  await page.waitForFunction(() => /Carte prête/.test(document.querySelector('#hstat')?.textContent || ''), null, {
     timeout: 60000
   });
-  assert.equal(await page.$eval('#dlP', e => e.style.width), '100%');
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -179,7 +179,7 @@ export function afficherPlanning() {
         ${w ? html`<b>${meteoCourte(w)}</b><br />` : ''}${manual ? 'Votre choix. ' : w ? raisonSecteur(S, w) + ' ' : ''}${S.s}
         : ${S.d}.
       </p>
-      ${past ? '' : html`<button class="lnk plnk" data-tact="planday" data-id="${S.id}">Préparer cette journée ›</button>`}
+      ${past ? '' : html`<button class="btn acc" data-tact="planday" data-id="${S.id}">Préparer cette journée</button>`}
     </div>`;
   };
   const passes = Object.entries(P).filter(([d]) => d < t);

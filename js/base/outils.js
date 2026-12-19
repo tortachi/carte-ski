@@ -191,7 +191,8 @@ export function avertir(t, garder = false) {
   el.hidden = false;
   clearTimeout(minuterieAvis);
   // 15 caractères par seconde environ, 4 s au moins
-  if (!garder) minuterieAvis = setTimeout(() => (el.hidden = true), Math.max(4000, 1500 + t.length * 65));
+  // tout message se referme seul ; un message à lire (garder) reste un peu plus longtemps
+  minuterieAvis = setTimeout(() => (el.hidden = true), garder ? 9000 : Math.max(4000, 1500 + t.length * 65));
 }
 
 // Fait défiler jusqu'à el seulement le panneau qui le contient : scrollIntoView décalait aussi <main>

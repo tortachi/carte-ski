@@ -322,7 +322,7 @@ test('Aujourd’hui : « Maintenant » revient à l’heure actuelle ; plus de p
     c.dispatchEvent(new Event('change', { bubbles: true }));
     const avant = !!$('[data-tact=ctnow]');
     $('[data-tact=ctnow]').click();
-    return { avant, apres: !$('[data-tact=ctnow]'), plan: !!$('#cPlanD') };
+    return { avant, apres: $('#cT').value !== '15:00', plan: !!$('#cPlanD') };
   });
   assert.deepEqual(r, { avant: true, apres: true, plan: false });
 });

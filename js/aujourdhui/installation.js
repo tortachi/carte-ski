@@ -34,6 +34,12 @@ export function carteInstallation() {
   );
 }
 
+// dans Séjour › Réglages (l'écran Aujourd'hui reste sans cette carte)
+export function afficherInstallation() {
+  const b = $('#instBox');
+  if (b) b.innerHTML = carteInstallation();
+}
+
 /* ================= Hors ligne ================= */
 export function etiquetteReseau() {
   $('#offB').hidden = navigator.onLine;
