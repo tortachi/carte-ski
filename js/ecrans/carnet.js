@@ -89,12 +89,14 @@ export async function afficherCarnet() {
           <div class="stat bg-n"><b>${(dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div>
           <div class="stat bg-r"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div>`;
   $('#carnet').innerHTML = ks.length
-    ? html`${best ? html`<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows}<button
-          class="w100 mt4 btn acc"
-          id="shareOpen"
-        >
-          Partager mon séjour
-        </button>`
+    ? html`${best ? html`<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.slice(0, 2)}${
+          rows.length > 2
+            ? html`<details class="more">
+                <summary>Jours précédents (${rows.length - 2})</summary>
+                ${rows.slice(2)}
+              </details>`
+            : ''
+        }<button class="w100 mt4 btn acc" id="shareOpen">Partager mon séjour</button>`
     : brut(
         '<p class="small">Cochez vos pistes ou enregistrez vos journées au GPS : le carnet se remplit tout seul.</p>'
       );

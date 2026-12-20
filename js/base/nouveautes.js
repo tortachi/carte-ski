@@ -18,6 +18,13 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-20',
+    points: [
+      'Séjour : les réglages de rythme, remontées et alertes se replient ; la maison et les dates restent visibles.',
+      'Séjour : le carnet montre les deux derniers jours, les autres se déplient en « Jours précédents ».'
+    ]
+  },
+  {
     jour: '2026-12-19',
     points: [
       'Schéma : le fond n’est plus blanc, les pistes ont un contour et le relief se lit d’un coup d’œil.',
