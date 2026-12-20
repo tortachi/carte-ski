@@ -20,6 +20,8 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-20',
     points: [
+      'Aujourd’hui : « Où skier » ne montre plus la liste des meilleures pistes, seulement l’heure et la carte.',
+      'Aujourd’hui : le matin, « Rentrer à la maison » est une carte à part, entre « Itinéraire » et la météo.',
       'Séjour : les réglages de rythme, remontées et alertes se replient ; la maison et les dates restent visibles.',
       'Séjour : le carnet montre les deux derniers jours, les autres se déplient en « Jours précédents ».'
     ]

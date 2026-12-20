@@ -8,16 +8,7 @@ import { $, calqueCarte, carteSvg, enMinutes, heureTexte, html } from '../base/o
 import { SAISON } from '../base/saison.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { orientationTexte } from '../carte/relief.js';
-import {
-  changerHEURE_SOLEIL,
-  changerImageSoleil3d,
-  imageSoleil3d,
-  JOURNEE,
-  parId,
-  PISTES,
-  REGLAGES,
-  VUE_3D
-} from '../etat.js';
+import { changerHEURE_SOLEIL, changerImageSoleil3d, imageSoleil3d, parId, PISTES, REGLAGES, VUE_3D } from '../etat.js';
 import { positionSoleil } from '../logique/soleil.js';
 import { basDePiste, noeudsRetour, RESEAU } from '../trajet/calcul.js';
 import { valeurMeteo } from './meteo.js';
@@ -100,27 +91,12 @@ export function meilleuresPistes(m, n, excl) {
     .sort((a, b) => b.o.s - a.o.s || b.s - a.s || b.p.dz - a.p.dz)
     .slice(0, n);
 }
-/* ---- Carte « Où skier » : une heure au choix (maintenant par défaut), les meilleures pistes, ---- */
+/* ---- Carte « Où skier » : une heure au choix (maintenant par défaut) et la carte des pistes ---- */
 let HEURE_CONDITIONS = null; // heure choisie en minutes ; null = maintenant (suit l'heure qui passe)
 const heureConditionsParDefaut = () => Math.min(Math.max(minutesMaintenant(), 540), 1020);
 export const minutesConditions = () => (HEURE_CONDITIONS === null ? heureConditionsParDefaut() : HEURE_CONDITIONS);
-const ligneConditions = ({ p, o, s }, sunTxt) =>
-  html`<div class="item">
-    <button type="button" class="nm" data-act="cshow" data-id="${p.id}">
-      <b><span class="k-${p.c} dot"></span>${p.n}</b
-      ><small
-        >${etiquetteNeige(o)}${sunTxt ? ' · ' + (s > 0.5 ? 'soleil' : 'ombre') : ''} · ${orientationTexte(p.asp)} ·
-        ${p.alt} m · ${p.dz} m D-</small
-      ></button
-    ><button class="tg" aria-label="Ajouter à ma journée" data-act="dayrm" data-id="${p.id}">
-      ${JOURNEE.list.includes(p.id) ? '✓' : '+'}
-    </button>
-  </div>`;
 export function conditionsHTML() {
-  const m = minutesConditions(),
-    L = meilleuresPistes(m, 12),
-    top = L.slice(0, 5),
-    more = L.slice(5);
+  const m = minutesConditions();
   return html`<div class="cthead">
       <label for="cT">À</label><input type="time" id="cT" value="${heureTexte(m)}" step="900" /><button
         class="mh40 btn ghost"
@@ -130,19 +106,7 @@ export function conditionsHTML() {
       </button>
     </div>
     <button class="btn ghost w100 mt6" data-tact="sun">Voir sur la carte</button>
-    <p class="small m0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>
-    <details class="more" id="cTopD">
-      <summary>Voir les ${top.length} meilleures pistes</summary>
-      ${top.map(x => ligneConditions(x, true))}
-    </details>
-    ${
-      more.length
-        ? html`<details class="more" id="cMoreD">
-            <summary>${more.length} autres pistes</summary>
-            ${more.map(x => ligneConditions(x, true))}
-          </details>`
-        : ''
-    }`;
+    <p class="small m0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>`;
 }
 document.addEventListener('change', e => {
   if (!e.target || e.target.id !== 'cT') return;

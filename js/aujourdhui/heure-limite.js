@@ -11,7 +11,7 @@ import { positionFiable } from '../logique/gps.js';
 import { ventDepasse } from '../logique/retour.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { dernierDepart, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
-import { bloc } from './cartes.js';
+import { bloc, carteJour } from './cartes.js';
 
 // la position utilisée : la position fraîche, sinon la dernière connue (le GPS peut avoir perdu le signal)
 export const positionConnue = () => MA_POSITION || DERNIERE_POSITION;
@@ -56,13 +56,13 @@ function heureLimiteHTML(D) {
     );
   return html`${h}`;
 }
-export function carteHeureLimite() {
+// seule : carte à part (le matin, entre « Itinéraire » et la météo) ; sinon bloc dans la carte « Itinéraire »
+export function carteHeureLimite(seule) {
   const home = (VILLAGES.find(v => v[0] === REGLAGES.home) || VILLAGES[0])[1],
     m = minutesMaintenant(),
     last = m >= 840 && m <= enMinutes(REGLAGES.close) + 10;
-  return bloc(
-    html`Rentrer à la maison <small class="resume" id="tdHomeSum"></small>`,
-    html`<p class="small mt0">
+  const titre = html`Rentrer à la maison <small class="resume" id="tdHomeSum"></small>`,
+    corps = html`<p class="small mt0">
         Vers <b>${home}</b> depuis votre dernière position. Liaisons jusqu'à ${REGLAGES.link}, autres remontées jusqu'à
         ${REGLAGES.close}.
       </p>
@@ -82,9 +82,8 @@ export function carteHeureLimite() {
                 ${positionConnue() ? squelette('Calcul…', 2) : brut('<p class="small">La plus belle descente qui finit à la maison : elle se calcule depuis votre position GPS.</p>')}
               </div>`
           : ''
-      }`,
-    'tdHome'
-  );
+      }`;
+  return seule ? carteJour(titre, corps, 'tdHome', true) : bloc(titre, corps, 'tdHome');
 }
 export async function calculerHeureLimite() {
   const o = $('#tdDeadR'),

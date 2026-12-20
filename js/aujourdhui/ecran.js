@@ -143,9 +143,10 @@ function ligneMeteoJour() {
     ><span aria-hidden="true">›</span>
   </button>`;
 }
-// Dans la carte « Itinéraire » : Où skier et Rentrer à la maison, selon le moment
+// Dans la carte « Itinéraire » : Où skier et Rentrer à la maison, selon le moment.
+// Le matin, « Rentrer à la maison » est une carte à part, entre « Itinéraire » et la météo.
 const ORDRE_ITIN = {
-  am: ['best', 'home'],
+  am: ['best'],
   day: ['best', 'home'],
   pm: ['home', 'best'],
   eve: ['home', 'best']
@@ -159,16 +160,19 @@ export function afficherAujourdhui() {
   // le bouton qui avait le focus est redessiné : on le lui rend (clavier, lecteur d'écran)
   const actif = $('#vToday').contains(document.activeElement) ? document.activeElement.id : '';
   const openIds = [
-    ...document.querySelectorAll('#tdTop details[open][id], #tdOut details[open][id], #tdItinOut details[open][id]')
+    ...document.querySelectorAll(
+      '#tdTop details[open][id], #tdOut details[open][id], #tdItinOut details[open][id], #tdHomeOut details[open][id]'
+    )
   ].map(d => d.id);
   $('#tdTop').innerHTML =
     html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteSauvegarde()}${carteResume()}`;
   $('#tdItinOut').innerHTML = html`${itin.map(k => F[k]())}`;
+  $('#tdHomeOut').innerHTML = slot === 'am' ? carteHeureLimite(true) : '';
 
-  // la météo : après la carte « Itinéraire », sauf le soir où elle passe devant
+  // la météo : après la carte « Itinéraire » (et « Rentrer à la maison » le matin), sauf le soir où elle passe devant
   $('#tdOut').innerHTML = carteMeteoJour(true);
   if (slot === 'eve') $('#tdItin').before($('#tdOut'));
-  else $('#tdItin').after($('#tdOut'));
+  else $('#tdHomeOut').after($('#tdOut'));
   openIds.forEach(id => {
     const d = document.getElementById(id);
     if (d) d.open = true;
