@@ -50,7 +50,6 @@ test('Chercher : le menu « Afficher » ne garde qu’une couleur de piste ou un
 
 test('plan schématique : s’ouvre, étiquettes sans chevauchement, toucher = fiche, calques respectés, retour', async () => {
   await page.evaluate(() => afficherEcran('vMap'));
-  await page.click('#bVue');
   await page.click('#bSch');
   await page.waitForSelector('#schE .se', { state: 'attached' });
   const r = await page.evaluate(() => {
@@ -247,14 +246,40 @@ test('restaurants : lien vers les avis, et prix indicatif seulement s’il est r
   assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
 });
 
-test('menu Vue : seulement Schéma et 3D ; Échap le ferme', async () => {
+test('boutons Schéma, 3D et boussole directement sur la carte, sans menu « Affichage »', async () => {
   await page.evaluate(() => afficherEcran('vMap'));
-  await page.click('#bVue');
   const r = await page.evaluate(() => ({
-    ouvert: !$('#vueM').hidden && $('#bVue').getAttribute('aria-expanded') === 'true',
-    boutons: [...$('#vueM').querySelectorAll('button')].map(b => b.id)
+    affichage: !!$('#bVue'),
+    boutons: [...$('.zoom').querySelectorAll('button')].map(b => b.id)
   }));
-  await page.keyboard.press('Escape');
-  const ferme = await page.evaluate(() => $('#vueM').hidden && $('#bVue').getAttribute('aria-expanded') === 'false');
-  assert.deepEqual({ ...r, ferme }, { ouvert: true, boutons: ['bSch', 'b3d'], ferme: true });
+  assert.deepEqual(r, { affichage: false, boutons: ['bGps', 'bBou', 'bSch', 'b3d'] });
+});
+
+test('boussole : la carte tourne avec le cap du téléphone, le bouton remet le nord en haut', async () => {
+  await page.evaluate(() => afficherEcran('vMap'));
+  await page.click('#bBou');
+  await page.waitForSelector('#bBou[aria-pressed="true"]');
+  // alpha 90° (absolu) = cap 270°, l’ouest : la carte tourne de 90° pour que l’ouest soit en haut
+  // WebKit n’autorise pas de construire un DeviceOrientationEvent : un Event ordinaire porte les mêmes champs
+  await page.evaluate(() => {
+    const e = new Event('deviceorientationabsolute');
+    Object.assign(e, { absolute: true, alpha: 90 });
+    window.dispatchEvent(e);
+  });
+  await page.waitForFunction(() => parseFloat($('#vp').getAttribute('transform').slice(7)) > 89.5);
+  const tourne = await page.evaluate(() => ({
+    carte: parseFloat($('#vp').getAttribute('transform').slice(7)),
+    etiquette: parseFloat(document.querySelector('#gLab text').getAttribute('transform').slice(7)),
+    pressé: $('#bBou').getAttribute('aria-pressed')
+  }));
+  assert.ok(Math.abs(tourne.carte - 90) < 1, 'la carte tourne vers 90°');
+  assert.ok(Math.abs(tourne.etiquette + 90) < 1, 'les étiquettes restent droites');
+  assert.equal(tourne.pressé, 'true');
+  await page.click('#bBou');
+  const nord = await page.evaluate(() => ({
+    carte: parseFloat($('#vp').getAttribute('transform').slice(7)),
+    pressé: $('#bBou').getAttribute('aria-pressed')
+  }));
+  assert.equal(nord.carte, 0);
+  assert.equal(nord.pressé, 'false');
 });
