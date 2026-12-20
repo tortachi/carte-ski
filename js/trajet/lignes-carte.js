@@ -7,18 +7,21 @@ import { calqueCarte, html } from '../base/outils.js';
 import { reseauOuNul } from './calcul.js';
 import { lignesNavettes } from './navettes.js';
 
-reseauOuNul().then(G => {
-  if (!G) return;
-  const lignes = lignesNavettes(G).map(
-    ({ pts, a, b }) =>
-      html`<g class="transport"
-        ><title>Navette ou train violet : ${a} – ${b}</title><path class="tr-case" d="${cheminTransport(pts)}" /><path
-          class="tr-lig"
-          d="${cheminTransport(pts)}"
-      /></g>`
-  );
-  calqueCarte.insertAdjacentHTML('beforeend', html`<g class="transports">${lignes}</g>`);
-});
+// Appelé au démarrage, une fois data.json lu (le réseau se construit à partir des pistes et remontées)
+export function dessinerTransports() {
+  reseauOuNul().then(G => {
+    if (!G) return;
+    const lignes = lignesNavettes(G).map(
+      ({ pts, a, b }) =>
+        html`<g class="transport"
+          ><title>Navette ou train violet : ${a} – ${b}</title><path class="tr-case" d="${cheminTransport(pts)}" /><path
+            class="tr-lig"
+            d="${cheminTransport(pts)}"
+        /></g>`
+    );
+    calqueCarte.insertAdjacentHTML('beforeend', html`<g class="transports">${lignes}</g>`);
+  });
+}
 
 // tracé en points (x y x y …) vers un chemin SVG
 function cheminTransport(pts) {
