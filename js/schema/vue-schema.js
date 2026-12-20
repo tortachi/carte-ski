@@ -108,7 +108,16 @@ $('#schOut').onclick = () => zoomer(k / 1.6);
 // dès qu'il défilait. À la fin du pincement, vrai zoom (net) ; pendant le geste, simple mise à l'échelle CSS.
 const doigts = new Map();
 let pince = null,
-  glisse = false; // le doigt a bougé : ce n'est pas un toucher (pas de fiche à l'arrivée)
+  pan = null, // défilement au doigt en attente d'affichage
+  rafPan = 0,
+  glisse = false;
+function appliquerPan() {
+  rafPan = 0;
+  if (!pan) return;
+  zone.scrollLeft -= pan.dx;
+  zone.scrollTop -= pan.dy;
+  pan = null;
+} // le doigt a bougé : ce n'est pas un toucher (pas de fiche à l'arrivée)
 zone.addEventListener('pointerdown', e => {
   doigts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
   if (doigts.size === 1) glisse = false;
@@ -121,8 +130,9 @@ zone.addEventListener('pointermove', e => {
   Object.assign(d, { x: e.clientX, y: e.clientY });
   if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) glisse = true;
   if (doigts.size === 1) {
-    zone.scrollLeft -= dx;
-    zone.scrollTop -= dy;
+    // un défilement par image (et non par événement du doigt) : plus fluide sur téléphone
+    pan = { dx: (pan?.dx || 0) + dx, dy: (pan?.dy || 0) + dy };
+    if (!rafPan) rafPan = requestAnimationFrame(appliquerPan);
     return;
   }
   if (doigts.size !== 2) return;
