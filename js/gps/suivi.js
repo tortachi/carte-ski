@@ -81,8 +81,7 @@ function erreurGps(e) {
     ecrire(CLE_ENREGISTREMENT, '');
     ecrireTrace();
     liberEcran();
-    $('#trkB').textContent = 'Démarrer';
-    $('#trkB').classList.add('acc');
+    majBoutonsTrace();
     arreterGps();
     return;
   }
@@ -226,13 +225,21 @@ export {
   lireTrace,
   ajouterPoint
 };
+// libellé des deux boutons d'enregistrement (Séjour et carte) selon qu'une trace est en cours
+export function majBoutonsTrace() {
+  const b = $('#trkB');
+  b.textContent = ENREGISTREMENT ? 'Arrêter' : 'Démarrer';
+  b.classList.toggle('acc', !ENREGISTREMENT);
+  const m = $('#trkMap');
+  m.textContent = ENREGISTREMENT ? '■ Arrêter la trace' : '● Trace';
+  m.setAttribute('aria-pressed', String(ENREGISTREMENT));
+}
 export async function demarrerEnregistrement(resumed) {
   demarrerGps();
   ENREGISTREMENT = true;
   reinitialiserDernierPoint();
   ecrire(CLE_ENREGISTREMENT, aujourdhui());
-  $('#trkB').textContent = 'Arrêter';
-  $('#trkB').classList.remove('acc');
+  majBoutonsTrace();
   await garderEcranAllume();
   avertir(
     resumed

@@ -7,7 +7,7 @@ main{flex:1;position:relative;overflow:hidden}
 .mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;box-shadow:0 1px 3px #0003;display:flex;align-items:center;justify-content:center}
 .zoom{position:absolute;right:10px;bottom:22px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .topr{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:6px}
-@media (max-height:520px){.zoom{flex-direction:row;bottom:10px;right:10px}#addBtn{bottom:10px}.retpill{bottom:62px}.guide,.banner,.sunbar{right:auto;max-width:60%}}.topl{position:absolute;left:10px;top:10px;z-index:2}
+@media (max-height:520px){.zoom{flex-direction:row;bottom:10px;right:10px}.basgauche{bottom:10px}.retpill{bottom:62px}.guide,.banner,.sunbar{right:auto;max-width:60%}}.topl{position:absolute;left:10px;top:10px;z-index:2}
 .guide{position:absolute;left:10px;right:10px;top:62px;z-index:4;background:#0b3a48;color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600;flex:none}
 .guide.off{background:#c0392b}
 .retpill{position:absolute;left:10px;bottom:74px;z-index:2;border:0;border-radius:12px;min-height:44px;max-width:calc(100% - 130px);padding:8px 12px;text-align:left;line-height:1.3;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:0 1px 3px #0003}.retpill.warn{background:var(--alerte);color:#fff;margin:0}.retpill.late{background:#c0392b}
@@ -21,7 +21,9 @@ main{flex:1;position:relative;overflow:hidden}
 .pill{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;padding:0 14px;box-shadow:0 1px 3px #0003}
 .pill.dark{background:var(--head);color:#fff;border-color:var(--head)}
 .pill[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
-#addBtn{position:absolute;left:10px;bottom:22px;z-index:2}
+/* bas à gauche : Itinéraire, Trace et + Mon point ; elles passent sur deux lignes si l'écran est étroit */
+.basgauche{position:absolute;left:10px;bottom:22px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 70px)}
+.basgauche .pill{padding:0 12px}
 .osm{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;color:var(--ink);z-index:1;pointer-events:none}
 .osm span{background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:4px}
 .osm a{pointer-events:auto;color:inherit}

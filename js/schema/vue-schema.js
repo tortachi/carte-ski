@@ -3,7 +3,7 @@
  * déplacement (défilement natif), étiquettes qui restent lisibles, toucher = fiche, position GPS.
  * Le dessin lui-même est fait une fois, à la première ouverture (dessin-schema.js).
  */
-import { ecouter, signaler } from '../base/evenements.js';
+import { signaler } from '../base/evenements.js';
 import { $, avertir, html } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { centreVue } from '../carte/deplacement.js';
@@ -103,29 +103,38 @@ $('#bSch').onclick = ouvrirSchema;
 $('#xsch').onclick = fermerSchema;
 $('#schIn').onclick = () => zoomer(k * 1.6);
 $('#schOut').onclick = () => zoomer(k / 1.6);
-svg.addEventListener('click', e => {
-  const g = /** @type {Element} */ (e.target).closest('[data-id]');
-  if (!g) return;
-  svg.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
-  svg.querySelectorAll(`[data-id="${CSS.escape(g.dataset.id)}"]:not(.se)`).forEach(x => x.classList.add('on'));
-  ouvrirFiche(g.dataset.id);
-});
-// pincer pour zoomer : pendant le geste, simple mise à l'échelle CSS ; à la fin, vrai zoom (net)
+// Gestes sur le plan : un doigt déplace (défilement fait ici, pas par le navigateur), deux doigts pincent pour
+// zoomer. Le navigateur ne prend rien pour lui (touch-action: none, css/schema.css) : sinon il annulait le pincement
+// dès qu'il défilait. À la fin du pincement, vrai zoom (net) ; pendant le geste, simple mise à l'échelle CSS.
 const doigts = new Map();
-let pince = null;
-zone.addEventListener('pointerdown', e => doigts.set(e.pointerId, [e.clientX, e.clientY]));
+let pince = null,
+  glisse = false; // le doigt a bougé : ce n'est pas un toucher (pas de fiche à l'arrivée)
+zone.addEventListener('pointerdown', e => {
+  doigts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+  if (doigts.size === 1) glisse = false;
+});
 zone.addEventListener('pointermove', e => {
-  if (!doigts.has(e.pointerId)) return;
-  doigts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (doigts.size !== 2 || !dessin) return;
+  const d = doigts.get(e.pointerId);
+  if (!d || !dessin) return;
+  const dx = e.clientX - d.x,
+    dy = e.clientY - d.y;
+  Object.assign(d, { x: e.clientX, y: e.clientY });
+  if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 8) glisse = true;
+  if (doigts.size === 1) {
+    zone.scrollLeft -= dx;
+    zone.scrollTop -= dy;
+    return;
+  }
+  if (doigts.size !== 2) return;
   const [a, b] = [...doigts.values()],
-    d = Math.hypot(a[0] - b[0], a[1] - b[1]),
+    dist = Math.hypot(a.x - b.x, a.y - b.y),
     r = zone.getBoundingClientRect(),
-    m = [(a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top];
-  if (!pince) pince = { d0: d, m };
-  pince.s = d / pince.d0;
+    m = [(a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top];
+  if (!pince) pince = { d0: dist, m };
+  pince.s = dist / pince.d0;
   svg.style.transformOrigin = `${zone.scrollLeft + pince.m[0]}px ${zone.scrollTop + pince.m[1]}px`;
   svg.style.transform = `scale(${pince.s})`;
+  glisse = true;
 });
 const fin = e => {
   doigts.delete(e.pointerId);
@@ -136,6 +145,12 @@ const fin = e => {
     zoomer(k * s, m[0], m[1]);
   }
 };
-['pointerup', 'pointercancel', 'pointerleave'].forEach(t => zone.addEventListener(t, fin));
-ecouter('position', () => schemaOuvert() && dessinerPosition());
+['pointerup', 'pointercancel'].forEach(t => zone.addEventListener(t, fin));
+svg.addEventListener('click', e => {
+  const g = /** @type {Element} */ (e.target).closest('[data-id]');
+  if (!g || glisse) return;
+  svg.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
+  svg.querySelectorAll(`[data-id="${CSS.escape(g.dataset.id)}"]:not(.se)`).forEach(x => x.classList.add('on'));
+  ouvrirFiche(g.dataset.id);
+});
 new ResizeObserver(() => dessin && schemaOuvert() && zoomer(k)).observe(zone);

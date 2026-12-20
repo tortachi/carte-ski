@@ -46,6 +46,12 @@ export const retourCarte = bouton => {
   $(bouton).focus({ preventScroll: true });
 };
 $('#sosBtn').onclick = () => ouvrirDepuisCarte('vSos');
+// « Itinéraire » de la carte : l'écran Aujourd'hui, la section Itinéraire ouverte, à l'endroit où elle se trouve
+$('#itinBtn').onclick = () => {
+  afficherEcran('vToday');
+  $('#tdItin').open = true;
+  faireDefilerVers($('#tdItin'), true);
+};
 $('#skip').onclick = e => {
   e.preventDefault(); // pas de « #contenu » dans l'adresse : le bouton retour est géré par js/donnees/retour.js
   $('#contenu').focus();

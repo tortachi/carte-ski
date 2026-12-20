@@ -19,6 +19,7 @@ import {
   ENREGISTREMENT,
   liberEcran,
   lireTrace,
+  majBoutonsTrace,
   oublierTrace
 } from './suivi.js';
 export async function statsTrace(pts) {
@@ -194,18 +195,20 @@ export async function arreterEnregistrement() {
   changerENREGISTREMENT(false);
   ecrire(CLE_ENREGISTREMENT, '');
   if (ecrireTrace()) oublierTrace(); // si la mémoire est pleine, la trace reste au moins affichée
-  $('#trkB').textContent = 'Démarrer';
-  $('#trkB').classList.add('acc');
+  majBoutonsTrace();
   liberEcran();
   const n = await reconnaitrePistes(aujourdhui());
   avertir(n ? `${n} piste${n > 1 ? 's' : ''} cochée${n > 1 ? 's' : ''} automatiquement` : 'Enregistrement arrêté');
   afficherTraces();
   signaler('carnet');
 }
-$('#trkB').onclick = () => {
+// bouton « Démarrer » de la Séjour et « Trace » de la carte : la même action
+function basculerTrace() {
   if (ENREGISTREMENT) arreterEnregistrement();
   // en mode essai, la date est fausse : une trace serait rangée au mauvais jour
   else if (DECALAGE_ESSAI) avertir("Mode essai : arrêtez-le (en haut de l'écran) pour enregistrer une vraie journée");
   else demarrerEnregistrement();
-};
+}
+$('#trkB').onclick = basculerTrace;
+$('#trkMap').onclick = basculerTrace;
 ecouter('trace-en-cours', afficherTraceEnCours);

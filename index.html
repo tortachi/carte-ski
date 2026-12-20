@@ -65,7 +65,7 @@
   <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="gnext small"></div><div class="gouv" id="gOuv" role="alert" hidden><b id="gOuvT"></b><button class="btn" id="gOuvB">Nouveau trajet</button></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
-  <button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button>
+  <div class="basgauche"><button class="pill" id="itinBtn" aria-label="Itinéraire : ouvrir le calcul d’un trajet">Itinéraire</button><button class="pill" id="trkMap" aria-pressed="false" hidden aria-label="Enregistrer la trace GPS">● Trace</button><button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button></div>
   <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn bbou" id="bBou" aria-pressed="false" aria-label="Boussole : tourner la carte comme le téléphone, ou remettre le nord en haut"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g id="bBouAig"><path d="M12 2.5 16 12h-8Z" fill="#c0392b"/><path d="M12 21.5 8 12h8Z" fill="currentColor" opacity=".45"/></g></svg></button><button class="mbtn bsch" id="bSch" aria-label="Schéma des pistes, façon plan de la station">Schéma</button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button></div>
   <div id="v3d" aria-label="Vue 3D">
     <canvas id="c3d"></canvas><div id="lab3d"></div>
@@ -183,7 +183,6 @@
    <div class="row"><a class="btn ghost ibtn" href="https://www.valdisere.com/en/free-shuttle" target="_blank" rel="noopener">Horaires Val d'Isère</a><a class="btn ghost ibtn" href="https://zenbus.net/publicapp/web/tignes" target="_blank" rel="noopener">Navettes Tignes en direct</a></div>
    <p class="small">Horaires de la saison 2026-27, publiés par Val d'Isère ; vérifiez sur place ou dans l'appli Val d'Isère Ski.</p>
   </div>
-   <details class="card" id="sPack"><summary><h3>Liste d'affaires <small class="small" id="packN"></small></h3></summary><div class="mt6" id="pack"></div></details>
   </div>
   <div class="grp" id="sReg"><h3>Réglages</h3>
    <div id="instBox"></div>

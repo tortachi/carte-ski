@@ -103,6 +103,7 @@ function preparerReste() {
   if (GPS_DISPONIBLE) {
     $('#bGps').hidden = false;
     $('#gpsCard').hidden = false;
+    $('#trkMap').hidden = false;
   }
 
   reprendreEnregistrement();

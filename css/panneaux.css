@@ -104,3 +104,10 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 .cthead .btn{flex:none}
 
 .fiche-sec>.btn{flex:1 1 0;min-width:0}
+/* Mon séjour : plus compact, sans rien retirer (espaces resserrés, carte et réglages plus denses) */
+#vMe .card{padding:10px 12px;margin-bottom:8px}
+#vMe .grp h3{margin:12px 0 4px;font-size:18px}
+#vMe h2.sgrp{margin:16px 0 0}
+#vMe .lead{margin-bottom:8px}
+#vMe .set{gap:6px 10px}
+#vMe .stats{margin-bottom:10px}

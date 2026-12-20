@@ -20,6 +20,9 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-20',
     points: [
+      'Carte : boutons « Itinéraire » (ouvre le calcul d’un trajet) et « Trace » (enregistre la trace GPS), en bas à gauche.',
+      'Plan schématique : le déplacement et le pincement pour zoomer répondent mieux au doigt.',
+      'Séjour : la liste d’affaires est retirée, et la mise en page est plus serrée (les cases ne débordent plus).',
       'Aujourd’hui : « Où skier » ne montre plus la liste des meilleures pistes, seulement l’heure et la carte.',
       'Aujourd’hui : le matin, « Rentrer à la maison » est une carte à part, entre « Itinéraire » et la météo.',
       'Aujourd’hui : la carte « Sauvegarder ma journée » ne s’affiche plus ; l’export reste dans Séjour, Sauvegarde.',
