@@ -102,7 +102,6 @@ function preparerReste() {
   JOURNEE.snow = JOURNEE.snow !== false;
   if (GPS_DISPONIBLE) {
     $('#bGps').hidden = false;
-    $('#gpsCard').hidden = false;
     $('#trkMap').hidden = false;
   }
 

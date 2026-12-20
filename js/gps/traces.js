@@ -2,7 +2,7 @@
  * Traces GPS enregistrées : statistiques, pistes reconnues, affichage sur la carte, export GPX.
  */
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, avertir, brut, distanceTexte, estJour, GPS_DISPONIBLE, html } from '../base/outils.js';
+import { $, avertir, estJour, GPS_DISPONIBLE, html } from '../base/outils.js';
 import { cles, ecrire } from '../base/stockage.js';
 import { aujourdhui, DECALAGE_ESSAI, heureParis } from '../base/temps.js';
 import { cadrer } from '../carte/deplacement.js';
@@ -10,7 +10,7 @@ import { dessinerFaites } from '../carte/dessin.js';
 import { cheminSvg } from '../carte/geometrie.js';
 import { altitudeEn, ALTITUDES, altitudes, deprojeter } from '../carte/relief.js';
 import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
-import { enregistrerChoix, faites, FAITES_LE, PISTES, REGLAGES } from '../etat.js';
+import { enregistrerChoix, faites, FAITES_LE, PISTES } from '../etat.js';
 import {
   changerENREGISTREMENT,
   CLE_ENREGISTREMENT,
@@ -105,29 +105,10 @@ async function reconnaitrePistes(day) {
   }
   return nms.size;
 }
-// sous « Enregistrer ma journée » : dit si l'économie de batterie est active, sinon où l'activer
-export function noteEnregistrement() {
-  $('#trkNote').innerHTML =
-    html`${"L'écran reste allumé pendant l'enregistrement : sur iPhone, une page web ne peut pas suivre le GPS écran verrouillé. Prévoyez une batterie externe. "}${
-      REGLAGES.eco
-        ? brut(
-            '<b>Économie de batterie activée</b> : un point toutes les 30 s environ, assez pour la trace et le dénivelé.'
-          )
-        : brut(
-            'Batterie qui baisse vite ? Activez <a href="#sReg" data-tact="readyset">l\'économie de batterie</a> : un point toutes les 30 s environ au lieu de quelques secondes.'
-          )
-    }`;
-}
 async function afficherTraceEnCours() {
-  // chiffres de l'enregistrement en cours seulement ; ceux du séjour sont en haut de l'écran Séjour
-  $('#trkStats').hidden = !ENREGISTREMENT;
   if (!ENREGISTREMENT) return;
-  const a = lireTrace(aujourdhui());
-  const s = await statsTrace(a);
-  $('#trkStats').innerHTML = html`<div class="stat"><b>${distanceTexte(s.dist)}</b><span>parcourus</span></div>
-    <div class="stat bg-n"><b>${Math.round(s.desc)} m</b><span>de descente</span></div>
-    <div class="stat bg-r"><b>${Math.round(s.vmax)}</b><span>km/h max</span></div>`;
-  if (ENREGISTREMENT) montrerTrace(aujourdhui(), true);
+  await altitudes();
+  montrerTrace(aujourdhui(), true);
 }
 export function joursAvecTrace() {
   const out = [];
@@ -202,13 +183,12 @@ export async function arreterEnregistrement() {
   afficherTraces();
   signaler('carnet');
 }
-// bouton « Démarrer » de la Séjour et « Trace » de la carte : la même action
+// bouton « Trace » de la carte : démarrer ou arrêter l'enregistrement
 function basculerTrace() {
   if (ENREGISTREMENT) arreterEnregistrement();
   // en mode essai, la date est fausse : une trace serait rangée au mauvais jour
   else if (DECALAGE_ESSAI) avertir("Mode essai : arrêtez-le (en haut de l'écran) pour enregistrer une vraie journée");
   else demarrerEnregistrement();
 }
-$('#trkB').onclick = basculerTrace;
 $('#trkMap').onclick = basculerTrace;
 ecouter('trace-en-cours', afficherTraceEnCours);

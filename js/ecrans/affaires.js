@@ -6,7 +6,6 @@ import { ecrire } from '../base/stockage.js';
 import { detailsCharges } from '../carte/fonds.js';
 import { changerFAITES_LE, lireFaitesLe, REGLAGES } from '../etat.js';
 import { changerSuiviGps, demarrerGps, suiviGps } from '../gps/suivi.js';
-import { noteEnregistrement } from '../gps/traces.js';
 /* ================= Mode éco ================= */
 function appliquerEconomie() {
   const on = !!REGLAGES.eco;
@@ -16,7 +15,6 @@ function appliquerEconomie() {
   ECONOMIE_REGLEE = on;
   $('#b3d').hidden = on;
   $('#sEco').checked = on;
-  noteEnregistrement();
   if (on) {
     $('#gHi2') && ($('#gHi2').innerHTML = '');
     detailsCharges.clear();

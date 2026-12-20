@@ -225,11 +225,8 @@ export {
   lireTrace,
   ajouterPoint
 };
-// libellé des deux boutons d'enregistrement (Séjour et carte) selon qu'une trace est en cours
+// libellé du bouton d'enregistrement de la carte selon qu'une trace est en cours
 export function majBoutonsTrace() {
-  const b = $('#trkB');
-  b.textContent = ENREGISTREMENT ? 'Arrêter' : 'Démarrer';
-  b.classList.toggle('acc', !ENREGISTREMENT);
   const m = $('#trkMap');
   m.textContent = ENREGISTREMENT ? '■ Arrêter la trace' : '● Trace';
   m.setAttribute('aria-pressed', String(ENREGISTREMENT));

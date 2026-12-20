@@ -193,11 +193,10 @@ test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistre
   await page.waitForSelector('#stats .stat');
   const r = await page.evaluate(() => {
     return {
-      tuiles: document.querySelectorAll('#stats .stat').length,
-      trk: $('#trkStats').hidden
+      tuiles: document.querySelectorAll('#stats .stat').length
     };
   });
-  assert.deepEqual(r, { tuiles: 4, trk: true });
+  assert.deepEqual(r, { tuiles: 4 });
 });
 
 test('Prêt à partir : affiché la semaine avant le séjour seulement', async () => {
@@ -229,7 +228,7 @@ test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme 
   const pendant = await p.evaluate(() => {
     faites.add(PISTES[1].id);
     enregistrerChoix();
-    $('#trkB').click(); // pas d'enregistrement GPS pendant l'essai
+    $('#trkMap').click(); // pas d'enregistrement GPS pendant l'essai
     return {
       jour: aujourdhui(),
       heure: heureTexte(minutesMaintenant()),
