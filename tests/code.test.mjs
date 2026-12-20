@@ -74,6 +74,14 @@ test('couches : js/base n’importe que js/base, et ni js/base ni js/logique n�
     for (const i of importsDe(f)) assert.ok(/^js\/(base|logique)\//.test(i), `${f} importe ${i}`);
 });
 
+test('accès à la page : js/base seulement dans outils.js, stockage.js et erreurs.js (voir CLAUDE.md)', () => {
+  const autorises = new Set(['js/base/outils.js', 'js/base/stockage.js', 'js/base/erreurs.js']);
+  for (const f of files.filter(f => f.startsWith('js/base/') && !autorises.has(f))) {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    assert.doesNotMatch(src, /\b(document|window|localStorage|navigator)\b/, f);
+  }
+});
+
 test('dépendances : aucun cycle entre les modules (A importe B qui importe A, directement ou non)', () => {
   // parcours en profondeur : un module rencontré alors qu'il est encore « en cours » ferme un cycle
   const etat = new Map(),

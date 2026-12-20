@@ -14,7 +14,21 @@ export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // NAVIGATEUR=webkit (npm run test:safari). Les deux tournent à chaque pull request (.github/workflows/tests.yml).
 export const NAVIGATEUR = process.env.NAVIGATEUR || 'chromium';
 if (!['chromium', 'webkit'].includes(NAVIGATEUR)) throw new Error(`NAVIGATEUR inconnu : ${NAVIGATEUR}`);
-export const lancerNavigateur = () => navigateurs[NAVIGATEUR].launch();
+// PW_NAVIGATEUR_CHEMIN : chemin d'un navigateur déjà installé, quand celui que Playwright attend n'est pas là
+// (cas d'un poste ou d'un bac à sable dont la version du navigateur ne correspond pas à celle du paquet playwright).
+// Sans cela, un message clair dit quoi lancer au lieu d'une erreur de Playwright.
+export const lancerNavigateur = async () => {
+  try {
+    return await navigateurs[NAVIGATEUR].launch({ executablePath: process.env.PW_NAVIGATEUR_CHEMIN || undefined });
+  } catch (e) {
+    if (/Executable doesn't exist/.test(String(e?.message)))
+      throw new Error(
+        `Navigateur de test « ${NAVIGATEUR} » absent. Lancer « npx playwright install ${NAVIGATEUR} », ` +
+          'ou indiquer un navigateur déjà installé avec PW_NAVIGATEUR_CHEMIN.'
+      );
+    throw e;
+  }
+};
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

@@ -124,6 +124,10 @@ Séries :
 
 Un seul fichier : `node --test tests/logique.test.mjs`.
 
+Si Playwright ne trouve pas le navigateur de test (« Navigateur de test … absent »), lancer
+`npx playwright install chromium`, ou indiquer un navigateur déjà installé :
+`PW_NAVIGATEUR_CHEMIN=/chemin/vers/chrome-headless-shell npm run test:court`.
+
 ## Contrôle du site en ligne
 
 `npm run controle-site` vérifie ce que les téléphones reçoivent vraiment de GitHub Pages : même version que le
