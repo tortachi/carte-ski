@@ -19,6 +19,7 @@ const FILTRES_PISTES = [
 const FILTRES_AUTRES = [
   ['l', 'Remontées', 'var(--lift)'],
   ['lfx', 'Remontées fermées', '#888'],
+  ['bus', 'Navettes et train violet', '#ff6f00'],
   ['resto', 'Restos piste', '#8a3ffc'],
   ['rvil', 'Restos village', '#b48cff'],
   ['pique', 'Pique-nique', '#2e7d32'],

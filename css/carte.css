@@ -77,3 +77,8 @@ main{flex:1;position:relative;overflow:hidden}
 /* boussole : bouton pressé quand la carte suit le téléphone */
 .mbtn.bbou[aria-pressed=true]{background:var(--head);border-color:var(--head)}
 .mbtn.bbou[aria-pressed=true] #bBouAig path:last-child{fill:#fff}
+/* calque « Navettes et train violet » : tracé orange en pointillé sur fond blanc, sans bloquer les gestes */
+.transports{pointer-events:none}
+.transports .tr-case{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.transports .tr-lig{fill:none;stroke:#ff6f00;stroke-width:2.6;stroke-dasharray:6 4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.hide-bus .transports{display:none}

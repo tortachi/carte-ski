@@ -129,6 +129,16 @@ export function reseauNavettes(G) {
 // Points du trajet d'une navette ou du train entre deux arrêts (ligne droite si le tracé manque)
 export const traceNavette = (G, a, b) =>
   reseauNavettes(G).geo.get(a + '-' + b) || [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]];
+// Chaque liaison une fois (sens inverse exclu) : tracé et nom des deux arrêts, pour le calque « Transports »
+export function lignesNavettes(G) {
+  const { geo } = reseauNavettes(G),
+    lignes = [];
+  for (const [cle, pts] of geo) {
+    const [u, v] = cle.split('-').map(Number);
+    if (u < v) lignes.push({ pts, a: nomArret(G, u) || 'arrêt', b: nomArret(G, v) || 'arrêt' });
+  }
+  return lignes;
+}
 export function nomArret(G, n) {
   for (const [l, v] of ARRETS) {
     const i = remonteeParNom(l);
