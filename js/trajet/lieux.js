@@ -45,6 +45,7 @@ export function remplirLieux() {
   const gpsO = GPS_DISPONIBLE ? og('Position', [['gps:', 'Ma position (GPS)']]) : '';
   for (const w of ['from', 'to', 'day']) {
     const sel = $(w === 'from' ? '#rFrom' : w === 'to' ? '#rTo' : '#dFrom');
+    if (!sel) continue; // « Ma journée » retirée de Séjour
     const cur = sel.value;
     const ex = w === 'day' ? null : lieuxEnPlus[w];
     sel.innerHTML = html`${

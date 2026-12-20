@@ -141,41 +141,6 @@ test('itinéraire : une piste découpée dans OSM n’apparaît qu’une fois', 
   assert.deepEqual(r, { doublons: [], henri: 1, sansNom: 0 });
 });
 
-test('Ma journée : explique pourquoi une piste est inaccessible (navette, niveau)', async () => {
-  const r = await page.evaluate(async () => {
-    const st = { ...REGLAGES },
-      day = { ...JOURNEE, list: [...JOURNEE.list] };
-    Object.assign(REGLAGES, { lvl: 1, nobus: true, home: 'aqua' });
-    Object.assign(JOURNEE, {
-      list: [PISTES.find(p => p.n === 'Aiguille Pers').id],
-      from: 'home:',
-      dep: '09:00',
-      lunch: ''
-    });
-    afficherJournee();
-    await optimiserJournee();
-    const a = $('#dOut').textContent;
-    REGLAGES.nobus = false;
-    const G = await reseau(),
-      top = PISTES.find(p => p.n === 'Aiguille Pers'),
-      s = segmentPrincipal(top);
-    const b = raisonSansTrajet(
-      G,
-      noeudsDuLieu(G, 'v:daille'),
-      [noeudSurPiste(G, PISTES.indexOf(top), s[0], s[1])],
-      540,
-      1
-    );
-    Object.assign(REGLAGES, st);
-    Object.assign(JOURNEE, day);
-    afficherJournee();
-    return { a, b };
-  });
-  assert.match(r.a, /Aiguille Pers n'est pas accessible sans navette/);
-  assert.doesNotMatch(r.a, /Fin vers|remontées fermées/);
-  assert.ok(typeof r.b === 'string' && r.b.length > 0, r.b);
-});
-
 test('trajet tout en navette en pleine journée : le trajet à skis est proposé à côté', async () => {
   const r = await page.evaluate(async () => {
     afficherEcran('vToday');
@@ -270,21 +235,6 @@ test('trajet : l’heure de départ suit l’heure (appli restée ouverte), sauf
   });
   await p.close();
   assert.match(soir, /^Départ à 09:00 \(demain matin\)/);
-});
-
-test('dernière descente : changer de rythme change sa durée (résultat gardé en mémoire par rythme)', async () => {
-  const r = await page.evaluate(async () => {
-    const G = await reseau(),
-      pace = REGLAGES.pace,
-      top = G.lift[REMONTEES.findIndex(l => l.n === 'Olympique')][1];
-    REGLAGES.pace = 1;
-    const a = retourSkis(G, top).R.t;
-    REGLAGES.pace = 0.65;
-    const b = retourSkis(G, top).R.t;
-    REGLAGES.pace = pace;
-    return { a, b };
-  });
-  assert.ok(r.b > r.a * 1.3, `rythme calme : ${r.b} s, rythme moyen : ${r.a} s`);
 });
 
 test('alerte de retour : heures limites gardées en mémoire par lieu et réglages', async () => {

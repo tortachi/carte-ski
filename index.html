@@ -139,31 +139,11 @@
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
-  <div class="secnav" role="navigation" aria-label="Sections de Mon séjour"><a href="#sPlan">Planning</a><a href="#sJournee">Ma journée</a><a href="#sJours">Carnet</a><a href="#sLieux">Mes lieux</a><a href="#sInfos">Infos pratiques</a><a href="#sReg">Réglages</a><a href="#sBk">Données</a></div>
+  <div class="secnav" role="navigation" aria-label="Sections de Mon séjour"><a href="#sPlan">Planning</a><a href="#sJours">Carnet</a><a href="#sLieux">Mes lieux</a><a href="#sInfos">Infos pratiques</a><a href="#sReg">Réglages</a><a href="#sBk">Données</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
   <h2 class="sgrp">Maintenant</h2>
   <div class="grp" id="sPlan"><details class="card tdsec" id="tdPlan" open><summary><h3>Planning</h3></summary><div id="planOut"></div></details></div>
-  <div class="grp" id="sJournee">
-  <details class="card tdsec" id="tdDay"><summary><h3>Ma journée <small class="resume" id="tdDaySum"></small></h3></summary>
-  <div id="itJ">
-    <div id="tdIdeaBox"></div>
-    <details class="more" id="itIdeas"><summary>Autres idées de journée</summary><div class="mt8" id="itList"></div></details>
-    <h4 class="sub">Ma journée sur mesure</h4>
-    <div class="fld"><label for="dFrom">De</label><select id="dFrom"></select><input type="time" id="dDep" class="w62e" aria-label="Heure de départ"></div>
-    <h4 class="sub">Pistes à faire <span class="small" id="dCount"></span></h4>
-    <div id="dList"></div>
-    <div class="nowrap mt6 row"><select id="dAdd" aria-label="Ajouter une piste"></select><button class="btn ghost fnone" id="dAddB">Ajouter</button></div>
-    <div class="row mt6"><button class="btn ghost" id="dSugg">Suggérer selon la neige</button><button class="btn ghost" id="dClear">Vider</button></div>
-    <h4 class="sub">Déjeuner</h4>
-    <select id="dLunch" aria-label="Restaurant" class="mb8"></select><div class="row nowrap"><label for="dLunchT" class="small fnone">vers</label><input type="time" id="dLunchT" aria-label="Heure du déjeuner"><select id="dLunchD" class="w7e fnone" aria-label="Durée"><option value="45">45 min</option><option value="60">1 h</option><option value="90">1 h 30</option></select></div>
-    <label class="chk"><input type="checkbox" id="dSnow" checked> Tenir compte du soleil et de la neige</label>
-    <label class="chk"><input type="checkbox" class="noBus" id="dNoBus"> Sans navette ni train (à skis et à pied)</label>
-    <button class="w100 mt10 btn acc" id="dGo">Calculer l'ordre et les horaires</button>
-    <div id="dOut"></div>
-  </div>
-  </details>
-  </div>
   <h2 class="sgrp">Souvenirs</h2>
   <div class="grp" id="sJours"><h3>Carnet des journées</h3>
    <div id="carnet"></div>

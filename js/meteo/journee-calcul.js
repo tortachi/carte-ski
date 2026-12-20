@@ -249,8 +249,9 @@ function journeeHTML({ t, n, ski, desc, rows, warn }) {
     </div>`;
 }
 export async function optimiserJournee() {
-  enregistrerJournee();
   const out = $('#dOut');
+  if (!out) return; // planificateur retiré de Séjour
+  enregistrerJournee();
   const L = JOURNEE.list.map(id => parId[id]).filter(Boolean);
   if (!L.length) {
     out.innerHTML = brut(
@@ -323,6 +324,7 @@ export async function optimiserJournee() {
 }
 let RESULTAT_JOURNEE = null;
 export const enregistrerJournee = () => {
+  if (!$('#dFrom')) return;
   JOURNEE.from = $('#dFrom').value;
   JOURNEE.dep = $('#dDep').value || '09:00';
   JOURNEE.lunch = $('#dLunch').value;

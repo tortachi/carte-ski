@@ -130,7 +130,6 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
     const n = q => document.querySelectorAll(q).length;
     return {
       aller: n('#tdItin'),
-      mine: n('#tdDay'),
       // « Aller à… » est ouvert d'office pendant le séjour seulement (un test précédent a changé les dates)
       ouvert: $('#tdItin').open === (aujourdhui() >= SEJOUR.from && aujourdhui() <= SEJOUR.to),
       best: n('#tdBest'),
@@ -144,7 +143,6 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
   });
   assert.deepEqual(r, {
     aller: 1,
-    mine: 1,
     ouvert: true,
     maison: 1,
     best: 1,
@@ -177,11 +175,10 @@ test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', 
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)));
     return {
       repliables: ['#tdItin', '#tdWx'].map(q => $(q) && $(q).tagName),
-      main: document.querySelector('main').scrollTop,
-      journee: $('#tdDay').open
+      main: document.querySelector('main').scrollTop
     };
   });
-  assert.deepEqual(r, { repliables: ['DETAILS', 'DETAILS'], main: 0, journee: true });
+  assert.deepEqual(r, { repliables: ['DETAILS', 'DETAILS'], main: 0 });
 });
 
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {

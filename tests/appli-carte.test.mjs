@@ -147,35 +147,6 @@ test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère t
   assert.deepEqual(errs, []);
 });
 
-test('survol 3D : suit l’itinéraire de la journée, s’arrête au doigt, rend la main', async () => {
-  const { page: p, errors: errs } = await openApp(browser, server.url);
-  const r = await p.evaluate(async () => {
-    JOURNEE.list = PISTES.filter(x => ['Coupe du Monde', 'Double M'].includes(x.n)).map(x => x.id);
-    afficherEcran('vIt');
-    modeIdees('J');
-    await optimiserJournee();
-    $('#dShow').click();
-    const bouton = !$('#bannerFly').hidden;
-    await ouvrir3d();
-    const c0 = $('#c3d');
-    VUE_3D.fly();
-    await new Promise(f => setTimeout(f, 2500));
-    const vol = $('#flybar').classList.contains('on') && $('#flyTxt').textContent.length > 0;
-    const vitesses = [1, 2, 3].map(() => ($('#flyS').click(), $('#flyS').textContent)).join(' ');
-    c0.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
-    const arret = !$('#flybar').classList.contains('on');
-    fermer3d();
-    $('#bannerX').click(); // itinéraire fermé : plus de bouton de survol en 3D
-    await ouvrir3d();
-    const sansItineraire = $('#fly3d').hidden;
-    fermer3d();
-    return { bouton, vol, vitesses, arret, sansItineraire };
-  });
-  await p.close();
-  assert.deepEqual(r, { bouton: true, vol: true, vitesses: '×2 ×4 ×1', arret: true, sansItineraire: true });
-  assert.deepEqual(errs, []);
-});
-
 test('3D : si l’appli s’est arrêtée net 3D ouverte, la 3D suivante est plus légère', async () => {
   const { page: p } = await openApp(browser, server.url);
   await p.evaluate(async () => {

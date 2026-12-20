@@ -27,6 +27,7 @@ export function basculerDansJournee(id) {
   avertir(i >= 0 ? 'Retirée de ma journée' : 'Ajoutée à ma journée');
 }
 export function afficherListeJournee() {
+  if (!$('#dList')) return; // planificateur retiré de Séjour
   const L = JOURNEE.list.map(id => parId[id]).filter(Boolean);
   $('#dCount').textContent = L.length ? `(${L.length})` : '';
   $('#dList').innerHTML = L.length
@@ -44,6 +45,7 @@ export function afficherListeJournee() {
       );
 }
 export function afficherJournee() {
+  if (!$('#dFrom')) return;
   remplirLieux();
   $('#dFrom').value = JOURNEE.from;
   if (!$('#dFrom').value) $('#dFrom').value = 'home:';
@@ -67,32 +69,35 @@ export function afficherJournee() {
   $('#dSnow').checked = JOURNEE.snow;
   afficherListeJournee();
 }
-['#dFrom', '#dDep', '#dLunch', '#dLunchT', '#dLunchD', '#dSnow'].forEach(s =>
-  $(s).addEventListener('change', enregistrerJournee)
-);
-$('#dAddB').onclick = () => {
-  const v = $('#dAdd').value;
-  if (v && !JOURNEE.list.includes(v)) basculerDansJournee(v);
-};
-$('#dClear').onclick = () => {
-  JOURNEE.list = [];
-  ecrire('tvi3.day', JOURNEE);
-  afficherListeJournee();
-};
-$('#dSugg').onclick = () => {
-  const used = new Set(JOURNEE.list);
-  [570, 630, 690, 840, 900, 960].forEach(m => {
-    const b = meilleuresPistes(m, 1, used)[0];
-    if (b) {
-      used.add(b.p.id);
-      JOURNEE.list.push(b.p.id);
-    }
-  });
-  JOURNEE.list = [...new Set(JOURNEE.list)].slice(0, 14);
-  ecrire('tvi3.day', JOURNEE);
-  afficherListeJournee();
-  avertir('Pistes suggérées ajoutées');
-};
-$('#dGo').onclick = optimiserJournee;
+// Boutons du planificateur (Séjour) : absents quand la section est retirée
+if ($('#dGo')) {
+  ['#dFrom', '#dDep', '#dLunch', '#dLunchT', '#dLunchD', '#dSnow'].forEach(s =>
+    $(s).addEventListener('change', enregistrerJournee)
+  );
+  $('#dAddB').onclick = () => {
+    const v = $('#dAdd').value;
+    if (v && !JOURNEE.list.includes(v)) basculerDansJournee(v);
+  };
+  $('#dClear').onclick = () => {
+    JOURNEE.list = [];
+    ecrire('tvi3.day', JOURNEE);
+    afficherListeJournee();
+  };
+  $('#dSugg').onclick = () => {
+    const used = new Set(JOURNEE.list);
+    [570, 630, 690, 840, 900, 960].forEach(m => {
+      const b = meilleuresPistes(m, 1, used)[0];
+      if (b) {
+        used.add(b.p.id);
+        JOURNEE.list.push(b.p.id);
+      }
+    });
+    JOURNEE.list = [...new Set(JOURNEE.list)].slice(0, 14);
+    ecrire('tvi3.day', JOURNEE);
+    afficherListeJournee();
+    avertir('Pistes suggérées ajoutées');
+  };
+  $('#dGo').onclick = optimiserJournee;
+}
 // Meilleur ordre des pistes (et place du déjeuner) : toutes les permutations jusqu'à 7 pistes, sinon
 // plus proche voisin amélioré par 2-opt. Rend la liste des index de T, avec 'L' pour le déjeuner.

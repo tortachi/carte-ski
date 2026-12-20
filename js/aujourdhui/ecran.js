@@ -124,9 +124,11 @@ function carteMesPoints() {
     fm = boutonLocaliser();
   if (L.length) changerIDEE_DU_JOUR(null);
   box.innerHTML = L.length ? '' : html`${carteIdee()}${fm ? html`<div class="row">${fm}</div>` : ''}`;
-  $('#tdDaySum').textContent = L.length
-    ? `· ${L.length} piste${L.length > 1 ? 's' : ''}${L.every(p => faites.has(p.id)) ? ' ✓' : ''}`
-    : '· rien de prévu';
+  const sum = $('#tdDaySum');
+  if (sum)
+    sum.textContent = L.length
+      ? `· ${L.length} piste${L.length > 1 ? 's' : ''}${L.every(p => faites.has(p.id)) ? ' ✓' : ''}`
+      : '· rien de prévu';
 }
 // Météo en une ligne en haut de l'onglet ; toucher ouvre la carte Météo complète
 function ligneMeteoJour() {
@@ -286,7 +288,7 @@ document.addEventListener('click', e => {
   } else if (a === 'sugg') {
     afficherEcran('vMe');
     modeIdees('J');
-    $('#dSugg').click();
+    $('#dSugg')?.click();
     optimiserJournee();
   } else if (a === 'gps') {
     if (suiviGps === null) demarrerGps();
