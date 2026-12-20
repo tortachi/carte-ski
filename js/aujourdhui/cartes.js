@@ -5,7 +5,7 @@ import { NOM_COULEUR } from '../base/constantes.js';
 import { brut, carteSvg, EN_LIGNE_HTTPS, enMinutes, heureTexte, html, squelette } from '../base/outils.js';
 import { IDEES } from '../base/plan-officiel.js';
 import { aujourdhui, DECALAGE_ESSAI, demain, FUSEAU, maintenant, minutesMaintenant } from '../base/temps.js';
-import { appliquerVue, centrerSur, changerDecalY, decalY, unite } from '../carte/deplacement.js';
+import { centrerSur, deplacerEcran, unite } from '../carte/deplacement.js';
 import { pistesIdee } from '../ecrans/idees.js';
 import { faites, GRAND_ECRAN, REGLAGES, SEJOUR } from '../etat.js';
 import {
@@ -29,8 +29,7 @@ import { meteoDemainHTML } from './demain.js';
 export function centrerAuDessusFiche(x, y) {
   centrerSur(x, y);
   if (!GRAND_ECRAN.matches) {
-    changerDecalY(decalY - carteSvg.clientHeight * 0.24 * unite());
-    appliquerVue();
+    deplacerEcran(0, -carteSvg.clientHeight * 0.24 * unite());
   }
 }
 export const carteJour = (t, b, id, fold) =>

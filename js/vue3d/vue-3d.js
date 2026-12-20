@@ -7,7 +7,7 @@
  */
 import { $, avertir } from '../base/outils.js';
 import { ecrire, lire, supprimer } from '../base/stockage.js';
-import { centreVue, decalX, decalY, zoom } from '../carte/deplacement.js';
+import { centreVue, versCarte } from '../carte/deplacement.js';
 import { fermerFiche } from '../carte/panneau.js';
 import { chargerAltitudes, chargerImage } from '../carte/relief.js';
 import { changerVUE_3D, fondCarte, MA_POSITION, VUE_3D } from '../etat.js';
@@ -201,9 +201,8 @@ $('#pano3d').onclick = () => {
   if (MA_POSITION) VUE_3D.pano(MA_POSITION.x, MA_POSITION.y, 'Vue depuis ma position');
   else {
     const c = centreVue();
-    const x = (c.x - decalX) / zoom,
-      y = (c.y - decalY) / zoom;
-    VUE_3D.pano(x, y, 'Vue depuis le centre de la carte 2D');
+    const m = versCarte(c.x, c.y);
+    VUE_3D.pano(m.x, m.y, 'Vue depuis le centre de la carte 2D');
   }
 };
 $('#panoX').onclick = () => VUE_3D && VUE_3D.panoOff();

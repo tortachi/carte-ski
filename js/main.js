@@ -30,7 +30,7 @@ import './carte/deplacement.js';
 import './carte/dessin.js';
 import './carte/fonds.js';
 import './carte/calques.js';
-import './carte/vue-menu.js';
+import './carte/boussole.js';
 import './trajet/calcul.js';
 import './trajet/navettes.js';
 import './trajet/etapes.js';
