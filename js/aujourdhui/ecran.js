@@ -11,7 +11,7 @@ import { afficherHorsLigne } from '../carte/fonds.js';
 import { fermerFiche } from '../carte/panneau.js';
 import { preparerEssai } from '../donnees/essai.js';
 import { gererRetour } from '../donnees/retour.js';
-import { carteSauvegarde, exporterSauvegarde } from '../donnees/sauvegarde.js';
+import { exporterSauvegarde } from '../donnees/sauvegarde.js';
 import { appliquerGants } from '../ecrans/affaires.js';
 import { modeIdees } from '../ecrans/idees.js';
 import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
@@ -165,7 +165,7 @@ export function afficherAujourdhui() {
     )
   ].map(d => d.id);
   $('#tdTop').innerHTML =
-    html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteSauvegarde()}${carteResume()}`;
+    html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteResume()}`;
   $('#tdItinOut').innerHTML = html`${itin.map(k => F[k]())}`;
   $('#tdHomeOut').innerHTML = slot === 'am' ? carteHeureLimite(true) : '';
 

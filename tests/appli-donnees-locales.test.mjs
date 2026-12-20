@@ -79,22 +79,6 @@ test('sauvegarde : si la mémoire sature pendant un import « Remplacer », rien
   assert.deepEqual(errors, []);
 });
 
-test('rappel de sauvegarde : affiché sans sauvegarde récente, masqué juste après un export', async () => {
-  const r = await page.evaluate(() => {
-    faites.add('p:chardons');
-    localStorage.removeItem('tvi3.bkT');
-    const before = carteSauvegarde() !== '';
-    localStorage.setItem('tvi3.bkT', String(Date.now()));
-    const after = carteSauvegarde() !== '';
-    faites.delete('p:chardons');
-    localStorage.removeItem('tvi3.bkT');
-    return { before, after };
-  });
-  assert.equal(r.before, true);
-  assert.equal(r.after, false);
-  assert.deepEqual(errors, []);
-});
-
 test('« Tout effacer » efface aussi dates, traces et anciennes données, mais garde les réglages', async () => {
   await page.evaluate(() => {
     localStorage.setItem('tvi3.doneAt', '{"p:chardons":"2027-03-21"}');

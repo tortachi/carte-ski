@@ -1,10 +1,8 @@
 /* ================= Sauvegarde : exporter / importer ses données ================= */
-import { carteJour, momentDeLaJournee } from '../aujourdhui/cartes.js';
 import { signaler } from '../base/evenements.js';
 import { $, avertir, html, objet, tableau } from '../base/outils.js';
-import { cles, ecrire, ecrireBrut, lire, lireBrut, lireJson, supprimer } from '../base/stockage.js';
+import { cles, ecrire, ecrireBrut, lireBrut, lireJson, supprimer } from '../base/stockage.js';
 import { aujourdhui } from '../base/temps.js';
-import { faites, mesPoints } from '../etat.js';
 import {
   changerENREGISTREMENT,
   ecrireTrace,
@@ -12,7 +10,6 @@ import {
   oublierTrace,
   supprimerFileTrace
 } from '../gps/suivi.js';
-import { joursAvecTrace } from '../gps/traces.js';
 // gardés hors des sauvegardes : propres à ce téléphone ou recalculés (mode essai, GPS déjà autorisé…)
 export const CLES_NON_SAUVEGARDEES = new Set([
   'tvi3.wx',
@@ -86,27 +83,10 @@ export async function exporterSauvegarde(btn) {
   avertir('Sauvegarde enregistrée : ' + resumeSauvegarde(data));
   sauvegardeFaite();
 }
-// date de la dernière sauvegarde, pour le rappel du soir dans « Aujourd'hui »
+// date de la dernière sauvegarde (écrite à chaque export ou import)
 function sauvegardeFaite() {
   ecrire('tvi3.bkT', Date.now());
   signaler('aujourdhui');
-}
-export function carteSauvegarde() {
-  const has = faites.size || mesPoints.length || joursAvecTrace().length;
-  if (!has) return '';
-  const t = +lire('tvi3.bkT', 0),
-    h = t ? (Date.now() - t) / 3600e3 : Infinity;
-  // le soir après 20 h sans sauvegarde, ou à tout moment au-delà de 3 jours
-  if (!((momentDeLaJournee() === 'eve' && h > 20) || h > 72)) return '';
-  return carteJour(
-    'Sauvegarder ma journée',
-    html`<p>
-        ${t ? html`Dernière sauvegarde ${h < 48 ? 'hier' : html`il y a ${Math.floor(h / 24)} jours`}.` : "Aucune sauvegarde pour l'instant."}
-        Pistes faites, points et traces GPS ne sont que sur ce téléphone : exportez-les vers Fichiers, iCloud Drive ou
-        l'iPad (AirDrop).
-      </p>
-      <button class="btn acc w100" data-tact="bk">Exporter mes données</button>`
-  );
 }
 export let sauvegardeEnAttente = null;
 export async function choisirSauvegarde(file) {
