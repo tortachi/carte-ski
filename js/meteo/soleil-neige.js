@@ -105,8 +105,7 @@ export function conditionsHTML() {
         Maintenant
       </button>
     </div>
-    <button class="btn ghost w100 mt6" data-tact="sun">Voir sur la carte</button>
-    <p class="small m0">Pistes de votre niveau classées selon le soleil et la neige (estimation).</p>`;
+    <button class="btn ghost w100 mt6" data-tact="sun">Voir sur la carte</button>`;
 }
 document.addEventListener('change', e => {
   if (!e.target || e.target.id !== 'cT') return;
