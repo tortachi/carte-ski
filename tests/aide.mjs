@@ -24,7 +24,8 @@ export const lancerNavigateur = async () => {
     if (/Executable doesn't exist/.test(String(e?.message)))
       throw new Error(
         `Navigateur de test « ${NAVIGATEUR} » absent. Lancer « npx playwright install ${NAVIGATEUR} », ` +
-          'ou indiquer un navigateur déjà installé avec PW_NAVIGATEUR_CHEMIN.'
+          'ou indiquer un navigateur déjà installé avec PW_NAVIGATEUR_CHEMIN.',
+        { cause: e }
       );
     throw e;
   }

@@ -46,6 +46,8 @@ jobs:
             echo "::warning::Installation du navigateur interrompue (essai $essai), nouvel essai"
           done
           exit 1
+      - name: Contrôle du code (ESLint)
+        run: npm run lint
       - name: Mise en forme du code
         run: npm run format:check
       - name: Types (couches base et logique)
