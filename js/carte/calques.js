@@ -9,23 +9,23 @@ import { dessinerFond } from './fonds.js';
 import { fermerFiche } from './panneau.js';
 /* ================= Calques ================= */
 const FILTRES_PISTES = [
-  ['v', 'Vertes', 'var(--v)'],
-  ['b', 'Bleues', 'var(--b)'],
-  ['r', 'Rouges', 'var(--r)'],
-  ['n', 'Noires', '#111'],
-  ['f', 'Naturides', '#555'],
-  ['h', 'Hors-piste', 'var(--h)']
+  ['v', 'Vertes'],
+  ['b', 'Bleues'],
+  ['r', 'Rouges'],
+  ['n', 'Noires'],
+  ['f', 'Naturides'],
+  ['h', 'Hors-piste']
 ];
 const FILTRES_AUTRES = [
-  ['l', 'Remontées', 'var(--lift)'],
-  ['lfx', 'Remontées fermées', '#888'],
-  ['bus', 'Navettes et train violet', '#ff6f00'],
-  ['resto', 'Restos piste', '#8a3ffc'],
-  ['rvil', 'Restos village', '#b48cff'],
-  ['pique', 'Pique-nique', '#2e7d32'],
-  ['vue', 'Points de vue', '#0e8a7e'],
-  ['serv', 'WC, secours, infos', '#0e4a5c'],
-  ['mine', 'Mes points', '#c2185b']
+  ['l', 'Remontées'],
+  ['lfx', 'Remontées fermées'],
+  ['bus', 'Navettes et train violet'],
+  ['resto', 'Restos piste'],
+  ['rvil', 'Restos village'],
+  ['pique', 'Pique-nique'],
+  ['vue', 'Points de vue'],
+  ['serv', 'WC, secours, infos'],
+  ['mine', 'Mes points']
 ];
 export function afficherCalques() {
   const ch = a =>

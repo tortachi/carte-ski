@@ -28,7 +28,7 @@
 .bg-resto{background:#8a3ffc!important}.bg-bus{background:#6d8b74!important}.bg-acc{background:var(--acc)!important;color:#111!important}
 .bg-snowink{background:var(--snow)!important;color:var(--ink)!important}
 /* Couleurs calculées (pistes, calques, types de points) : classes plutôt que style="…", refusé par la CSP */
-.k-v{background:var(--v)!important}.k-b{background:var(--b)!important}.k-r{background:var(--r)!important}.k-n{background:#111!important}.k-f{background:#555!important}.k-h{background:var(--h)!important}.k-x{background:#888!important}
-.k-l{background:var(--lift)!important}.k-lfx{background:#888!important}.k-bus{background:#ff6f00!important}.k-resto{background:#8a3ffc!important}.k-serv{background:#0e4a5c!important}.k-rvil{background:#b48cff!important}.k-pique{background:#2e7d32!important}.k-vue{background:#0e8a7e!important}.k-serv{background:#0e4a5c!important}.k-mine{background:#c2185b!important}
+.k-v{background:var(--v)!important}.k-b{background:var(--b)!important}.k-r{background:var(--r)!important}.k-n{background:#111!important;outline:1px solid var(--mute);outline-offset:0}.k-f{background:var(--nat)!important}.k-h{background:var(--h)!important}.k-x{background:#888!important}
+.k-l{background:var(--lift)!important}.k-lfx{background:var(--ferme)!important}.k-bus{background:var(--bus)!important}.k-resto{background:#8a3ffc!important}.k-rvil{background:var(--rvil)!important}.k-pique{background:#2e7d32!important}.k-vue{background:#0e8a7e!important}.k-serv{background:#0e4a5c!important}.k-mine{background:#c2185b!important}
 .pt-resto{background:#8a3ffc!important}.pt-pique{background:#2e7d32!important}.pt-banc,.pt-abri{background:#6d8b74!important}.pt-vue{background:#0e8a7e!important}.pt-info{background:#ff8a00!important}.pt-pic{background:#7a8792!important}.pt-photo{background:#c2185b!important}.pt-rdv,.pt-serv{background:#0e4a5c!important}
 .num.w{fill:#fff}

@@ -8,15 +8,15 @@ main{flex:1;position:relative;overflow:hidden}
 .zoom{position:absolute;right:10px;bottom:22px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .topr{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:6px}
 @media (max-height:520px){.zoom{flex-direction:row;bottom:10px;right:10px}.basgauche{bottom:10px}.retpill{bottom:62px}.guide,.banner,.sunbar{right:auto;max-width:60%}}.topl{position:absolute;left:10px;top:10px;z-index:2}
-.guide{position:absolute;left:10px;right:10px;top:62px;z-index:4;background:#0b3a48;color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600;flex:none}
+.guide{position:absolute;left:10px;right:10px;top:62px;z-index:4;background:var(--head);color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600;flex:none}
 .guide.off{background:#c0392b}
 .retpill{position:absolute;left:10px;bottom:74px;z-index:2;border:0;border-radius:12px;min-height:44px;max-width:calc(100% - 130px);padding:8px 12px;text-align:left;line-height:1.3;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:0 1px 3px #0003}.retpill.warn{background:var(--alerte);color:#fff;margin:0}.retpill.late{background:#c0392b}
 .sunbar{position:absolute;left:10px;right:10px;top:62px;z-index:3;background:var(--head);color:#fff;border-radius:12px;padding:8px 12px;display:none}
 .sunbar.on{display:block}.sunbar b{font:700 22px "Barlow Condensed"}.sunbar button{margin-left:auto;border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600}
 .sunbar input{width:100%;accent-color:var(--acc);height:28px}
 .sunleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.sunleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
-#map .trk{stroke:#8a3ffc;stroke-width:3}
-#map .me1{fill:#1a73e8;stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke}#map .me0{fill:#1a73e822;stroke:#1a73e888;stroke-width:1;vector-effect:non-scaling-stroke}
+#map .trk{stroke:var(--b);stroke-width:3}
+#map .me1{fill:var(--b);stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke}#map .me0{fill:#1a73e822;stroke:#1a73e888;stroke-width:1;vector-effect:non-scaling-stroke}
 .num{font:700 11px Barlow;fill:#111}
 .pill{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;padding:0 14px;box-shadow:0 1px 3px #0003}
 .pill.dark{background:var(--head);color:#fff;border-color:var(--head)}
@@ -38,7 +38,7 @@ main{flex:1;position:relative;overflow:hidden}
 #map .pz{stroke-width:3.6}
 .pn .case,.pf .case,.ph .case{stroke:var(--ncase)}
 .pv .pz{stroke:var(--v)}.pb .pz{stroke:var(--b)}.pr .pz{stroke:var(--r)}.pn .pz{stroke:var(--n);stroke-width:4}
-.pf .pz{stroke:var(--n);stroke-dasharray:5 4;stroke-width:3}
+.pf .pz{stroke:var(--nat);stroke-dasharray:5 4;stroke-width:3}
 .pf .case,.ph .case{stroke-width:5}
 .ph .pz{stroke:var(--h);stroke-dasharray:0 5;stroke-linecap:round;stroke-width:3.5}
 #map .hit{stroke:transparent;stroke-width:20;cursor:pointer}
@@ -77,10 +77,12 @@ main{flex:1;position:relative;overflow:hidden}
 /* boussole : bouton pressé quand la carte suit le téléphone */
 .mbtn.bbou[aria-pressed=true]{background:var(--head);border-color:var(--head)}
 .mbtn.bbou[aria-pressed=true] #bBouAig path:last-child{fill:#fff}
+/* petit écran : SOS, Chercher et Calques ne se chevauchent pas */
+@media (max-width:400px){.topl .pill,.topr .pill{padding:0 8px;font-size:14px}}
 /* calque « Navettes et train violet » : tracé orange en pointillé sur fond blanc, sans bloquer les gestes */
 .transports .tr-case,.transports .tr-lig,.transports .tr-hit{pointer-events:none}
 .transports .tr-hit{fill:none;stroke:transparent;stroke-width:18;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
-.transports .arret circle{fill:#ff6f00;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
+.transports .arret circle{fill:var(--bus);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
 .transports .tr-case{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.transports .tr-lig{fill:none;stroke:#ff6f00;stroke-width:2.6;stroke-dasharray:6 4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.transports .tr-lig{fill:none;stroke:var(--bus);stroke-width:2.6;stroke-dasharray:6 4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .hide-bus .transports{display:none}
