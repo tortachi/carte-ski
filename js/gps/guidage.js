@@ -68,7 +68,7 @@ $('#gX').onclick = arreterGuidage;
 async function recalculerGuidage(g) {
   if (!g.opt.dst || g.busy) return false;
   g.busy = true;
-  let G = null,
+  let G,
     R = null;
   try {
     G = await reseauOuNul();

@@ -3,11 +3,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
 
-let server, browser, page, errors;
+let server, browser, page;
 before(async () => {
   server = await serve();
   browser = await lancerNavigateur();
-  ({ page, errors } = await openApp(browser, server.url));
+  ({ page } = await openApp(browser, server.url));
 });
 after(async () => {
   await browser?.close();

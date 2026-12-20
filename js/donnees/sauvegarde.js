@@ -50,7 +50,7 @@ function resumeSauvegarde(data) {
       .join(' · ') || 'aucune donnée'
   );
 }
-export async function exporterSauvegarde(btn) {
+export async function exporterSauvegarde(_btn) {
   ecrireTrace(); // la trace GPS du jour, même les derniers points pas encore écrits
   const data = {};
   clesSauvegarde().forEach(k2 => {

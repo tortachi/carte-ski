@@ -90,11 +90,21 @@ export const couper = (s, n) => [...String(s ?? '')].slice(0, n).join('');
  * invisibles d'inversion du sens d'écriture (U+202E…), qui peuvent faire lire « Retour pas avant 16:00 »
  * à la place de « … » ; espaces regroupés, longueur limitée, valeur par défaut si rien ne reste.
  * L'échappement HTML reste fait à l'affichage (gabarit html`…`) : ceci n'en dispense pas. */
+// caractères de contrôle, invisibles et de sens inversé (retirés des noms)
+const invisible = u =>
+  u < 0x20 ||
+  (u >= 0x7f && u <= 0x9f) ||
+  (u >= 0x200b && u <= 0x200f) ||
+  (u >= 0x202a && u <= 0x202e) ||
+  (u >= 0x2066 && u <= 0x2069) ||
+  u === 0xfeff;
 /** @type {(s: unknown, n: number, defaut: string) => string} */
 export const nomSur = (s, n, defaut) =>
   couper(
     String(s ?? '')
-      .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+      .split('')
+      .filter(c => !invisible(c.charCodeAt(0)))
+      .join('')
       .replace(/\s+/g, ' ')
       .trim(),
     n

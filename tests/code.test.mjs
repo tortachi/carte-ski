@@ -99,7 +99,7 @@ test('dépendances : aucun cycle entre les modules (A importe B qui importe A, d
 });
 
 test('taille : aucun fichier de js/ ne dépasse 400 lignes (le découper par thème)', () => {
-  const longs = files.map(f => [f, readFileSync(join(ROOT, f), 'utf8').split('\n').length]).filter(([f, n]) => n > 400);
+  const longs = files.map(f => [f, readFileSync(join(ROOT, f), 'utf8').split('\n').length]).filter(([, n]) => n > 400);
   assert.deepEqual(longs, []);
 });
 
