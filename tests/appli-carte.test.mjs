@@ -260,9 +260,12 @@ test('boussole : la carte tourne avec le cap du téléphone, le bouton remet le 
   await page.click('#bBou');
   await page.waitForSelector('#bBou[aria-pressed="true"]');
   // alpha 90° (absolu) = cap 270°, l’ouest : la carte tourne de 90° pour que l’ouest soit en haut
-  await page.evaluate(() =>
-    window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { absolute: true, alpha: 90 }))
-  );
+  // WebKit n’autorise pas de construire un DeviceOrientationEvent : un Event ordinaire porte les mêmes champs
+  await page.evaluate(() => {
+    const e = new Event('deviceorientationabsolute');
+    Object.assign(e, { absolute: true, alpha: 90 });
+    window.dispatchEvent(e);
+  });
   await page.waitForFunction(() => parseFloat($('#vp').getAttribute('transform').slice(7)) > 89.5);
   const tourne = await page.evaluate(() => ({
     carte: parseFloat($('#vp').getAttribute('transform').slice(7)),
