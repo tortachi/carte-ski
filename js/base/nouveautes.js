@@ -22,6 +22,7 @@ export const NOUVEAUTES = [
     points: [
       'Séjour : le planning se replie en tapant sur son titre.',
       'Séjour : carnet, mes lieux, infos pratiques, réglages et données se replient comme le planning ; les boutons du haut ouvrent la section choisie.',
+      'Séjour : tous les menus sont fermés à l’ouverture, avec des titres et une flèche plus lisibles.',
       'Carte : boutons « Itinéraire » (ouvre le calcul d’un trajet) et « Trace » (enregistre la trace GPS), en bas à gauche.',
       'Plan schématique : le déplacement et le pincement pour zoomer répondent mieux au doigt.',
       'Séjour : la liste d’affaires est retirée, et la mise en page est plus serrée (les cases ne débordent plus).',

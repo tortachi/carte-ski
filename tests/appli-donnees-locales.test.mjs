@@ -15,7 +15,11 @@ after(async () => {
 });
 
 test('réglages : les dates du séjour se changent et sont gardées', async () => {
-  await page.evaluate(() => afficherEcran('vMe'));
+  // « Réglages » est replié à l'ouverture : on l'ouvre comme le fait le bouton du haut
+  await page.evaluate(() => {
+    afficherEcran('vMe');
+    document.querySelector('#sReg > details').open = true;
+  });
   await page.fill('#sFrom', '2027-02-27');
   await page.fill('#sTo', '2027-03-06');
   await page.locator('#sTo').dispatchEvent('change');

@@ -128,6 +128,8 @@ test('accessibilité : listes en vrais boutons, focus gardé dans les fenêtres 
   await p.evaluate(() => afficherEcran('vMe'));
   const divs = await p.evaluate(() => document.querySelectorAll('div.nm, span.chip[data-act]').length);
   assert.equal(divs, 0, 'plus aucun élément cliquable inaccessible au clavier');
+  // « Mes données » est replié : on l'ouvre comme le fait le bouton du haut (un bouton replié n'a pas de focus)
+  await p.evaluate(() => (document.querySelector('#sBk > details').open = true));
   await p.focus('#reset');
   await p.keyboard.press('Enter');
   await p.waitForTimeout(50);
