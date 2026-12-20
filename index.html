@@ -139,29 +139,29 @@
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
-  <div class="secnav" role="navigation" aria-label="Sections de Mon séjour"><a href="#sPlan">Planning</a><a href="#sJours">Carnet</a><a href="#sLieux">Mes lieux</a><a href="#sInfos">Infos pratiques</a><a href="#sReg">Réglages</a><a href="#sBk">Données</a></div>
+  <div class="secnav" role="navigation" aria-label="Sections de Mon séjour"><a href="#sPlan">Planning</a><a href="#sJours">Carnet</a><a href="#sLieux">Mes lieux</a><a href="#sInfos">Infos pratiques</a><a href="#sReg">Réglages</a><a href="#sBk">Mes données</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
   <h2 class="sgrp">Maintenant</h2>
   <div class="grp" id="sPlan"><details class="card tdsec" id="tdPlan" open><summary><h3>Planning</h3></summary><div id="planOut"></div></details></div>
   <h2 class="sgrp">Souvenirs</h2>
-  <div class="grp" id="sJours"><h3>Carnet des journées</h3>
+  <div class="grp" id="sJours"><details class="card tdsec" open><summary><h3>Carnet des journées</h3></summary>
    <div id="carnet"></div>
    <details class="more" id="bdgBox"><summary>Défis <span class="small" id="bdgN"></span></summary><div class="badges mt6" id="badges"></div></details>
-  </div>
+  </details></div>
   <h2 class="sgrp">Lieux et réglages</h2>
-  <div class="grp" id="sLieux"><h3>Mes lieux</h3>
+  <div class="grp" id="sLieux"><details class="card tdsec" open><summary><h3>Mes lieux</h3></summary>
    <h4 class="sub">Favoris</h4><div id="favs"></div>
    <h4 class="sub">Mes points</h4><div id="mypts"></div>
-  </div>
-  <div class="grp" id="sInfos"><h3>Infos pratiques</h3><div class="card">
+  </details></div>
+  <div class="grp" id="sInfos"><details class="card tdsec" open><summary><h3>Infos pratiques</h3></summary>
    <h4 class="sub">Navettes gratuites</h4>
    <p class="small ink"><b>Train rouge</b> La Daille ↔ Val d'Isère ↔ Le Fornet : toutes les 5 min environ de 7 h à 17 h 40 (dernier départ du Fornet 17 h 55), puis toutes les 20 min le soir.<br><b>Train violet</b> Val d'Isère (Funival) ↔ Tignes 1800, environ 10 min :<br>· départs de Tignes 1800 : <span id="train-versVal"></span><br>· départs de Funival : <span id="train-versTignes"></span><br><b>Tignes</b> : navettes gratuites entre Val Claret, Le Lac, Le Lavachet et Tignes 1800 (toutes les 15 min environ entre Le Lac et 1800).</p>
    <div class="row"><a class="btn ghost ibtn" href="https://www.valdisere.com/en/free-shuttle" target="_blank" rel="noopener">Horaires Val d'Isère</a><a class="btn ghost ibtn" href="https://zenbus.net/publicapp/web/tignes" target="_blank" rel="noopener">Navettes Tignes en direct</a></div>
    <p class="small">Horaires de la saison 2026-27, publiés par Val d'Isère ; vérifiez sur place ou dans l'appli Val d'Isère Ski.</p>
+  </details>
   </div>
-  </div>
-  <div class="grp" id="sReg"><h3>Réglages</h3>
+  <div class="grp" id="sReg"><details class="card tdsec" open><summary><h3>Réglages</h3></summary>
    <div id="instBox"></div>
    <div class="card set">
     <label for="sHome">Maison</label><select id="sHome"></select>
@@ -183,14 +183,14 @@
     <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Côté Tignes, une remontée qui ferme plus tôt garde son heure : celle du jour si l'état en direct est récent, sinon celle du bulletin du 18 décembre 2026 (Tovière 15:30). Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
    </details>
    </details>
-  </div>
-  <div class="grp" id="sBk"><h3>Mes données</h3>
+  </details></div>
+  <div class="grp" id="sBk"><details class="card tdsec" open><summary><h3>Mes données</h3></summary>
    <p class="small">Tout reste sur ce téléphone. Exportez-le dans un fichier (Fichiers, iCloud Drive, e-mail) pour le mettre à l'abri ou le passer sur un autre téléphone.</p>
    <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button></div>
    <input type="file" id="bkFile" accept=".json,application/json" hidden>
    <p class="small" id="bkMem" hidden></p>
    <div class="danger"><button class="btn ghost" id="reset">Tout effacer…</button><span class="small">Supprime pistes, points, traces et planning de ce téléphone.</span></div>
-  </div>
+  </details></div>
   <details class="mt18 card" id="sSim"><summary><h3>Mode essai</h3></summary>
    <p class="small">Pour essayer l'appli avant le séjour : elle se croit au jour et à l'heure choisis, puis l'heure avance normalement. Quand vous arrêtez l'essai, tout redevient comme avant (pistes cochées, planning, réglages…). Pendant l'essai, le GPS ne s'enregistre pas et la météo reste celle du vrai jour.</p>
    <div class="row" id="simQuick"></div>

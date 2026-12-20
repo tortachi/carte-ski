@@ -61,6 +61,10 @@ document.querySelector('.secnav').addEventListener('click', e => {
   if (!a) return;
   e.preventDefault();
   const t = document.querySelector(a.getAttribute('href'));
-  if (t) faireDefilerVers(t, true);
+  if (!t) return;
+  // chaque section de Séjour est un menu déroulant : le toucher l'ouvre, comme le planning
+  const d = t.querySelector(':scope > details');
+  if (d) d.open = true;
+  faireDefilerVers(t, true);
 });
 $('#sosBack').onclick = () => retourCarte('#sosBtn');

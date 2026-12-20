@@ -225,7 +225,11 @@ document.addEventListener('click', e => {
     afficherEcran('vMe');
     setTimeout(() => {
       const g = $('#sPlan');
-      if (g) faireDefilerVers(g);
+      if (g) {
+        const d = g.querySelector(':scope > details');
+        if (d) d.open = true;
+        faireDefilerVers(g);
+      }
     }, 60);
     return;
   }
@@ -245,7 +249,11 @@ document.addEventListener('click', e => {
   }
   if (a === 'readyset') {
     afficherEcran('vMe');
-    setTimeout(() => faireDefilerVers($('#sReg')), 60);
+    setTimeout(() => {
+      const d = $('#sReg > details');
+      if (d) d.open = true;
+      faireDefilerVers($('#sReg'));
+    }, 60);
     return;
   }
   if (a === 'instok') {
