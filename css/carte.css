@@ -4,13 +4,13 @@ main{flex:1;position:relative;overflow:hidden}
 .view.on{display:block}
 #vMap{padding:0;overflow:hidden;background:var(--snow)}
 #map{width:100%;height:100%;display:block;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;box-shadow:0 1px 3px #0003;display:flex;align-items:center;justify-content:center}
+.mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;box-shadow:var(--shadow-control);display:flex;align-items:center;justify-content:center}
 .zoom{position:absolute;right:10px;bottom:22px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .topr{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:6px}
 @media (max-height:520px){.zoom{flex-direction:row;bottom:10px;right:10px}.basgauche{bottom:10px}.retpill{bottom:62px}.guide,.banner,.sunbar{right:auto;max-width:60%}}.topl{position:absolute;left:10px;top:10px;z-index:2}
 .guide{position:absolute;left:10px;right:10px;top:62px;z-index:4;background:var(--head);color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600;flex:none}
 .guide.off{background:#c0392b}
-.retpill{position:absolute;left:10px;bottom:74px;z-index:2;border:0;border-radius:12px;min-height:44px;max-width:calc(100% - 130px);padding:8px 12px;text-align:left;line-height:1.3;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:0 1px 3px #0003}.retpill.warn{background:var(--alerte);color:#fff;margin:0}.retpill.late{background:#c0392b}
+.retpill{position:absolute;left:10px;bottom:74px;z-index:2;border:0;border-radius:12px;min-height:44px;max-width:calc(100% - 130px);padding:8px 12px;text-align:left;line-height:1.3;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:var(--shadow-control)}.retpill.warn{background:var(--alerte);color:#fff;margin:0}.retpill.late{background:#c0392b}
 .sunbar{position:absolute;left:10px;right:10px;top:62px;z-index:3;background:var(--head);color:#fff;border-radius:12px;padding:8px 12px;display:none}
 .sunbar.on{display:block}.sunbar b{font:700 22px "Barlow Condensed"}.sunbar button{margin-left:auto;border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600}
 .sunbar input{width:100%;accent-color:var(--acc);height:28px}
@@ -18,7 +18,7 @@ main{flex:1;position:relative;overflow:hidden}
 #map .trk{stroke:var(--b);stroke-width:3}
 #map .me1{fill:var(--b);stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke}#map .me0{fill:#1a73e822;stroke:#1a73e888;stroke-width:1;vector-effect:non-scaling-stroke}
 .num{font:700 11px Barlow;fill:#111}
-.pill{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;padding:0 14px;box-shadow:0 1px 3px #0003}
+.pill{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;padding:0 14px;box-shadow:var(--shadow-control)}
 .pill.dark{background:var(--head);color:#fff;border-color:var(--head)}
 .pill[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
 /* bas à gauche : Itinéraire, Trace et + Mon point ; elles passent sur deux lignes si l'écran est étroit */
