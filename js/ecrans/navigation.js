@@ -32,10 +32,6 @@ export function afficherEcran(v) {
     if (el) el.scrollTop = 0;
   }
 }
-document.querySelector('#tabs').addEventListener('click', e => {
-  const b = /** @type {any} */ (e.target).closest('[data-v]');
-  if (b) afficherEcran(b.dataset.v);
-});
 // écran ouvert par un bouton qui disparaît avec la carte : le focus va sur son titre, puis revient au bouton
 export const ouvrirDepuisCarte = (v, cible) => {
   afficherEcran(v);
@@ -45,26 +41,33 @@ export const retourCarte = bouton => {
   afficherEcran('vMap');
   $(bouton).focus({ preventScroll: true });
 };
-$('#sosBtn').onclick = () => ouvrirDepuisCarte('vSos');
-// « Itinéraire » de la carte : l'écran Aujourd'hui, la section Itinéraire ouverte, à l'endroit où elle se trouve
-$('#itinBtn').onclick = () => {
-  afficherEcran('vToday');
-  $('#tdItin').open = true;
-  faireDefilerVers($('#tdItin'), true);
-};
-$('#skip').onclick = e => {
-  e.preventDefault(); // pas de « #contenu » dans l'adresse : le bouton retour est géré par js/donnees/retour.js
-  $('#contenu').focus();
-};
-document.querySelector('.secnav').addEventListener('click', e => {
-  const a = /** @type {any} */ (e.target).closest('a');
-  if (!a) return;
-  e.preventDefault();
-  const t = document.querySelector(a.getAttribute('href'));
-  if (!t) return;
-  // chaque section de Séjour est un menu déroulant : le toucher l'ouvre, comme le planning
-  const d = t.querySelector(':scope > details');
-  if (d) d.open = true;
-  faireDefilerVers(t, true);
-});
-$('#sosBack').onclick = () => retourCarte('#sosBtn');
+// Boutons et onglets de la barre et des écrans : posés une fois, par initialiserNavigation() (appelée par js/main.js)
+export function initialiserNavigation() {
+  document.querySelector('#tabs').addEventListener('click', e => {
+    const b = /** @type {any} */ (e.target).closest('[data-v]');
+    if (b) afficherEcran(b.dataset.v);
+  });
+  $('#sosBtn').onclick = () => ouvrirDepuisCarte('vSos');
+  // « Itinéraire » de la carte : l'écran Aujourd'hui, la section Itinéraire ouverte, à l'endroit où elle se trouve
+  $('#itinBtn').onclick = () => {
+    afficherEcran('vToday');
+    $('#tdItin').open = true;
+    faireDefilerVers($('#tdItin'), true);
+  };
+  $('#skip').onclick = e => {
+    e.preventDefault(); // pas de « #contenu » dans l'adresse : le bouton retour est géré par js/donnees/retour.js
+    $('#contenu').focus();
+  };
+  document.querySelector('.secnav').addEventListener('click', e => {
+    const a = /** @type {any} */ (e.target).closest('a');
+    if (!a) return;
+    e.preventDefault();
+    const t = document.querySelector(a.getAttribute('href'));
+    if (!t) return;
+    // chaque section de Séjour est un menu déroulant : le toucher l'ouvre, comme le planning
+    const d = t.querySelector(':scope > details');
+    if (d) d.open = true;
+    faireDefilerVers(t, true);
+  });
+  $('#sosBack').onclick = () => retourCarte('#sosBtn');
+}

@@ -11,7 +11,10 @@ import { ROOT } from './aide.mjs';
 
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const main = readFileSync(join(ROOT, 'js/main.js'), 'utf8');
-const charges = [...main.matchAll(/^import '\.\/([^']+\.js)';$/gm)].map(m => 'js/' + m[1]);
+// imports de main.js : « import './x.js' » (chargement seul) ou « import { initialiserX } from './x.js' » (puis appelé)
+const charges = [...main.matchAll(/^import (?:'\.\/([^']+\.js)'|\{[^}]*\} from '\.\/([^']+\.js)');$/gm)].map(
+  m => 'js/' + (m[1] || m[2])
+);
 // tous les fichiers de js/, sous-dossiers compris (ex. js/logique/), relus par ESLint
 const tous = dir =>
   readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
@@ -248,9 +251,9 @@ test('hooks de test : aucun setter « pour les tests » dans js/', () => {
 // Effets de bord à l'import : un gestionnaire posé au niveau du module (ex. $('#x').onclick = …) s'exécute dès
 // que main.js importe le fichier, donc l'ordre des imports compte. Le compte ne doit plus monter ; il baisse en
 // passant chaque module à une fonction initialiser() appelée par main.js (voir le plan de refactoring).
-test('effets de bord à l’import : pas de nouveau gestionnaire posé au niveau du module (81 aujourd’hui)', () => {
+test('effets de bord à l’import : pas de nouveau gestionnaire posé au niveau du module (64 aujourd’hui)', () => {
   const RE = /^(\$\(|document\.|window\.|GRAND_ECRAN\.|SERVICE_WORKER\.)[^=]*\.(on[a-z]+ =|addEventListener\()/;
   let n = 0;
   for (const f of files) for (const l of readFileSync(join(ROOT, f), 'utf8').split('\n')) if (RE.test(l)) n++;
-  assert.ok(n <= 81, `${n} gestionnaires au niveau du module (81 maximum) : passer le nouveau dans initialiser()`);
+  assert.ok(n <= 64, `${n} gestionnaires au niveau du module (64 maximum) : passer le nouveau dans initialiser()`);
 });
