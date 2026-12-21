@@ -180,31 +180,6 @@ const actualiser = () => {
   $('.nearbox').hidden = !!choixLieu || !!$('#q').value.trim();
   afficherListe();
 };
-$('#q').addEventListener('input', actualiser);
-$('#list').addEventListener('click', e => {
-  const s = e.target.closest('summary');
-  if (s) {
-    const d = s.parentElement;
-    if (d.open) deplies.delete(d.dataset.g);
-    else deplies.add(d.dataset.g);
-    return;
-  }
-  const b = e.target.closest('[data-vide]');
-  if (b) {
-    if (b.dataset.vide === 'filtre') $('#kind').value = '';
-    else $('#q').value = '';
-    actualiser();
-    $('#q').focus();
-    return;
-  }
-  const l = choixLieu && e.target.closest('[data-lieu], [data-act="show"]');
-  if (!l) return;
-  e.stopPropagation(); // la ligne choisit le lieu au lieu d'ouvrir sa fiche (js/carte/fiche.js)
-  if (l.dataset.lieu) choisirValeur(choixLieu, l.dataset.lieu);
-  else choisirLieuDepuis(choixLieu, l.dataset.id);
-  revenirAuTrajet();
-  signaler('trajet-change');
-});
 /* ================= Choisir le départ ou l'arrivée par son nom ================= */
 function revenirAuTrajet() {
   const w = choixLieu;
@@ -220,19 +195,47 @@ function preparerEcran(w) {
   if (w) $('#q').value = $('#kind').value = '';
   actualiser();
 }
-/** @type {NodeListOf<any>} */ (document.querySelectorAll('[data-chercher]')).forEach(b => {
-  b.onclick = () => {
-    ouvrirDepuisCarte('vList', '#q');
-    preparerEcran(b.dataset.chercher);
-  };
-});
-$('#srchBtn').onclick = () => {
-  preparerEcran(null);
-  ouvrirDepuisCarte('vList');
-};
-$('#srchBack').onclick = () => (choixLieu ? revenirAuTrajet() : retourCarte('#srchBtn'));
 // écran quitté sans choisir (onglet, bouton retour du téléphone) : il redevient l'écran Chercher
 ecouter('ecran', pv => pv !== 'vList' && choixLieu && preparerEcran(null));
-$('#sort').addEventListener('change', afficherListe);
-$('#kind').addEventListener('change', afficherListe);
 ecouter('liste', afficherListe);
+// Recherche : champs, liste et boutons, posés une fois par initialiserChercher() (appelée par js/main.js)
+export function initialiserChercher() {
+  $('#q').addEventListener('input', actualiser);
+  $('#list').addEventListener('click', e => {
+    const s = e.target.closest('summary');
+    if (s) {
+      const d = s.parentElement;
+      if (d.open) deplies.delete(d.dataset.g);
+      else deplies.add(d.dataset.g);
+      return;
+    }
+    const b = e.target.closest('[data-vide]');
+    if (b) {
+      if (b.dataset.vide === 'filtre') $('#kind').value = '';
+      else $('#q').value = '';
+      actualiser();
+      $('#q').focus();
+      return;
+    }
+    const l = choixLieu && e.target.closest('[data-lieu], [data-act="show"]');
+    if (!l) return;
+    e.stopPropagation(); // la ligne choisit le lieu au lieu d'ouvrir sa fiche (js/carte/fiche.js)
+    if (l.dataset.lieu) choisirValeur(choixLieu, l.dataset.lieu);
+    else choisirLieuDepuis(choixLieu, l.dataset.id);
+    revenirAuTrajet();
+    signaler('trajet-change');
+  });
+  /** @type {NodeListOf<any>} */ (document.querySelectorAll('[data-chercher]')).forEach(b => {
+    b.onclick = () => {
+      ouvrirDepuisCarte('vList', '#q');
+      preparerEcran(b.dataset.chercher);
+    };
+  });
+  $('#srchBtn').onclick = () => {
+    preparerEcran(null);
+    ouvrirDepuisCarte('vList');
+  };
+  $('#srchBack').onclick = () => (choixLieu ? revenirAuTrajet() : retourCarte('#srchBtn'));
+  $('#sort').addEventListener('change', afficherListe);
+  $('#kind').addEventListener('change', afficherListe);
+}

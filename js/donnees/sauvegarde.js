@@ -183,17 +183,19 @@ export function appliquerSauvegarde(mode) {
   avertir(mode === 'replace' ? 'Données remplacées, rechargement…' : 'Données fusionnées, rechargement…');
   setTimeout(() => location.reload(), 900);
 }
-$('#bkExp').onclick = e => exporterSauvegarde(e.currentTarget);
-$('#bkImp').onclick = () => $('#bkFile').click();
-$('#bkFile').onchange = e => {
-  choisirSauvegarde(e.target.files[0]);
-  e.target.value = '';
-};
-$('#bkMerge').onclick = () => appliquerSauvegarde('merge');
-$('#bkRepl').onclick = () => appliquerSauvegarde('replace');
-$('#bkCancel').onclick = () => {
-  $('#dlgBk').classList.remove('on');
-  sauvegardeEnAttente = null;
-};
-
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+// Sauvegarde : boutons de Séjour, posés une fois par initialiserSauvegarde() (appelée par js/main.js)
+export function initialiserSauvegarde() {
+  $('#bkExp').onclick = e => exporterSauvegarde(e.currentTarget);
+  $('#bkImp').onclick = () => $('#bkFile').click();
+  $('#bkFile').onchange = e => {
+    choisirSauvegarde(e.target.files[0]);
+    e.target.value = '';
+  };
+  $('#bkMerge').onclick = () => appliquerSauvegarde('merge');
+  $('#bkRepl').onclick = () => appliquerSauvegarde('replace');
+  $('#bkCancel').onclick = () => {
+    $('#dlgBk').classList.remove('on');
+    sauvegardeEnAttente = null;
+  };
+}
