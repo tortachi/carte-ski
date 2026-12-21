@@ -220,6 +220,32 @@ test('restaurants : lien vers les avis, et prix indicatif seulement s’il est r
   assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
 });
 
+test('restaurants : horaires lisibles dans la fiche, et notes personnelles enregistrées au départ de la zone', async () => {
+  const r = await page.evaluate(() => {
+    const o = POINTS.find(x => x.n === 'La Terrachu');
+    ecrireFiche(o.id);
+    const horaires = $('#sheetBody .meta').textContent;
+    const zone = $('#sheetBody textarea[data-note]');
+    const vide = zone.value;
+    zone.value = '  Très bonne soupe  ';
+    zone.dispatchEvent(new Event('change', { bubbles: true }));
+    const enregistree = JSON.parse(localStorage.getItem('tvi3.notesRestos') || '{}')[o.id];
+    ecrireFiche(o.id);
+    const relue = $('#sheetBody textarea[data-note]').value;
+    const neuve = $('#sheetBody textarea[data-note]'); // la fiche a été redessinée
+    neuve.value = '';
+    neuve.dispatchEvent(new Event('change', { bubbles: true }));
+    const effacee = !(o.id in JSON.parse(localStorage.getItem('tvi3.notesRestos') || '{}'));
+    fermerFiche();
+    return { horaires, vide, enregistree, relue, effacee };
+  });
+  assert.match(r.horaires, /Horaires : tous les jours 07:30-19:00 · (ouvert jusqu’à 19:00|fermé en ce moment)/);
+  assert.equal(r.vide, '');
+  assert.equal(r.enregistree, 'Très bonne soupe');
+  assert.equal(r.relue, 'Très bonne soupe');
+  assert.ok(r.effacee);
+});
+
 test('boutons Schéma, 3D et boussole directement sur la carte, sans menu « Affichage »', async () => {
   await page.evaluate(() => afficherEcran('vMap'));
   const r = await page.evaluate(() => ({

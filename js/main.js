@@ -91,6 +91,8 @@ import './donnees/journal.js';
 import './donnees/place.js';
 import './donnees/fenetres.js';
 import './carte/fiche.js';
+import './donnees/notes-restos.js';
+import './logique/horaires.js';
 import './aujourdhui/heure-limite.js';
 import './aujourdhui/ecran.js';
 import './appli/mise-a-jour.js';

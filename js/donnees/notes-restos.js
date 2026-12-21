@@ -1,0 +1,57 @@
+// @ts-check
+/*
+ * Notes personnelles sur les restaurants (« terrasse au soleil », « bon vin blanc »…), écrites dans la fiche.
+ * Gardées sur ce téléphone, dans tvi3.notesRestos (une note par élément, clé = id), et incluses dans la
+ * sauvegarde comme les autres données tvi3.*.
+ */
+import { avertir, html, objet } from '../base/outils.js';
+import { ecrire, lire } from '../base/stockage.js';
+
+const LIMITE = 500; // caractères par note
+
+/** @returns {Record<string, string>} */
+export const lireNotesRestos = () => {
+  /** @type {Record<string, string>} */
+  const out = {};
+  for (const [id, t] of Object.entries(objet(lire('tvi3.notesRestos', {})))) if (typeof t === 'string') out[id] = t;
+  return out;
+};
+
+/** @param {string} id */
+export const noteResto = id => lireNotesRestos()[id] || '';
+
+/**
+ * Enregistre la note d'un restaurant ; une note vide la supprime.
+ * @param {string} id
+ * @param {string} texte
+ */
+export function enregistrerNoteResto(id, texte) {
+  const notes = lireNotesRestos();
+  const t = texte.trim().slice(0, LIMITE);
+  if (t) notes[id] = t;
+  else delete notes[id];
+  ecrire('tvi3.notesRestos', notes);
+}
+
+/**
+ * Zone de saisie de la fiche d'un restaurant. L'enregistrement se fait quand on quitte la zone (change).
+ * @param {string} id
+ */
+export const blocNoteResto = id =>
+  html`<label class="note-resto" for="noteResto">Mes notes</label>
+    <textarea
+      id="noteResto"
+      data-note="${id}"
+      rows="3"
+      maxlength="${LIMITE}"
+      placeholder="Votre avis, une adresse, un plat…"
+    >
+${noteResto(id)}</textarea>`;
+
+// quitter la zone enregistre la note ; le texte vide efface la note
+document.addEventListener('change', e => {
+  const cible = /** @type {any} */ (e.target);
+  if (!cible || !cible.dataset || cible.dataset.note === undefined) return;
+  enregistrerNoteResto(cible.dataset.note, cible.value);
+  avertir('Note enregistrée');
+});
