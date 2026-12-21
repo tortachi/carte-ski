@@ -21,7 +21,7 @@ import { NOM_SECTEUR, NOM_SERVICE } from '../base/plan-officiel.js';
 import { ecrire } from '../base/stockage.js';
 import { blocNoteResto } from '../donnees/notes-restos.js';
 import { etatHoraires, horaireTexte } from '../logique/horaires.js';
-import { aujourdhui, minutesMaintenant } from '../base/temps.js';
+import { aujourdhui, dateStation, minutesMaintenant } from '../base/temps.js';
 import { afficherCarnet } from '../ecrans/carnet.js';
 import { afficherListe } from '../ecrans/chercher.js';
 import { afficherIdees, modeIdees, montrerIdee } from '../ecrans/idees.js';
@@ -186,7 +186,7 @@ function ficheRemontee(it, id) {
 // Horaires : texte lisible, puis ouvert ou fermé en ce moment quand le texte est compris
 function horairesFiche(it) {
   if (!it.op) return it.t === 'resto' ? 'Horaires non renseignés' : '';
-  const e = etatHoraires(it.op);
+  const e = etatHoraires(it.op, dateStation());
   if (!e) return 'Horaires : ' + it.op;
   return 'Horaires : ' + horaireTexte(it.op) + (e.ouvert ? ` · ouvert jusqu’à ${e.ferme}` : ' · fermé en ce moment');
 }

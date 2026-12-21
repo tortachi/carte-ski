@@ -30,10 +30,10 @@ ajoutés à la main, jusqu'à 1,6 km.
 4. **Tests** : `npm run test:court -- tests/donnees.test.mjs tests/soleil.test.mjs`, puis une fois tout
    (`npm run test:court`) avant de pousser.
 
-Rien à faire pour l'état des remontées : la branche `etat` est mise à jour toute seule (voir
-`.github/workflows/etat-remontees.yml`). Après une publication, `npm run controle-site` vérifie le site en ligne.
-Les tâches planifiées de GitHub sont suspendues après 60 jours sans activité sur le dépôt : si l'état ne se
-met plus à jour, relancer le workflow à la main.
+L'état des remontées ne se met plus à jour tout seul : l'automatisation est suspendue tant que les droits sur le
+bulletin de Tignes ne sont pas établis (ticket #76, voir [sejour.md](sejour.md#état-des-remontées-en-direct)). Sans
+elle, l'appli utilise les heures habituelles de `js/base/saison.js` : les vérifier avec d'autant plus de soin.
+Après une publication, `npm run controle-site` vérifie le site en ligne.
 
 ## Corrections sans toucher aux fichiers
 

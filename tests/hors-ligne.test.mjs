@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { ROOT } from './aide.mjs';
 
 const sw = readFileSync(join(ROOT, 'sw.js'), 'utf8');
@@ -41,4 +42,26 @@ test('le service worker ne garde pas sw.js en cache (sinon une copie de plus à 
 test('le service worker laisse passer le téléchargement de la carte détaillée sans en garder une 2e copie', () => {
   assert.match(sw, /const TUILES_IGN = 'https:\/\/data\.geopf\.fr\/wmts';/);
   assert.match(sw, /if \(req\.cache === 'no-store'\) return;/);
+});
+
+test('une nouvelle version efface les anciennes, pas les tuiles IGN ni les caches d’un autre site', async () => {
+  const V = /const V='(ski-[0-9a-f]+)'/.exec(sw)[1],
+    ecouteurs = {},
+    noms = new Set([V, 'ski-0000000000', 'tvi-tiles-rt', 'tvi-tiles-pack', 'autre-site-v3']);
+  const self = {
+    addEventListener: (type, f) => (ecouteurs[type] = f),
+    clients: { claim: async () => {} },
+    location: { origin: 'https://exemple.test', href: 'https://exemple.test/sw.js' },
+    registration: { scope: 'https://exemple.test/' }
+  };
+  runInNewContext(sw, {
+    self,
+    caches: { keys: async () => [...noms], delete: async k => noms.delete(k) },
+    URL,
+    location: self.location
+  });
+  let fini;
+  ecouteurs.activate({ waitUntil: p => (fini = p) });
+  await fini;
+  assert.deepEqual([...noms], [V, 'tvi-tiles-rt', 'tvi-tiles-pack', 'autre-site-v3']);
 });

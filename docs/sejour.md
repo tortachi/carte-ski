@@ -53,7 +53,9 @@ branche **`etat`** (un seul commit, remplacé à chaque fois, jamais fusionné).
 téléphones le lisent à l'adresse `URL_ETAT_REMONTEES` (`js/base/constantes.js`). Val d'Isère n'a pas de source
 lisible : ses remontées gardent les heures habituelles.
 
-- **Mise en service** (une fois, après la fusion sur `main`) : onglet **Actions** › « État des remontées » ›
+Ce qui suit ne sert qu'une fois l'accord obtenu et le bloc `schedule` remis dans le workflow :
+
+- **Mise en service** : onglet **Actions** › « État des remontées » ›
   **Run workflow**. Vérifier que la branche `etat` existe et que le résumé dit « N remontées lues ». Les tâches
   planifiées ne tournent que depuis `main`.
 - **Surveillance** : GitHub envoie un courriel au propriétaire du dépôt quand une exécution échoue. Un bulletin

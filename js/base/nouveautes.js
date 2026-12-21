@@ -23,6 +23,8 @@ export const NOUVEAUTES = [
       'SOS : la position et le SMS se mettent à jour tout seuls dès que le GPS devient plus précis.',
       'Rentrer à la maison : « Créer le trajet retour » marche aussi quand le GPS est perdu, depuis la dernière position connue.',
       'Traces GPS : une journée supprimée par erreur se récupère avec « Annuler », et la fin d’une trace ne se perd plus si la mémoire est pleine.',
+      'iPhone : le message « Un problème est survenu » n’apparaît plus sans raison.',
+      'Restaurants : « ouvert » ou « fermé » suit l’heure de la station, même si le téléphone est réglé sur un autre fuseau.',
       'Barre du bas : un onglet « Chercher » (loupe) s’ajoute à Carte, Aujourd’hui et Séjour ; chaque onglet a son icône.',
       'Restaurants : les horaires s’affichent en français (« lun.–ven. 12:00-13:30 ») avec « ouvert jusqu’à… » ou « fermé en ce moment ».',
       'Séjour, Mes données : « Partager ma sauvegarde » ouvre la feuille de partage (messagerie, e-mail, Fichiers) sans télécharger de fichier.',
