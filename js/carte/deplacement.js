@@ -240,9 +240,12 @@ carteSvg.addEventListener('keydown', e => {
   actions[e.key]();
   if (e.key.startsWith('Arrow')) appliquerVue();
 });
-new ResizeObserver(() => {
-  if (CARTE_X !== undefined) appliquerVue();
-}).observe(carteSvg);
+// différé à la frame suivante : appliquerVue modifie le SVG observé (issue #77)
+new ResizeObserver(() =>
+  requestAnimationFrame(() => {
+    if (CARTE_X !== undefined) appliquerVue();
+  })
+).observe(carteSvg);
 
 export let modeAjout = false,
   pointEnAttente = null,
