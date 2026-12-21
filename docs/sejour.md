@@ -46,9 +46,10 @@ changer sur son téléphone dans Séjour › Réglages.
 
 ## État des remontées en direct
 
-L'automatisation `.github/workflows/etat-remontees.yml` lit le bulletin de Tignes (Lumiplan) toutes les 20 minutes,
-de 7 h à 17 h, de décembre à avril, et publie `remontees.json` sur la branche **`etat`** (un seul commit, remplacé
-à chaque fois, jamais fusionné : le site ne change pas, aucune mise à jour de l'appli n'est déclenchée). Les
+**Suspendue** : le déclenchement automatique de `.github/workflows/etat-remontees.yml` est désactivé (le workflow est
+à l'arrêt, relance manuelle seulement). Le bulletin de Tignes (Lumiplan) n'est plus relu ni republié tant que les
+droits de réutilisation ne sont pas établis (ticket #76). Quand il tournait, il publiait `remontees.json` sur la
+branche **`etat`** (un seul commit, remplacé à chaque fois, jamais fusionné). Les
 téléphones le lisent à l'adresse `URL_ETAT_REMONTEES` (`js/base/constantes.js`). Val d'Isère n'a pas de source
 lisible : ses remontées gardent les heures habituelles.
 

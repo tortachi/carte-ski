@@ -224,6 +224,7 @@ export function ecrireFiche(id) {
   $('#sheet').dataset.id = id;
   if (more && $('#sheetBody .plus')) $('#sheetBody .plus').open = true;
   $('#sheet').classList.add('on');
+  $('#sheet').setAttribute('aria-hidden', 'false');
 }
 document.addEventListener('click', e => {
   const b = /** @type {any} */ (e.target).closest('[data-act]');

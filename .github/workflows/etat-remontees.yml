@@ -11,9 +11,9 @@
 # les tâches planifiées de quelques minutes, et les suspend après 60 jours sans activité sur le dépôt.
 name: État des remontées
 on:
-  schedule:
-    # minutes 7, 27 et 47 : à l'heure pile, GitHub est surchargé et saute ou retarde des exécutions
-    - cron: '7,27,47 6-15 * 1-4,12 *'
+  # Déclenchement automatique désactivé : les données publiées (bulletin de Tignes) ne sont pas
+  # autorisées à être republiées sans accord écrit (ticket #76). Relance manuelle seulement.
+  # Pour réactiver : remettre le bloc « schedule » ci-dessous (cron '7,27,47 6-15 * 1-4,12 *').
   workflow_dispatch:
 permissions:
   contents: write # pousser la branche « etat »
