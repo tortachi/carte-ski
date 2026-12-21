@@ -259,7 +259,9 @@ test('alerte de retour : reste affichée jusqu’à « J’ai vu »', async () =
 
 test('météo : une valeur manquante dans la prévision s’affiche « — », pas « 0 km/h » ni « soleil »', async () => {
   // prévision d'aujourd'hui, valeurs manquantes (null), servie par un faux Open-Meteo puis téléchargée pour de vrai
-  const d = await page.evaluate(() => aujourdhui());
+  // page neuve (comme le test de la requête unique) : l'état de la page partagée ne s'en mêle pas
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const d = await p.evaluate(() => aujourdhui());
   const time = [...Array(24).keys()].map(h => d + 'T' + String(h).padStart(2, '0') + ':00'),
     col = v => time.map(() => v),
     h = {
@@ -273,14 +275,14 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
       snowfall: col(0),
       weather_code: col(0)
     };
-  await page.route(/api\.open-meteo\.com/, r =>
+  await p.route(/api\.open-meteo\.com/, r =>
     r.fulfill({
       contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' },
       body: JSON.stringify([h, h, h].map(x => ({ hourly: x })))
     })
   );
-  const r = await page.evaluate(async () => {
+  const r = await p.evaluate(async () => {
     await telechargerMeteo(true);
     const now = $('#tdWx') ? (afficherEcran('vToday'), afficherAujourdhui(), $('#tdWx').textContent) : '',
       actualiser = !!$('#tdWx #wxR'),
@@ -288,7 +290,7 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
       pret = texteFraicheur(Date.now(), 720, 'Prévision');
     return { now, actualiser, heures, pret };
   });
-  await page.unroute(/api\.open-meteo\.com/);
+  await p.close();
   // le bas de la carte (fraîcheur de la prévision, bouton Actualiser) est du HTML, pas du texte affiché tel quel
   assert.doesNotMatch(r.now, /<p|<button/);
   assert.equal(r.actualiser, true);
@@ -299,6 +301,7 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
   assert.doesNotMatch(r.now, /0 km\/h/);
   assert.doesNotMatch(r.heures, /soleil|0 km\/h/);
   assert.match(r.heures, /—/);
+  assert.deepEqual(errs, []);
 });
 
 test('Aujourd’hui : la carte utile au moment de la journée s’ouvre d’elle-même', async () => {
