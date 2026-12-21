@@ -100,6 +100,7 @@ export async function afficherSos() {
       ><button class="btn ghost" id="sosShare">Partager</button
       ><button class="btn ghost" id="sosRef">Actualiser</button>
     </div>
+    <p class="small">Cette appli ne remplace ni les secours ni les consignes des pisteurs.</p>
     ${horsDomaine ? '' : html`<p class="small">Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.</p>`}`;
   $('#sosShare').onclick = async () => {
     try {
