@@ -5,7 +5,7 @@
 .grabz i{width:44px;height:5px;border-radius:3px;background:var(--line)}
 .sheet h3{padding-right:46px;min-height:34px;font-size:24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sheet .meta{color:var(--mute);font-size:15px;margin:4px 0 8px}
-.sheet .note{margin:4px 0 12px;font-size:15px}.sheet .note.sec-h{border-left:3px solid var(--h);padding-left:8px}
+.sheet .note{margin:4px 0 12px;font-size:15px}
 .kv4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
 .kv4 div{background:var(--snow);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mute)}
 .kv4 b{display:block;font:700 19px/1.1 "Barlow Condensed";color:var(--ink)}
