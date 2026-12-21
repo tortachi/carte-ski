@@ -10,9 +10,9 @@
 .card p{margin:6px 0 10px;color:var(--mute);font-size:16px}
 .card ol{margin:0 0 12px;padding-left:22px;font-size:16px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px;flex:none;box-shadow:0 0 0 1.5px var(--bg),0 0 0 2.5px var(--line)}
-.btn{min-height:44px;line-height:1.2;padding:4px 16px;border-radius:var(--radius-control);border:0;background:var(--head);color:#fff;font-weight:600}
+.btn{min-height:44px;line-height:1.2;padding:4px 16px;border-radius:var(--radius-control);border:0;background:var(--action);color:#fff;font-weight:600}
 .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.btn.acc{background:var(--head);color:#fff}
+.btn.acc{background:var(--action);color:#fff}
 .btn.danger{background:var(--danger);color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .plus summary{list-style:none;cursor:pointer}.plus summary::-webkit-details-marker{display:none}.plus[open]{flex-basis:100%}.plus[open] summary{display:none}

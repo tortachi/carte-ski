@@ -67,6 +67,9 @@ header p{margin:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;t
   --space-card: 14px; /* padding des cartes : valeur conservée, aucun jeton de 12 ou 14 px dans l'échelle */
 }
 
+/* Action principale : bleu pétrole en clair ; en sombre, un bleu plus clair garde la forme du bouton à 3:1 sur le fond et le texte blanc à 4,5:1. */
+:root { --action: light-dark(#0e4a5c, #2d7f95); }
+
 /* Alias sémantiques : les composants les utilisent, pas les couleurs métier brutes. */
 :root {
   --succes: light-dark(#0d7a3a,#6ee39a); /* texte : 5,4:1 clair, 11,3:1 sombre */
