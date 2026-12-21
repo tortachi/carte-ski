@@ -148,6 +148,9 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
 }
 // numéro du dernier calcul lancé : un calcul plus ancien qui finit après lui n'écrit plus à l'écran
 let seqCalcul = 0;
+// variante affichée (à skis, ou avec navette) et ce qui la rend valable : un recalcul automatique la garde
+let variante = { cle: '', opt: null };
+const cleVariante = () => [$('#rFrom').value, $('#rTo').value, REGLAGES.nobus, REGLAGES.mode].join('|');
 // renvoie true si un trajet est affiché (sinon, dernierTrajet est encore celui d'avant)
 export async function calculerTrajet(opt) {
   const seq = ++seqCalcul;
@@ -155,6 +158,7 @@ export async function calculerTrajet(opt) {
     // « Voir ce trajet » de la carte de secours (remontées fermées) : navettes et train permis cette fois
     bus = !ski && !!(opt && opt.bus === true),
     optCalcul = ski ? { noBus: true } : bus ? { noBus: false } : {};
+  variante = { cle: cleVariante(), opt: ski ? { ski } : bus ? { bus } : null };
   const out = $('#rOut');
   erreurArrivee('');
   out.innerHTML = squelette('Calcul…', 4);
@@ -174,6 +178,8 @@ export async function calculerTrajet(opt) {
   const demain = departDemain(dep);
   optCalcul.demain = demain;
   const R = dijkstra(G, src, dst, dep, lvl, optCalcul);
+  // recalcul automatique : la variante gardée n'existe plus, le trajet normal la remplace
+  if (!R && opt && opt.repli) return calculerTrajet();
   if (!R) {
     const r2 = dijkstra(G, src, dst, OUVERTURE, lvl, { demain });
     $('#rOpt').open = true; // l'heure, le niveau et les navettes débloquent le plus souvent
@@ -201,8 +207,12 @@ export async function calculerTrajet(opt) {
   return true;
 }
 ecouter('trajet', calculerTrajet);
-// départ, arrivée ou option changés : le résultat affiché suit, au lieu de garder l'ancien trajet à l'écran
-ecouter('trajet-change', () => $('#rOut .res') && calculerTrajet());
+// départ, arrivée, option ou remontées changés : le résultat affiché suit, au lieu de garder l'ancien trajet à l'écran.
+// Entre les mêmes lieux, la variante choisie reste : signaler une remontée fermée remplaçait le trajet à skis.
+ecouter('trajet-change', () => {
+  if (!$('#rOut .res')) return;
+  calculerTrajet(variante.opt && variante.cle === cleVariante() ? { ...variante.opt, repli: true } : undefined);
+});
 // carte de secours (js/ouvertures/trajet-ouvertures.js) : trajet avec navette ou train, ou écran SOS
 // Résultat du trajet : clic sur les variantes (posé une fois par initialiserResultat(), appelée par js/main.js)
 export function initialiserResultat() {

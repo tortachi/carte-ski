@@ -20,6 +20,10 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-21',
     points: [
+      'SOS : l’âge de la dernière position avance tout seul, à l’écran et dans le SMS.',
+      'Rentrer à la maison : l’âge de la position est affiché, et une position trop ancienne n’est plus utilisée.',
+      'Itinéraire : le trajet à skis choisi reste affiché quand les remontées ou les options changent.',
+      'Messages : la croix pour fermer est plus grande et bien visible.',
       'SOS : la position et le SMS se mettent à jour tout seuls dès que le GPS devient plus précis.',
       'Rentrer à la maison : « Créer le trajet retour » marche aussi quand le GPS est perdu, depuis la dernière position connue.',
       'Traces GPS : une journée supprimée par erreur se récupère avec « Annuler », et la fin d’une trace ne se perd plus si la mémoire est pleine.',

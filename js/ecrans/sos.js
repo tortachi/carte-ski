@@ -9,6 +9,7 @@ import { altitudeEn, ALTITUDES, altitudes, deprojeter, X_EST, X_OUEST, Z_NORD, Z
 import { DERNIERE_POSITION, MA_POSITION, POINTS } from '../etat.js';
 import { AIDE_GPS, changerGPS_REFUSE, demarrerGps, GPS_REFUSE } from '../gps/suivi.js';
 import { quandEcran } from './navigation.js';
+const AGE_ANCIEN = 2; // minutes : au-delà, l'âge de la position est écrit, à l'écran et dans le SMS
 const LOIN = 3000; // mètres de la piste la plus proche
 const degresMinutes = (v, p, n) => {
   const a = Math.abs(v),
@@ -18,7 +19,11 @@ const degresMinutes = (v, p, n) => {
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″ ${v >= 0 ? p : n}`;
 };
 let positionPerdue = true, // ce que montre l'écran : dernière position connue (ou aucune), ou position actuelle
-  positionAffichee = null;
+  positionAffichee = null,
+  ancienneAffichee = false, // l'âge de la position est écrit à l'écran et dans le SMS
+  ecrireAge = null; // le remet à jour sans toucher aux boutons
+const minutesDepuis = p => Math.floor((Date.now() - p.t) / 60000);
+const estAncienne = p => !MA_POSITION || minutesDepuis(p) >= AGE_ANCIEN;
 // Position reçue nettement meilleure que celle affichée (deux fois plus précise), ou assez loin d'elle pour qu'elle soit
 // fausse. Au démarrage, le GPS donne souvent un premier point à des centaines de mètres : il partait dans le SMS.
 const PRECISION_SUFFISANTE = 15, // mètres
@@ -43,6 +48,7 @@ export async function afficherSos() {
     perdue = !MA_POSITION;
   positionPerdue = perdue;
   positionAffichee = pos;
+  ecrireAge = null;
   if (!pos && GPS_REFUSE) {
     o.innerHTML = html`<p>
         La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la
@@ -85,17 +91,22 @@ export async function afficherSos() {
     .sort((a, b) => a.d - b.d);
   const ps = secs[0];
   // position ancienne (GPS qui ne capte plus, sous un abri, en forêt…) : on le dit, aux secours aussi
-  const age = Math.floor((Date.now() - pos.t) / 60000),
-    old = perdue || (isFinite(age) && age >= 2),
-    ilYA = age >= 1 ? 'il y a ' + dureeTexte(age * 60) : "il y a moins d'une minute",
-    releve = (perdue ? 'Dernière position connue, relevée ' : 'Position relevée ') + ilYA;
+  const old = perdue || estAncienne(pos),
+    releve = () => {
+      const age = minutesDepuis(pos),
+        ilYA = age >= 1 ? 'il y a ' + dureeTexte(age * 60) : "il y a moins d'une minute";
+      return (perdue ? 'Dernière position connue, relevée ' : 'Position relevée ') + ilYA;
+    };
   const qualiteGpsFaible = !Number.isFinite(pos.acc) || pos.acc < 0 || pos.acc > 500;
   const pz =
     np.p && np.d < 150
       ? `${np.p.n || 'piste ' + NOM_COULEUR[np.p.c].toLowerCase() + ' sans nom'} (${NOM_COULEUR[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
-  const msg = `URGENCE${horsDomaine ? '' : ' ski'}. ${old ? releve : 'Position'} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision})${z === null ? '' : `, altitude ≈ ${z} m`}. ${horsDomaine ? '' : `Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + distanceTexte(nl.d) : ''}. Domaine Tignes – Val d'Isère. `}https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
-  o.innerHTML = html`${old ? html`<div class="warn"><b>${releve}</b> : le GPS ne capte plus. Vous avez bougé depuis ? Dites-le aux secours. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
+  const msg = () =>
+    `URGENCE${horsDomaine ? '' : ' ski'}. ${old ? releve() : 'Position'} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision})${z === null ? '' : `, altitude ≈ ${z} m`}. ${horsDomaine ? '' : `Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + distanceTexte(nl.d) : ''}. Domaine Tignes – Val d'Isère. `}https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
+  const lienSms = () =>
+    `sms:${EST_IOS || /Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg())}`;
+  o.innerHTML = html`${old ? html`<div class="warn"><b id="sosAge">${releve()}</b> : le GPS ne capte plus. Vous avez bougé depuis ? Dites-le aux secours. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
     <p class="fs18 my4">
       <b>${la.toFixed(5)}, ${lo.toFixed(5)}</b><br /><span class="small"
         >${degresMinutes(la, 'N', 'S')} · ${degresMinutes(lo, 'E', 'O')} · ${precision}</span
@@ -106,35 +117,50 @@ export async function afficherSos() {
     </p>
     ${qualiteGpsFaible ? html`<div class="warn">Position GPS imprécise. ${horsDomaine ? 'Décrivez aussi le lieu.' : 'Donnez aussi le nom de la piste et le numéro de la balise.'}</div>` : ''}
     <div class="row">
-      <a
-        class="ibtn nodeco btn acc"
-        href="sms:${EST_IOS || /Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg)}"
-        >Envoyer par SMS</a
+      <a class="ibtn nodeco btn acc" id="sosSms" href="${lienSms()}">Envoyer par SMS</a
       ><button class="btn ghost" id="sosShare">Partager</button
       ><button class="btn ghost" id="sosRef">Actualiser</button>
     </div>
     <p class="small">Cette appli ne remplace ni les secours ni les consignes des pisteurs.</p>
     ${horsDomaine ? '' : html`<p class="small">Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.</p>`}`;
+  ancienneAffichee = old;
+  ecrireAge = () => {
+    if (!old) return;
+    const t = releve();
+    if ($('#sosAge').textContent === t) return;
+    $('#sosAge').textContent = t;
+    $('#sosSms').setAttribute('href', lienSms());
+  };
   $('#sosShare').onclick = async () => {
     try {
       if (navigator.share) {
-        await navigator.share({ text: msg });
+        await navigator.share({ text: msg() });
         return;
       }
     } catch (e) {
       if (e.name === 'AbortError') return;
     }
     try {
-      await navigator.clipboard.writeText(msg);
+      await navigator.clipboard.writeText(msg());
       avertir('Message copié');
     } catch (e) {}
   };
   $('#sosRef').onclick = afficherSos;
 }
 quandEcran('vSos', afficherSos);
+// L'âge de la position avance tant que l'écran reste ouvert : avant, le SMS disait encore « il y a moins d'une minute »
+// longtemps après la perte du GPS.
+function suivreAge() {
+  if (!$('#vSos').classList.contains('on') || !ecrireAge) return;
+  if (ancienneAffichee !== estAncienne(MA_POSITION || positionAffichee)) afficherSos();
+  else ecrireAge();
+}
+setInterval(suivreAge, 10e3);
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && suivreAge());
 // écran SOS ouvert : redessiné quand la position se perd, revient ou s'améliore nettement, pas à chaque position reçue
 // (les boutons changeraient sous le doigt)
 ecouter('position', () => {
   if (!$('#vSos').classList.contains('on')) return;
   if (positionPerdue !== !MA_POSITION || positionMeilleure(MA_POSITION)) afficherSos();
+  else suivreAge();
 });

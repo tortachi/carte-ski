@@ -219,7 +219,7 @@ ecouter('ouvertures', () => {
   afficherPastille();
   signaler('aujourdhui');
   signaler('heure-limite');
-  if ($('#rOut .res')) signaler('trajet');
+  signaler('trajet-change');
   const fiche = $('#sheet');
   if (fiche && fiche.classList.contains('on') && fiche.dataset.id && fiche.dataset.id.startsWith('l:'))
     signaler('fiche', fiche.dataset.id);

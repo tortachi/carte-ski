@@ -9,6 +9,16 @@ import { dureeTexte, heureTexte } from '../base/outils.js';
 const POSITION_VIEILLE = 2;
 // au-delà (minutes), elle ne dit plus rien d'utile sur l'endroit où l'on est : pas de pastille
 export const POSITION_PERIMEE = 240;
+/**
+ * Âge à écrire à côté d'un calcul fait depuis une position gardée.
+ * @param {{ t: number }} position
+ * @param {number} maintenant en millisecondes
+ * @returns {{ minutes: number, vieille: boolean, perimee: boolean }}
+ */
+export function agePosition(position, maintenant) {
+  const minutes = Math.max(0, Math.floor((maintenant - position.t) / 60000));
+  return { minutes, vieille: minutes >= POSITION_VIEILLE, perimee: minutes > POSITION_PERIMEE };
+}
 
 /**
  * Heures limites, en minutes depuis minuit (voir dernierDepart).
