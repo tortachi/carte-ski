@@ -163,7 +163,8 @@ svg.addEventListener('click', e => {
     .forEach(x => x.classList.add('on'));
   ouvrirFiche(/** @type {any} */ (g).dataset.id);
 });
-new ResizeObserver(() => dessin && schemaOuvert() && zoomer(k)).observe(zone);
+// différé à la frame suivante : zoomer modifie la taille du SVG observé (boucle ResizeObserver sous Safari, issue #77)
+new ResizeObserver(() => requestAnimationFrame(() => dessin && schemaOuvert() && zoomer(k))).observe(zone);
 // Plan schématique : boutons d'ouverture et de zoom (posés une fois par initialiserSchema(), appelée par js/main.js)
 export function initialiserSchema() {
   $('#bSch').onclick = ouvrirSchema;

@@ -7,7 +7,7 @@ import { REMONTEES } from '../etat.js';
 import { TRAIN_VIOLET } from '../logique/itineraire.js';
 import { dijkstra, dijkstraSansOuvertures } from '../trajet/calcul.js';
 import { etatRemontee, fraicheurOuvertures, risqueVentDuJour } from './etat-ouvertures.js';
-import { estExposee, estFermee } from './interface.js';
+import { ageTexte, estExposee, estFermee } from './interface.js';
 
 const remonteesDuTrajet = (G, R) => [...new Set(R.path.filter(j => G.ty[j] === 1 || G.ty[j] === 3).map(j => G.rf[j]))];
 
@@ -20,11 +20,14 @@ export function ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt) {
       const r = etatRemontee(id);
       return r && r.e !== '?';
     });
+  // données vérifiées mais anciennes : on le dit, au lieu d'afficher une heure de vérification qui paraît récente
   const ligne = verifiees
-    ? html`<div class="ouvt ok">
-        ✓ Remontées
-        vérifiées${f.genere && f.niveau !== 'theorie' ? ' à ' + new Date(f.genere).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }) : ''}
-      </div>`
+    ? f.niveau === 'vieux'
+      ? html`<div class="ouvt">⚠ Remontées vérifiées ${ageTexte(f.age)} : l'état a pu changer</div>`
+      : html`<div class="ouvt ok">
+          ✓ Remontées
+          vérifiées${f.genere && f.niveau !== 'theorie' ? ' à ' + new Date(f.genere).toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }) : ''}
+        </div>`
     : html`<div class="ouvt">⚠ Remontées non vérifiées : heures habituelles</div>`;
   // le trajet qu'on aurait pris sans les fermetures : quelles remontées évite-t-on, pour combien de temps ?
   let evite = '';

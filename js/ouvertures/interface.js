@@ -40,7 +40,7 @@ export const estFermee = id => {
 export const estExposee = l => REMONTEES_EXPOSEES.has(cle(l.n));
 // « 10:42 » à l'heure de Paris, d'après une date ISO
 const heureIso = s => new Date(s).toLocaleTimeString('fr-FR', { timeZone: FUSEAU, hour: '2-digit', minute: '2-digit' });
-const ageTexte = m => (m < 60 ? `il y a ${Math.max(1, Math.round(m))} min` : `il y a ${Math.round(m / 60)} h`);
+export const ageTexte = m => (m < 60 ? `il y a ${Math.max(1, Math.round(m))} min` : `il y a ${Math.round(m / 60)} h`);
 // texte du vent pour une remontée exposée, ou ''
 export function texteVent() {
   /** @type {any} */
