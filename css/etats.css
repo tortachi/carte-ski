@@ -21,3 +21,17 @@ body:has(#vSos.on) #toast{display:none}body:has(#vMap.on) #toast{right:104px}bod
 .item .nm{min-height:44px}.itp li>a{display:inline-block;padding:9px 0}
 #rOpt{margin:0}#rOptSum{font-weight:500;font-size:14px}.fld .tg{display:grid;place-items:center}
 .danger{display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.danger .btn{flex:none;color:var(--rouge);border-color:var(--rouge)}
+
+/* Survol (souris uniquement) et indisponible, pour les commandes tactiles. */
+@media (hover: hover) {
+  .btn:not(:disabled):hover,
+  .pill:not(:disabled):hover,
+  .mbtn:not(:disabled):hover,
+  .tg:not(:disabled):hover,
+  .chip:not(:disabled):hover { filter: brightness(0.94); }
+}
+.btn:disabled,
+.pill:disabled,
+.mbtn:disabled,
+.tg:disabled,
+.chip:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
