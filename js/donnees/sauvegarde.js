@@ -151,7 +151,7 @@ export function appliquerSauvegarde(mode) {
       const a = J(c, null),
         b = J(v, null);
       if (k2 === 'tvi3.done' || k2 === 'tvi3.fav') ok = put(k2, [...new Set([...tableau(a), ...tableau(b)])]) && ok;
-      else if (k2 === 'tvi3.doneAt') {
+      else if (k2 === 'tvi3.doneAt' || k2 === 'tvi3.notesRestos') {
         const m = { ...objet(b), ...objet(a) };
         ok = put(k2, m) && ok;
       } else if (k2 === 'tvi3.pois') {
