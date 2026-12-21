@@ -277,7 +277,7 @@ export function toucher(e) {
 const changerModeAjout = v => {
   modeAjout = v;
   $('#addBtn').setAttribute('aria-pressed', v);
-  $('#addBtn').textContent = v ? 'Touchez la carte…' : '+ Mon point';
+  $('#addBtn').textContent = v ? 'Touchez la carte…' : 'Ajouter un point';
 };
 
 // modifiée depuis d'autres fichiers (un import ne peut pas être réaffecté)

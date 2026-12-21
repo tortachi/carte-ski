@@ -47,7 +47,7 @@ export async function ouvrir3d() {
   fermerFiche();
   $('#lay').classList.remove('on');
   if (!fond3d) changerFond3d(fondCarte === 'ortho' ? 'ortho' : 'plan');
-  $('#bg3d').textContent = fond3d === 'plan' ? 'Fond : Plan IGN' : 'Fond : Photo';
+  $('#bg3d').textContent = fond3d === 'plan' ? 'Fond de carte : IGN' : 'Fond de carte : Photo';
   if (VUE_3D) {
     VUE_3D.paint();
     VUE_3D.size();
@@ -212,7 +212,7 @@ export function initialiserVue3d() {
   $('#bg3d').onclick = async () => {
     if (!VUE_3D) return;
     changerFond3d(fond3d === 'plan' ? 'ortho' : 'plan');
-    $('#bg3d').textContent = fond3d === 'plan' ? 'Fond : Plan IGN' : 'Fond : Photo';
+    $('#bg3d').textContent = fond3d === 'plan' ? 'Fond de carte : IGN' : 'Fond de carte : Photo';
     message3d('Chargement…');
     try {
       VUE_3D.setImg(await chargerImage(`fond/${fond3d}_3d.webp`));

@@ -41,3 +41,21 @@ header p{margin:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;t
 @media (max-width:599px){#hdrSub{display:none}}
 
 .hstat{font:600 13px Barlow;padding:3px 10px;border-radius:999px;background:#10212c;color:#fff;white-space:nowrap}
+
+/* Jetons sémantiques (espacements, rayons, ombres). Ajoutés sans remplacer les valeurs existantes :
+   les composants migrent progressivement vers ces noms, les exceptions de la carte restent en valeurs fixes. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --radius-panel: 16px;
+  --radius-pill: 999px;
+  --shadow-control: 0 1px 3px #0003;
+  --shadow-panel: 0 4px 16px #0005;
+  --shadow-overlay: 0 6px 24px #0003;
+}

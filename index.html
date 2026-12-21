@@ -52,7 +52,7 @@
 <div class="vh" id="annonce" role="status"></div>
 
 <header><h1>Tignes – Val d'Isère</h1><p id="hdrSub">300 km · 1550 → 3456 m</p><span id="offB" class="offb" hidden>Hors ligne</span><span id="hstat" class="hstat" role="status" hidden></span><button id="ouvB" class="ouvb" hidden aria-haspopup="dialog"></button><button id="simB" class="simb" hidden></button></header>
-<div id="retAlert" class="retalert" role="alert" hidden><b id="retAT"></b><span id="retAS"></span><div class="row"><button class="btn acc" id="retAGo">Voir le trajet</button><button class="btn" id="retAOk">J'ai vu</button></div></div>
+<div id="retAlert" class="retalert" role="alert" hidden><b id="retAT"></b><span id="retAS"></span><div class="row"><button class="btn acc" id="retAGo">Voir le trajet</button><button class="btn" id="retAOk">Compris</button></div></div>
 
 
 <main id="contenu" tabindex="-1">
@@ -61,15 +61,15 @@
   <svg id="map" role="group" tabindex="0" aria-label="Carte du domaine. Flèches pour se déplacer, plus et moins pour zoomer. Pour ouvrir la fiche d'une piste, utilisez Chercher."><g id="vp"></g></svg>
   <div class="topl"><button class="pill sos" id="sosBtn">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lay">Calques</button></div>
   <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i class="sw-ok"></i>neige idéale</span><span><i class="sw-mid"></i>correcte</span><span><i class="sw-bad"></i>dure ou lourde</span><span><i class="sw-shade"></i>ombre</span></div></div>
-  <div class="banner" id="banner"><div class="f1 minw0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">3D ▶</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
+  <div class="banner" id="banner"><div class="f1 minw0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">Voir en 3D</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
   <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="gnext small"></div><div class="gouv" id="gOuv" role="alert" hidden><b id="gOuvT"></b><button class="btn" id="gOuvB">Nouveau trajet</button></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
-  <div class="basgauche"><button class="pill" id="itinBtn" aria-label="Itinéraire : ouvrir le calcul d’un trajet">Itinéraire</button><button class="pill" id="trkMap" aria-pressed="false" hidden aria-label="Enregistrer la trace GPS">● Trace</button><button class="pill" id="addBtn" aria-pressed="false">+ Mon point</button></div>
+  <div class="basgauche"><button class="pill" id="itinBtn" aria-label="Itinéraire : ouvrir le calcul d’un trajet">Itinéraire</button><button class="pill" id="trkMap" aria-pressed="false" hidden aria-label="Enregistrer la trace GPS">● Trace</button><button class="pill" id="addBtn" aria-pressed="false">Ajouter un point</button></div>
   <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn bbou" id="bBou" aria-pressed="false" aria-label="Boussole : tourner la carte comme le téléphone, ou remettre le nord en haut"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g id="bBouAig"><path d="M12 2.5 16 12h-8Z" fill="#c0392b"/><path d="M12 21.5 8 12h8Z" fill="currentColor" opacity=".45"/></g></svg></button><button class="mbtn bsch" id="bSch" aria-label="Schéma des pistes, façon plan de la station">Schéma</button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button></div>
   <div id="v3d" aria-label="Vue 3D">
     <canvas id="c3d"></canvas><div id="lab3d"></div>
-    <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond : Plan IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
+    <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond de carte : IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
     <div class="panobar flybar" id="flybar" role="status"><span id="flyTxt"></span><button class="pill" id="flyS">×1</button><button class="pill" id="flyX">Arrêter</button><i class="flyp" id="flyP"></i></div>
     <div class="msg3d" id="msg3d">Chargement du relief…</div>
     <div class="z4 osm"><span>© IGN · © OpenStreetMap · relief ×1,25</span></div>
@@ -241,7 +241,7 @@
   <h3 class="dlgt" id="dlgAddT">Nouveau point</h3>
   <label for="pName">Nom</label><input id="pName" required maxlength="40" placeholder="Ex. : pique-nique au soleil">
   <label for="pType">Type</label>
-  <select id="pType"><option value="pique">Pique-nique</option><option value="vue">Belle vue</option><option value="photo">Spot photo</option><option value="rdv">Rendez-vous</option><option value="resto">Resto</option></select>
+  <select id="pType"><option value="pique">Pique-nique</option><option value="vue">Belle vue</option><option value="photo">Spot photo</option><option value="rdv">Rendez-vous</option><option value="resto">Restaurant</option></select>
   <div class="mt16 row"><button class="btn acc" type="submit">Ajouter</button><button class="btn ghost" type="button" id="pCancel">Annuler</button></div>
 </form></div>
 <div class="dlg" id="dlgRdv" role="dialog" aria-modal="true" aria-labelledby="dlgRdvT"><form id="fRdv">
