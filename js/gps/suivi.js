@@ -299,7 +299,6 @@ export const changerSuiviGps = v => (suiviGps = v);
 export const changerGPS_REFUSE = v => (GPS_REFUSE = v);
 // toucher le point bleu de la carte ouvre la fiche « Ma position »
 ecouter('fiche', id => id === 'me' && ficheMaPosition());
-export const changerGPS_QUALITE = v => (GPS_QUALITE = v);
 // Suivi GPS : bouton d'activation (posé une fois par initialiserSuivi(), appelée par js/main.js)
 export function initialiserSuivi() {
   $('#bGps').onclick = () => {
