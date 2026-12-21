@@ -248,12 +248,16 @@ test('hooks de test : aucun setter « pour les tests » dans js/', () => {
   assert.deepEqual(trouves, []);
 });
 
-// Effets de bord à l'import : un gestionnaire posé au niveau du module (ex. $('#x').onclick = …) s'exécute dès
-// que main.js importe le fichier, donc l'ordre des imports compte. Le compte ne doit plus monter ; il baisse en
-// passant chaque module à une fonction initialiser() appelée par main.js (voir le plan de refactoring).
-test('effets de bord à l’import : pas de nouveau gestionnaire posé au niveau du module (6 aujourd’hui)', () => {
+// Effets de bord à l'import : aucun gestionnaire posé au niveau du module (ex. $('#x').onclick = …), qui
+// s'exécuterait dès que main.js importe le fichier. Chaque écran pose ses boutons dans une fonction
+// initialiser…(), appelée par js/main.js dans l'ordre voulu.
+test('effets de bord à l’import : aucun gestionnaire posé au niveau du module', () => {
   const RE = /^(\$\(|document\.|window\.|GRAND_ECRAN\.|SERVICE_WORKER\.)[^=]*\.(on[a-z]+ =|addEventListener\()/;
-  let n = 0;
-  for (const f of files) for (const l of readFileSync(join(ROOT, f), 'utf8').split('\n')) if (RE.test(l)) n++;
-  assert.ok(n <= 6, `${n} gestionnaires au niveau du module (6 maximum) : passer le nouveau dans initialiser()`);
+  const trouves = files.flatMap(f =>
+    readFileSync(join(ROOT, f), 'utf8')
+      .split('\n')
+      .filter(l => RE.test(l))
+      .map(l => `${f}: ${l.slice(0, 60)}`)
+  );
+  assert.deepEqual(trouves, []);
 });

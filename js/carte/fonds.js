@@ -343,10 +343,13 @@ export async function telechargerHorsLigne(tiles = tuilesHorsLigne()) {
   );
   afficherHorsLigne();
 }
-$('#layBtn').addEventListener('click', () =>
-  setTimeout(() => {
-    if ($('#lay').classList.contains('on')) afficherHorsLigne();
-  }, 0)
-);
 
 ecouter('carte-bougee', fondDetaille);
+// Fond de carte : bouton des calques hors ligne (posé une fois par initialiserFonds(), appelée par js/main.js)
+export function initialiserFonds() {
+  $('#layBtn').addEventListener('click', () =>
+    setTimeout(() => {
+      if ($('#lay').classList.contains('on')) afficherHorsLigne();
+    }, 0)
+  );
+}

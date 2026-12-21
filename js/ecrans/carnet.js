@@ -116,24 +116,6 @@ document.addEventListener('click', e => {
   }
   if (/** @type {any} */ (e.target).closest('#dlgShare button')) $('#dlgShare').classList.remove('on');
 });
-$('#shareBilan').onclick = async () => {
-  if (!BILAN_SEJOUR) return;
-  const t = BILAN_SEJOUR();
-  try {
-    if (navigator.share) {
-      await navigator.share({ text: t });
-      return;
-    }
-  } catch (e) {
-    if (e.name === 'AbortError') return;
-  }
-  try {
-    await navigator.clipboard.writeText(t);
-    avertir('Bilan copié');
-  } catch (e) {
-    avertir(t);
-  }
-};
 function afficherBadges(days) {
   const has = n => PISTES.some(p => cle(p.n) === n && faites.has(p.id));
   const named = PISTES.filter(p => p.n);
@@ -188,3 +170,24 @@ function afficherBadges(days) {
 }
 quandEcran('vMe', afficherCarnet);
 ecouter('carnet', afficherCarnet);
+// Carnet : partage du bilan (posé une fois par initialiserCarnet(), appelée par js/main.js)
+export function initialiserCarnet() {
+  $('#shareBilan').onclick = async () => {
+    if (!BILAN_SEJOUR) return;
+    const t = BILAN_SEJOUR();
+    try {
+      if (navigator.share) {
+        await navigator.share({ text: t });
+        return;
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(t);
+      avertir('Bilan copié');
+    } catch (e) {
+      avertir(t);
+    }
+  };
+}
