@@ -102,10 +102,10 @@ function dernierePour(regles, date) {
 /**
  * Ouvert ou fermé à cet instant, et l'heure de fermeture de la plage en cours (« 21:30 »).
  * @param {unknown} texte
- * @param {Date} [date]
+ * @param {Date} date heure de la station : dateStation() (js/base/temps.js)
  * @returns {{ ouvert: boolean, ferme?: string } | null} null si le texte n'est pas compris
  */
-export function etatHoraires(texte, date = new Date()) {
+export function etatHoraires(texte, date) {
   const regles = analyserHoraires(texte);
   if (!regles) return null;
   const t = date.getHours() * 60 + date.getMinutes();

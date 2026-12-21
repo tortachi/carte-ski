@@ -68,6 +68,13 @@ export function noterErreur(msg, where, discret = false, categorie = 'autre') {
 }
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('error', e => {
+    // Avis sans conséquence, surtout sous Safari : la mise en page a encore bougé (police qui arrive, en-tête qui
+    // grandit) pendant que le navigateur prévenait un ResizeObserver. La nouvelle taille est livrée à l'image suivante,
+    // rien n'est perdu, et reporter notre dessin n'y change rien (issue #77) : ni message, ni journal.
+    if (/^ResizeObserver loop /.test(e.message)) {
+      e.preventDefault();
+      return;
+    }
     const f = String(e.filename || '')
       .split('/')
       .pop();

@@ -46,6 +46,12 @@ export const secondesDe = (t = maintenant()) => {
   const o = partiesParis(t);
   return o.hour * 3600 + o.minute * 60 + o.second;
 };
+/** heure de la station (mode essai compris) dans une Date dont getDay(), getHours()… donnent l'heure de Paris
+ * @type {(t?: number) => Date} */
+export const dateStation = t => {
+  const o = partiesParis(t);
+  return new Date(o.year, o.month - 1, o.day, o.hour, o.minute, o.second);
+};
 /** @type {() => number} */
 export const minutesMaintenant = () => Math.floor(secondesDe() / 60);
 // jour « AAAA-MM-JJ » décalé de n jours (calcul sur le calendrier, sans souci de changement d'heure)

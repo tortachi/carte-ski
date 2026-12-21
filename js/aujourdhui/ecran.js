@@ -315,6 +315,7 @@ document.addEventListener('click', e => {
     }, 1000);
   }
 });
+// Échap : seul écouteur de l'appli, il ferme une chose à la fois (fenêtre, puis calques, puis fiche)
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   const d = document.querySelector('.dlg.on');

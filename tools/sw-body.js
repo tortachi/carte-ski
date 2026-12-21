@@ -131,9 +131,10 @@ async function installer() {
 }
 
 async function activer() {
-  // Efface les caches des versions précédentes ; les tuiles IGN (tvi-tiles-…) sont gardées.
+  // Efface les caches des versions précédentes (ski-…), et eux seuls : les tuiles IGN (tvi-tiles-…) sont gardées, et
+  // un autre site à la même adresse (tortachi.github.io) peut avoir les siens.
   const noms = await caches.keys();
-  await Promise.all(noms.filter(k => k !== V && !k.startsWith('tvi-tiles')).map(k => caches.delete(k)));
+  await Promise.all(noms.filter(k => /^ski-/.test(k) && k !== V).map(k => caches.delete(k)));
   await self.clients.claim();
 }
 
