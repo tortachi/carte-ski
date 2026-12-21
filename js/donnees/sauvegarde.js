@@ -46,25 +46,31 @@ function resumeSauvegarde(data) {
       [J('tvi3.rdv') ? 1 : 0, 'rendez-vous', 'rendez-vous']
     ]
       .filter(x => x[0])
-      .map(([v, a, b]) => `${v} ${v > 1 ? b : a}`)
+      .map(([v, a, b]) => `${v} ${Number(v) > 1 ? b : a}`)
       .join(' · ') || 'aucune donnée'
   );
 }
-export async function exporterSauvegarde(btn) {
-  ecrireTrace(); // la trace GPS du jour, même les derniers points pas encore écrits
+// Le fichier de sauvegarde de ce téléphone, prêt à être téléchargé ou partagé
+function fichierSauvegarde() {
   const data = {};
   clesSauvegarde().forEach(k2 => {
     try {
       data[k2] = lireBrut(k2);
     } catch (e) {}
   });
+  const name = `carte-ski-sauvegarde-${aujourdhui()}.json`;
   const blob = new Blob([JSON.stringify({ app: 'carte-ski', v: 1, date: new Date().toISOString(), data })], {
-      type: 'application/json'
-    }),
-    name = `carte-ski-sauvegarde-${aujourdhui()}.json`,
-    f = new File([blob], name, { type: 'application/json' });
+    type: 'application/json'
+  });
+  return { data, blob, name, f: new File([blob], name, { type: 'application/json' }) };
+}
+// partage possible avec un fichier (feuille de partage du téléphone)
+const peutPartager = f => !!(navigator.canShare && navigator.canShare({ files: [f] }));
+export async function exporterSauvegarde(_btn) {
+  ecrireTrace(); // la trace GPS du jour, même les derniers points pas encore écrits
+  const { data, blob, name, f } = fichierSauvegarde();
   try {
-    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+    if (peutPartager(f)) {
       await navigator.share({ files: [f], title: 'Sauvegarde carte ski' });
       sauvegardeFaite();
       return;
@@ -82,6 +88,21 @@ export async function exporterSauvegarde(btn) {
   setTimeout(() => URL.revokeObjectURL(u), 30000);
   avertir('Sauvegarde enregistrée : ' + resumeSauvegarde(data));
   sauvegardeFaite();
+}
+// Partage direct, sans téléchargement : messagerie, e-mail, Fichiers, iCloud Drive…
+export async function partagerSauvegarde() {
+  ecrireTrace();
+  const { f } = fichierSauvegarde();
+  if (!peutPartager(f)) {
+    avertir('Ce téléphone ne permet pas de partager un fichier : utilisez « Exporter mes données ».');
+    return;
+  }
+  try {
+    await navigator.share({ files: [f], title: 'Sauvegarde carte ski' });
+    sauvegardeFaite();
+  } catch (e) {
+    if (e.name !== 'AbortError') avertir('Partage impossible : utilisez « Exporter mes données ».');
+  }
 }
 // date de la dernière sauvegarde (écrite à chaque export ou import)
 function sauvegardeFaite() {
@@ -151,7 +172,7 @@ export function appliquerSauvegarde(mode) {
       const a = J(c, null),
         b = J(v, null);
       if (k2 === 'tvi3.done' || k2 === 'tvi3.fav') ok = put(k2, [...new Set([...tableau(a), ...tableau(b)])]) && ok;
-      else if (k2 === 'tvi3.doneAt') {
+      else if (k2 === 'tvi3.doneAt' || k2 === 'tvi3.notesRestos') {
         const m = { ...objet(b), ...objet(a) };
         ok = put(k2, m) && ok;
       } else if (k2 === 'tvi3.pois') {
@@ -183,18 +204,20 @@ export function appliquerSauvegarde(mode) {
   avertir(mode === 'replace' ? 'Données remplacées, rechargement…' : 'Données fusionnées, rechargement…');
   setTimeout(() => location.reload(), 900);
 }
-$('#bkExp').onclick = e => exporterSauvegarde(e.currentTarget);
-$('#bkImp').onclick = () => $('#bkFile').click();
-$('#bkFile').onchange = e => {
-  choisirSauvegarde(e.target.files[0]);
-  e.target.value = '';
-};
-$('#bkMerge').onclick = () => appliquerSauvegarde('merge');
-$('#bkRepl').onclick = () => appliquerSauvegarde('replace');
-$('#bkCancel').onclick = () => {
-  $('#dlgBk').classList.remove('on');
-  sauvegardeEnAttente = null;
-};
-
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
-export const changerSauvegardeEnAttente = v => (sauvegardeEnAttente = v); // pour les tests
+// Sauvegarde : boutons de Séjour, posés une fois par initialiserSauvegarde() (appelée par js/main.js)
+export function initialiserSauvegarde() {
+  $('#bkExp').onclick = e => exporterSauvegarde(e.currentTarget);
+  $('#bkShare').onclick = () => partagerSauvegarde();
+  $('#bkImp').onclick = () => $('#bkFile').click();
+  $('#bkFile').onchange = e => {
+    choisirSauvegarde(e.target.files[0]);
+    e.target.value = '';
+  };
+  $('#bkMerge').onclick = () => appliquerSauvegarde('merge');
+  $('#bkRepl').onclick = () => appliquerSauvegarde('replace');
+  $('#bkCancel').onclick = () => {
+    $('#dlgBk').classList.remove('on');
+    sauvegardeEnAttente = null;
+  };
+}

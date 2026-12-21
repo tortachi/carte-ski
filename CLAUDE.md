@@ -56,7 +56,8 @@ Pendant le travail, lancer seulement les tests concernés ; tout lancer une fois
 ## Règles (vérifiées par les tests)
 
 - Français partout : noms, commentaires, messages. 400 lignes au plus par fichier de `js/`, aucun cycle d'imports ;
-  `js/base` et `js/logique` sans accès à la page (sauf outils de base) et avec `// @ts-check`.
+  `js/logique` sans accès à la page ; `js/base` sans accès à la page sauf `outils.js` (sélecteur, messages),
+  `stockage.js` (localStorage) et `erreurs.js` (erreurs globales) ; les deux avec `// @ts-check`.
 - HTML par le gabarit `` html`…` `` ; ni `style="…"`, ni `onclick="…"`, ni site externe hors CSP (`index.html`).
 - Zones tactiles de 44 px, contraste AA en clair et en sombre, échec affiché sur place avec `afficherErreur`.
 - Nouveau fichier de `js/` : l'ajouter dans `js/main.js`. Changement visible : une ligne dans `js/base/nouveautes.js`.

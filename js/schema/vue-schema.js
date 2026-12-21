@@ -11,6 +11,7 @@ import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
 import { altitudeEn, altitudes } from '../carte/relief.js';
 import { filtres, MA_POSITION } from '../etat.js';
 import { etiquettesVisibles, projeterSchema } from '../logique/schema.js';
+import { appliquerEtatPistes } from './etat-pistes.js';
 import { dessinerSchema } from './dessin-schema.js';
 import { chargerFondSchema } from './fond-schema.js';
 
@@ -89,6 +90,7 @@ export async function ouvrirSchema() {
     }
   }
   appliquerFiltres();
+  appliquerEtatPistes();
   placerEtiquettes();
   dessinerPosition();
   signaler('schema'); // remontées fermées marquées sur le plan (js/ouvertures/carte-ouvertures.js)
@@ -99,10 +101,6 @@ function fermerSchema() {
 }
 const schemaOuvert = () => vue.classList.contains('on');
 
-$('#bSch').onclick = ouvrirSchema;
-$('#xsch').onclick = fermerSchema;
-$('#schIn').onclick = () => zoomer(k * 1.6);
-$('#schOut').onclick = () => zoomer(k / 1.6);
 // Gestes sur le plan : un doigt déplace (défilement fait ici, pas par le navigateur), deux doigts pincent pour
 // zoomer. Le navigateur ne prend rien pour lui (touch-action: none, css/schema.css) : sinon il annulait le pincement
 // dès qu'il défilait. À la fin du pincement, vrai zoom (net) ; pendant le geste, simple mise à l'échelle CSS.
@@ -160,7 +158,16 @@ svg.addEventListener('click', e => {
   const g = /** @type {Element} */ (e.target).closest('[data-id]');
   if (!g || glisse) return;
   svg.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
-  svg.querySelectorAll(`[data-id="${CSS.escape(g.dataset.id)}"]:not(.se)`).forEach(x => x.classList.add('on'));
-  ouvrirFiche(g.dataset.id);
+  svg
+    .querySelectorAll(`[data-id="${CSS.escape(/** @type {any} */ (g).dataset.id)}"]:not(.se)`)
+    .forEach(x => x.classList.add('on'));
+  ouvrirFiche(/** @type {any} */ (g).dataset.id);
 });
 new ResizeObserver(() => dessin && schemaOuvert() && zoomer(k)).observe(zone);
+// Plan schématique : boutons d'ouverture et de zoom (posés une fois par initialiserSchema(), appelée par js/main.js)
+export function initialiserSchema() {
+  $('#bSch').onclick = ouvrirSchema;
+  $('#xsch').onclick = fermerSchema;
+  $('#schIn').onclick = () => zoomer(k * 1.6);
+  $('#schOut').onclick = () => zoomer(k / 1.6);
+}

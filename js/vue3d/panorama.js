@@ -43,6 +43,7 @@ export function installerPanorama(V) {
     cam.fov = 55;
     cam.updateProjectionMatrix();
     // sommets visibles (ligne de vue sur le relief IGN)
+    /** @type {any[]} */
     const pk = [
       ...POINTS.filter(o => o.t === 'pic' && o.n && o.e).map(o => ({ n: o.n, x: o.x, y: o.y, e: +o.e })),
       ...FAR

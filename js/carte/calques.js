@@ -9,22 +9,23 @@ import { dessinerFond } from './fonds.js';
 import { fermerFiche } from './panneau.js';
 /* ================= Calques ================= */
 const FILTRES_PISTES = [
-  ['v', 'Vertes', 'var(--v)'],
-  ['b', 'Bleues', 'var(--b)'],
-  ['r', 'Rouges', 'var(--r)'],
-  ['n', 'Noires', '#111'],
-  ['f', 'Naturides', '#555'],
-  ['h', 'Hors-piste', 'var(--h)']
+  ['v', 'Vertes'],
+  ['b', 'Bleues'],
+  ['r', 'Rouges'],
+  ['n', 'Noires'],
+  ['f', 'Naturides'],
+  ['h', 'Hors-piste']
 ];
 const FILTRES_AUTRES = [
-  ['l', 'Remontées', 'var(--lift)'],
-  ['lfx', 'Remontées fermées', '#888'],
-  ['resto', 'Restos piste', '#8a3ffc'],
-  ['rvil', 'Restos village', '#b48cff'],
-  ['pique', 'Pique-nique', '#2e7d32'],
-  ['vue', 'Points de vue', '#0e8a7e'],
-  ['serv', 'WC, secours, infos', '#0e4a5c'],
-  ['mine', 'Mes points', '#c2185b']
+  ['l', 'Remontées'],
+  ['lfx', 'Remontées fermées'],
+  ['bus', 'Navettes et train violet'],
+  ['resto', 'Restos piste'],
+  ['rvil', 'Restos village'],
+  ['pique', 'Pique-nique'],
+  ['vue', 'Points de vue'],
+  ['serv', 'WC, secours, infos'],
+  ['mine', 'Mes points']
 ];
 export function afficherCalques() {
   const ch = a =>
@@ -35,41 +36,44 @@ export function afficherCalques() {
   const lbl = a => (a.some(([f]) => !filtres[f]) ? 'tout afficher' : 'tout masquer');
   document
     .querySelectorAll('#lay [data-grp]')
-    .forEach(b => (b.textContent = lbl(b.dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES)));
+    .forEach(b => (b.textContent = lbl(/** @type {any} */ (b).dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES)));
   if (typeof VUE_3D !== 'undefined' && VUE_3D) VUE_3D.paint();
   const off = [...FILTRES_PISTES, ...FILTRES_AUTRES].filter(([f]) => !filtres[f]).length;
   $('#layBtn').textContent = off ? `Calques · ${off} masqué${off > 1 ? 's' : ''}` : 'Calques';
   desencombrer();
 }
-$('#layBtn').onclick = () => {
-  fermerFiche();
-  if ($('#lay').classList.toggle('on')) $('#layX').focus({ preventScroll: true });
-};
-$('#layX').onclick = () => {
-  $('#lay').classList.remove('on');
-  $('#layBtn').focus();
-};
-$('#lay').addEventListener('click', e => {
-  const a = e.target.closest('[data-grp]');
-  if (a) {
-    const L = a.dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES;
-    const v = L.some(([f]) => !filtres[f]) ? 1 : 0;
-    L.forEach(([f]) => (filtres[f] = v));
-    ecrire('tvi3.filt', filtres);
-    afficherCalques();
-    return;
-  }
-  const b = e.target.closest('[data-f]');
-  if (b) {
-    filtres[b.dataset.f] = filtres[b.dataset.f] ? 0 : 1;
-    ecrire('tvi3.filt', filtres);
-    afficherCalques();
-    return;
-  }
-  const g = e.target.closest('[data-bg]');
-  if (g) {
-    changerFondCarte(g.dataset.bg);
-    ecrire('tvi3.bg', fondCarte);
-    dessinerFond();
-  }
-});
+// Boutons des calques : posés une fois par initialiserCalques() (appelée par js/main.js)
+export function initialiserCalques() {
+  $('#layBtn').onclick = () => {
+    fermerFiche();
+    if ($('#lay').classList.toggle('on')) $('#layX').focus({ preventScroll: true });
+  };
+  $('#layX').onclick = () => {
+    $('#lay').classList.remove('on');
+    $('#layBtn').focus();
+  };
+  $('#lay').addEventListener('click', e => {
+    const a = e.target.closest('[data-grp]');
+    if (a) {
+      const L = a.dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES;
+      const v = L.some(([f]) => !filtres[f]) ? 1 : 0;
+      L.forEach(([f]) => (filtres[f] = v));
+      ecrire('tvi3.filt', filtres);
+      afficherCalques();
+      return;
+    }
+    const b = e.target.closest('[data-f]');
+    if (b) {
+      filtres[b.dataset.f] = filtres[b.dataset.f] ? 0 : 1;
+      ecrire('tvi3.filt', filtres);
+      afficherCalques();
+      return;
+    }
+    const g = e.target.closest('[data-bg]');
+    if (g) {
+      changerFondCarte(g.dataset.bg);
+      ecrire('tvi3.bg', fondCarte);
+      dessinerFond();
+    }
+  });
+}

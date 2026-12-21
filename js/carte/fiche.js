@@ -19,6 +19,8 @@ import { ecouter, signaler } from '../base/evenements.js';
 import { $, avertir, cle, distanceTexte, enMinutes, heureTexte, html } from '../base/outils.js';
 import { NOM_SECTEUR, NOM_SERVICE } from '../base/plan-officiel.js';
 import { ecrire } from '../base/stockage.js';
+import { blocNoteResto } from '../donnees/notes-restos.js';
+import { etatHoraires, horaireTexte } from '../logique/horaires.js';
 import { aujourdhui, minutesMaintenant } from '../base/temps.js';
 import { afficherCarnet } from '../ecrans/carnet.js';
 import { afficherListe } from '../ecrans/chercher.js';
@@ -180,12 +182,19 @@ function ficheRemontee(it, id) {
     <div id="liftRet"></div>
     ${boutonsFiche(id, [boutonFavori(id)])}`;
 }
+// Horaires : texte lisible, puis ouvert ou fermé en ce moment quand le texte est compris
+function horairesFiche(it) {
+  if (!it.op) return it.t === 'resto' ? 'Horaires non renseignés' : '';
+  const e = etatHoraires(it.op);
+  if (!e) return 'Horaires : ' + it.op;
+  return 'Horaires : ' + horaireTexte(it.op) + (e.ouvert ? ` · ouvert jusqu’à ${e.ferme}` : ' · fermé en ce moment');
+}
 function fichePoint(it, id) {
   const pt = TYPES_POINTS[it.t] ? it.t : 'vue',
     tn = TYPES_POINTS[pt][2];
   const info = [
     it.e && it.e + ' m',
-    it.op && 'Horaires : ' + it.op,
+    horairesFiche(it),
     it.cu && 'Cuisine : ' + it.cu.replace(/;/g, ', '),
     it.t === 'resto' && it.n && PRIX_RESTOS[cle(it.n)] && 'Prix indicatif : ' + TEXTE_PRIX[PRIX_RESTOS[cle(it.n)]],
     it.ph && 'Tél. ' + it.ph,
@@ -200,6 +209,7 @@ function fichePoint(it, id) {
       html`<p class="note">${it.sv.map(c => NOM_SERVICE[c]).join(' · ')}</p>
         <p class="small">D'après le plan officiel 2026-27.</p>`
     }${it.t === 'pique' && !it.own && html`<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>`}
+    ${it.t === 'resto' ? blocNoteResto(id) : ''}
     ${boutonsFiche(id, [it.own ? html`<button class="btn ghost" data-act="del" data-id="${id}">Supprimer</button>` : boutonFavori(id)])}`;
 }
 export function ecrireFiche(id) {
@@ -216,7 +226,7 @@ export function ecrireFiche(id) {
   $('#sheet').classList.add('on');
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]');
+  const b = /** @type {any} */ (e.target).closest('[data-act]');
   if (!b) return;
   const id = b.dataset.id,
     a = b.dataset.act;

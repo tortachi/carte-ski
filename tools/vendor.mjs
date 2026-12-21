@@ -51,6 +51,8 @@ export async function fabriquer() {
     format: 'esm',
     minify: true,
     legalComments: 'inline',
+    // fichier généré : ses types ne sont pas vérifiés (le code de l'appli, lui, l'est)
+    banner: { js: '// @ts-nocheck' },
     target: 'es2020',
     write: false
   });

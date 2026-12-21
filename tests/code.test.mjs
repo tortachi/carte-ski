@@ -11,7 +11,10 @@ import { ROOT } from './aide.mjs';
 
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 const main = readFileSync(join(ROOT, 'js/main.js'), 'utf8');
-const charges = [...main.matchAll(/^import '\.\/([^']+\.js)';$/gm)].map(m => 'js/' + m[1]);
+// imports de main.js : « import './x.js' » (chargement seul) ou « import { initialiserX } from './x.js' » (puis appelé)
+const charges = [...main.matchAll(/^import (?:'\.\/([^']+\.js)'|\{[^}]*\} from '\.\/([^']+\.js)');$/gm)].map(
+  m => 'js/' + (m[1] || m[2])
+);
 // tous les fichiers de js/, sous-dossiers compris (ex. js/logique/), relus par ESLint
 const tous = dir =>
   readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
@@ -74,6 +77,14 @@ test('couches : js/base n’importe que js/base, et ni js/base ni js/logique n�
     for (const i of importsDe(f)) assert.ok(/^js\/(base|logique)\//.test(i), `${f} importe ${i}`);
 });
 
+test('accès à la page : js/base seulement dans outils.js, stockage.js et erreurs.js (voir CLAUDE.md)', () => {
+  const autorises = new Set(['js/base/outils.js', 'js/base/stockage.js', 'js/base/erreurs.js']);
+  for (const f of files.filter(f => f.startsWith('js/base/') && !autorises.has(f))) {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    assert.doesNotMatch(src, /\b(document|window|localStorage|navigator)\b/, f);
+  }
+});
+
 test('dépendances : aucun cycle entre les modules (A importe B qui importe A, directement ou non)', () => {
   // parcours en profondeur : un module rencontré alors qu'il est encore « en cours » ferme un cycle
   const etat = new Map(),
@@ -91,7 +102,7 @@ test('dépendances : aucun cycle entre les modules (A importe B qui importe A, d
 });
 
 test('taille : aucun fichier de js/ ne dépasse 400 lignes (le découper par thème)', () => {
-  const longs = files.map(f => [f, readFileSync(join(ROOT, f), 'utf8').split('\n').length]).filter(([f, n]) => n > 400);
+  const longs = files.map(f => [f, readFileSync(join(ROOT, f), 'utf8').split('\n').length]).filter(([, n]) => n > 400);
   assert.deepEqual(longs, []);
 });
 
@@ -184,4 +195,69 @@ test('types : chaque fichier de js/base et js/logique commence par // @ts-check'
     .filter(f => /^js\/(base|logique)\//.test(f))
     .filter(f => !readFileSync(join(ROOT, f), 'utf8').startsWith('// @ts-check'));
   assert.deepEqual(sans, []);
+});
+
+// brut(…) contourne l'échappement du gabarit html`…` : son argument doit être un littéral de chaîne écrit dans
+// le code (éventuellement concaténé avec +), jamais une variable, une interpolation ou un appel de fonction.
+// Une donnée venant d'ailleurs (réseau, sauvegarde, saisie) doit passer par html`…` ou echapper().
+function argumentBrutDangereux(src, debut) {
+  let i = debut,
+    prof = 1;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === "'" || c === '"' || c === '`') {
+      i++;
+      while (i < src.length && src[i] !== c) {
+        if (src[i] === '\\') i++;
+        else if (c === '`' && src[i] === '$' && src[i + 1] === '{') return 'interpolation ${…}';
+        i++;
+      }
+      i++;
+      continue;
+    }
+    if (c === '(') return 'appel de fonction';
+    if (c === ')') {
+      if (--prof === 0) return null;
+    } else if (!/[\s+,]/.test(c)) return `expression hors littéral (« ${c} »)`;
+    i++;
+  }
+  return 'parenthèse non fermée';
+}
+test('brut() : seulement des littéraux écrits dans le code, jamais une donnée (voir docs/developpement.md)', () => {
+  const fautes = [];
+  for (const f of files) {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    for (const m of src.matchAll(/\bbrut\(/g)) {
+      const r = argumentBrutDangereux(src, m.index + m[0].length);
+      if (r) fautes.push(`${f}:${src.slice(0, m.index).split('\n').length} ${r}`);
+    }
+  }
+  assert.deepEqual(fautes, []);
+});
+
+// Setters « pour les tests » : tests/aide.mjs reliait chaque export changerX à la variable du même nom ; les scénarios
+// passent maintenant par le vrai chemin (fichier importé, faux réseau, horloge simulée). Plus aucun hook dans le code
+// publié : le test empêche de le recréer.
+test('hooks de test : aucun setter « pour les tests » dans js/', () => {
+  const trouves = files.flatMap(f =>
+    readFileSync(join(ROOT, f), 'utf8')
+      .split('\n')
+      .filter(l => /^export const change\w+ = .*pour les tests/.test(l))
+      .map(() => f)
+  );
+  assert.deepEqual(trouves, []);
+});
+
+// Effets de bord à l'import : aucun gestionnaire posé au niveau du module (ex. $('#x').onclick = …), qui
+// s'exécuterait dès que main.js importe le fichier. Chaque écran pose ses boutons dans une fonction
+// initialiser…(), appelée par js/main.js dans l'ordre voulu.
+test('effets de bord à l’import : aucun gestionnaire posé au niveau du module', () => {
+  const RE = /^(\$\(|document\.|window\.|GRAND_ECRAN\.|SERVICE_WORKER\.)[^=]*\.(on[a-z]+ =|addEventListener\()/;
+  const trouves = files.flatMap(f =>
+    readFileSync(join(ROOT, f), 'utf8')
+      .split('\n')
+      .filter(l => RE.test(l))
+      .map(l => `${f}: ${l.slice(0, 60)}`)
+  );
+  assert.deepEqual(trouves, []);
 });

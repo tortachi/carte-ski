@@ -137,6 +137,7 @@ export function risqueVentDuJour() {
 }
 // Option du calcul de trajet pour le scénario « le vent ferme les remontées exposées », ou null
 export function scenarioVent() {
+  /** @type {any} */
   const r = risqueVentDuJour();
   if (r.niveau < 2) return null;
   if (!exposees || exposees.length !== REMONTEES.length) exposees = masqueExposees(REMONTEES, REMONTEES_EXPOSEES, cle);

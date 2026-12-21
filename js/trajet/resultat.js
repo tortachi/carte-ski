@@ -146,7 +146,10 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
       >${GPS_DISPONIBLE ? brut('<button class="btn acc f1" id="rGuide">Guider</button>') : ''}
     </div>`;
 }
+// numéro du dernier calcul lancé : un calcul plus ancien qui finit après lui n'écrit plus à l'écran
+let seqCalcul = 0;
 export async function calculerTrajet(opt) {
+  const seq = ++seqCalcul;
   const ski = !!(opt && opt.ski === true),
     // « Voir ce trajet » de la carte de secours (remontées fermées) : navettes et train permis cette fois
     bus = !ski && !!(opt && opt.bus === true),
@@ -155,6 +158,7 @@ export async function calculerTrajet(opt) {
   erreurArrivee('');
   out.innerHTML = squelette('Calcul…', 4);
   const G = await reseauOuNul();
+  if (seq !== seqCalcul) return;
   if (!G) {
     reseauAbsent(out, () => calculerTrajet(opt));
     return;
@@ -198,9 +202,12 @@ ecouter('trajet', calculerTrajet);
 // départ, arrivée ou option changés : le résultat affiché suit, au lieu de garder l'ancien trajet à l'écran
 ecouter('trajet-change', () => $('#rOut .res') && calculerTrajet());
 // carte de secours (js/ouvertures/trajet-ouvertures.js) : trajet avec navette ou train, ou écran SOS
-$('#rOut').addEventListener('click', e => {
-  const b = e.target.closest('[data-ouvtr]');
-  if (!b) return;
-  if (b.dataset.ouvtr === 'bus') calculerTrajet({ bus: true });
-  else $('#sosBtn').click();
-});
+// Résultat du trajet : clic sur les variantes (posé une fois par initialiserResultat(), appelée par js/main.js)
+export function initialiserResultat() {
+  $('#rOut').addEventListener('click', e => {
+    const b = e.target.closest('[data-ouvtr]');
+    if (!b) return;
+    if (b.dataset.ouvtr === 'bus') calculerTrajet({ bus: true });
+    else $('#sosBtn').click();
+  });
+}

@@ -118,6 +118,7 @@ export function installerCalques(V) {
     lg.children.forEach(o => o.material.color.set(liftColor(o.userData.id)));
     V.draw3();
   }
+  /** @type {any[]} */
   const LB = [
     ...VILLAGES_CARTE.map(([n, x, z]) => ({ n, x, z, c: '' })),
     ...POINTS.filter(o => o.t === 'pic' && SOMMETS_3D.includes(o.n)).map(o => ({

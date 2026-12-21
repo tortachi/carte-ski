@@ -52,7 +52,7 @@ export const SECURITE = {
   f: 'Naturide du plan officiel : balisée et en partie sécurisée, mais jamais damée. Vérifier son ouverture.',
   h: 'Hors-piste (tracé OpenStreetMap) : ni balisé, ni sécurisé, ni surveillé. DVA, pelle, sonde, jamais seul, idéalement avec un guide.'
 };
-export const CSS_COULEUR = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: '#555', h: 'var(--h)' };
+export const CSS_COULEUR = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: 'var(--nat)', h: 'var(--h)' };
 export const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 3, h: 4 };
 // niveau exigé pour emprunter une piste : les naturides comptent comme des noires ; le hors-piste (4) n'est jamais
 // proposé par le calcul de trajet (niveau 3 au plus)

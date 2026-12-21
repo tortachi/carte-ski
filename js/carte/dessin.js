@@ -97,7 +97,9 @@ function groupePoint(o, cls) {
   const [c, t] =
     o.t === 'serv'
       ? ['#0e4a5c', o.sv.includes('wc') ? 'WC' : o.sv.includes('sec') ? '+' : 'i']
-      : TYPES_POINTS[o.t] || TYPES_POINTS.vue;
+      : o.t === 'resto' && o.vil
+        ? ['var(--rvil)', 'R']
+        : TYPES_POINTS[o.t] || TYPES_POINTS.vue;
   const pk = o.t === 'pic';
   return html`<g class="poi ${cls}" data-id="${o.id}" transform="translate(${o.x} ${o.y})"
     ><g class="ic"

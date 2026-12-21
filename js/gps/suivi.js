@@ -209,11 +209,6 @@ function ficheMaPosition() {
     </div>`;
   $('#sheet').classList.add('on');
 }
-$('#bGps').onclick = () => {
-  if (suiviGps === null) demarrerGps();
-  else if (MA_POSITION) centrerSur(MA_POSITION.x, MA_POSITION.y, Math.max(zoom, 5));
-  else avertir('Recherche de la position…');
-};
 export {
   CLE_ENREGISTREMENT,
   ecrireTrace,
@@ -305,3 +300,11 @@ export const changerGPS_REFUSE = v => (GPS_REFUSE = v);
 // toucher le point bleu de la carte ouvre la fiche « Ma position »
 ecouter('fiche', id => id === 'me' && ficheMaPosition());
 export const changerGPS_QUALITE = v => (GPS_QUALITE = v);
+// Suivi GPS : bouton d'activation (posé une fois par initialiserSuivi(), appelée par js/main.js)
+export function initialiserSuivi() {
+  $('#bGps').onclick = () => {
+    if (suiviGps === null) demarrerGps();
+    else if (MA_POSITION) centrerSur(MA_POSITION.x, MA_POSITION.y, Math.max(zoom, 5));
+    else avertir('Recherche de la position…');
+  };
+}

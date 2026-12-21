@@ -43,6 +43,7 @@ const heureIso = s => new Date(s).toLocaleTimeString('fr-FR', { timeZone: FUSEAU
 const ageTexte = m => (m < 60 ? `il y a ${Math.max(1, Math.round(m))} min` : `il y a ${Math.round(m / 60)} h`);
 // texte du vent pour une remontée exposée, ou ''
 export function texteVent() {
+  /** @type {any} */
   const v = risqueVentDuJour();
   if (!v.niveau) return '';
   const date = v.age > PREVISION_ANCIENNE ? ` (prévision reçue ${ageTexte(v.age)})` : '';
@@ -121,19 +122,6 @@ function ouvrirFenetre() {
   $('#dlgOuv').classList.add('on');
   $('#ouvFermer').focus();
 }
-$('#ouvB').onclick = ouvrirFenetre;
-$('#dlgOuv').addEventListener('click', async e => {
-  if (e.target === $('#dlgOuv') || e.target.closest('#ouvFermer') || e.target.closest('[data-act="show"]'))
-    $('#dlgOuv').classList.remove('on');
-  if (e.target.closest('#ouvMaj')) {
-    const b = $('#ouvMaj');
-    b.disabled = true;
-    b.textContent = 'Lecture…';
-    const r = await telechargerOuvertures(true);
-    if ($('#dlgOuv').classList.contains('on')) $('#dlgOuvC').innerHTML = fenetreHTML();
-    if (r === 'reseau' && $('#ouvMaj')) $('#ouvMaj').textContent = 'Réseau trop faible, réessayez';
-  }
-});
 
 /* ================= Fiche d'une remontée ================= */
 export function blocOuvertureFiche(it) {
@@ -178,7 +166,7 @@ function bandeauAnnuler(texte, defaire) {
   minuterieAnnuler = setTimeout(() => (el.hidden = true), REGLAGES.glove ? 10000 : 6000);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-ouv]');
+  const b = /** @type {any} */ (e.target).closest('[data-ouv]');
   if (!b) return;
   e.preventDefault();
   const id = b.dataset.id,
@@ -223,17 +211,6 @@ function afficherReglages() {
   if ($('#sOuv')) $('#sOuv').checked = !!REGLAGES.ouvLive;
   if ($('#sVent')) $('#sVent').checked = !!REGLAGES.vent;
 }
-$('#sOuv').onchange = e => {
-  REGLAGES.ouvLive = e.target.checked;
-  ecrire('tvi3.set', REGLAGES);
-  if (REGLAGES.ouvLive) telechargerOuvertures(true);
-  ouverturesChangees();
-};
-$('#sVent').onchange = e => {
-  REGLAGES.vent = e.target.checked;
-  ecrire('tvi3.set', REGLAGES);
-  ouverturesChangees();
-};
 quandEcran('vMe', afficherReglages);
 
 /* ================= Quand l'état change ================= */
@@ -251,3 +228,30 @@ ecouter('ouvertures', () => {
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && afficherPastille());
 window.addEventListener('online', afficherPastille);
 window.addEventListener('offline', afficherPastille);
+// Remontées fermées : bouton, fenêtre et réglages (posés une fois par initialiserOuvertures(), appelée par js/main.js)
+export function initialiserOuvertures() {
+  $('#ouvB').onclick = ouvrirFenetre;
+  $('#dlgOuv').addEventListener('click', async e => {
+    if (e.target === $('#dlgOuv') || e.target.closest('#ouvFermer') || e.target.closest('[data-act="show"]'))
+      $('#dlgOuv').classList.remove('on');
+    if (e.target.closest('#ouvMaj')) {
+      const b = $('#ouvMaj');
+      b.disabled = true;
+      b.textContent = 'Lecture…';
+      const r = await telechargerOuvertures(true);
+      if ($('#dlgOuv').classList.contains('on')) $('#dlgOuvC').innerHTML = fenetreHTML();
+      if (r === 'reseau' && $('#ouvMaj')) $('#ouvMaj').textContent = 'Réseau trop faible, réessayez';
+    }
+  });
+  $('#sOuv').onchange = e => {
+    REGLAGES.ouvLive = e.target.checked;
+    ecrire('tvi3.set', REGLAGES);
+    if (REGLAGES.ouvLive) telechargerOuvertures(true);
+    ouverturesChangees();
+  };
+  $('#sVent').onchange = e => {
+    REGLAGES.vent = e.target.checked;
+    ecrire('tvi3.set', REGLAGES);
+    ouverturesChangees();
+  };
+}

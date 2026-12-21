@@ -63,12 +63,11 @@ export function arreterGuidage() {
   liberEcran();
   $('#guide').classList.remove('on', 'off');
 }
-$('#gX').onclick = arreterGuidage;
 // Nouveau trajet depuis la position actuelle vers la même arrivée ; true s'il a été trouvé et lancé
 async function recalculerGuidage(g) {
   if (!g.opt.dst || g.busy) return false;
   g.busy = true;
-  let G = null,
+  let G,
     R = null;
   try {
     G = await reseauOuNul();
@@ -240,16 +239,20 @@ function verifierOuverturesGuidage() {
   $('#gOuvT').textContent = '⛔ ' + fermee.lab.replace(/^descente en /i, '') + ' fermée';
   if (navigator.vibrate) navigator.vibrate(200);
 }
-$('#gOuvB').onclick = async () => {
-  const g = GUIDAGE;
-  if (!g) return;
-  $('#gOuvB').disabled = true;
-  try {
-    if (!positionSure()) avertir('GPS perdu ou trop imprécis : nouveau trajet impossible pour le moment');
-    else if (!(await recalculerGuidage(g))) avertir("Pas d'autre trajet trouvé : voir l'écran Aujourd'hui");
-  } finally {
-    $('#gOuvB').disabled = false;
-  }
-};
 ecouter('ouvertures', verifierOuverturesGuidage);
 ecouter('gps-arret', arreterGuidage);
+// Guidage : boutons d'arrêt et d'ouverture (posés une fois par initialiserGuidage(), appelée par js/main.js)
+export function initialiserGuidage() {
+  $('#gX').onclick = arreterGuidage;
+  $('#gOuvB').onclick = async () => {
+    const g = GUIDAGE;
+    if (!g) return;
+    $('#gOuvB').disabled = true;
+    try {
+      if (!positionSure()) avertir('GPS perdu ou trop imprécis : nouveau trajet impossible pour le moment');
+      else if (!(await recalculerGuidage(g))) avertir("Pas d'autre trajet trouvé : voir l'écran Aujourd'hui");
+    } finally {
+      $('#gOuvB').disabled = false;
+    }
+  };
+}

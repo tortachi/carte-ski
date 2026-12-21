@@ -24,6 +24,7 @@ export const pistesIdee = t =>
     )
     .filter(Boolean);
 export function afficherIdees() {
+  if (!$('#itList')) return; // Séjour sans « Ma journée »
   $('#itList').innerHTML = html`${IDEES.filter(t => t.id !== IDEE_DU_JOUR).map(t => {
     const L = pistesIdee(t);
     return html`<div class="card">
@@ -54,11 +55,12 @@ export function montrerIdee(id) {
     const b = $('#dShow');
     if (b) b.click();
   });
-  $('#itIdeas').open = false;
+  if ($('#itIdeas')) $('#itIdeas').open = false;
   avertir('Journée chargée dans « Ma journée »');
 }
 export function modeIdees(m) {
   const d = $(m === 'J' ? '#tdDay' : '#tdItin');
+  if (!d) return;
   d.open = true;
   if (m === 'J' && PISTES.length) {
     afficherJournee();
@@ -67,24 +69,27 @@ export function modeIdees(m) {
   if (d.closest('.view')?.classList.contains('on')) requestAnimationFrame(() => faireDefilerVers(d));
 }
 // « Ma journée » ouverte à la main : le planificateur se remplit à ce moment-là
-$('#tdDay').addEventListener('toggle', () => {
-  if ($('#tdDay').open && PISTES.length) {
-    afficherJournee();
-    afficherIdees();
-  }
-});
-$('#bannerX').onclick = () => {
-  carteSvg.classList.remove('hl');
-  $('#banner').classList.remove('on');
-  $('#rSteps').classList.remove('on');
-  $('#gRoute').innerHTML = '';
-  changerTRAJET(null);
-  changerVUE_TRAJET(null);
-  desencombrer();
-  if (VUE_3D) VUE_3D.paint();
-};
 // « calculer le trajet » demandé depuis la carte ou l'alerte de retour : ouvrir la partie Trajet et calculer
 ecouter('calculer-trajet', () => {
   modeIdees('A');
   calculerTrajet();
 });
+// Idées de journées : ouverture de la section et bandeau (posés une fois par initialiserIdees(), appelée par js/main.js)
+export function initialiserIdees() {
+  $('#tdDay')?.addEventListener('toggle', () => {
+    if ($('#tdDay').open && PISTES.length) {
+      afficherJournee();
+      afficherIdees();
+    }
+  });
+  $('#bannerX').onclick = () => {
+    carteSvg.classList.remove('hl');
+    $('#banner').classList.remove('on');
+    $('#rSteps').classList.remove('on');
+    $('#gRoute').innerHTML = '';
+    changerTRAJET(null);
+    changerVUE_TRAJET(null);
+    desencombrer();
+    if (VUE_3D) VUE_3D.paint();
+  };
+}

@@ -11,5 +11,5 @@
     "lib": ["es2023", "dom", "dom.iterable"],
     "skipLibCheck": true
   },
-  "include": ["js/base/**/*.js", "js/logique/**/*.js", "js/types.d.ts"]
+  "include": ["js/**/*.js", "js/types.d.ts"]
 }

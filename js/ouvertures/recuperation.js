@@ -64,7 +64,7 @@ async function lire() {
     return 'invalide';
   }
   const v = validerEtat(json, idsRemontees(), Date.now());
-  if (!v.ok) {
+  if (v.ok === false) {
     noterErreur('État des remontées refusé : ' + v.raison, 'ouvertures', true);
     return 'invalide';
   }

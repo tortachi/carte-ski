@@ -279,29 +279,6 @@ const changerModeAjout = v => {
   $('#addBtn').setAttribute('aria-pressed', v);
   $('#addBtn').textContent = v ? 'Touchez la carte…' : '+ Mon point';
 };
-$('#addBtn').onclick = () => {
-  changerModeAjout(!modeAjout);
-  fermerFiche();
-};
-$('#fAdd').addEventListener('submit', e => {
-  e.preventDefault();
-  const n = nomSur($('#pName').value, 40, '');
-  if (!n || !pointEnAttente) return;
-  mesPoints.push({
-    id: 'm' + Date.now(),
-    n,
-    t: $('#pType').value,
-    x: pointEnAttente.x,
-    y: pointEnAttente.y,
-    own: 1,
-    ts: new Date().toLocaleDateString('fr-FR')
-  });
-  enregistrerChoix();
-  signaler('mes-points');
-  $('#dlgAdd').classList.remove('on');
-  changerModeAjout(false);
-});
-$('#pCancel').onclick = () => $('#dlgAdd').classList.remove('on');
 
 // modifiée depuis d'autres fichiers (un import ne peut pas être réaffecté)
 export const changerModeChoix = v => (modeChoix = v);
@@ -314,3 +291,29 @@ ecouter('ecran', (pv, v) => {
   }
   if ((v === 'vMap' || wide) && CARTE_X !== undefined) appliquerVue();
 });
+// Ajout de point et déplacement : boutons et formulaire (posés une fois par initialiserDeplacement(), appelée par js/main.js)
+export function initialiserDeplacement() {
+  $('#addBtn').onclick = () => {
+    changerModeAjout(!modeAjout);
+    fermerFiche();
+  };
+  $('#fAdd').addEventListener('submit', e => {
+    e.preventDefault();
+    const n = nomSur($('#pName').value, 40, '');
+    if (!n || !pointEnAttente) return;
+    mesPoints.push({
+      id: 'm' + Date.now(),
+      n,
+      t: $('#pType').value,
+      x: pointEnAttente.x,
+      y: pointEnAttente.y,
+      own: 1,
+      ts: new Date().toLocaleDateString('fr-FR')
+    });
+    enregistrerChoix();
+    signaler('mes-points');
+    $('#dlgAdd').classList.remove('on');
+    changerModeAjout(false);
+  });
+  $('#pCancel').onclick = () => $('#dlgAdd').classList.remove('on');
+}

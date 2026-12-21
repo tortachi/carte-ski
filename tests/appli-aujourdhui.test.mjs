@@ -3,11 +3,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
 
-let server, browser, page, errors;
+let server, browser, page;
 before(async () => {
   server = await serve();
   browser = await lancerNavigateur();
-  ({ page, errors } = await openApp(browser, server.url));
+  ({ page } = await openApp(browser, server.url));
 });
 after(async () => {
   await browser?.close();
@@ -81,7 +81,6 @@ test('météo : une seule requête Open-Meteo pour les trois altitudes, libellé
     });
   });
   const r = await p.evaluate(async () => {
-    changerMETEO(null);
     await telechargerMeteo(true);
     return { n: METEO && METEO.d.length, codes: [null, 0, 1, 2, 3, 45, 51, 61, 71, 80, 85, 95].map(libelleTemps) };
   });
@@ -130,7 +129,6 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
     const n = q => document.querySelectorAll(q).length;
     return {
       aller: n('#tdItin'),
-      mine: n('#tdDay'),
       // « Aller à… » est ouvert d'office pendant le séjour seulement (un test précédent a changé les dates)
       ouvert: $('#tdItin').open === (aujourdhui() >= SEJOUR.from && aujourdhui() <= SEJOUR.to),
       best: n('#tdBest'),
@@ -144,7 +142,6 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
   });
   assert.deepEqual(r, {
     aller: 1,
-    mine: 1,
     ouvert: true,
     maison: 1,
     best: 1,
@@ -177,11 +174,10 @@ test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', 
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)));
     return {
       repliables: ['#tdItin', '#tdWx'].map(q => $(q) && $(q).tagName),
-      main: document.querySelector('main').scrollTop,
-      journee: $('#tdDay').open
+      main: document.querySelector('main').scrollTop
     };
   });
-  assert.deepEqual(r, { repliables: ['DETAILS', 'DETAILS'], main: 0, journee: true });
+  assert.deepEqual(r, { repliables: ['DETAILS', 'DETAILS'], main: 0 });
 });
 
 test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistrement', async () => {
@@ -262,29 +258,39 @@ test('alerte de retour : reste affichée jusqu’à « J’ai vu »', async () =
 });
 
 test('météo : une valeur manquante dans la prévision s’affiche « — », pas « 0 km/h » ni « soleil »', async () => {
-  const r = await page.evaluate(() => {
-    const d = aujourdhui(),
-      time = [...Array(24).keys()].map(h => d + 'T' + String(h).padStart(2, '0') + ':00'),
-      col = v => time.map(() => v),
-      h = {
-        time,
-        temperature_2m: col(-4),
-        wind_speed_10m: col(null),
-        wind_gusts_10m: col(null),
-        cloud_cover: col(null),
-        visibility: col(null),
-        freezing_level_height: col(1800),
-        snowfall: col(0),
-        weather_code: col(0)
-      };
-    METEO = { t: Date.now(), d: [h, h, h] };
+  // prévision d'aujourd'hui, valeurs manquantes (null), servie par un faux Open-Meteo puis téléchargée pour de vrai
+  // page neuve (comme le test de la requête unique) : l'état de la page partagée ne s'en mêle pas
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const d = await p.evaluate(() => aujourdhui());
+  const time = [...Array(24).keys()].map(h => d + 'T' + String(h).padStart(2, '0') + ':00'),
+    col = v => time.map(() => v),
+    h = {
+      time,
+      temperature_2m: col(-4),
+      wind_speed_10m: col(null),
+      wind_gusts_10m: col(null),
+      cloud_cover: col(null),
+      visibility: col(null),
+      freezing_level_height: col(1800),
+      snowfall: col(0),
+      weather_code: col(0)
+    };
+  await p.route(/api\.open-meteo\.com/, r =>
+    r.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify([h, h, h].map(x => ({ hourly: x })))
+    })
+  );
+  const r = await p.evaluate(async () => {
+    await telechargerMeteo(true);
     const now = $('#tdWx') ? (afficherEcran('vToday'), afficherAujourdhui(), $('#tdWx').textContent) : '',
       actualiser = !!$('#tdWx #wxR'),
       heures = String(meteoHeuresHTML()),
       pret = texteFraicheur(Date.now(), 720, 'Prévision');
-    METEO = null;
     return { now, actualiser, heures, pret };
   });
+  await p.close();
   // le bas de la carte (fraîcheur de la prévision, bouton Actualiser) est du HTML, pas du texte affiché tel quel
   assert.doesNotMatch(r.now, /<p|<button/);
   assert.equal(r.actualiser, true);
@@ -295,6 +301,7 @@ test('météo : une valeur manquante dans la prévision s’affiche « — », p
   assert.doesNotMatch(r.now, /0 km\/h/);
   assert.doesNotMatch(r.heures, /soleil|0 km\/h/);
   assert.match(r.heures, /—/);
+  assert.deepEqual(errs, []);
 });
 
 test('Aujourd’hui : la carte utile au moment de la journée s’ouvre d’elle-même', async () => {

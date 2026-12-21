@@ -138,11 +138,17 @@ test('trajet : arrivée choisie par son nom, résultat qui suit les changements'
   assert.equal(await page.textContent('#srchT'), 'Chercher');
   await page.click('#rGo');
   await page.waitForSelector('#rOut .res');
-  const avant = await page.textContent('#rOut .res');
+  const avant = await page.evaluate(() => $('#rOut').textContent);
+  // ici l'arrivée est aussi le départ : l'appli affiche l'avertissement « même endroit », pas un trajet
   await page.selectOption('#rTo', 'v:daille');
-  await page.waitForFunction(t => $('#rOut .res') && $('#rOut .res').textContent !== t, avant).catch(() => {});
+  // le résultat est recalculé : « Calcul… » puis le nouvel état
+  await page.waitForFunction(t => {
+    const x = $('#rOut').textContent;
+    return x !== t && !x.includes('Calcul');
+  }, avant);
   const apres = await page.evaluate(() => $('#rOut').textContent);
   assert.notEqual(apres, avant);
+  assert.match(apres, /même endroit/);
   await page.click('#rOpt summary');
   await page.click('#rLvl [data-l="3"]');
   assert.match(await page.textContent('#rOptSum'), /jusqu'aux noires/);
@@ -194,5 +200,29 @@ test('messages : un texte long reste plus longtemps qu’un court, et se ferme �
   assert.equal(r.delais[0], 4000);
   assert.ok(r.delais[1] > 9000);
   assert.ok(r.ferme);
+  await page.close();
+});
+
+test('trajet : deux calculs qui se chevauchent laissent à l’écran le résultat du dernier', async () => {
+  const { page, errors } = await ouvrir();
+  await page.evaluate(() => {
+    afficherEcran('vToday');
+    $('#tdItin').open = true;
+    $('#rFrom').value = 'v:daille';
+    $('#rTo').value = 'v:claret';
+  });
+  // résultat de référence : un calcul seul
+  await page.evaluate(() => calculerTrajet());
+  await page.waitForSelector('#rOut .res');
+  const reference = await page.evaluate(() => $('#rOut').textContent);
+  // deux calculs lancés l'un après l'autre, sans attendre le premier : celui qui reste à l'écran est le dernier
+  const final = await page.evaluate(async () => {
+    const premier = calculerTrajet({ ski: true });
+    const dernier = calculerTrajet();
+    await Promise.all([premier, dernier]);
+    return $('#rOut').textContent;
+  });
+  assert.equal(final, reference);
+  assert.deepEqual(errors, []);
   await page.close();
 });

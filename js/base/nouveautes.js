@@ -18,9 +18,25 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-21',
+    points: [
+      'Barre du bas : un onglet « Chercher » (loupe) s’ajoute à Carte, Aujourd’hui et Séjour ; chaque onglet a son icône.',
+      'Restaurants : les horaires s’affichent en français (« lun.–ven. 12:00-13:30 ») avec « ouvert jusqu’à… » ou « fermé en ce moment ».',
+      'Séjour, Mes données : « Partager ma sauvegarde » ouvre la feuille de partage (messagerie, e-mail, Fichiers) sans télécharger de fichier.',
+      'Restaurants : une zone « Mes notes » dans la fiche garde votre avis sur ce téléphone ; elle part dans la sauvegarde.',
+      'En-tête : sur téléphone, le titre des stations a toute la largeur (le sous-titre des altitudes reste sur grand écran).',
+      'Titres : les cartes d’Aujourd’hui et de Séjour ont la même taille de titre ; la fiche d’une piste a le sien.'
+    ]
+  },
+  {
     jour: '2026-12-20',
     points: [
+      'Séjour : le planning se replie en tapant sur son titre.',
+      'Séjour : carnet, mes lieux, infos pratiques, réglages et données se replient comme le planning ; les boutons du haut ouvrent la section choisie.',
+      'Séjour : tous les menus sont fermés à l’ouverture, avec des titres et une flèche plus lisibles.',
       'Carte : boutons « Itinéraire » (ouvre le calcul d’un trajet) et « Trace » (enregistre la trace GPS), en bas à gauche.',
+      'Carte : calque « Navettes et train violet » (décoché par défaut) : les liaisons tracées le long des routes.',
+      'Plan schématique : bouton « État des pistes » : à l’heure choisie, les pistes sans remontée ouverte sont grisées (estimation).',
       'Plan schématique : le déplacement et le pincement pour zoomer répondent mieux au doigt.',
       'Séjour : la liste d’affaires est retirée, et la mise en page est plus serrée (les cases ne débordent plus).',
       'Aujourd’hui : « Où skier » ne montre plus la liste des meilleures pistes, seulement l’heure et la carte.',

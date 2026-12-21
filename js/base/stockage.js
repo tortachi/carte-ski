@@ -122,7 +122,7 @@ export const lireBrut = k => {
   }
 };
 // enregistre le texte s ; false si la mémoire est pleine
-/** @type {(k: string, s: string | null) => void} */
+/** @type {(k: string, s: string | null) => boolean} */
 export const ecrireBrut = (k, s) => {
   if (enIdb(k)) {
     gros.set(k, s); // gardé en mémoire même pendant une coupure : réécrit à la reconnexion
@@ -168,5 +168,5 @@ export const lireJson = (s, d = null) => {
 };
 /** valeur JSON enregistrée sous k, ou d si absente ou illisible @type {(k: string, d?: any) => any} */
 export const lire = (k, d) => lireJson(lireBrut(k), d);
-/** @type {(k: string, v: any) => void} */
+/** @type {(k: string, v: any) => boolean} */
 export const ecrire = (k, v) => ecrireBrut(k, JSON.stringify(v));

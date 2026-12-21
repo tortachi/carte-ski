@@ -72,10 +72,6 @@ function choixHeureRendezVous() {
   $('#rdvWhen').hidden = !on;
   $('#rdvGo').textContent = on ? 'Enregistrer et envoyer' : 'Envoyer le lieu';
 }
-$('#rdvOn').onchange = () => {
-  choixHeureRendezVous();
-  if ($('#rdvOn').checked) $('#rdvT').focus();
-};
 function lienRendezVous(r) {
   const [lo, la] = deprojeter(r.x, r.y);
   return `${location.origin}${location.pathname}?pt=${la.toFixed(5)},${lo.toFixed(5)}&n=${encodeURIComponent(r.n)}&rdv=${r.t}&d=${r.d}`;
@@ -98,37 +94,6 @@ async function partagerRendezVous(r) {
     avertir(text);
   }
 }
-$('#fRdv').addEventListener('submit', e => {
-  e.preventDefault();
-  if (!rendezVousEnAttente) return;
-  if (!$('#rdvOn').checked) {
-    const n = nomSur($('#rdvName').value, 40, 'Point');
-    $('#dlgRdv').classList.remove('on');
-    partagerPoint(n, rendezVousEnAttente.x, rendezVousEnAttente.y);
-    return;
-  }
-  const t = $('#rdvT').value,
-    d = estJour($('#rdvD').value) ? $('#rdvD').value : aujourdhui();
-  if (!estHeure(t)) {
-    avertir('Choisissez une heure');
-    return;
-  }
-  RENDEZ_VOUS = {
-    id: rendezVousEnAttente.id,
-    n: nomSur($('#rdvName').value, 40, 'Rendez-vous'),
-    x: rendezVousEnAttente.x,
-    y: rendezVousEnAttente.y,
-    t,
-    d
-  };
-  ecrire('tvi3.rdv', RENDEZ_VOUS);
-  $('#dlgRdv').classList.remove('on');
-  fermerFiche();
-  avertir(`Rendez-vous ${nomDuJour(d)} à ${t}`);
-  partagerRendezVous(RENDEZ_VOUS);
-  signaler('aujourdhui');
-});
-$('#rdvCancel').onclick = () => $('#dlgRdv').classList.remove('on');
 export function lireRendezVousRecu() {
   try {
     const q = new URLSearchParams(location.search);
@@ -165,21 +130,6 @@ export function demanderRendezVous() {
     `Vous avez déjà rendez-vous ${nomDuJour(RENDEZ_VOUS.d)} à ${RENDEZ_VOUS.t} : ${RENDEZ_VOUS.n}. Le lien reçu propose ${nomDuJour(rendezVousRecu.d)} à ${rendezVousRecu.t} : ${rendezVousRecu.n}.`;
   $('#dlgRdvIn').classList.add('on');
 }
-$('#rdvInYes').onclick = () => {
-  if (rendezVousRecu) {
-    RENDEZ_VOUS = rendezVousRecu;
-    ecrire('tvi3.rdv', RENDEZ_VOUS);
-    avertir(`Rendez-vous remplacé : ${RENDEZ_VOUS.n}, ${nomDuJour(RENDEZ_VOUS.d)} à ${RENDEZ_VOUS.t}`);
-  }
-  rendezVousRecu = null;
-  $('#dlgRdvIn').classList.remove('on');
-  signaler('aujourdhui');
-};
-$('#rdvInNo').onclick = () => {
-  rendezVousRecu = null;
-  $('#dlgRdvIn').classList.remove('on');
-  avertir('Rendez-vous actuel gardé');
-};
 export async function calculerRendezVous() {
   const o = $('#tdRdv');
   if (!o || !rendezVousAVenir() || RENDEZ_VOUS.d !== aujourdhui()) return;
@@ -273,4 +223,57 @@ export function actionRendezVous(a) {
     modeIdees('A');
     calculerTrajet();
   }
+}
+// Rendez-vous : formulaire, boutons des fenêtres (posés une fois par initialiserRendezVous(), appelée par js/main.js)
+export function initialiserRendezVous() {
+  $('#rdvOn').onchange = () => {
+    choixHeureRendezVous();
+    if ($('#rdvOn').checked) $('#rdvT').focus();
+  };
+  $('#fRdv').addEventListener('submit', e => {
+    e.preventDefault();
+    if (!rendezVousEnAttente) return;
+    if (!$('#rdvOn').checked) {
+      const n = nomSur($('#rdvName').value, 40, 'Point');
+      $('#dlgRdv').classList.remove('on');
+      partagerPoint(n, rendezVousEnAttente.x, rendezVousEnAttente.y);
+      return;
+    }
+    const t = $('#rdvT').value,
+      d = estJour($('#rdvD').value) ? $('#rdvD').value : aujourdhui();
+    if (!estHeure(t)) {
+      avertir('Choisissez une heure');
+      return;
+    }
+    RENDEZ_VOUS = {
+      id: rendezVousEnAttente.id,
+      n: nomSur($('#rdvName').value, 40, 'Rendez-vous'),
+      x: rendezVousEnAttente.x,
+      y: rendezVousEnAttente.y,
+      t,
+      d
+    };
+    ecrire('tvi3.rdv', RENDEZ_VOUS);
+    $('#dlgRdv').classList.remove('on');
+    fermerFiche();
+    avertir(`Rendez-vous ${nomDuJour(d)} à ${t}`);
+    partagerRendezVous(RENDEZ_VOUS);
+    signaler('aujourdhui');
+  });
+  $('#rdvCancel').onclick = () => $('#dlgRdv').classList.remove('on');
+  $('#rdvInYes').onclick = () => {
+    if (rendezVousRecu) {
+      RENDEZ_VOUS = rendezVousRecu;
+      ecrire('tvi3.rdv', RENDEZ_VOUS);
+      avertir(`Rendez-vous remplacé : ${RENDEZ_VOUS.n}, ${nomDuJour(RENDEZ_VOUS.d)} à ${RENDEZ_VOUS.t}`);
+    }
+    rendezVousRecu = null;
+    $('#dlgRdvIn').classList.remove('on');
+    signaler('aujourdhui');
+  };
+  $('#rdvInNo').onclick = () => {
+    rendezVousRecu = null;
+    $('#dlgRdvIn').classList.remove('on');
+    avertir('Rendez-vous actuel gardé');
+  };
 }

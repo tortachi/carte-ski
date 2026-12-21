@@ -184,5 +184,3 @@ export function alertesMeteo() {
     );
   return al;
 }
-
-export const changerMETEO = v => (METEO = v); // pour les tests

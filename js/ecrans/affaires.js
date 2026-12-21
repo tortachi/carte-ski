@@ -26,17 +26,6 @@ function appliquerEconomie() {
   }
 }
 let ECONOMIE_REGLEE = false;
-$('#sGlove').onchange = e => {
-  REGLAGES.glove = e.target.checked;
-  ecrire('tvi3.set', REGLAGES);
-  appliquerGants();
-};
-$('#sEco').onchange = e => {
-  REGLAGES.eco = e.target.checked;
-  ecrire('tvi3.set', REGLAGES);
-  appliquerEconomie();
-  avertir(REGLAGES.eco ? 'Mode économie activé' : 'Mode économie désactivé');
-};
 export function preparerAffaires() {
   changerFAITES_LE(lireFaitesLe());
   appliquerEconomie();
@@ -46,4 +35,18 @@ export function preparerAffaires() {
 export function appliquerGants() {
   document.body.classList.toggle('gloves', !!REGLAGES.glove);
   $('#sGlove').checked = !!REGLAGES.glove;
+}
+// Réglages des gants et de l'économie (posés une fois par initialiserAffaires(), appelée par js/main.js)
+export function initialiserAffaires() {
+  $('#sGlove').onchange = e => {
+    REGLAGES.glove = e.target.checked;
+    ecrire('tvi3.set', REGLAGES);
+    appliquerGants();
+  };
+  $('#sEco').onchange = e => {
+    REGLAGES.eco = e.target.checked;
+    ecrire('tvi3.set', REGLAGES);
+    appliquerEconomie();
+    avertir(REGLAGES.eco ? 'Mode économie activé' : 'Mode économie désactivé');
+  };
 }

@@ -1,11 +1,11 @@
 /* Ouvertures des remontées (js/ouvertures/) : jamais la couleur seule, toujours ⛔ ou 💨 et un mot */
 .ouvb{flex:none;align-self:center;border:0;border-radius:6px;padding:2px 8px;min-height:32px;font:700 12px Barlow;background:#e8f5ec;color:#0f4d26}.ouvb.vieux{background:#ffb347;color:#2b1700}.ouvb.theorie{background:#d5dce0;color:#1d2b33}
 .offb:not([hidden])+.ouvb,.ouvb+.simb{margin-left:6px}.offb[hidden]+.ouvb{margin-left:auto}
-#map .lift.ferme .lf{stroke:#6b7780;stroke-dasharray:2 3;opacity:.55}#map .lift.douteux .lf{opacity:.75}
+#map .lift.ferme .lf{stroke:var(--ferme);stroke-dasharray:2 3;opacity:.55}#map .lift.douteux .lf{opacity:.75}
 #map .lbl.ferme{fill:var(--mute)}
 #gOuvIc .oic text{font-size:13px}.oic-f{fill:#fff;stroke:#c0392b;stroke-width:2.5}.oic-v{fill:#fff4e0;stroke:#e67e22;stroke-width:2.5}
 .hide-lfx .lift.ferme,.hide-lfx #gOuvIc .ofx,.hide-l #gOuvIc{display:none}
-#vsch .sl.ferme .sc-lf{stroke:#6b7780;stroke-dasharray:3 4;opacity:.6}
+#vsch .sl.ferme .sc-lf{stroke:var(--ferme);stroke-dasharray:3 4;opacity:.6}
 .ouvf{border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px}.ouvf.ko{border-color:#c0392b;background:light-dark(#fdecea,#3a1512)}.ouvf>div{margin:2px 0}
 .ouvf .row{flex-wrap:wrap}.ouvf .row .btn{flex:1 1 100%}
 .ouvl{margin:6px 0 10px;padding-left:18px}.ouvl li{margin:4px 0}

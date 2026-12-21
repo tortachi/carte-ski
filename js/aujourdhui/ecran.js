@@ -124,9 +124,11 @@ function carteMesPoints() {
     fm = boutonLocaliser();
   if (L.length) changerIDEE_DU_JOUR(null);
   box.innerHTML = L.length ? '' : html`${carteIdee()}${fm ? html`<div class="row">${fm}</div>` : ''}`;
-  $('#tdDaySum').textContent = L.length
-    ? `· ${L.length} piste${L.length > 1 ? 's' : ''}${L.every(p => faites.has(p.id)) ? ' ✓' : ''}`
-    : '· rien de prévu';
+  const sum = $('#tdDaySum');
+  if (sum)
+    sum.textContent = L.length
+      ? `· ${L.length} piste${L.length > 1 ? 's' : ''}${L.every(p => faites.has(p.id)) ? ' ✓' : ''}`
+      : '· rien de prévu';
 }
 // Météo en une ligne en haut de l'onglet ; toucher ouvre la carte Météo complète
 function ligneMeteoJour() {
@@ -175,7 +177,7 @@ export function afficherAujourdhui() {
   else $('#tdHomeOut').after($('#tdOut'));
   openIds.forEach(id => {
     const d = document.getElementById(id);
-    if (d) d.open = true;
+    if (d) /** @type {any} */ (d).open = true;
   });
   if (actif && document.activeElement === document.body) document.getElementById(actif)?.focus({ preventScroll: true });
   if (premierAffichageJour) {
@@ -195,7 +197,7 @@ export function afficherAujourdhui() {
   verifierPret();
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-tact]');
+  const b = /** @type {any} */ (e.target).closest('[data-tact]');
   if (!b) return;
   e.preventDefault();
   const a = b.dataset.tact;
@@ -223,7 +225,11 @@ document.addEventListener('click', e => {
     afficherEcran('vMe');
     setTimeout(() => {
       const g = $('#sPlan');
-      if (g) faireDefilerVers(g);
+      if (g) {
+        const d = g.querySelector(':scope > details');
+        if (d) d.open = true;
+        faireDefilerVers(g);
+      }
     }, 60);
     return;
   }
@@ -243,7 +249,11 @@ document.addEventListener('click', e => {
   }
   if (a === 'readyset') {
     afficherEcran('vMe');
-    setTimeout(() => faireDefilerVers($('#sReg')), 60);
+    setTimeout(() => {
+      const d = $('#sReg > details');
+      if (d) d.open = true;
+      faireDefilerVers($('#sReg'));
+    }, 60);
     return;
   }
   if (a === 'instok') {
@@ -286,7 +296,7 @@ document.addEventListener('click', e => {
   } else if (a === 'sugg') {
     afficherEcran('vMe');
     modeIdees('J');
-    $('#dSugg').click();
+    $('#dSugg')?.click();
     optimiserJournee();
   } else if (a === 'gps') {
     if (suiviGps === null) demarrerGps();

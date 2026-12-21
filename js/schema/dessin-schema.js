@@ -136,7 +136,14 @@ export function dessinerSchema(svg, fond = null) {
     r.setAttribute('width', String(l));
     r.setAttribute('height', String(h));
     r.setAttribute('rx', '8');
-    return { el: g, x: +g.dataset.x, y: +g.dataset.y, l, h, pr: etiquettes[i].pr };
+    return {
+      el: g,
+      x: +(/** @type {any} */ (g).dataset.x),
+      y: +(/** @type {any} */ (g).dataset.y),
+      l,
+      h,
+      pr: etiquettes[i].pr
+    };
   });
   return { etiquettes: et, cadre };
 }

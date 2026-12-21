@@ -35,6 +35,7 @@ import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/me
 import { decorerCarte } from './ouvertures/carte-ouvertures.js';
 import { telechargerOuvertures } from './ouvertures/recuperation.js';
 import { preparerTrajet } from './trajet/lieux.js';
+import { dessinerTransports } from './trajet/lignes-carte.js';
 // réseau très lent : au bout de 8 s, on le dit et on propose de réessayer (le chargement continue)
 const demarrageLent = setTimeout(() => {
   const l = $('#loading');
@@ -70,6 +71,7 @@ export function demarrer(D) {
   remplirEtat(D);
   $('#loading').remove();
   dessiner();
+  dessinerTransports();
   decorerCarte();
   dessinerFond();
   afficherCalques();

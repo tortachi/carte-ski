@@ -43,7 +43,9 @@ export function dessinerFond() {
     ><g id="gHi2"></g><g id="gWp"></g><g id="gWc"></g>`;
   tuilesIgnPosees.clear();
   fondDetaille();
-  document.querySelectorAll('#bgSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.bg === fondCarte));
+  document
+    .querySelectorAll('#bgSeg button')
+    .forEach(b => b.setAttribute('aria-pressed', String(/** @type {any} */ (b).dataset.bg === fondCarte)));
 }
 // rectangle de la carte vu à l'écran : les quatre coins, car une carte tournée montre un rectangle incliné
 function zoneVisible() {
@@ -192,10 +194,16 @@ document.addEventListener(
   'error',
   e => {
     const t = e.target;
-    if (t && t.dataset && t.dataset.k && t.parentNode && /^g(Wp|Wc)$/.test(t.parentNode.id)) {
-      tuilesEchouees.set(t.dataset.k, Date.now());
-      tuilesIgnPosees.delete(t.dataset.k);
-      t.remove();
+    if (
+      /** @type {any} */ (t) &&
+      /** @type {any} */ (t).dataset &&
+      /** @type {any} */ (t).dataset.k &&
+      /** @type {any} */ (t).parentNode &&
+      /^g(Wp|Wc)$/.test(/** @type {any} */ (t).parentNode.id)
+    ) {
+      tuilesEchouees.set(/** @type {any} */ (t).dataset.k, Date.now());
+      tuilesIgnPosees.delete(/** @type {any} */ (t).dataset.k);
+      /** @type {any} */ (t).remove();
     }
   },
   true
@@ -335,11 +343,13 @@ export async function telechargerHorsLigne(tiles = tuilesHorsLigne()) {
   );
   afficherHorsLigne();
 }
-$('#layBtn').addEventListener('click', () =>
-  setTimeout(() => {
-    if ($('#lay').classList.contains('on')) afficherHorsLigne();
-  }, 0)
-);
 
 ecouter('carte-bougee', fondDetaille);
-export const changerDELAI_TUILE = v => (DELAI_TUILE = v); // pour les tests
+// Fond de carte : bouton des calques hors ligne (posé une fois par initialiserFonds(), appelée par js/main.js)
+export function initialiserFonds() {
+  $('#layBtn').addEventListener('click', () =>
+    setTimeout(() => {
+      if ($('#lay').classList.contains('on')) afficherHorsLigne();
+    }, 0)
+  );
+}

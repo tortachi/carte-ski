@@ -190,5 +190,8 @@ function basculerTrace() {
   else if (DECALAGE_ESSAI) avertir("Mode essai : arrêtez-le (en haut de l'écran) pour enregistrer une vraie journée");
   else demarrerEnregistrement();
 }
-$('#trkMap').onclick = basculerTrace;
 ecouter('trace-en-cours', afficherTraceEnCours);
+// Traces GPS : bouton de tracé (posé une fois par initialiserTraces(), appelée par js/main.js)
+export function initialiserTraces() {
+  $('#trkMap').onclick = basculerTrace;
+}

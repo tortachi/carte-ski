@@ -22,12 +22,16 @@ function fermerAuRetour() {
   if (!GRAND_ECRAN.matches && document.querySelector('.view.on:not(#vMap)')) return (afficherEcran('vMap'), true);
   return false;
 }
+// une seule fois : l'appli appelle gererRetour à chaque démarrage d'écran, un écouteur de plus à chaque fois sinon
+let retourPrepare = false;
 export function gererRetour() {
+  if (retourPrepare) return;
   try {
     history.pushState({ carte: 1 }, '');
   } catch (e) {
     return;
   }
+  retourPrepare = true;
   window.addEventListener('popstate', () => {
     if (fermerAuRetour()) history.pushState({ carte: 1 }, '');
     else history.back(); // rien à fermer : on laisse vraiment quitter

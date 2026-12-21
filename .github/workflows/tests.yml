@@ -38,6 +38,13 @@ jobs:
       - run: npm ci
       - name: Fonds de carte (Release GitHub)
         run: npm run fonds
+      # navigateurs gardés d'une exécution à l'autre (clé = version de Playwright, dans package-lock.json) :
+      # l'installation ne retélécharge alors rien ; les paquets système (--with-deps) sont toujours vérifiés
+      - name: Cache des navigateurs de test
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ matrix.navigateur }}-${{ hashFiles('package-lock.json') }}
       # le téléchargement des paquets Ubuntu peut rester bloqué : 8 minutes au plus par essai, 3 essais
       - name: Navigateur de test
         run: |
@@ -46,6 +53,8 @@ jobs:
             echo "::warning::Installation du navigateur interrompue (essai $essai), nouvel essai"
           done
           exit 1
+      - name: Contrôle du code (ESLint)
+        run: npm run lint
       - name: Mise en forme du code
         run: npm run format:check
       - name: Types (couches base et logique)

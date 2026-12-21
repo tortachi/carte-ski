@@ -108,8 +108,8 @@ export function conditionsHTML() {
     <button class="btn ghost w100 mt6" data-tact="sun">Voir sur la carte</button>`;
 }
 document.addEventListener('change', e => {
-  if (!e.target || e.target.id !== 'cT') return;
-  const m = enMinutes(e.target.value);
+  if (!e.target || /** @type {any} */ (e.target).id !== 'cT') return;
+  const m = enMinutes(/** @type {any} */ (e.target).value);
   if (m === null) return;
   HEURE_CONDITIONS = m === heureConditionsParDefaut() ? null : m;
   signaler('aujourdhui');
@@ -166,8 +166,11 @@ export function masquerSoleil() {
   });
   if (VUE_3D) VUE_3D.paint();
 }
-$('#sunR').addEventListener('input', e => afficherSoleil(480 + 30 * +e.target.value));
-$('#sunX').onclick = masquerSoleil;
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
 export const changerHEURE_CONDITIONS = v => (HEURE_CONDITIONS = v);
+// Ciel et neige : curseur et fermeture (posés une fois par initialiserSoleilNeige(), appelée par js/main.js)
+export function initialiserSoleilNeige() {
+  $('#sunR').addEventListener('input', e => afficherSoleil(480 + 30 * +e.target.value));
+  $('#sunX').onclick = masquerSoleil;
+}

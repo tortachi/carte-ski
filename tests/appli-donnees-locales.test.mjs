@@ -15,7 +15,11 @@ after(async () => {
 });
 
 test('réglages : les dates du séjour se changent et sont gardées', async () => {
-  await page.evaluate(() => afficherEcran('vMe'));
+  // « Réglages » est replié à l'ouverture : on l'ouvre comme le fait le bouton du haut
+  await page.evaluate(() => {
+    afficherEcran('vMe');
+    document.querySelector('#sReg > details').open = true;
+  });
   await page.fill('#sFrom', '2027-02-27');
   await page.fill('#sTo', '2027-03-06');
   await page.locator('#sTo').dispatchEvent('change');
@@ -55,28 +59,63 @@ test('sauvegarde : un fichier étranger est refusé, une vraie sauvegarde est re
 });
 
 test('sauvegarde : si la mémoire sature pendant un import « Remplacer », rien n’est perdu', async () => {
-  const r = await page.evaluate(() => {
+  const before = await page.evaluate(() => {
     localStorage.setItem('tvi3.done', '["p:chardons"]');
     localStorage.setItem('tvi3.pois', '[{"id":"m1","n":"Chez nous","t":"rdv","x":1,"y":2}]');
-    const before = { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') };
     // mémoire pleine simulée : toute écriture de la sauvegarde importée échoue
-    const real = Storage.prototype.setItem;
-    let armed = true;
+    window.__vraiSetItem = Storage.prototype.setItem;
+    window.__plein = true;
     Storage.prototype.setItem = function (k, v) {
-      if (armed && k === 'tvi3.fav') throw new DOMException('plein', 'QuotaExceededError');
-      return real.call(this, k, v);
+      if (window.__plein && k === 'tvi3.fav') throw new DOMException('plein', 'QuotaExceededError');
+      return window.__vraiSetItem.call(this, k, v);
     };
-    sauvegardeEnAttente = { 'tvi3.done': '["p:autre"]', 'tvi3.fav': '["p:x"]' };
-    try {
-      appliquerSauvegarde('replace');
-    } finally {
-      armed = false;
-      Storage.prototype.setItem = real;
-    }
-    return { before, after: { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') } };
+    return { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') };
   });
-  assert.deepEqual(r.after, r.before);
+  // import réel : le fichier passe par le champ #bkFile, puis « Remplacer »
+  await page.setInputFiles('#bkFile', {
+    name: 'sauvegarde.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({ app: 'carte-ski', v: 1, data: { 'tvi3.done': '["p:autre"]', 'tvi3.fav': '["p:x"]' } })
+    )
+  });
+  await page.waitForFunction(() => document.getElementById('dlgBk').classList.contains('on'));
+  await page.click('#bkRepl');
+  const after = await page.evaluate(() => {
+    window.__plein = false;
+    Storage.prototype.setItem = window.__vraiSetItem;
+    return { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') };
+  });
+  assert.deepEqual(after, before);
   assert.deepEqual(errors, []);
+});
+
+test('sauvegarde : « Partager ma sauvegarde » ouvre la feuille de partage avec le fichier, ou dit pourquoi non', async () => {
+  const r = await page.evaluate(async () => {
+    const d = navigator.canShare,
+      s = navigator.share;
+    const sansPartage = (() => {
+      Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true });
+      $('#bkShare').click();
+      return $('#toast').textContent;
+    })();
+    const envoyes = [];
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', {
+      value: async o => envoyes.push(o.files.map(f => f.name)),
+      configurable: true
+    });
+    await new Promise(res => {
+      $('#bkShare').click();
+      setTimeout(res, 300);
+    });
+    Object.defineProperty(navigator, 'canShare', { value: d, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: s, configurable: true });
+    return { sansPartage, envoyes };
+  });
+  assert.match(r.sansPartage, /ne permet pas de partager/);
+  assert.equal(r.envoyes.length, 1);
+  assert.match(r.envoyes[0][0], /^carte-ski-sauvegarde-\d{4}-\d{2}-\d{2}\.json$/);
 });
 
 test('« Tout effacer » efface aussi dates, traces et anciennes données, mais garde les réglages', async () => {

@@ -3,11 +3,11 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
 
-let server, browser, page, errors;
+let server, browser, page;
 before(async () => {
   server = await serve();
   browser = await lancerNavigateur();
-  ({ page, errors } = await openApp(browser, server.url));
+  ({ page } = await openApp(browser, server.url));
 });
 after(async () => {
   await browser?.close();
@@ -100,15 +100,18 @@ test('carte hors ligne : un réseau qui ne répond plus ne bloque pas le bouton'
   const { page: p, errors: errs } = await openApp(browser, server.url);
   await p.unroute(/^https?:\/\/(?!127\.0\.0\.1)/);
   await p.route(/data\.geopf\.fr/, () => {}); // aucune réponse, jamais
-  const r = await p.evaluate(async () => {
-    DELAI_TUILE = 300;
+  // le délai de 15 s par tuile (setTimeout) passe en horloge simulée : rien n'attend réellement
+  await p.clock.install();
+  const fin = p.evaluate(async () => {
     const t = performance.now();
     await telechargerHorsLigne(['66000/47000', '66001/47000', '66002/47000']);
     return { busy: horsLigneEnCours, ms: performance.now() - t, toast: $('#toast').textContent };
   });
+  for (let i = 0; i < 20; i++) await p.clock.runFor(1000);
+  const r = await fin;
   await p.close();
   assert.equal(r.busy, false, 'bouton libéré');
-  assert.ok(r.ms < 5000, `terminé en ${Math.round(r.ms)} ms`);
+  assert.ok(r.ms >= 15000 && r.ms < 60000, `abandon au bout de ${Math.round(r.ms)} ms (simulées)`);
   assert.match(r.toast, /6 échecs/);
   assert.deepEqual(errs, []);
 });
@@ -144,35 +147,6 @@ test('vue 3D : un double appui ne la crée qu’une fois, la fermeture libère t
   assert.equal(demandes, 1, 'three.js demandé une seule fois au serveur');
   assert.ok(r.labels > 0);
   assert.deepEqual(r.after, { t3: null, labels: 0, newCanvas: true });
-  assert.deepEqual(errs, []);
-});
-
-test('survol 3D : suit l’itinéraire de la journée, s’arrête au doigt, rend la main', async () => {
-  const { page: p, errors: errs } = await openApp(browser, server.url);
-  const r = await p.evaluate(async () => {
-    JOURNEE.list = PISTES.filter(x => ['Coupe du Monde', 'Double M'].includes(x.n)).map(x => x.id);
-    afficherEcran('vIt');
-    modeIdees('J');
-    await optimiserJournee();
-    $('#dShow').click();
-    const bouton = !$('#bannerFly').hidden;
-    await ouvrir3d();
-    const c0 = $('#c3d');
-    VUE_3D.fly();
-    await new Promise(f => setTimeout(f, 2500));
-    const vol = $('#flybar').classList.contains('on') && $('#flyTxt').textContent.length > 0;
-    const vitesses = [1, 2, 3].map(() => ($('#flyS').click(), $('#flyS').textContent)).join(' ');
-    c0.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1 }));
-    const arret = !$('#flybar').classList.contains('on');
-    fermer3d();
-    $('#bannerX').click(); // itinéraire fermé : plus de bouton de survol en 3D
-    await ouvrir3d();
-    const sansItineraire = $('#fly3d').hidden;
-    fermer3d();
-    return { bouton, vol, vitesses, arret, sansItineraire };
-  });
-  await p.close();
-  assert.deepEqual(r, { bouton: true, vol: true, vitesses: '×2 ×4 ×1', arret: true, sansItineraire: true });
   assert.deepEqual(errs, []);
 });
 
@@ -244,6 +218,32 @@ test('restaurants : lien vers les avis, et prix indicatif seulement s’il est r
   );
   assert.equal(r.prix0, false);
   assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
+});
+
+test('restaurants : horaires lisibles dans la fiche, et notes personnelles enregistrées au départ de la zone', async () => {
+  const r = await page.evaluate(() => {
+    const o = POINTS.find(x => x.n === 'La Terrachu');
+    ecrireFiche(o.id);
+    const horaires = $('#sheetBody .meta').textContent;
+    const zone = $('#sheetBody textarea[data-note]');
+    const vide = zone.value;
+    zone.value = '  Très bonne soupe  ';
+    zone.dispatchEvent(new Event('change', { bubbles: true }));
+    const enregistree = JSON.parse(localStorage.getItem('tvi3.notesRestos') || '{}')[o.id];
+    ecrireFiche(o.id);
+    const relue = $('#sheetBody textarea[data-note]').value;
+    const neuve = $('#sheetBody textarea[data-note]'); // la fiche a été redessinée
+    neuve.value = '';
+    neuve.dispatchEvent(new Event('change', { bubbles: true }));
+    const effacee = !(o.id in JSON.parse(localStorage.getItem('tvi3.notesRestos') || '{}'));
+    fermerFiche();
+    return { horaires, vide, enregistree, relue, effacee };
+  });
+  assert.match(r.horaires, /Horaires : tous les jours 07:30-19:00 · (ouvert jusqu’à 19:00|fermé en ce moment)/);
+  assert.equal(r.vide, '');
+  assert.equal(r.enregistree, 'Très bonne soupe');
+  assert.equal(r.relue, 'Très bonne soupe');
+  assert.ok(r.effacee);
 });
 
 test('boutons Schéma, 3D et boussole directement sur la carte, sans menu « Affichage »', async () => {

@@ -47,16 +47,17 @@ class SafeHTML {
     return this.s;
   }
 }
-/** @type {(s: unknown) => SafeHTML} */
-export const brut = s => new SafeHTML(String(s ?? ''));
+/** @type {(s: unknown) => string} */
+export const brut = s => /** @type {any} */ (new SafeHTML(String(s ?? '')));
 const morceauHtml = v => {
   if (v instanceof SafeHTML) return v.s;
   if (Array.isArray(v)) return v.map(morceauHtml).join('');
   if (v === null || v === undefined || v === false) return '';
   return echapper(v);
 };
-/** @type {(str: TemplateStringsArray, ...vals: unknown[]) => SafeHTML} */
-export const html = (str, ...vals) => new SafeHTML(str.reduce((a, s, i) => a + morceauHtml(vals[i - 1]) + s));
+/** @type {(str: TemplateStringsArray, ...vals: unknown[]) => string} */
+export const html = (str, ...vals) =>
+  /** @type {any} */ (new SafeHTML(str.reduce((a, s, i) => a + morceauHtml(vals[i - 1]) + s)));
 // clé de recherche : sans accents, en minuscules (« Tovière » → « toviere »)
 /** @type {(s: unknown) => string} */
 // deux rectangles [x0, y0, x1, y1] se recouvrent-ils ? (étiquettes qui ne doivent pas se marcher dessus)
@@ -90,11 +91,21 @@ export const couper = (s, n) => [...String(s ?? '')].slice(0, n).join('');
  * invisibles d'inversion du sens d'écriture (U+202E…), qui peuvent faire lire « Retour pas avant 16:00 »
  * à la place de « … » ; espaces regroupés, longueur limitée, valeur par défaut si rien ne reste.
  * L'échappement HTML reste fait à l'affichage (gabarit html`…`) : ceci n'en dispense pas. */
+// caractères de contrôle, invisibles et de sens inversé (retirés des noms)
+const invisible = u =>
+  u < 0x20 ||
+  (u >= 0x7f && u <= 0x9f) ||
+  (u >= 0x200b && u <= 0x200f) ||
+  (u >= 0x202a && u <= 0x202e) ||
+  (u >= 0x2066 && u <= 0x2069) ||
+  u === 0xfeff;
 /** @type {(s: unknown, n: number, defaut: string) => string} */
 export const nomSur = (s, n, defaut) =>
   couper(
     String(s ?? '')
-      .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+      .split('')
+      .filter(c => !invisible(c.charCodeAt(0)))
+      .join('')
       .replace(/\s+/g, ' ')
       .trim(),
     n
@@ -126,7 +137,7 @@ export const dureeTexte = s => {
 };
 
 /* ================= États d'une zone : chargement, erreur ================= */
-/** Squelette de n lignes grises ; le texte n'est lu que par les lecteurs d'écran @type {(texte: string, n?: number) => SafeHTML} */
+/** Squelette de n lignes grises ; le texte n'est lu que par les lecteurs d'écran @type {(texte: string, n?: number) => string} */
 export const squelette = (texte, n = 3) =>
   html`<div class="sk" role="status">
     <span class="vh">${texte}</span>${Array(n).fill(brut('<i class="skl"></i>'))}

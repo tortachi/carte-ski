@@ -128,15 +128,18 @@ test('accessibilité : listes en vrais boutons, focus gardé dans les fenêtres 
   await p.evaluate(() => afficherEcran('vMe'));
   const divs = await p.evaluate(() => document.querySelectorAll('div.nm, span.chip[data-act]').length);
   assert.equal(divs, 0, 'plus aucun élément cliquable inaccessible au clavier');
+  // « Mes données » est replié : on l'ouvre comme le fait le bouton du haut (un bouton replié n'a pas de focus)
+  await p.evaluate(() => (document.querySelector('#sBk > details').open = true));
   await p.focus('#reset');
   await p.keyboard.press('Enter');
-  await p.waitForTimeout(50);
+  // le focus entre dans la fenêtre à l'image suivante (requestAnimationFrame, js/donnees/fenetres.js) : on attend ce résultat, pas un délai
+  await p.waitForFunction(() => document.getElementById('dlgReset').contains(document.activeElement));
   const inside = () => p.evaluate(() => document.getElementById('dlgReset').contains(document.activeElement));
   assert.ok(await inside(), 'le focus entre dans la fenêtre');
   for (let i = 0; i < 6; i++) await p.keyboard.press('Tab');
   assert.ok(await inside(), 'Tab ne sort pas de la fenêtre');
   await p.keyboard.press('Escape');
-  await p.waitForTimeout(50);
+  await p.waitForFunction(() => document.activeElement.id === 'reset');
   assert.equal(await p.evaluate(() => document.activeElement.id), 'reset', 'le focus revient au bouton');
   const avis = await p.evaluate(() => {
     avertir('x');
@@ -183,7 +186,7 @@ test('accessibilité : barre d’onglets en navigation, onglet courant annoncé'
       now: $('#rNow').getAttribute('aria-label')
     };
   });
-  assert.deepEqual(r, { onglets: 3, roles: 0, cur: ['vToday'], now: 'Partir maintenant' });
+  assert.deepEqual(r, { onglets: 4, roles: 0, cur: ['vToday'], now: 'Partir maintenant' });
 });
 
 test('mentions : non officielle, sécurité, confidentialité, hébergeur ; aperçu de lien déclaré', async () => {

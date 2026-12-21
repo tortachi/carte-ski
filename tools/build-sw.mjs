@@ -11,6 +11,14 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
+// Dossiers générés ou téléchargés (fond, sun) : absents tant que « npm run fonds » n'a pas tourné
+for (const dossier of ['fond', 'sun']) {
+  if (!existsSync(join(ROOT, dossier))) {
+    console.error(`Dossier « ${dossier}/ » absent : lancer d'abord « npm run fonds » (voir docs/developpement.md).`);
+    process.exit(1);
+  }
+}
+
 const walk = dir =>
   readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap(e =>
     e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]

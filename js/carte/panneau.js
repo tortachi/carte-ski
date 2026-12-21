@@ -28,7 +28,6 @@ export function fermerFiche() {
   surligner(null);
 }
 
-$('#sheetX').onclick = fermerFiche;
 // glisser vers le bas pour fermer
 {
   let y0 = null;
@@ -54,4 +53,8 @@ $('#sheetX').onclick = fermerFiche;
   };
   g.addEventListener('pointerup', end);
   g.addEventListener('pointercancel', end);
+}
+// Fiche : bouton de fermeture (posé une fois par initialiserPanneau(), appelée par js/main.js)
+export function initialiserPanneau() {
+  $('#sheetX').onclick = fermerFiche;
 }

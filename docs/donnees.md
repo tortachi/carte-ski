@@ -16,6 +16,25 @@ demanderait de réécrire leur fabrication. Pour `graph.json`, on sait déjà qu
 partir de `data.json` : il a 6 131 nœuds (deux fois plus que de points de pistes) et des passages à pied
 ajoutés à la main, jusqu'à 1,6 km.
 
+## Chaque hiver (ou pour un nouveau séjour)
+
+À faire une fois par saison, dans cet ordre :
+
+1. **`js/base/saison.js`** : changer `nom` (ex. « 2027-28 »), `sejour` (premier et dernier jour de ski) et
+   `calquesSoleil` (milieu du séjour). Puis `npm run soleil` pour refaire les calques d'ombre.
+2. **Horaires** : `ouverture`, `departMax`, `liaisons`, `fermeture` et `fermetures` (heure de fermeture par
+   remontée, côté Tignes), d'après le bulletin officiel. Noter la date du bulletin dans le commentaire, comme
+   aujourd'hui (« bulletin du 18 décembre 2026 »).
+3. **`data.json`** : vérifier que les pistes et remontées fermées ou réservées (champ `hide`) correspondent au
+   plan officiel. `npm run veille-osm` compare OpenStreetMap à `data.json` et écrit un rapport.
+4. **Tests** : `npm run test:court -- tests/donnees.test.mjs tests/soleil.test.mjs`, puis une fois tout
+   (`npm run test:court`) avant de pousser.
+
+Rien à faire pour l'état des remontées : la branche `etat` est mise à jour toute seule (voir
+`.github/workflows/etat-remontees.yml`). Après une publication, `npm run controle-site` vérifie le site en ligne.
+Les tâches planifiées de GitHub sont suspendues après 60 jours sans activité sur le dépôt : si l'état ne se
+met plus à jour, relancer le workflow à la main.
+
 ## Corrections sans toucher aux fichiers
 
 Au démarrage, l'appli corrige les données d'OpenStreetMap d'après le plan officiel des pistes

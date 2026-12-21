@@ -10,12 +10,12 @@ const elementsFocalisables = d =>
 const surveillanceFenetres = new MutationObserver(ms =>
   ms.forEach(m => {
     const d = m.target,
-      on = d.classList.contains('on');
+      on = /** @type {any} */ (d).classList.contains('on');
     if (on && !ouvertePar.has(d)) {
       ouvertePar.set(d, document.activeElement);
       requestAnimationFrame(() => {
         if (d.contains(document.activeElement)) return; // un champ a déjà pris le focus
-        const box = d.firstElementChild;
+        const box = /** @type {any} */ (d).firstElementChild;
         box.setAttribute('tabindex', '-1');
         box.focus();
       });
@@ -34,7 +34,7 @@ document
 new MutationObserver(() =>
   document
     .getElementById('layBtn')
-    .setAttribute('aria-expanded', document.getElementById('lay').classList.contains('on'))
+    .setAttribute('aria-expanded', String(document.getElementById('lay').classList.contains('on')))
 ).observe(document.getElementById('lay'), { attributes: true, attributeFilter: ['class'] });
 const fiche = document.getElementById('sheet');
 let ficheOuverte = false;
@@ -63,8 +63,12 @@ document.addEventListener('keydown', e => {
     return;
   }
   // éléments rendus cliquables avec role="button" (étapes du trajet) : Entrée et Espace les activent
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role=button]:not(button)')) {
+  if (
+    (e.key === 'Enter' || e.key === ' ') &&
+    /** @type {any} */ (e.target).matches &&
+    /** @type {any} */ (e.target).matches('[role=button]:not(button)')
+  ) {
     e.preventDefault();
-    e.target.click();
+    /** @type {any} */ (e.target).click();
   }
 });

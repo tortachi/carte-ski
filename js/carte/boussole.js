@@ -57,7 +57,10 @@ async function demarrer() {
   try {
     // iPhone : l'autorisation des capteurs se demande à partir d'un toucher, donc ici, dans le clic
     if (typeof DeviceOrientationEvent === 'undefined') throw new Error('capteurs absents');
-    if (DeviceOrientationEvent.requestPermission && (await DeviceOrientationEvent.requestPermission()) === 'denied') {
+    if (
+      /** @type {any} */ (DeviceOrientationEvent).requestPermission &&
+      (await /** @type {any} */ (DeviceOrientationEvent).requestPermission()) === 'denied'
+    ) {
       avertir('Boussole refusée : autorisez les capteurs de mouvement pour ce site');
       return;
     }

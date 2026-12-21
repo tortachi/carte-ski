@@ -183,37 +183,40 @@ export function monter3d(T, H, img) {
   size();
   if (MA_POSITION) VUE_3D.me(MA_POSITION.x, MA_POSITION.y);
 }
-$('#b3d').onclick = ouvrir3d;
-$('#fly3d').onclick = () => VUE_3D && VUE_3D.fly();
-$('#flyX').onclick = () => VUE_3D && VUE_3D.flyStop();
-$('#flyS').onclick = () => {
-  changerVITESSE_SURVOL(VITESSE_SURVOL >= 4 ? 1 : VITESSE_SURVOL * 2);
-  texteVitesseSurvol();
-};
 // depuis le bandeau de l'itinéraire (carte 2D) : ouvre la 3D et lance le survol
-$('#bannerFly').onclick = async () => {
-  await ouvrir3d();
-  if (VUE_3D) VUE_3D.fly();
-};
-$('#x3d').onclick = fermer3d;
-$('#pano3d').onclick = () => {
-  if (!VUE_3D) return;
-  if (MA_POSITION) VUE_3D.pano(MA_POSITION.x, MA_POSITION.y, 'Vue depuis ma position');
-  else {
-    const c = centreVue();
-    const m = versCarte(c.x, c.y);
-    VUE_3D.pano(m.x, m.y, 'Vue depuis le centre de la carte 2D');
-  }
-};
-$('#panoX').onclick = () => VUE_3D && VUE_3D.panoOff();
-$('#panoC').onclick = () => VUE_3D && VUE_3D.compass();
-$('#bg3d').onclick = async () => {
-  if (!VUE_3D) return;
-  changerFond3d(fond3d === 'plan' ? 'ortho' : 'plan');
-  $('#bg3d').textContent = fond3d === 'plan' ? 'Fond : Plan IGN' : 'Fond : Photo';
-  message3d('Chargement…');
-  try {
-    VUE_3D.setImg(await chargerImage(`fond/${fond3d}_3d.webp`));
-  } catch (e) {}
-  message3d('');
-};
+// Vue 3D : boutons d'ouverture, de vol et de panorama (posés une fois par initialiserVue3d(), appelée par js/main.js)
+export function initialiserVue3d() {
+  $('#b3d').onclick = ouvrir3d;
+  $('#fly3d').onclick = () => VUE_3D && VUE_3D.fly();
+  $('#flyX').onclick = () => VUE_3D && VUE_3D.flyStop();
+  $('#flyS').onclick = () => {
+    changerVITESSE_SURVOL(VITESSE_SURVOL >= 4 ? 1 : VITESSE_SURVOL * 2);
+    texteVitesseSurvol();
+  };
+  $('#bannerFly').onclick = async () => {
+    await ouvrir3d();
+    if (VUE_3D) VUE_3D.fly();
+  };
+  $('#x3d').onclick = fermer3d;
+  $('#pano3d').onclick = () => {
+    if (!VUE_3D) return;
+    if (MA_POSITION) VUE_3D.pano(MA_POSITION.x, MA_POSITION.y, 'Vue depuis ma position');
+    else {
+      const c = centreVue();
+      const m = versCarte(c.x, c.y);
+      VUE_3D.pano(m.x, m.y, 'Vue depuis le centre de la carte 2D');
+    }
+  };
+  $('#panoX').onclick = () => VUE_3D && VUE_3D.panoOff();
+  $('#panoC').onclick = () => VUE_3D && VUE_3D.compass();
+  $('#bg3d').onclick = async () => {
+    if (!VUE_3D) return;
+    changerFond3d(fond3d === 'plan' ? 'ortho' : 'plan');
+    $('#bg3d').textContent = fond3d === 'plan' ? 'Fond : Plan IGN' : 'Fond : Photo';
+    message3d('Chargement…');
+    try {
+      VUE_3D.setImg(await chargerImage(`fond/${fond3d}_3d.webp`));
+    } catch (e) {}
+    message3d('');
+  };
+}

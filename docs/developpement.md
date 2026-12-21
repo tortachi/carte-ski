@@ -52,13 +52,15 @@ requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle versio
 | `npm test`              | tous les tests                                                                |
 | `npm run test:court`    | les tests, échecs seulement (`-- tests/parcours.test.mjs` : un seul fichier)  |
 | `npm run format`        | remet le code en forme (`format:check` vérifie seulement)                     |
-| `npm run types`         | vérifie les types de `js/base` et `js/logique` (TypeScript, sans compilation) |
+| `npm run lint`          | ESLint sur `js`, `tests` et `tools` (règles de base ; configuration dans `eslint.config.js`) |
+| `npm run types`         | vérifie les types de tout `js/` (TypeScript, sans compilation) |
 | `npm run sw`            | régénère `sw.js`                                                              |
 | `npm run fonds`         | télécharge fonds, calques et relief (`-- --paquet` : fabrique leur archive)   |
 | `npm run soleil`        | refait les calques d'ombre et l'ensoleillement des pistes                     |
 | `npm run vendor`        | refait `vendor/three.js` après une mise à jour de three.js                    |
 | `npm run veille-osm`    | nouveautés OpenStreetMap depuis la dernière veille (voir donnees.md)          |
 | `npm run controle-site` | contrôle du site en ligne (voir plus bas)                                     |
+| `python3 tools/fond-schema.py` | fabrique `schema-fond.webp`, le fond du plan schématique (à lancer à la main après une mise à jour des fonds ; Python 3 et Pillow) |
 
 ## Règles du code
 
@@ -74,6 +76,8 @@ requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle versio
 `onclick="…"` ni de `<script>` écrit dans la page) et ne laisse contacter qu'Open-Meteo, l'IGN et le
 fichier `remontees.json` de ce dépôt (raw.githubusercontent.com). Pour un
 nouveau site externe, l'ajouter dans la balise `Content-Security-Policy`, sinon il sera bloqué.
+
+Le site ne peut pas interdire son affichage dans une autre page (`<iframe>`) : `frame-ancestors` ne se pose pas dans une balise `<meta>`, et GitHub Pages n'envoie pas d'en-tête personnalisé. Sans authentification ni donnée personnelle sur le site, le risque est faible ; à reconsidérer si le site change.
 
 Les styles aussi ne viennent que des fichiers du site : pas de `style="…"` dans le HTML ni dans les gabarits
 (le test `code` le vérifie) ; une valeur calculée se pose depuis le script (`el.style.width = …`, voir
@@ -124,6 +128,10 @@ Séries :
 
 Un seul fichier : `node --test tests/logique.test.mjs`.
 
+Si Playwright ne trouve pas le navigateur de test (« Navigateur de test … absent »), lancer
+`npx playwright install chromium`, ou indiquer un navigateur déjà installé :
+`PW_NAVIGATEUR_CHEMIN=/chemin/vers/chrome-headless-shell npm run test:court`.
+
 ## Contrôle du site en ligne
 
 `npm run controle-site` vérifie ce que les téléphones reçoivent vraiment de GitHub Pages : même version que le
@@ -132,8 +140,14 @@ sans erreur ni blocage de la CSP, puis redémarrage hors ligne une fois tout mis
 direct ne sont pas vérifiées. Code de sortie : 0 tout va bien, 1 problème, 2 contrôle impossible. Une tâche
 planifiée de Claude Code le lance chaque matin et ne prévient qu'en cas de problème.
 
+### Types (TypeScript)
+
+`npm run types` vérifie tout `js/` (`jsconfig.json`) : 0 erreur. `vendor/three.js` (fichier généré par `tools/vendor.mjs`) porte `// @ts-nocheck` : ses types ne sont pas vérifiés. Pour les éléments du DOM, un cast `/** @type {any} */` ne se met que sur l'expression, pas sur ce qui suit ; une liste de nœuds se type entière (`/** @type {NodeListOf<any>} */`).
+
 ## Dépendances
 
 Dependabot propose chaque mois les nouvelles versions (actions GitHub, outils, three.js) par une pull request
 (`.github/dependabot.yml`). Fusionner seulement si les tests sont verts ; pour three.js, refaire
 `npm run vendor` et vérifier la vue 3D sur un téléphone.
+
+Le paquet 'three' de `devDependencies` sert uniquement à fabriquer `vendor/three.js` : il n'est pas chargé par le site, qui n'utilise que ce fichier. Les deux versions doivent donc toujours rester identiques (`npm run vendor` après chaque mise à jour).
