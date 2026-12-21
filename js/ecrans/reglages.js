@@ -51,7 +51,7 @@ export function afficherSejour() {
           </div>`
       )
     : brut(
-        '<p class="lead">Sur la carte, touchez « + Mon point » puis l\'endroit voulu : coin pique-nique, belle vue, lieu de rendez-vous…</p>'
+        '<p class="lead">Sur la carte, touchez « Ajouter un point » puis l\'endroit voulu : coin pique-nique, belle vue, lieu de rendez-vous…</p>'
       );
   $('#sHome').innerHTML = html`${VILLAGES.map(v => html`<option value="${v[0]}">${v[1]}</option>`)}`;
   $('#sHome').value = REGLAGES.home;

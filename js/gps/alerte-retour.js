@@ -75,7 +75,7 @@ export async function verifierRetour(force) {
     alerteRetour(reste, texte);
   }
 }
-/* Alerte qui reste à l'écran jusqu'à « J'ai vu » (un message de 3 s passe inaperçu sur les pistes),
+/* Alerte qui reste à l'écran jusqu'à « Compris » (un message de 3 s passe inaperçu sur les pistes),
  * avec un bip et une vibration quand le téléphone le permet. Limite d'une page web : l'appli doit être
  * ouverte, GPS allumé. iPhone : pas de vibration, et le bip se tait si le téléphone est en silencieux. */
 export function alerteRetour(left, txt) {
