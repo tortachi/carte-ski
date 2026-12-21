@@ -37,5 +37,7 @@ header h1{font-size:21px;white-space:nowrap;min-width:0;overflow:hidden;text-ove
 .simb{margin-left:auto;flex:none;align-self:center;border:0;background:#ffb347;color:#2b1700;font:700 13px Barlow;border-radius:6px;padding:4px 10px;min-height:32px}.simb+.simb,.offb:not([hidden])+.simb{margin-left:6px}
 .offb{margin-left:auto;flex:none;align-self:center;background:#ffb347;color:#2b1700;font-weight:700;font-size:12px;border-radius:6px;padding:1px 8px}
 header p{margin:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* téléphone : le titre des stations passe avant le sous-titre (km et altitudes restent sur l'écran large) */
+@media (max-width:599px){#hdrSub{display:none}}
 
 .hstat{font:600 13px Barlow;padding:3px 10px;border-radius:999px;background:#10212c;color:#fff;white-space:nowrap}

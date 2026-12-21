@@ -18,6 +18,14 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-21',
+    points: [
+      'Barre du bas : un onglet « Chercher » (loupe) s’ajoute à Carte, Aujourd’hui et Séjour ; chaque onglet a son icône.',
+      'En-tête : sur téléphone, le titre des stations a toute la largeur (le sous-titre des altitudes reste sur grand écran).',
+      'Titres : les cartes d’Aujourd’hui et de Séjour ont la même taille de titre ; la fiche d’une piste a le sien.'
+    ]
+  },
+  {
     jour: '2026-12-20',
     points: [
       'Séjour : le planning se replie en tapant sur son titre.',

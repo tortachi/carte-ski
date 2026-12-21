@@ -186,7 +186,7 @@ test('accessibilité : barre d’onglets en navigation, onglet courant annoncé'
       now: $('#rNow').getAttribute('aria-label')
     };
   });
-  assert.deepEqual(r, { onglets: 3, roles: 0, cur: ['vToday'], now: 'Partir maintenant' });
+  assert.deepEqual(r, { onglets: 4, roles: 0, cur: ['vToday'], now: 'Partir maintenant' });
 });
 
 test('mentions : non officielle, sécurité, confidentialité, hébergeur ; aperçu de lien déclaré', async () => {
