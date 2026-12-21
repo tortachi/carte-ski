@@ -15,7 +15,7 @@
 .btn.acc{background:var(--action);color:#fff}
 .btn.danger{background:var(--danger);color:#fff}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.plus summary{list-style:none;cursor:pointer}.plus summary::-webkit-details-marker{display:none}.plus[open]{flex-basis:100%}.plus[open] summary{display:none}
+.plus{margin-top:6px}.plus summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center}.plus summary::-webkit-details-marker{display:none}.plus[open]{flex-basis:100%}.plus[open] summary{display:none}
 .fld{display:grid;grid-template-columns:3.2em minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:8px}
 .fld label,.fld .fl{font-weight:600;font-size:14px}
 .fld.wide>:last-child{grid-column:span 2}.fld.txt{grid-template-columns:3.2em minmax(0,1fr) auto}.fld.txt .btn{min-height:44px;padding:0 12px}
@@ -41,6 +41,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .steps li{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:16px}
 .steps li .t{margin-left:auto;color:var(--mute);font-size:14px;white-space:nowrap}
 .steps li .ic2{width:26px;height:26px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex:none}
+.steps li .ic2.bg-bus{font-size:12px}
 .warn{background:#ffe7c2;color:#5a3300;border-radius:10px;padding:10px 12px;font-weight:600;font-size:16px;margin:8px 0}
 .itp{list-style:none;padding:0;margin:6px 0 12px}.itp li{padding:3px 0}.itp small{color:var(--mute)}
 #bannerSub{font-weight:500;font-size:14px;opacity:.85;margin-top:2px}

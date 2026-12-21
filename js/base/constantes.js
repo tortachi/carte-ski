@@ -69,6 +69,35 @@ export const TYPES_POINTS = {
   rdv: ['#0e4a5c', 'RV', 'Rendez-vous'],
   serv: ['#0e4a5c', 'i', 'Services']
 };
+// Types de cuisine d'OpenStreetMap (en anglais) ; un type absent d'ici s'affiche tel quel
+/** @type {Record<string, string>} */
+const CUISINES = {
+  regional: 'régionale',
+  french: 'française',
+  pizza: 'pizzas',
+  crepe: 'crêpes',
+  burger: 'burgers',
+  italian: 'italienne',
+  chicken: 'poulet',
+  asian: 'asiatique',
+  lebanese: 'libanaise',
+  sushi: 'sushis',
+  savoyard: 'savoyarde',
+  sandwich: 'sandwichs',
+  japanese: 'japonaise',
+  chinese: 'chinoise',
+  thai: 'thaïlandaise',
+  indian: 'indienne',
+  mexican: 'mexicaine',
+  international: 'internationale'
+};
+/** @param {string} cu types séparés par des points-virgules */
+export const cuisineTexte = cu =>
+  cu
+    .split(';')
+    .map(c => CUISINES[c.trim()] || c.trim().replace(/_/g, ' '))
+    .filter(Boolean)
+    .join(', ');
 export const TYPES_DAMAGE = { backcountry: 'non damée', mogul: 'bosses', classic: 'damée' };
 export const NOTES_PISTES = {
   'face de bellevarde': 'Piste de la descente olympique hommes de 1992. Pente maxi annoncée 71 %.',

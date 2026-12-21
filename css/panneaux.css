@@ -9,7 +9,7 @@
 .kv4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
 .kv4 div{background:var(--snow);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mute)}
 .kv4 b{display:block;font:700 20px/1.1 "Barlow Condensed";color:var(--ink)}
-.prof{width:100%;height:70px;display:block;margin:4px 0 8px}
+.prof{width:100%;height:58px;display:block;margin:4px 0 0}.prof+.small{margin:0 0 8px}
 .badge{font:600 14px Barlow;border-radius:10px;padding:3px 9px;color:#fff;white-space:nowrap}
 .lay{position:absolute;right:10px;top:62px;z-index:9;max-height:calc(100% - 80px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0003;padding:10px;width:min(330px,calc(100% - 20px));display:none}
 .lay.on{display:block}

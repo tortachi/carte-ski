@@ -1,0 +1,138 @@
+// Revue de l'interface : bandeau du trajet, plan schématique en sombre, fiche restaurant, profil, pastille Bus.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { lancerNavigateur, openApp, serve } from './aide.mjs';
+
+let srv, browser;
+before(async () => {
+  srv = await serve();
+  browser = await lancerNavigateur();
+});
+after(async () => {
+  await browser?.close();
+  srv?.close();
+});
+const ouvrir = opt => openApp(browser, srv.url, { serviceWorkers: 'block', ...opt });
+// contraste entre deux couleurs « rgb(…) »
+function contraste(a, b) {
+  const lum = s => {
+    const [r, g, b] = s.match(/[\d.]+/g).map(v => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+test('trajet sur la carte : bandeau compact, boutons touchables, étapes juste dessous', async () => {
+  for (const [width, height] of [
+    [320, 568],
+    [360, 700],
+    [390, 780],
+    [740, 360]
+  ]) {
+    const { page: p, errors } = await ouvrir({ viewport: { width, height } });
+    const r = await p.evaluate(async () => {
+      $('#rFrom').value = 'v:lac';
+      $('#rTo').value = 'v:val';
+      await calculerTrajet();
+      $('#rShow').click();
+      const boutons = [...document.querySelectorAll('#banner button')].filter(b => !b.hidden),
+        couverts = boutons.filter(b => {
+          const q = b.getBoundingClientRect();
+          return document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2) !== b;
+        });
+      $('#bannerSt').click();
+      return {
+        boutons: boutons.length,
+        couverts: couverts.map(b => b.id),
+        haut: $('#banner').offsetHeight,
+        ecart: Math.round($('#rSteps').getBoundingClientRect().top - $('#banner').getBoundingClientRect().bottom)
+      };
+    });
+    await p.close();
+    assert.equal(r.boutons, 3, `${width} px`);
+    assert.deepEqual(r.couverts, [], `${width} px`);
+    assert.ok(r.haut <= 145, `${width} px : bandeau de ${r.haut} px`);
+    assert.equal(r.ecart, 6, `${width} px`);
+    assert.deepEqual(errors, []);
+  }
+});
+
+test('plan schématique : boutons lisibles en clair et en sombre', async () => {
+  const { page: p } = await ouvrir();
+  for (const colorScheme of ['light', 'dark']) {
+    await p.emulateMedia({ colorScheme });
+    await p.evaluate(() => $('#vsch').classList.add('on'));
+    const L = await p.evaluate(() =>
+      ['#bEtat', '#schIn', '#schOut'].map(s => {
+        const c = getComputedStyle($(s));
+        return [s, c.color, c.backgroundColor];
+      })
+    );
+    for (const [s, texte, fond] of L) assert.ok(contraste(texte, fond) >= 4.5, `${colorScheme} ${s} ${texte} ${fond}`);
+  }
+  await p.close();
+});
+
+test('fiche restaurant : appeler, site et avis sont des boutons, cuisine en français', async () => {
+  const { page: p, errors } = await ouvrir();
+  const r = await p.evaluate(() => {
+    const o = POINTS.find(o => o.t === 'resto' && o.n);
+    Object.assign(trouverElement(o.id), {
+      ph: '+33 (0)4 79 06 00 00; +33 6 00 00 00 00',
+      cu: 'french;tex-mex;chicken',
+      we: 'https://exemple.fr'
+    });
+    ouvrirFiche(o.id);
+    const liens = [...document.querySelectorAll('#sheetBody a.btn')];
+    const s = $('#sheetBody .plus summary');
+    return {
+      liens: liens.map(a => a.textContent.trim()),
+      tel: liens[0].getAttribute('href'),
+      petits: liens.filter(a => a.offsetHeight < 44).length,
+      texte: $('#sheetBody .meta').textContent,
+      plus: getComputedStyle(s).alignItems
+    };
+  });
+  await p.close();
+  assert.deepEqual(r.liens, ['Appeler le +33 (0)4 79 06 00 00', 'Site web', 'Avis (Google Maps)']);
+  assert.equal(r.tel, 'tel:+33479060000');
+  assert.equal(r.petits, 0);
+  assert.match(r.texte, /Cuisine : française, tex-mex, poulet/);
+  assert.equal(r.plus, 'center');
+  assert.deepEqual(errors, []);
+});
+
+test('profil et pastille Bus : légende en vrai texte, contraste suffisant ; SOS de 44 px', async () => {
+  const { page: p } = await ouvrir({ viewport: { width: 320, height: 568 } });
+  const r = await p.evaluate(() => {
+    afficherEcran('vMap');
+    const sos = $('#sosBtn').offsetWidth;
+    ouvrirFiche(PISTES.find(p => p.pr && p.pr.length > 2).id);
+    const legende = $('#sheetBody .prof + p'),
+      li = document.createElement('ol');
+    li.className = 'steps';
+    li.innerHTML = '<li><span class="bg-bus ic2">Bus</span></li>';
+    $('#sheetBody').append(li);
+    const bus = li.querySelector('.bg-bus'),
+      c = getComputedStyle(bus),
+      portee = document.createRange();
+    portee.selectNodeContents(bus);
+    return {
+      sos,
+      legende: legende.textContent,
+      taille: parseFloat(getComputedStyle(legende).fontSize),
+      bus: [c.color, c.backgroundColor],
+      deborde: portee.getBoundingClientRect().width > bus.offsetWidth
+    };
+  });
+  await p.close();
+  assert.ok(r.sos >= 44);
+  assert.match(r.legende, /Profil sur le relief IGN/);
+  assert.ok(r.taille >= 13);
+  assert.ok(contraste(...r.bus) >= 4.5);
+  assert.equal(r.deborde, false);
+});
