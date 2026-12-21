@@ -3,7 +3,7 @@
  */
 import { departParDefaut } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
-import { $, avertir, brut, EN_LIGNE_HTTPS, faireDefilerVers, html } from '../base/outils.js';
+import { $, avertir, brut, EN_LIGNE_HTTPS, faireDefilerVers, GPS_DISPONIBLE, html } from '../base/outils.js';
 import { IDEES } from '../base/plan-officiel.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui, DECALAGE_ESSAI, minutesMaintenant } from '../base/temps.js';
@@ -42,7 +42,13 @@ import { joursSejour, planifierJour, preparerPlanning, raisonSecteur } from '../
 import { afficherPlusProches, allerAuPlusProche, categorieProche, changerCategorieProche } from '../ski/plus-proche.js';
 import { boutonLocaliser, reseauOuNul } from '../trajet/calcul.js';
 import { calculerTrajet } from '../trajet/resultat.js';
-import { calculerHeureLimite, carteHeureLimite, positionConnue } from './heure-limite.js';
+import {
+  calculerHeureLimite,
+  carteHeureLimite,
+  positionConnue,
+  positionPerimee,
+  textePerimee
+} from './heure-limite.js';
 import {
   carteJour,
   carteMeilleuresPistes,
@@ -282,6 +288,15 @@ document.addEventListener('click', e => {
       $('#rOut').innerHTML = brut(
         '<div class="warn">Pas encore de position : le GPS la fournit dès qu’il capte, puis touchez « Créer le trajet retour ».</div>'
       );
+      return;
+    }
+    // sans position actuelle, le GPS est relancé : le trajet part en attendant de la dernière connue, avec son âge
+    if (!MA_POSITION && GPS_DISPONIBLE) demarrerGps();
+    if (positionPerimee()) {
+      $('#rOut').innerHTML = html`<div class="warn" role="alert">
+        ${textePerimee()} Le GPS cherche : touchez de nouveau « Créer le trajet retour » dès qu’il a trouvé, ou
+        choisissez le départ dans la liste.
+      </div>`;
       return;
     }
     preparerRetour(departParDefaut());

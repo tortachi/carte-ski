@@ -8,7 +8,7 @@ import { VILLAGES } from '../base/plan-officiel.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { DERNIERE_POSITION, MA_POSITION, REGLAGES } from '../etat.js';
 import { positionFiable } from '../logique/gps.js';
-import { ventDepasse } from '../logique/retour.js';
+import { agePosition, ventDepasse } from '../logique/retour.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { dernierDepart, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { bloc, carteJour } from './cartes.js';
@@ -16,8 +16,15 @@ import { bloc, carteJour } from './cartes.js';
 // la position utilisée : la position fraîche, sinon la dernière connue (le GPS peut avoir perdu le signal)
 export const positionConnue = () => MA_POSITION || DERNIERE_POSITION;
 
-// « Partir avant 16:05 » : même affichage depuis la position GPS ou depuis un point choisi
-function heureLimiteHTML(D) {
+// position gardée depuis trop longtemps (GPS éteint le matin, appli rouverte l'après-midi) : on ne calcule rien avec
+export const positionPerimee = () => agePosition(positionConnue(), Date.now()).perimee;
+export const textePerimee = () =>
+  `Votre dernière position date d'il y a ${dureeTexte(agePosition(positionConnue(), Date.now()).minutes * 60)} : trop ancienne pour calculer le retour.`;
+// la carte montre un calcul sans position actuelle : la première position reçue la refait
+let attendPosition = true;
+
+// « Partir avant 16:05 » : A = âge de la position utilisée, écrit quand elle n'est plus fraîche
+function heureLimiteHTML(D, A) {
   if (D.free)
     return html`<div class="res">
       <div class="big">Retour à skis, sans remontée</div>
@@ -32,8 +39,8 @@ function heureLimiteHTML(D) {
       html`<div class="res ${left < 30 && left > -600 ? 'bg-r' : 'bg-head'}">
         <div class="big">Partir avant ${heureTexte(D.ski)}</div>
         <div class="small resn">
-          Depuis votre position, trajet ${dureeTexte(D.skiT)} au niveau ${['', 'bleu', 'rouge', 'noir'][REGLAGES.lvl]},
-          marge de 5 min
+          ${A.vieille ? 'Depuis votre dernière position' : 'Depuis votre position'}, trajet ${dureeTexte(D.skiT)} au
+          niveau ${['', 'bleu', 'rouge', 'noir'][REGLAGES.lvl]}, marge de 5 min
           comprise${left > 0 && left < 600 ? ' · il reste ' + dureeTexte(left * 60) : left <= 0 && left > -600 ? ' · liaison probablement ratée' : ''}.
         </div>
       </div>`
@@ -98,6 +105,15 @@ export async function calculerHeureLimite() {
   }
   const src = noeudsDuLieu(G, 'gps:', true),
     dst = noeudsDuLieu(G, 'home:');
+  const A = agePosition(P, Date.now());
+  attendPosition = !MA_POSITION || A.vieille;
+  if (A.perimee) {
+    resumeRetourMaison(null);
+    o.innerHTML = html`<div class="warn">
+      ${textePerimee()} Touchez « Créer le trajet retour » pour relancer le GPS.
+    </div>`;
+    return;
+  }
   if (!positionFiable(P)) {
     resumeRetourMaison(null);
     o.innerHTML = brut(
@@ -120,7 +136,7 @@ export async function calculerHeureLimite() {
     o.innerHTML = brut('<div class="warn">Pas de trajet vers la maison à votre niveau depuis votre position.</div>');
     return;
   }
-  o.innerHTML = heureLimiteHTML(D);
+  o.innerHTML = html`${heureLimiteHTML(D, A)}${A.vieille ? html`<div class="warn">Position relevée <b>il y a ${dureeTexte(A.minutes * 60)}</b>. Si vous avez bougé depuis, cette heure n'est plus bonne.</div>` : ''}`;
 }
 // L'essentiel du retour dans le titre de la carte « Rentrer à la maison », lisible même repliée
 function resumeRetourMaison(D) {
@@ -134,3 +150,10 @@ function resumeRetourMaison(D) {
   else el.textContent = '· retour difficile';
 }
 ecouter('heure-limite', calculerHeureLimite);
+ecouter('position', () => {
+  if (!MA_POSITION || !attendPosition || agePosition(MA_POSITION, Date.now()).vieille) return;
+  attendPosition = false;
+  calculerHeureLimite();
+});
+// écran laissé ouvert : l'âge de la position avance
+setInterval(() => attendPosition && $('#vToday').classList.contains('on') && calculerHeureLimite(), 60e3);

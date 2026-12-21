@@ -4,7 +4,7 @@
 import { signaler } from '../base/evenements.js';
 import { $, avertir, brut, EN_LIGNE_HTTPS, html } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
-import { aujourdhui } from '../base/temps.js';
+import { aujourdhui, demain, minutesMaintenant } from '../base/temps.js';
 
 /* ================= Météo (Open-Meteo, version installée) ================= */
 export const POINTS_METEO = [
@@ -161,10 +161,15 @@ export function meteoHeuresHTML() {
 
 export function alertesMeteo() {
   if (!METEO) return [];
-  let sn = 0;
+  // neige déjà tombée depuis minuit, et neige à venir jusqu'à demain 8 h : seule celle-ci fait la poudreuse de demain
+  let tombee = 0,
+    aVenir = 0;
+  const h0 = Math.floor(minutesMaintenant() / 60);
   for (let hh = 0; hh < 24; hh++) {
-    const v = valeurMeteo(1, 'snowfall', hh * 60);
-    if (v) sn += v;
+    const v = valeurMeteo(1, 'snowfall', hh * 60) || 0;
+    if (hh < h0) tombee += v;
+    else aVenir += v;
+    if (hh < 8) aVenir += valeurMeteo(1, 'snowfall', hh * 60, demain()) || 0;
   }
   const gmax = Math.max(
       0,
@@ -178,9 +183,11 @@ export function alertesMeteo() {
     );
   if (vmin < 1500)
     al.push('Visibilité faible : privilégiez les pistes en forêt (Forêt au Fornet, La Daille, Les Brévières).');
-  if (sn >= 10)
+  if (aVenir >= 10)
     al.push(
-      `${Math.round(sn)} cm de neige prévus sur 24 h à Bellevarde : poudreuse demain matin, prudence hors-piste.`
+      `Neige : ${Math.round(aVenir)} cm prévus d'ici demain matin à Bellevarde, poudreuse demain, prudence hors-piste.`
     );
+  else if (tombee + aVenir >= 10)
+    al.push(`Neige : ${Math.round(tombee + aVenir)} cm de fraîche à Bellevarde, prudence hors-piste.`);
   return al;
 }

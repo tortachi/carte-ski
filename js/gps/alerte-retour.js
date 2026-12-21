@@ -2,13 +2,13 @@
  * Alerte de retour : prévient quand il est temps de rentrer (son, vibration, bandeau).
  */
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, GPS_DISPONIBLE } from '../base/outils.js';
+import { $, dureeTexte, GPS_DISPONIBLE } from '../base/outils.js';
 import { aujourdhui, minutesMaintenant } from '../base/temps.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CARTE_Y, DERNIERE_PRECISE, MA_POSITION, REGLAGES } from '../etat.js';
 import { positionFiable } from '../logique/gps.js';
 import { noeudsDepart } from '../logique/reseau.js';
-import { pastilleRetour, POSITION_PERIMEE, texteSansRetour } from '../logique/retour.js';
+import { agePosition, pastilleRetour, POSITION_PERIMEE, texteSansRetour } from '../logique/retour.js';
 import { dernierDepart, niveauRetour, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
 import { suiviGps } from './suivi.js';
@@ -132,8 +132,10 @@ ecouter('gps-arret', () => {
 // Formulaire « Aller à… » rempli pour rentrer. Position perdue ou trop imprécise : le trajet part de la dernière
 // position précise connue, au lieu d'attendre le GPS (aussi pour « Créer le trajet retour », aujourdhui/ecran.js).
 export function preparerRetour(depart) {
-  const perdue = !positionFiable(MA_POSITION) && DERNIERE_PRECISE;
-  lieuxEnPlus.from = perdue ? ['xy:' + perdue.x + ',' + perdue.y, 'Dernière position connue'] : null;
+  const age = DERNIERE_PRECISE && agePosition(DERNIERE_PRECISE, Date.now()),
+    perdue = !positionFiable(MA_POSITION) && age && !age.perimee && DERNIERE_PRECISE,
+    ilYA = age && age.vieille ? ` (il y a ${dureeTexte(age.minutes * 60)})` : '';
+  lieuxEnPlus.from = perdue ? ['xy:' + perdue.x + ',' + perdue.y, 'Dernière position connue' + ilYA] : null;
   remplirLieux();
   $('#rFrom').value = perdue ? lieuxEnPlus.from[0] : 'gps:';
   $('#rTo').value = 'home:';
