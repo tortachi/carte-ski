@@ -29,6 +29,7 @@ import {
   RENDEZ_VOUS_RECU,
   SEJOUR
 } from '../etat.js';
+import { preparerRetour } from '../gps/alerte-retour.js';
 import { demarrerGps, suiviGps } from '../gps/suivi.js';
 import { joursAvecTrace } from '../gps/traces.js';
 import { optimiserJournee } from '../meteo/journee-calcul.js';
@@ -40,7 +41,6 @@ import { afficherDerniereDescente, calculerDerniereDescente } from '../ski/derni
 import { joursSejour, planifierJour, preparerPlanning, raisonSecteur } from '../ski/planning.js';
 import { afficherPlusProches, allerAuPlusProche, categorieProche, changerCategorieProche } from '../ski/plus-proche.js';
 import { boutonLocaliser, reseauOuNul } from '../trajet/calcul.js';
-import { changerDepart, remplirLieux } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
 import { calculerHeureLimite, carteHeureLimite, positionConnue } from './heure-limite.js';
 import {
@@ -277,7 +277,6 @@ document.addEventListener('click', e => {
       faireDefilerVers(w);
     }
   } else if (a === 'homego') {
-    remplirLieux();
     modeIdees('A');
     if (!positionConnue()) {
       $('#rOut').innerHTML = brut(
@@ -285,9 +284,7 @@ document.addEventListener('click', e => {
       );
       return;
     }
-    $('#rFrom').value = 'gps:';
-    $('#rTo').value = 'home:';
-    changerDepart(departParDefaut());
+    preparerRetour(departParDefaut());
     calculerTrajet();
   } else if (a === 'day') {
     afficherEcran('vMe');

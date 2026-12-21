@@ -152,9 +152,9 @@ export function blocOuvertureFiche(it) {
     <div class="small">Votre signalement reste sur ce téléphone jusqu'à ce soir.</div>
   </div>`;
 }
-// Bandeau « Signalé. Trajet recalculé. Annuler » (6 s, 10 s en mode gants : enlever un gant prend du temps)
+// Bandeau « Signalé. Trajet recalculé. Annuler », aussi pour une trace GPS supprimée (carte/fiche.js) (6 s, 10 s en mode gants : enlever un gant prend du temps)
 let minuterieAnnuler = 0;
-function bandeauAnnuler(texte, defaire) {
+export function bandeauAnnuler(texte, defaire) {
   const el = $('#ouvUndo');
   $('#ouvUndoT').textContent = texte;
   el.hidden = false;

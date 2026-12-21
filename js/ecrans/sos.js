@@ -17,7 +17,19 @@ const degresMinutes = (v, p, n) => {
     s = ((a - d) * 60 - m) * 60;
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″ ${v >= 0 ? p : n}`;
 };
-let positionPerdue = true; // ce que montre l'écran : dernière position connue (ou aucune), ou position actuelle
+let positionPerdue = true, // ce que montre l'écran : dernière position connue (ou aucune), ou position actuelle
+  positionAffichee = null;
+// Position reçue nettement meilleure que celle affichée (deux fois plus précise), ou assez loin d'elle pour qu'elle soit
+// fausse. Au démarrage, le GPS donne souvent un premier point à des centaines de mètres : il partait dans le SMS.
+const PRECISION_SUFFISANTE = 15, // mètres
+  DEPLACEMENT = 100;
+const rayon = p => (Number.isFinite(p.acc) ? p.acc : Infinity);
+function positionMeilleure(p) {
+  const a = positionAffichee;
+  if (!p || !a) return !!p;
+  if (rayon(a) > PRECISION_SUFFISANTE && rayon(p) <= rayon(a) / 2 && Number.isFinite(rayon(p))) return true;
+  return Math.hypot(p.x - a.x, p.y - a.y) * 10 > DEPLACEMENT + rayon(p);
+}
 export async function afficherSos() {
   const o = $('#sosPos');
   if (!GPS_DISPONIBLE) {
@@ -30,6 +42,7 @@ export async function afficherSos() {
   const pos = MA_POSITION || DERNIERE_POSITION,
     perdue = !MA_POSITION;
   positionPerdue = perdue;
+  positionAffichee = pos;
   if (!pos && GPS_REFUSE) {
     o.innerHTML = html`<p>
         La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la
@@ -119,8 +132,9 @@ export async function afficherSos() {
   $('#sosRef').onclick = afficherSos;
 }
 quandEcran('vSos', afficherSos);
-// écran SOS ouvert : redessiné quand la position se perd ou revient, pas à chaque position reçue (les boutons
-// changeraient sous le doigt)
+// écran SOS ouvert : redessiné quand la position se perd, revient ou s'améliore nettement, pas à chaque position reçue
+// (les boutons changeraient sous le doigt)
 ecouter('position', () => {
-  if ($('#vSos').classList.contains('on') && positionPerdue !== !MA_POSITION) afficherSos();
+  if (!$('#vSos').classList.contains('on')) return;
+  if (positionPerdue !== !MA_POSITION || positionMeilleure(MA_POSITION)) afficherSos();
 });

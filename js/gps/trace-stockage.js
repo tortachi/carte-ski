@@ -5,7 +5,7 @@
 import { projeter } from '../base/constantes.js';
 import { signaler } from '../base/evenements.js';
 import { avertir, tableau } from '../base/outils.js';
-import { ecrire, lire, supprimer, surGrosErreur } from '../base/stockage.js';
+import { ecrire, ecrireSuivi, lire, supprimer, surGrosErreur } from '../base/stockage.js';
 import { aujourdhui, secondesDe } from '../base/temps.js';
 import { REGLAGES } from '../etat.js';
 
@@ -38,18 +38,33 @@ const memPleine = () => {
 };
 // écriture dans IndexedDB refusée plus tard (elle se fait en différé) : même avertissement
 surGrosErreur(memPleine);
-// trace complète du jour, réécrite entière ; la file d'attente est alors retirée
+// Trace complète du jour, réécrite entière. La file d'attente n'est retirée qu'une fois la trace vraiment enregistrée :
+// IndexedDB peut refuser après coup, et les derniers points n'existaient alors plus nulle part.
 export function ecrireTrace() {
   if (!traceEnMemoire || traceEnMemoire.k === traceEnMemoire.a.length) return true;
-  const { d, a } = traceEnMemoire;
-  if (!ecrire(cleTrace(d), a)) {
+  const t = traceEnMemoire,
+    { d, a, k } = t,
+    n = a.length,
+    { ok, fini } = ecrireSuivi(cleTrace(d), JSON.stringify(a));
+  if (!ok) {
     memPleine();
     return false;
   }
-  supprimer(cleFile(d));
-  traceEnMemoire.k = a.length;
-  traceAEcrire = false;
   derniereEcritureTrace = derniereConsolidation = Date.now();
+  if (!fini) {
+    supprimer(cleFile(d));
+    t.k = n;
+    traceAEcrire = false;
+    return true;
+  }
+  if (ecrire(cleFile(d), { k, a: a.slice(k) })) traceAEcrire = false;
+  fini.then(enregistree => {
+    if (!enregistree) return; // la file reste ; nouvel essai à la prochaine consolidation
+    t.k = Math.max(t.k, n);
+    // des points ajoutés depuis ? la file les contient encore : on la garde
+    const f = lire(cleFile(d), null);
+    if (f && Array.isArray(f.a) && f.k + f.a.length <= n) supprimer(cleFile(d));
+  });
   return true;
 }
 // les derniers points seulement : petit et synchrone, donc sûr quand la page passe en arrière-plan
@@ -73,6 +88,13 @@ export function supprimerTrace(d) {
 // après un import : la file de ce jour ne doit plus s'ajouter à la trace importée
 export function supprimerFileTrace(d) {
   supprimer(cleFile(d));
+}
+// remet une trace supprimée par erreur, avec les points enregistrés depuis
+export function remettreTrace(d, points) {
+  const vus = new Set(points.map(p => p[0])),
+    tous = [...points, ...lireTrace(d).filter(p => !vus.has(p[0]))].sort((a, b) => a[0] - b[0]);
+  supprimerTrace(d);
+  if (!ecrire(cleTrace(d), tous)) memPleine();
 }
 // oublie la trace en mémoire (après suppression, import ou « Tout effacer ») : relue depuis le stockage
 export function oublierTrace(d) {

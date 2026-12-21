@@ -7,6 +7,7 @@ import { $, avertir, brut, EST_IOS, GPS_DISPONIBLE, html } from '../base/outils.
 import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui, DECALAGE_ESSAI } from '../base/temps.js';
 import { ajusterIcones, centrerSur, suivreSurCarte, zoom } from '../carte/deplacement.js';
+import { montrerPanneau } from '../carte/panneau.js';
 import { altitudeEn, ALTITUDES } from '../carte/relief.js';
 import { qualifierPositionGps, validerPositionGps } from '../logique/gps.js';
 import {
@@ -207,7 +208,7 @@ function ficheMaPosition() {
       ><button class="btn ghost" data-act="mesave">Enregistrer ce point</button
       >${ENREGISTREMENT ? '' : brut('<button class="btn ghost" data-act="gpsoff">Arrêter le GPS</button>')}
     </div>`;
-  $('#sheet').classList.add('on');
+  montrerPanneau('me');
 }
 export {
   CLE_ENREGISTREMENT,

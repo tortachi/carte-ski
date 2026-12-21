@@ -6,7 +6,7 @@
 import { NOM_COULEUR } from '../base/constantes.js';
 import { $, avertir, html } from '../base/outils.js';
 import { pisteLaPlusProche } from '../carte/geometrie.js';
-import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
+import { fermerFiche, montrerPanneau, ouvrirFiche } from '../carte/panneau.js';
 import { EXAGERATION, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { filtres, PISTES } from '../etat.js';
 import { choisirSurCarte } from '../trajet/lieux.js';
@@ -131,7 +131,7 @@ export function installerToucher(V) {
         ><button class="btn ghost" data-a3="from" data-x="${x}" data-z="${z}">Partir d'ici</button
         >${np.p && np.d < 600 ? html`<button class="btn ghost" data-a3="piste" data-id="${np.p.id}">Fiche de la piste</button>` : ''}
       </div>`}`;
-    $('#sheet').classList.add('on');
+    montrerPanneau('');
   }
   // vol en douceur vers un point (Zoomer ici)
   function flyTo(x, z) {

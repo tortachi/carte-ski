@@ -129,6 +129,16 @@ ecouter('gps-arret', () => {
   minuterieRetour = 0;
   $('#retPill').hidden = true;
 });
+// Formulaire « Aller à… » rempli pour rentrer. Position perdue ou trop imprécise : le trajet part de la dernière
+// position précise connue, au lieu d'attendre le GPS (aussi pour « Créer le trajet retour », aujourdhui/ecran.js).
+export function preparerRetour(depart) {
+  const perdue = !positionFiable(MA_POSITION) && DERNIERE_PRECISE;
+  lieuxEnPlus.from = perdue ? ['xy:' + perdue.x + ',' + perdue.y, 'Dernière position connue'] : null;
+  remplirLieux();
+  $('#rFrom').value = perdue ? lieuxEnPlus.from[0] : 'gps:';
+  $('#rTo').value = 'home:';
+  changerDepart(depart);
+}
 // Alerte de retour : boutons de l'alerte et de la pastille (posés une fois par initialiserAlerteRetour(), appelée par js/main.js)
 export function initialiserAlerteRetour() {
   $('#retAOk').onclick = () => ($('#retAlert').hidden = true);
@@ -137,13 +147,7 @@ export function initialiserAlerteRetour() {
     $('#retPill').onclick();
   };
   $('#retPill').onclick = () => {
-    // position perdue : le trajet part de la dernière connue, au lieu d'attendre le GPS
-    const perdue = !positionFiable(MA_POSITION) && DERNIERE_PRECISE;
-    lieuxEnPlus.from = perdue ? ['xy:' + perdue.x + ',' + perdue.y, 'Dernière position connue'] : null;
-    remplirLieux();
-    $('#rFrom').value = perdue ? lieuxEnPlus.from[0] : 'gps:';
-    $('#rTo').value = 'home:';
-    changerDepart(minutesMaintenant());
+    preparerRetour(minutesMaintenant());
     afficherEcran('vToday');
     signaler('calculer-trajet');
   };

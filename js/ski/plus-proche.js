@@ -29,7 +29,7 @@ import { noeudsDepart, noeudsProches } from '../logique/reseau.js';
 import { dijkstra, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
-import { dernierTrajet, montrerTrajet } from '../trajet/trace.js';
+import { montrerTrajet } from '../trajet/trace.js';
 /*
  * Le plus proche, dernière descente idéale, planning des 7 jours, mode gants,
  * mise à jour forcée, puis démarrage de l'appli (chargement de data.json et demarrer()).
@@ -123,9 +123,8 @@ export function allerAuPlusProche(id) {
   changerDepart(minutesMaintenant());
   afficherEcran('vToday');
   modeIdees('A');
-  calculerTrajet().then(() => {
-    if (dernierTrajet) montrerTrajet();
-  });
+  // pas de trajet (on y est déjà, GPS imprécis…) : le message reste à l'écran, pas l'ancien trajet sur la carte
+  calculerTrajet().then(ok => ok && montrerTrajet());
 }
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
