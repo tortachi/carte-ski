@@ -179,7 +179,8 @@ test('démarrage : IndexedDB muet, l’appli s’ouvre quand même ; les traces 
     sessionStorage.setItem('muet', '1');
   });
   await p.addInitScript(() => {
-    if (sessionStorage.getItem('muet')) indexedDB.open = () => /** @type {any} */ ({});
+    // sur le prototype : WebKit peut recréer l'objet indexedDB, et la fonction posée dessus serait perdue
+    if (sessionStorage.getItem('muet')) IDBFactory.prototype.open = () => /** @type {any} */ ({});
   });
   await p.reload();
   await pret(p);
