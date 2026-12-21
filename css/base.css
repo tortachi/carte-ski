@@ -78,8 +78,8 @@ header p{margin:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;t
 }
 
 /* Rôles des boutons (à respecter pour toute nouvelle commande) :
-   principal : .btn (fond bleu pétrole, texte blanc)
+   principal : .btn et .btn.acc (fond bleu pétrole, texte blanc)
    secondaire : .btn.ghost (contour neutre)
-   sélectionné ou filtre actif : .pill[aria-pressed=true] et .btn.acc (orange, texte sombre)
-   destructif ou urgence : .pill.sos et .btn à couleur --danger (texte blanc)
+   sélectionné ou filtre actif : .pill[aria-pressed=true] (orange, texte sombre)
+   destructif ou urgence : .pill.sos et .btn.danger (rouge --danger, texte blanc)
    Une commande désactivée garde son rôle, avec :disabled (opacité 50 %). */
