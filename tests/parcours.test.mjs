@@ -138,11 +138,16 @@ test('trajet : arrivée choisie par son nom, résultat qui suit les changements'
   assert.equal(await page.textContent('#srchT'), 'Chercher');
   await page.click('#rGo');
   await page.waitForSelector('#rOut .res');
-  const avant = await page.textContent('#rOut .res');
+  const avant = await page.evaluate(() => $('#rOut').textContent);
   await page.selectOption('#rTo', 'v:daille');
-  await page.waitForFunction(t => $('#rOut .res') && $('#rOut .res').textContent !== t, avant).catch(() => {});
+  // le résultat est recalculé : « Calcul… » puis le nouvel état (ici départ = arrivée, donc un avertissement)
+  await page.waitForFunction(t => {
+    const x = $('#rOut').textContent;
+    return x !== t && !x.includes('Calcul');
+  }, avant);
   const apres = await page.evaluate(() => $('#rOut').textContent);
   assert.notEqual(apres, avant);
+  assert.match(apres, /même endroit/);
   await page.click('#rOpt summary');
   await page.click('#rLvl [data-l="3"]');
   assert.match(await page.textContent('#rOptSum'), /jusqu'aux noires/);
