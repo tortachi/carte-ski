@@ -42,35 +42,38 @@ export function afficherCalques() {
   $('#layBtn').textContent = off ? `Calques · ${off} masqué${off > 1 ? 's' : ''}` : 'Calques';
   desencombrer();
 }
-$('#layBtn').onclick = () => {
-  fermerFiche();
-  if ($('#lay').classList.toggle('on')) $('#layX').focus({ preventScroll: true });
-};
-$('#layX').onclick = () => {
-  $('#lay').classList.remove('on');
-  $('#layBtn').focus();
-};
-$('#lay').addEventListener('click', e => {
-  const a = e.target.closest('[data-grp]');
-  if (a) {
-    const L = a.dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES;
-    const v = L.some(([f]) => !filtres[f]) ? 1 : 0;
-    L.forEach(([f]) => (filtres[f] = v));
-    ecrire('tvi3.filt', filtres);
-    afficherCalques();
-    return;
-  }
-  const b = e.target.closest('[data-f]');
-  if (b) {
-    filtres[b.dataset.f] = filtres[b.dataset.f] ? 0 : 1;
-    ecrire('tvi3.filt', filtres);
-    afficherCalques();
-    return;
-  }
-  const g = e.target.closest('[data-bg]');
-  if (g) {
-    changerFondCarte(g.dataset.bg);
-    ecrire('tvi3.bg', fondCarte);
-    dessinerFond();
-  }
-});
+// Boutons des calques : posés une fois par initialiserCalques() (appelée par js/main.js)
+export function initialiserCalques() {
+  $('#layBtn').onclick = () => {
+    fermerFiche();
+    if ($('#lay').classList.toggle('on')) $('#layX').focus({ preventScroll: true });
+  };
+  $('#layX').onclick = () => {
+    $('#lay').classList.remove('on');
+    $('#layBtn').focus();
+  };
+  $('#lay').addEventListener('click', e => {
+    const a = e.target.closest('[data-grp]');
+    if (a) {
+      const L = a.dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES;
+      const v = L.some(([f]) => !filtres[f]) ? 1 : 0;
+      L.forEach(([f]) => (filtres[f] = v));
+      ecrire('tvi3.filt', filtres);
+      afficherCalques();
+      return;
+    }
+    const b = e.target.closest('[data-f]');
+    if (b) {
+      filtres[b.dataset.f] = filtres[b.dataset.f] ? 0 : 1;
+      ecrire('tvi3.filt', filtres);
+      afficherCalques();
+      return;
+    }
+    const g = e.target.closest('[data-bg]');
+    if (g) {
+      changerFondCarte(g.dataset.bg);
+      ecrire('tvi3.bg', fondCarte);
+      dessinerFond();
+    }
+  });
+}
