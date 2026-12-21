@@ -248,7 +248,10 @@ function journeeHTML({ t, n, ski, desc, rows, warn }) {
       >${GPS_DISPONIBLE ? brut('<button class="btn acc f1" id="dGuide">Guider</button>') : ''}
     </div>`;
 }
+// numéro du dernier calcul lancé : un calcul plus ancien qui finit après lui n'écrit plus à l'écran
+let seqJournee = 0;
 export async function optimiserJournee() {
+  const seq = ++seqJournee;
   const out = $('#dOut');
   if (!out) return; // planificateur retiré de Séjour
   enregistrerJournee();
@@ -262,6 +265,7 @@ export async function optimiserJournee() {
   out.innerHTML = squelette("Calcul de l'ordre et des horaires…", 6);
   await new Promise(r => setTimeout(r, 30));
   const G = await reseauOuNul();
+  if (seq !== seqJournee) return;
   if (!G) {
     reseauAbsent(out, optimiserJournee);
     return;

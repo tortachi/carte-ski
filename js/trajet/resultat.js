@@ -146,7 +146,10 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
       >${GPS_DISPONIBLE ? brut('<button class="btn acc f1" id="rGuide">Guider</button>') : ''}
     </div>`;
 }
+// numéro du dernier calcul lancé : un calcul plus ancien qui finit après lui n'écrit plus à l'écran
+let seqCalcul = 0;
 export async function calculerTrajet(opt) {
+  const seq = ++seqCalcul;
   const ski = !!(opt && opt.ski === true),
     // « Voir ce trajet » de la carte de secours (remontées fermées) : navettes et train permis cette fois
     bus = !ski && !!(opt && opt.bus === true),
@@ -155,6 +158,7 @@ export async function calculerTrajet(opt) {
   erreurArrivee('');
   out.innerHTML = squelette('Calcul…', 4);
   const G = await reseauOuNul();
+  if (seq !== seqCalcul) return;
   if (!G) {
     reseauAbsent(out, () => calculerTrajet(opt));
     return;

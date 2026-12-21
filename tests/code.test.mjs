@@ -193,3 +193,69 @@ test('types : chaque fichier de js/base et js/logique commence par // @ts-check'
     .filter(f => !readFileSync(join(ROOT, f), 'utf8').startsWith('// @ts-check'));
   assert.deepEqual(sans, []);
 });
+
+// brut(…) contourne l'échappement du gabarit html`…` : son argument doit être un littéral de chaîne écrit dans
+// le code (éventuellement concaténé avec +), jamais une variable, une interpolation ou un appel de fonction.
+// Une donnée venant d'ailleurs (réseau, sauvegarde, saisie) doit passer par html`…` ou echapper().
+function argumentBrutDangereux(src, debut) {
+  let i = debut,
+    prof = 1;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === "'" || c === '"' || c === '`') {
+      i++;
+      while (i < src.length && src[i] !== c) {
+        if (src[i] === '\\') i++;
+        else if (c === '`' && src[i] === '$' && src[i + 1] === '{') return 'interpolation ${…}';
+        i++;
+      }
+      i++;
+      continue;
+    }
+    if (c === '(') return 'appel de fonction';
+    if (c === ')') {
+      if (--prof === 0) return null;
+    } else if (!/[\s+,]/.test(c)) return `expression hors littéral (« ${c} »)`;
+    i++;
+  }
+  return 'parenthèse non fermée';
+}
+test('brut() : seulement des littéraux écrits dans le code, jamais une donnée (voir docs/developpement.md)', () => {
+  const fautes = [];
+  for (const f of files) {
+    const src = readFileSync(join(ROOT, f), 'utf8');
+    for (const m of src.matchAll(/\bbrut\(/g)) {
+      const r = argumentBrutDangereux(src, m.index + m[0].length);
+      if (r) fautes.push(`${f}:${src.slice(0, m.index).split('\n').length} ${r}`);
+    }
+  }
+  assert.deepEqual(fautes, []);
+});
+
+// Setters « pour les tests » : tests/aide.mjs relie chaque export changerX à la variable du même nom, pour que les
+// tests lisent et écrivent l'état de l'appli. Ces 4 exports sont dans le code publié. Le compte ne doit plus monter :
+// à terme, les scénarios passent par des faux réseau (page.route) et ces exports disparaissent.
+test('hooks de test : pas de nouveau setter « pour les tests » dans js/ (4 aujourd’hui)', () => {
+  const trouves = files.flatMap(f =>
+    readFileSync(join(ROOT, f), 'utf8')
+      .split('\n')
+      .filter(l => /^export const change\w+ = .*pour les tests/.test(l))
+      .map(() => f)
+  );
+  assert.deepEqual(trouves.sort(), [
+    'js/carte/fonds.js',
+    'js/donnees/sauvegarde.js',
+    'js/etat.js',
+    'js/meteo/meteo.js'
+  ]);
+});
+
+// Effets de bord à l'import : un gestionnaire posé au niveau du module (ex. $('#x').onclick = …) s'exécute dès
+// que main.js importe le fichier, donc l'ordre des imports compte. Le compte ne doit plus monter ; il baisse en
+// passant chaque module à une fonction initialiser() appelée par main.js (voir le plan de refactoring).
+test('effets de bord à l’import : pas de nouveau gestionnaire posé au niveau du module (81 aujourd’hui)', () => {
+  const RE = /^(\$\(|document\.|window\.|GRAND_ECRAN\.|SERVICE_WORKER\.)[^=]*\.(on[a-z]+ =|addEventListener\()/;
+  let n = 0;
+  for (const f of files) for (const l of readFileSync(join(ROOT, f), 'utf8').split('\n')) if (RE.test(l)) n++;
+  assert.ok(n <= 81, `${n} gestionnaires au niveau du module (81 maximum) : passer le nouveau dans initialiser()`);
+});

@@ -10,6 +10,8 @@ import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
 import { EXAGERATION, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { filtres, PISTES } from '../etat.js';
 import { choisirSurCarte } from '../trajet/lieux.js';
+// boussole de la 3D : un seul écouteur à la fois (la 3D se rouvre, chaque ouverture refait installerToucher)
+let ecouteOri = null;
 export function installerToucher(V) {
   const { T, cam, ctl, cv, draw3, hAt, lg, on, paint, pano, panoSet, sc, v } = V;
   Object.assign(V, { compass, onOri, select });
@@ -212,6 +214,8 @@ export function installerToucher(V) {
           return;
         }
       }
+      if (ecouteOri) window.removeEventListener('deviceorientation', ecouteOri);
+      ecouteOri = onOri;
       window.addEventListener('deviceorientation', onOri);
       avertir('Tenez le téléphone face aux montagnes');
     } catch (e) {
