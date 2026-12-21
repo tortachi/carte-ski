@@ -139,7 +139,7 @@ test('trajet : arrivée choisie par son nom, résultat qui suit les changements'
   await page.click('#rGo');
   await page.waitForSelector('#rOut .res');
   const avant = await page.evaluate(() => $('#rOut').textContent);
-  // le départ est déjà Daille : l'arrivée Daille donne l'avertissement « même endroit » (et non un trajet)
+  // ici l'arrivée est aussi le départ : l'appli affiche l'avertissement « même endroit », pas un trajet
   await page.selectOption('#rTo', 'v:daille');
   // le résultat est recalculé : « Calcul… » puis le nouvel état
   await page.waitForFunction(t => {
