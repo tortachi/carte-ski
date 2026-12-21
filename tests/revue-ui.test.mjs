@@ -61,6 +61,32 @@ test('trajet sur la carte : bandeau compact, boutons touchables, étapes juste d
   }
 });
 
+test('étapes : jamais sur le bandeau, même quand « Masquer » le fait grandir d’une ligne', async () => {
+  const { page: p } = await ouvrir({ viewport: { width: 900, height: 400 } });
+  const r = await p.evaluate(async () => {
+    $('#rFrom').value = 'v:lac';
+    $('#rTo').value = 'v:val';
+    await calculerTrajet();
+    $('#rShow').click();
+    const b = $('#banner'),
+      faux = [];
+    let grandit = 0;
+    b.style.right = 'auto';
+    for (let l = 420; l <= 760; l++) {
+      b.style.width = l + 'px';
+      const avant = b.offsetHeight;
+      $('#bannerSt').click();
+      if (b.offsetHeight > avant) grandit++;
+      if ($('#rSteps').offsetTop !== b.offsetTop + b.offsetHeight + 6) faux.push(l);
+      $('#bannerSt').click();
+    }
+    return { grandit, faux };
+  });
+  await p.close();
+  assert.ok(r.grandit > 0, 'le cas a bien été rencontré');
+  assert.deepEqual(r.faux, []);
+});
+
 test('plan schématique : boutons lisibles en clair et en sombre', async () => {
   const { page: p } = await ouvrir();
   for (const colorScheme of ['light', 'dark']) {

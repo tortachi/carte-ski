@@ -195,9 +195,9 @@ export function initialiserTrace() {
   $('#bannerSt').onclick = () => {
     const on = $('#rSteps').classList.toggle('on'),
       b = $('#banner');
-    // juste sous le bandeau, dont la hauteur dépend du texte et de la largeur de l'écran
-    $('#rSteps').style.top = b.offsetTop + b.offsetHeight + 6 + 'px';
     $('#bannerSt').textContent = on ? 'Masquer' : 'Étapes';
+    // juste sous le bandeau, dont la hauteur dépend du texte et de la largeur de l'écran (mesurée après « Masquer », plus large)
+    $('#rSteps').style.top = b.offsetTop + b.offsetHeight + 6 + 'px';
   };
   $('#rSteps').addEventListener('click', e => {
     const li = e.target.closest('[data-st]');
