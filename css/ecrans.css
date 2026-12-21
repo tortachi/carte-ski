@@ -3,7 +3,7 @@
 .view h2{font-size:28px;margin:2px 0 6px}
 .lead{color:var(--mute);margin:0 0 14px;font-size:15px}
 .small{font-size:13px;color:var(--mute)}
-.card{border:1px solid var(--line);border-radius:var(--radius-card);padding:14px;margin-bottom:12px;background:var(--bg)}
+.card{border:1px solid var(--line);border-radius:var(--radius-card);padding:var(--space-card);margin-bottom:12px;background:var(--bg)}
 .card h3{font-size:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lvl{font:600 12px Barlow;border-radius:6px;padding:2px 8px;color:#fff}
 .lvl.r{background:var(--r)}.lvl.n{background:#111;outline:1px solid #fff3}
@@ -28,7 +28,7 @@ h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-it
 .wx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.wx div{background:var(--snow);border-radius:12px;padding:8px}.wx b{display:block;font:700 26px/1 "Barlow Condensed"}.wx small{display:block;color:var(--mute);font-size:12px}
 .hr{display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}.hr div{flex:none;width:52px;text-align:center;background:var(--snow);border-radius:8px;padding:4px 2px;font-size:12px}.hr b{display:block;font-size:14px}
 .snow{font:600 12px Barlow;border-radius:6px;padding:2px 7px;color:#111;white-space:nowrap}
-.sosbig{display:block;background:#c0392b;color:#fff;border-radius:16px;padding:16px;margin:10px 0;text-decoration:none;font:700 26px/1.1 "Barlow Condensed"}.sosbig small{display:block;font:500 14px Barlow;opacity:.9;margin-top:4px}
+.sosbig{display:block;background:var(--danger);color:#fff;border-radius:16px;padding:16px;margin:10px 0;text-decoration:none;font:700 26px/1.1 "Barlow Condensed"}.sosbig small{display:block;font:500 14px Barlow;opacity:.9;margin-top:4px}
 .sosl{padding-left:20px}.sosl li{margin:6px 0}
 .secnav{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:6px 16px;position:sticky;top:-16px;z-index:3;background:var(--bg)}#vMe .grp,#vMe details.card{scroll-margin-top:58px}.secnav a{flex:none;border:1px solid var(--line);border-radius:22px;min-height:44px;display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.bdg{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}.bdg b{display:block;font-size:15px}.bdg small{color:var(--mute);font-size:12px}.bdg.ok{background:#fff6dc;border-color:#f1c40f;color:#3d2c00}.bdg.ok small{color:#6b5300}.bdg .t{height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.bdg .t i{display:block;height:100%;background:var(--acc)}
