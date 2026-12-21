@@ -1,18 +1,20 @@
 /* Ouvertures des remontées (js/ouvertures/) : jamais la couleur seule, toujours ⛔ ou 💨 et un mot */
-.ouvb{flex:none;align-self:center;border:0;border-radius:6px;padding:2px 8px;min-height:32px;font:700 12px Barlow;background:#e8f5ec;color:#0f4d26}.ouvb.vieux{background:var(--acc-clair);color:#2b1700}.ouvb.theorie{background:#d5dce0;color:#1d2b33}
+.ouvb{flex:none;align-self:center;border:0;border-radius:10px;padding:2px 8px;min-height:32px;font:700 12px Barlow;background:#e8f5ec;color:#0f4d26}.ouvb.vieux{background:var(--acc-clair);color:#2b1700}.ouvb.theorie{background:#d5dce0;color:#1d2b33}
 .offb:not([hidden])+.ouvb,.ouvb+.simb{margin-left:6px}.offb[hidden]+.ouvb{margin-left:auto}
 #map .lift.ferme .lf{stroke:var(--ferme);stroke-dasharray:2 3;opacity:.55}#map .lift.douteux .lf{opacity:.75}
 #map .lbl.ferme{fill:var(--mute)}
 #gOuvIc .oic text{font-size:13px}.oic-f{fill:#fff;stroke:var(--danger);stroke-width:2.5}.oic-v{fill:#fff4e0;stroke:#e67e22;stroke-width:2.5}
 .hide-lfx .lift.ferme,.hide-lfx #gOuvIc .ofx,.hide-l #gOuvIc{display:none}
 #vsch .sl.ferme .sc-lf{stroke:var(--ferme);stroke-dasharray:3 4;opacity:.6}
-.ouvf{border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin:6px 0 10px}.ouvf.ko{border-color:var(--danger);background:light-dark(#fdecea,#3a1512)}.ouvf>div{margin:2px 0}
+.ouvf{border:2px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0 10px}.ouvf.ko{border-color:var(--danger);background:light-dark(#fdecea,#3a1512)}.ouvf>div{margin:2px 0}
 .ouvf .row{flex-wrap:wrap}.ouvf .row .btn{flex:1 1 100%}
 .ouvl{margin:6px 0 10px;padding-left:18px}.ouvl li{margin:4px 0}
 .ouvt{font-weight:600;font-size:14px;margin:6px 0 0}.ouvt.ok{color:light-dark(#0f6b34,#7fdc9f)}
 .ouvc.fort{border:2px solid #e67e22}.ouvc h3{margin:0 0 6px}
-.ouvundo{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(92%,420px);box-sizing:border-box;z-index:31;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#10212c;color:#fff;border-radius:12px;padding:8px 8px 8px 16px;font-weight:600;box-shadow:0 4px 16px #0005}.ouvundo .btn{flex:none}.ouvundo[hidden]{display:none}
+.ouvundo{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);width:min(92%,420px);box-sizing:border-box;z-index:31;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#10212c;color:#fff;border-radius:14px;padding:8px 8px 8px 16px;font-weight:600;box-shadow:0 4px 16px #0005}.ouvundo .btn{flex:none}.ouvundo[hidden]{display:none}
 .gouv{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;background:var(--danger);border-radius:10px;padding:6px 6px 6px 12px}.gouv[hidden]{display:none}.gouv .btn{background:#fff;color:#7a1a10;min-height:44px}
-body.gloves .ouvb{font-size:15px;min-height:40px}body.gloves .ouvf [data-ouv],body.gloves .gouv .btn,body.gloves .ouvundo .btn{min-height:56px;font-size:17px}body.gloves .gouv{font-size:19px}
+body.gloves .ouvb{font-size:16px;min-height:40px}body.gloves .ouvf [data-ouv],body.gloves .gouv .btn,body.gloves .ouvundo .btn{min-height:56px;font-size:16px}body.gloves .gouv{font-size:20px}
 body.gloves #map .lift.ferme .lf{opacity:.6;stroke:var(--ink);stroke-width:3.5}
 @media (max-width:480px){header:has(.ouvb:not([hidden])) #hdrSub{display:none}.ouvb{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header:has(.ouvb:not([hidden])) .hstat{max-width:30vw;overflow:hidden;text-overflow:ellipsis}}
+/* Mode gants : la progression hors ligne (transitoire, au premier lancement) ne réduit plus le titre. */
+body.gloves .hstat{display:none}
