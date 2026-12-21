@@ -7,6 +7,8 @@ import { FUSEAU } from '../base/temps.js';
 const dateErreur = t =>
   new Date(+t || 0).toLocaleString('fr-FR', { timeZone: FUSEAU, dateStyle: 'short', timeStyle: 'medium' });
 const toutesErreurs = () => tableau(lire(CLE_ERREURS, [])).filter(e => e && typeof e.m === 'string');
+// Ligne d'une erreur : date · catégorie · version · lieu (les entrées anciennes n'ont pas de catégorie ni de version)
+const libelleErreur = e => [dateErreur(e.t), e.c, e.v ? 'v. ' + e.v : '', e.w].filter(Boolean).join(' · ');
 function afficherJournal() {
   const box = $('#sErr');
   if (!box) return;
@@ -15,11 +17,11 @@ function afficherJournal() {
   $('#errList').innerHTML = html`${a
     .slice()
     .reverse()
-    .map(e => html`<li>${e.m}<small>${dateErreur(e.t)}${e.w ? ' · ' + e.w : ''}</small></li>`)}`;
+    .map(e => html`<li>${e.m}<small>${libelleErreur(e)}</small></li>`)}`;
 }
 const texteJournal = () =>
   toutesErreurs()
-    .map(e => `${dateErreur(e.t)} | ${e.m}${e.w ? ' | ' + e.w : ''}`)
+    .map(e => `${libelleErreur(e)} | ${e.m}`)
     .join('\n') + `\nVersion ${$('#verN').textContent}`;
 // Envoyer : feuille de partage du téléphone (Mail, Messages, WhatsApp…), sinon un e-mail prérempli.
 // Rien n'est envoyé tout seul : c'est l'utilisateur qui choisit à qui, et voit le texte avant d'envoyer.
