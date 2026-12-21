@@ -90,6 +90,34 @@ test('sauvegarde : si la mémoire sature pendant un import « Remplacer », rien
   assert.deepEqual(errors, []);
 });
 
+test('sauvegarde : « Partager ma sauvegarde » ouvre la feuille de partage avec le fichier, ou dit pourquoi non', async () => {
+  const r = await page.evaluate(async () => {
+    const d = navigator.canShare,
+      s = navigator.share;
+    const sansPartage = (() => {
+      Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true });
+      $('#bkShare').click();
+      return $('#toast').textContent;
+    })();
+    const envoyes = [];
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', {
+      value: async o => envoyes.push(o.files.map(f => f.name)),
+      configurable: true
+    });
+    await new Promise(res => {
+      $('#bkShare').click();
+      setTimeout(res, 300);
+    });
+    Object.defineProperty(navigator, 'canShare', { value: d, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: s, configurable: true });
+    return { sansPartage, envoyes };
+  });
+  assert.match(r.sansPartage, /ne permet pas de partager/);
+  assert.equal(r.envoyes.length, 1);
+  assert.match(r.envoyes[0][0], /^carte-ski-sauvegarde-\d{4}-\d{2}-\d{2}\.json$/);
+});
+
 test('« Tout effacer » efface aussi dates, traces et anciennes données, mais garde les réglages', async () => {
   await page.evaluate(() => {
     localStorage.setItem('tvi3.doneAt', '{"p:chardons":"2027-03-21"}');
