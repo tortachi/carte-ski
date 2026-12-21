@@ -232,22 +232,17 @@ test('brut() : seulement des littéraux écrits dans le code, jamais une donnée
   assert.deepEqual(fautes, []);
 });
 
-// Setters « pour les tests » : tests/aide.mjs relie chaque export changerX à la variable du même nom, pour que les
-// tests lisent et écrivent l'état de l'appli. Ces 4 exports sont dans le code publié. Le compte ne doit plus monter :
-// à terme, les scénarios passent par des faux réseau (page.route) et ces exports disparaissent.
-test('hooks de test : pas de nouveau setter « pour les tests » dans js/ (4 aujourd’hui)', () => {
+// Setters « pour les tests » : tests/aide.mjs reliait chaque export changerX à la variable du même nom ; les scénarios
+// passent maintenant par le vrai chemin (fichier importé, faux réseau, horloge simulée). Plus aucun hook dans le code
+// publié : le test empêche de le recréer.
+test('hooks de test : aucun setter « pour les tests » dans js/', () => {
   const trouves = files.flatMap(f =>
     readFileSync(join(ROOT, f), 'utf8')
       .split('\n')
       .filter(l => /^export const change\w+ = .*pour les tests/.test(l))
       .map(() => f)
   );
-  assert.deepEqual(trouves.sort(), [
-    'js/carte/fonds.js',
-    'js/donnees/sauvegarde.js',
-    'js/etat.js',
-    'js/meteo/meteo.js'
-  ]);
+  assert.deepEqual(trouves, []);
 });
 
 // Effets de bord à l'import : un gestionnaire posé au niveau du module (ex. $('#x').onclick = …) s'exécute dès

@@ -197,4 +197,3 @@ $('#bkCancel').onclick = () => {
 };
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
-export const changerSauvegardeEnAttente = v => (sauvegardeEnAttente = v); // pour les tests

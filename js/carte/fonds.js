@@ -350,4 +350,3 @@ $('#layBtn').addEventListener('click', () =>
 );
 
 ecouter('carte-bougee', fondDetaille);
-export const changerDELAI_TUILE = v => (DELAI_TUILE = v); // pour les tests

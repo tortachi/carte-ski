@@ -100,15 +100,18 @@ test('carte hors ligne : un réseau qui ne répond plus ne bloque pas le bouton'
   const { page: p, errors: errs } = await openApp(browser, server.url);
   await p.unroute(/^https?:\/\/(?!127\.0\.0\.1)/);
   await p.route(/data\.geopf\.fr/, () => {}); // aucune réponse, jamais
-  const r = await p.evaluate(async () => {
-    DELAI_TUILE = 300;
+  // le délai de 15 s par tuile (setTimeout) passe en horloge simulée : rien n'attend réellement
+  await p.clock.install();
+  const fin = p.evaluate(async () => {
     const t = performance.now();
     await telechargerHorsLigne(['66000/47000', '66001/47000', '66002/47000']);
     return { busy: horsLigneEnCours, ms: performance.now() - t, toast: $('#toast').textContent };
   });
+  for (let i = 0; i < 20; i++) await p.clock.runFor(1000);
+  const r = await fin;
   await p.close();
   assert.equal(r.busy, false, 'bouton libéré');
-  assert.ok(r.ms < 5000, `terminé en ${Math.round(r.ms)} ms`);
+  assert.ok(r.ms >= 15000 && r.ms < 60000, `abandon au bout de ${Math.round(r.ms)} ms (simulées)`);
   assert.match(r.toast, /6 échecs/);
   assert.deepEqual(errs, []);
 });

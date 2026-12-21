@@ -166,7 +166,6 @@ export const changerMA_POSITION = v => {
   if (positionFiable(v)) DERNIERE_PRECISE = v;
   return (MA_POSITION = v);
 };
-export const changerDERNIERE_PRECISE = v => (DERNIERE_PRECISE = v); // pour les tests
 // position d'avant un rechargement de la page (gps/suivi.js)
 export const reprendrePosition = v => {
   if (!DERNIERE_POSITION) DERNIERE_POSITION = v;

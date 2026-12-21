@@ -59,27 +59,34 @@ test('sauvegarde : un fichier étranger est refusé, une vraie sauvegarde est re
 });
 
 test('sauvegarde : si la mémoire sature pendant un import « Remplacer », rien n’est perdu', async () => {
-  const r = await page.evaluate(() => {
+  const before = await page.evaluate(() => {
     localStorage.setItem('tvi3.done', '["p:chardons"]');
     localStorage.setItem('tvi3.pois', '[{"id":"m1","n":"Chez nous","t":"rdv","x":1,"y":2}]');
-    const before = { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') };
     // mémoire pleine simulée : toute écriture de la sauvegarde importée échoue
-    const real = Storage.prototype.setItem;
-    let armed = true;
+    window.__vraiSetItem = Storage.prototype.setItem;
+    window.__plein = true;
     Storage.prototype.setItem = function (k, v) {
-      if (armed && k === 'tvi3.fav') throw new DOMException('plein', 'QuotaExceededError');
-      return real.call(this, k, v);
+      if (window.__plein && k === 'tvi3.fav') throw new DOMException('plein', 'QuotaExceededError');
+      return window.__vraiSetItem.call(this, k, v);
     };
-    sauvegardeEnAttente = { 'tvi3.done': '["p:autre"]', 'tvi3.fav': '["p:x"]' };
-    try {
-      appliquerSauvegarde('replace');
-    } finally {
-      armed = false;
-      Storage.prototype.setItem = real;
-    }
-    return { before, after: { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') } };
+    return { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') };
   });
-  assert.deepEqual(r.after, r.before);
+  // import réel : le fichier passe par le champ #bkFile, puis « Remplacer »
+  await page.setInputFiles('#bkFile', {
+    name: 'sauvegarde.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(
+      JSON.stringify({ app: 'carte-ski', v: 1, data: { 'tvi3.done': '["p:autre"]', 'tvi3.fav': '["p:x"]' } })
+    )
+  });
+  await page.waitForFunction(() => document.getElementById('dlgBk').classList.contains('on'));
+  await page.click('#bkRepl');
+  const after = await page.evaluate(() => {
+    window.__plein = false;
+    Storage.prototype.setItem = window.__vraiSetItem;
+    return { done: localStorage.getItem('tvi3.done'), pois: localStorage.getItem('tvi3.pois') };
+  });
+  assert.deepEqual(after, before);
   assert.deepEqual(errors, []);
 });
 

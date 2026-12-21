@@ -81,7 +81,6 @@ test('météo : une seule requête Open-Meteo pour les trois altitudes, libellé
     });
   });
   const r = await p.evaluate(async () => {
-    changerMETEO(null);
     await telechargerMeteo(true);
     return { n: METEO && METEO.d.length, codes: [null, 0, 1, 2, 3, 45, 51, 61, 71, 80, 85, 95].map(libelleTemps) };
   });
@@ -259,29 +258,37 @@ test('alerte de retour : reste affichée jusqu’à « J’ai vu »', async () =
 });
 
 test('météo : une valeur manquante dans la prévision s’affiche « — », pas « 0 km/h » ni « soleil »', async () => {
-  const r = await page.evaluate(() => {
-    const d = aujourdhui(),
-      time = [...Array(24).keys()].map(h => d + 'T' + String(h).padStart(2, '0') + ':00'),
-      col = v => time.map(() => v),
-      h = {
-        time,
-        temperature_2m: col(-4),
-        wind_speed_10m: col(null),
-        wind_gusts_10m: col(null),
-        cloud_cover: col(null),
-        visibility: col(null),
-        freezing_level_height: col(1800),
-        snowfall: col(0),
-        weather_code: col(0)
-      };
-    METEO = { t: Date.now(), d: [h, h, h] };
+  // prévision d'aujourd'hui, valeurs manquantes (null), servie par un faux Open-Meteo puis téléchargée pour de vrai
+  const d = await page.evaluate(() => aujourdhui());
+  const time = [...Array(24).keys()].map(h => d + 'T' + String(h).padStart(2, '0') + ':00'),
+    col = v => time.map(() => v),
+    h = {
+      time,
+      temperature_2m: col(-4),
+      wind_speed_10m: col(null),
+      wind_gusts_10m: col(null),
+      cloud_cover: col(null),
+      visibility: col(null),
+      freezing_level_height: col(1800),
+      snowfall: col(0),
+      weather_code: col(0)
+    };
+  await page.route(/api\.open-meteo\.com/, r =>
+    r.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify([h, h, h].map(x => ({ hourly: x })))
+    })
+  );
+  const r = await page.evaluate(async () => {
+    await telechargerMeteo(true);
     const now = $('#tdWx') ? (afficherEcran('vToday'), afficherAujourdhui(), $('#tdWx').textContent) : '',
       actualiser = !!$('#tdWx #wxR'),
       heures = String(meteoHeuresHTML()),
       pret = texteFraicheur(Date.now(), 720, 'Prévision');
-    METEO = null;
     return { now, actualiser, heures, pret };
   });
+  await page.unroute(/api\.open-meteo\.com/);
   // le bas de la carte (fraîcheur de la prévision, bouton Actualiser) est du HTML, pas du texte affiché tel quel
   assert.doesNotMatch(r.now, /<p|<button/);
   assert.equal(r.actualiser, true);

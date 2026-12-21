@@ -152,9 +152,9 @@ test('SOS : position et piste proche affichées ; une position ancienne est sign
 });
 
 // Vraie suite d'événements : GPS simulé qui donne une position au bas des Boisses, puis ne répond plus
-async function avecGps(date) {
+async function avecGps(date, { sansPosition = false } = {}) {
   const r = await openApp(browser, server.url, { date });
-  await r.page.evaluate(async () => {
+  await r.page.evaluate(async sansPos => {
     const i = REMONTEES.findIndex(l => /Boisses/.test(l.n)),
       n = (await reseau()).lift[i][0],
       [longitude, latitude] = deprojeter(RESEAU.X[2 * n], RESEAU.X[2 * n + 1]);
@@ -167,8 +167,8 @@ async function avecGps(date) {
       recue({ coords: { latitude: latitude + dLat, longitude, accuracy }, timestamp: Date.now() });
     window.perdre = (code = 3) => erreur({ code });
     demarrerGps();
-    capter();
-  });
+    if (!sansPos) capter();
+  }, sansPosition);
   return r;
 }
 const a = (p, heure) => p.clock.setFixedTime(new Date(`2027-03-22T${heure}:00+01:00`));
@@ -233,16 +233,25 @@ test('retour : GPS perdu, la pastille et les alertes continuent depuis la derni�
 });
 
 test('retour : vent fort, l’alerte reste rouge après l’heure prudente et l’heure normale alerte encore', async () => {
-  const { page: p, errors: errs } = await avecGps('2027-03-22T12:50:00+01:00');
+  const { page: p, errors: errs } = await avecGps('2027-03-22T09:30:00+01:00');
+  // prévision de vent reçue à 9 h 30 (réseau simulé), puis plus de réseau ensuite
+  const time = [...Array(24).keys()].map(i => `2027-03-22T${String(i).padStart(2, '0')}:00`),
+    z = time.map(() => 0),
+    g = time.map((_, i) => (i >= 14 ? 85 : 20)),
+    h = { time, temperature_2m: z, wind_speed_10m: g, wind_gusts_10m: g, cloud_cover: z, visibility: z };
+  Object.assign(h, { freezing_level_height: z, snowfall: z, weather_code: z });
+  await p.route(/api\.open-meteo\.com/, r =>
+    r.fulfill({
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify([h, h, h].map(x => ({ hourly: x })))
+    })
+  );
+  await p.evaluate(() => telechargerMeteo(true));
+  await p.route(/api\.open-meteo\.com/, r => r.abort());
+  await a(p, '12:50');
   const verifier = () =>
     p.evaluate(async () => {
-      const time = [...Array(24).keys()].map(i => `2027-03-22T${String(i).padStart(2, '0')}:00`),
-        z = time.map(() => 0),
-        g = time.map((_, i) => (i >= 14 ? 85 : 20)),
-        h = { time, temperature_2m: z, wind_speed_10m: g, wind_gusts_10m: g, cloud_cover: z, visibility: z };
-      Object.assign(h, { freezing_level_height: z, snowfall: z, weather_code: z });
-      // reçue à 9 h 30, plus de réseau ensuite
-      changerMETEO({ t: +new Date('2027-03-22T09:30:00+01:00'), d: [h, h, h] });
       capter();
       await verifierRetour(true);
       const r = {
@@ -309,10 +318,14 @@ test('GPS imprécis : ni heure limite, ni trajet, ni recalcul du guidage sur une
   assert.equal(r.rouge, true);
   assert.match(r.sous, /trop imprécis/);
   assert.match(r.trajet, /trop imprécise/);
-  await p.evaluate(() => (changerMA_POSITION(null), changerDERNIERE_PRECISE(null), capter(3000)));
-  assert.match((await pastille(p)).texte, /trop imprécis/, 'jamais eu mieux : on le dit');
+  // page neuve, sans aucune position reçue : une seule position imprécise, et l'appli le dit
   await p.close();
+  const { page: q, errors: errsQ } = await avecGps('2027-03-22T14:00:00+01:00', { sansPosition: true });
+  await q.evaluate(() => capter(3000));
+  assert.match((await pastille(q)).texte, /trop imprécis/, 'jamais eu mieux : on le dit');
+  await q.close();
   assert.deepEqual(errs, []);
+  assert.deepEqual(errsQ, []);
 });
 
 test('guidage : GPS perdu signalé avec son âge, puis reprise ; écran gardé allumé jusqu’à l’arrêt', async () => {

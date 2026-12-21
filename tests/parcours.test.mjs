@@ -202,3 +202,27 @@ test('messages : un texte long reste plus longtemps qu’un court, et se ferme �
   assert.ok(r.ferme);
   await page.close();
 });
+
+test('trajet : deux calculs qui se chevauchent laissent à l’écran le résultat du dernier', async () => {
+  const { page, errors } = await ouvrir();
+  await page.evaluate(() => {
+    afficherEcran('vToday');
+    $('#tdItin').open = true;
+    $('#rFrom').value = 'v:daille';
+    $('#rTo').value = 'v:claret';
+  });
+  // résultat de référence : un calcul seul
+  await page.evaluate(() => calculerTrajet());
+  await page.waitForSelector('#rOut .res');
+  const reference = await page.evaluate(() => $('#rOut').textContent);
+  // deux calculs lancés l'un après l'autre, sans attendre le premier : celui qui reste à l'écran est le dernier
+  const final = await page.evaluate(async () => {
+    const premier = calculerTrajet({ ski: true });
+    const dernier = calculerTrajet();
+    await Promise.all([premier, dernier]);
+    return $('#rOut').textContent;
+  });
+  assert.equal(final, reference);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
