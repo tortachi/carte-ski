@@ -1,33 +1,33 @@
 /* ================= Fiche, calques, barre d'onglets, fenêtres, mode gants et le reste ================= */
-.sheet{visibility:hidden;position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px #0004;padding:4px 18px 16px;transform:translateY(110%);transition:transform .2s,visibility 0s .2s;max-height:72%;overflow:auto;max-width:720px;margin:0 auto;touch-action:pan-y}
+.sheet{visibility:hidden;position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-radius:16px 18px 0 0;box-shadow:0 -6px 24px #0004;padding:4px 18px 16px;transform:translateY(110%);transition:transform .2s,visibility 0s .2s;max-height:72%;overflow:auto;max-width:720px;margin:0 auto;touch-action:pan-y}
 .sheet.on{transform:none;visibility:visible;transition:transform .2s}.sheetx{position:absolute;right:10px;top:10px;z-index:1}
 .grabz{height:22px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
 .grabz i{width:44px;height:5px;border-radius:3px;background:var(--line)}
 .sheet h3{padding-right:46px;min-height:34px;font-size:24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.sheet .meta{color:var(--mute);font-size:15px;margin:4px 0 8px}
-.sheet .note{margin:4px 0 12px;font-size:15px}
+.sheet .meta{color:var(--mute);font-size:16px;margin:4px 0 8px}
+.sheet .note{margin:4px 0 12px;font-size:16px}
 .kv4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
 .kv4 div{background:var(--snow);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mute)}
-.kv4 b{display:block;font:700 19px/1.1 "Barlow Condensed";color:var(--ink)}
+.kv4 b{display:block;font:700 20px/1.1 "Barlow Condensed";color:var(--ink)}
 .prof{width:100%;height:70px;display:block;margin:4px 0 8px}
-.badge{font:600 13px Barlow;border-radius:6px;padding:3px 9px;color:#fff;white-space:nowrap}
+.badge{font:600 14px Barlow;border-radius:10px;padding:3px 9px;color:#fff;white-space:nowrap}
 .lay{position:absolute;right:10px;top:62px;z-index:9;max-height:calc(100% - 80px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0003;padding:10px;width:min(330px,calc(100% - 20px));display:none}
 .lay.on{display:block}
-.lay h4{margin:6px 0 4px;font:700 13px Barlow;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.lnk{border:0;background:none;color:light-dark(var(--b),#8fd3e8);font:600 13px Barlow;padding:0 4px;min-height:44px;cursor:pointer}
+.lay h4{margin:6px 0 4px;font:700 14px Barlow;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lnk{border:0;background:none;color:light-dark(var(--b),#8fd3e8);font:600 14px Barlow;padding:0 4px;min-height:44px;cursor:pointer}
 /* « tout masquer » : zone tactile de 44 px, mais sans agrandir le titre (la marge négative compense) */
 .lay .lnk{margin:-10px -4px -10px 0}
-.lay h4:first-child{margin-top:0}.lay h4.layt{font:700 19px "Barlow Condensed";border-bottom:1px solid var(--line);padding-bottom:6px}
-.lay .seg{margin:4px 0 0}.lay .seg button{font:600 13px Barlow}#layOff{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}#layOff .small{margin:0 0 8px}
+.lay h4:first-child{margin-top:0}.lay h4.layt{font:700 20px "Barlow Condensed";border-bottom:1px solid var(--line);padding-bottom:6px}
+.lay .seg{margin:4px 0 0}.lay .seg button{font:600 14px Barlow}#layOff{border-top:1px solid var(--line);margin-top:12px;padding-top:2px}#layOff .small{margin:0 0 8px}
 .offbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-top:8px}.offbar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .chips{display:flex;flex-wrap:wrap;gap:4px}
-.chip{display:flex;align-items:center;gap:5px;height:44px;padding:0 10px;border-radius:22px;border:1px solid var(--line);background:var(--bg);font:600 13px Barlow}
+.chip{display:flex;align-items:center;gap:5px;height:44px;padding:0 10px;border-radius:16px;border:1px solid var(--line);background:var(--bg);font:600 14px Barlow}
 .chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
 /* calque masqué : barré et rond vide, sans pâlir le texte (contraste) */
 .chip[aria-pressed=false]{background:var(--snow);color:var(--mute);text-decoration:line-through;border-style:dashed}.chip[aria-pressed=false] i{opacity:.35}
 nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:11}
 /* icône au-dessus du nom : repère plus vite, et chaque écran a son bouton (Chercher compris) */
-nav button{height:60px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:13px;line-height:1.1;padding:0 2px;color:var(--mute);border-top:3px solid transparent}
+nav button{height:60px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:14px;line-height:1.1;padding:0 2px;color:var(--mute);border-top:3px solid transparent}
 nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 nav button[aria-current=page] svg{stroke:var(--acc)}
@@ -43,40 +43,40 @@ nav button[aria-current=page] svg{stroke:var(--acc)}
 details.more{margin-top:6px;border-top:1px solid var(--line)}details.more>summary{cursor:pointer;list-style:none;font-weight:600;padding:10px 0;min-height:44px;color:var(--ink)}details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:"▸ ";color:var(--mute)}details.more[open]>summary::before{content:"▾ "}
 .cthead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}.cthead input{width:9em;flex:none;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
 .tdwx{display:grid;grid-template-columns:minmax(0,1fr) 3em;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
-.tdwx span{font-weight:600;font-size:15px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.tdwx span{font-weight:600;font-size:16px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:14px}
 button.stat{font:inherit;color:#fff;cursor:pointer}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px;border:0;overflow:visible}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:600 14px Barlow;padding:0 8px}.seg button[aria-pressed=true]{background:var(--head);color:#fff;border-color:var(--head)}
 .card.plan{padding:10px 12px;margin:0 0 8px}.card.plan .prow{display:flex;align-items:center;gap:10px}.card.plan select{flex:1;min-width:0;min-height:44px}.pday{flex:0 0 74px;margin:0;font:700 16px Barlow}.pday small{display:block;font-size:12px;font-weight:700;color:light-dark(#a85300,var(--acc))}.pday::first-letter{text-transform:uppercase}.card.plan.today{border:2px solid var(--acc)}.card.plan.past{background:var(--snow)}.card.plan.past .pday{color:var(--mute)}.pwhy{margin:6px 0 0}.pwhy b{color:var(--ink);font-weight:600}.plnk{display:inline-block;margin:2px 0 0}
 /* Mode gants et soleil : tout plus grand et plus contrasté (textes gris foncés, traits plus marqués) */
-body.gloves{--mute:light-dark(#26343d,#d3dde3);--line:light-dark(#9fb0bb,#4d6470);font-size:17px}
-body.gloves .small,body.gloves small{font-size:15px}body.gloves .lead{font-size:17px}body.gloves h3{font-size:22px}
+body.gloves{--mute:light-dark(#26343d,#d3dde3);--line:light-dark(#9fb0bb,#4d6470);font-size:16px}
+body.gloves .small,body.gloves small{font-size:16px}body.gloves .lead{font-size:16px}body.gloves h3{font-size:24px}
 body.gloves .card{border-width:2px}body.gloves .btn.ghost{border-width:2px;border-color:var(--ink)}
 body.gloves nav button{height:70px;font-size:15px}body.gloves nav button svg{width:28px;height:28px}
-body.gloves .btn{min-height:56px;font-size:17px;padding:0 18px}
+body.gloves .btn{min-height:56px;font-size:16px;padding:0 18px}
 body.gloves .pill{min-height:48px;font-size:16px;padding:0 16px}
-@media (max-width:380px){body.gloves .pill{padding:0 10px;font-size:15px}}
-@media (max-width:340px){.pill{padding:0 8px;font-size:13px}}
+@media (max-width:380px){body.gloves .pill{padding:0 10px;font-size:16px}}
+@media (max-width:340px){.pill{padding:0 8px;font-size:14px}}
 body.gloves .mbtn{width:58px;height:58px}
-body.gloves .chip{min-height:46px;font-size:15px}
-body.gloves #guide{font-size:19px}body.gloves #gTxt{font-size:24px;line-height:1.2}body.gloves #gSub{font-size:16px}
+body.gloves .chip{min-height:46px;font-size:16px}
+body.gloves #guide{font-size:20px}body.gloves #gTxt{font-size:24px;line-height:1.2}body.gloves #gSub{font-size:16px}
 body.gloves .item{min-height:60px}body.gloves .item .tg{width:54px;height:54px}
-body.gloves #retPill{font-size:17px;padding:10px 16px}
+body.gloves #retPill{font-size:16px;padding:10px 16px}
 body.gloves .seg button{min-height:56px;font-size:16px}
-body.gloves .sheet{font-size:17px}
+body.gloves .sheet{font-size:16px}
 .fresh{margin:6px 0 0}
 details.card>summary{list-style:none;cursor:pointer;min-height:44px;margin:-8px 0;display:flex;align-items:center;justify-content:space-between;gap:8px}details.card>summary::-webkit-details-marker{display:none}
-details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-size:18px;color:var(--mute);transition:transform .2s}details.card[open]>summary::after{transform:rotate(180deg)}
-.tdwxl{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:4px 0 12px;padding:8px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font-size:15px;text-align:left}.tdwxl b{font-weight:700}.tdwxa{color:var(--rouge);font-weight:600}details.card[open]>summary{margin-bottom:4px}/* un petit résumé dans le titre d'une carte, lisible carte repliée (même style partout) */
+details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-size:20px;color:var(--mute);transition:transform .2s}details.card[open]>summary::after{transform:rotate(180deg)}
+.tdwxl{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin:4px 0 12px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font-size:16px;text-align:left}.tdwxl b{font-weight:700}.tdwxa{color:var(--rouge);font-weight:600}details.card[open]>summary{margin-bottom:4px}/* un petit résumé dans le titre d'une carte, lisible carte repliée (même style partout) */
 .resume{font-weight:500;color:var(--mute);font-size:14px}
 /* sous-parties d'une carte (« Où skier », « Rentrer à la maison ») */
 .itb{margin-top:14px}
 .nearbox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:12px}
 #rdvWhen[hidden]{display:none}
-.errl{margin:8px 0;padding-left:20px;font-size:13px;overflow-wrap:anywhere}.errl small{display:block;color:var(--mute)}
-.vers{display:block;margin:18px auto 4px;background:none;border:0;padding:8px 12px;color:var(--mute);font:inherit;font-size:13px;min-height:44px;cursor:pointer}.vers.busy{color:var(--ink)}
+.errl{margin:8px 0;padding-left:20px;font-size:14px;overflow-wrap:anywhere}.errl small{display:block;color:var(--mute)}
+.vers{display:block;margin:18px auto 4px;background:none;border:0;padding:8px 12px;color:var(--mute);font:inherit;font-size:14px;min-height:44px;cursor:pointer}.vers.busy{color:var(--ink)}
 #sInfos summary+h4.sub{margin-top:0}.fresh.old{color:light-dark(#8a4b00,#ffc37a);font-weight:600}
 .card.rdvc{border:2px solid var(--acc);position:relative}.card.rdvc h3{padding-right:40px}
-.rdvx{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:18px}
+.rdvx{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--mute);font-size:20px}
 #itJ .fld{grid-template-columns:3.2em minmax(0,1fr) auto}
 @media (max-width:360px){nav button{font-size:12px}}
 /* iPad paysage et ordinateur : carte toujours visible + panneau à droite */
@@ -86,13 +86,13 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
  header{grid-column:1/-1;grid-row:1}
  main{grid-column:1/-1;grid-row:2/4}
  nav{grid-column:2;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));border-top:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line);padding-bottom:0}
- nav button{height:52px;flex-direction:row;gap:8px;border-top:0;border-bottom:3px solid transparent;font-size:15px}
+ nav button{height:52px;flex-direction:row;gap:8px;border-top:0;border-bottom:3px solid transparent;font-size:16px}
  nav button svg{width:20px;height:20px}
  nav button[aria-current=page]{border-bottom-color:var(--acc)}
  nav button[data-v=vMap]{display:none}
  #vMap{display:block;right:var(--pw)}
  .view:not(#vMap){left:auto;width:var(--pw);top:53px;border-left:1px solid var(--line);padding:14px 16px 24px}
- .view:not(#vMap) h2{font-size:26px}
+ .view:not(#vMap) h2{font-size:24px}
  .sheet{right:var(--pw)}
  .lay{right:calc(var(--pw) + 10px)}
  #toast{right:calc(var(--pw) + 10px);bottom:40px}
@@ -104,13 +104,13 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 #vMe h2.sgrp{font-weight:700;text-transform:uppercase}
 .stats>p{grid-column:1/-1;margin:0}
 /* filtres « le plus proche » : pastille au-dessus du nom, le nom tient sur une ligne */
-#nearTabs button{flex-direction:column;justify-content:center;gap:4px;height:auto;min-height:60px;padding:6px 2px;font-size:13px}#nearTabs .pastille{margin:0}
+#nearTabs button{flex-direction:column;justify-content:center;gap:4px;height:auto;min-height:60px;padding:6px 2px;font-size:14px}#nearTabs .pastille{margin:0}
 .cthead .btn{flex:none}
 
 .fiche-sec>.btn{flex:1 1 0;min-width:0}
 /* Mon séjour : plus compact, sans rien retirer (espaces resserrés, carte et réglages plus denses) */
 #vMe .card{padding:10px 12px;margin-bottom:8px}
-#vMe .grp h3{margin:12px 0 4px;font-size:18px}
+#vMe .grp h3{margin:12px 0 4px;font-size:20px}
 #vMe .lead{margin-bottom:8px}
 #vMe .set{gap:6px 10px}
 #vMe .stats{margin-bottom:10px}
@@ -126,5 +126,5 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 #vMe details.tdsec>:not(summary),#vMe .wrap>details.card>:not(summary){margin-left:14px;margin-right:14px}
 #vMe details.tdsec[open]>:last-child,#vMe .wrap>details.card[open]>:last-child{margin-bottom:14px}
 #vMe details.tdsec>summary:focus-visible,#vMe .wrap>details.card>summary:focus-visible{outline:3px solid var(--foc);outline-offset:-3px}
-#vMe .secnav a{background:var(--snow);border-color:transparent;font-size:15px}
+#vMe .secnav a{background:var(--snow);border-color:transparent;font-size:16px}
 #vMe .secnav a:active{background:var(--line)}

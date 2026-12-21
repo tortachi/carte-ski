@@ -9,7 +9,7 @@
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html,body{height:100%}
 /* affichée dans un cadre d'un autre site (js/base/outils.js) : seulement un lien pour l'ouvrir seule */
-html.framed body>:not(#framed){display:none!important}#framed{margin:auto;font-size:18px}
+html.framed body>:not(#framed){display:none!important}#framed{margin:auto;font-size:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button,a,select,input,label{touch-action:manipulation}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
@@ -23,7 +23,7 @@ button{cursor:pointer}
 
 /* ================= En-tête ================= */
 header{background:var(--head);color:#fff;padding:calc(6px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));display:flex;align-items:baseline;gap:10px}
-header h1{font-size:21px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}body.sim #hdrSub{display:none}
+header h1{font-size:20px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}body.sim #hdrSub{display:none}
 /* Prêt à partir ? */
 #sApropos a{color:var(--ink);font-weight:600}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -32,15 +32,15 @@ header h1{font-size:21px;white-space:nowrap;min-width:0;overflow:hidden;text-ove
 .rdyi{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--mute)}
 .rdy.ok .rdyi{background:var(--v)}.rdy.ko .rdyi{background:var(--danger)}.rdy.info .rdyi{background:var(--head)}
 .retalert{position:fixed;z-index:60;left:10px;right:10px;top:calc(112px + env(safe-area-inset-top));background:var(--danger);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 16px #0006;font-size:16px}
-.retalert b{display:block;font:700 22px/1.2 "Barlow Condensed"}.retalert .row{margin-top:8px}.retalert .btn{color:#10212c;background:#fff;border-color:#fff}.retalert .btn.acc{background:var(--acc-clair);border-color:var(--acc-clair)}
+.retalert b{display:block;font:700 24px/1.2 "Barlow Condensed"}.retalert .row{margin-top:8px}.retalert .btn{color:#10212c;background:#fff;border-color:#fff}.retalert .btn.acc{background:var(--acc-clair);border-color:var(--acc-clair)}
 @media (min-width:900px) and (min-height:560px){.retalert{left:auto;width:min(420px,calc(100% - 20px))}}
-.simb{margin-left:auto;flex:none;align-self:center;border:0;background:var(--acc-clair);color:#2b1700;font:700 13px Barlow;border-radius:6px;padding:4px 10px;min-height:32px}.simb+.simb,.offb:not([hidden])+.simb{margin-left:6px}
-.offb{margin-left:auto;flex:none;align-self:center;background:var(--acc-clair);color:#2b1700;font-weight:700;font-size:12px;border-radius:6px;padding:1px 8px}
+.simb{margin-left:auto;flex:none;align-self:center;border:0;background:var(--acc-clair);color:#2b1700;font:700 14px Barlow;border-radius:10px;padding:4px 10px;min-height:32px}.simb+.simb,.offb:not([hidden])+.simb{margin-left:6px}
+.offb{margin-left:auto;flex:none;align-self:center;background:var(--acc-clair);color:#2b1700;font-weight:700;font-size:12px;border-radius:10px;padding:1px 8px}
 header p{margin:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* téléphone : le titre des stations passe avant le sous-titre (km et altitudes restent sur l'écran large) */
 @media (max-width:599px){#hdrSub{display:none}}
 
-.hstat{font:600 13px Barlow;padding:3px 10px;border-radius:999px;background:#10212c;color:#fff;white-space:nowrap}
+.hstat{font:600 14px Barlow;padding:3px 10px;border-radius:999px;background:#10212c;color:#fff;white-space:nowrap}
 
 /* Jetons sémantiques (espacements, rayons, ombres). Ajoutés sans remplacer les valeurs existantes :
    les composants migrent progressivement vers ces noms, les exceptions de la carte restent en valeurs fixes. */
