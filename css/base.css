@@ -69,10 +69,12 @@ header p{margin:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;t
 
 /* Alias sémantiques : les composants les utilisent, pas les couleurs métier brutes. */
 :root {
-  --succes: var(--v);
-  --avertissement: var(--alerte);
-  --erreur: var(--danger);
-  --information: var(--head);
+  --succes: light-dark(#0d7a3a,#6ee39a); /* texte : 5,4:1 clair, 11,3:1 sombre */
+  --avertissement: light-dark(#a84300,#ffb347); /* 6,1:1 clair, 10,2:1 sombre */
+  --erreur: var(--rouge); /* déjà adapté au thème */
+  --information: light-dark(#0e4a5c,#8fd0e0); /* 9,8:1 clair, 10,6:1 sombre */
+  /* Familles : métier (--v, --b, --r, --h : légende et carte) ; sémantique (--succes, --erreur : états et messages) ;
+     interface (--bg, --ink, --line, --head, --acc : composants). Une couleur métier ne sert pas de message. */
 }
 
 /* Rôles des boutons (à respecter pour toute nouvelle commande) :
