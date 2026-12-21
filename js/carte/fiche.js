@@ -4,6 +4,7 @@
 import { centrerAuDessusFiche } from '../aujourdhui/cartes.js';
 import {
   CSS_COULEUR,
+  cuisineTexte,
   lienAvis,
   NOM_COULEUR,
   NOM_NIVEAU,
@@ -81,28 +82,32 @@ function profilSvg(p) {
   const mx = Math.max(...z),
     mn = Math.min(...z),
     W = 300,
-    H = 70,
+    H = 58,
     pad = 4;
   const sx = i => pad + (i * (W - 2 * pad)) / (z.length - 1),
-    sy = v => pad + ((mx - v) / (mx - mn || 1)) * (H - 2 * pad - 12);
+    sy = v => pad + ((mx - v) / (mx - mn || 1)) * (H - 2 * pad);
   const pts = z.map((v, i) => sx(i).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ');
-  return html`<svg class="prof" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="Profil de la piste">
-    <polygon
-      points="${pad},${H - 12} ${pts} ${W - pad},${H - 12}"
-      fill="${p.c === 'n' ? 'currentColor' : CSS_COULEUR[p.c]}"
-      opacity=".18"
-    />
-    <polyline
-      points="${pts}"
-      fill="none"
-      stroke="${p.c === 'n' ? 'currentColor' : CSS_COULEUR[p.c]}"
-      stroke-width="2.5"
-      vector-effect="non-scaling-stroke"
-    />
-    <text x="${pad}" y="${H - 1}" font-size="10" fill="currentColor" opacity=".6">
-      Profil sur le relief IGN${p.s.length > 1 && ' · plus long tronçon, ' + distanceTexte(p.pL)}
-    </text>
-  </svg>`;
+  return html`<svg
+      class="prof"
+      viewBox="0 0 ${W} ${H}"
+      preserveAspectRatio="none"
+      role="img"
+      aria-label="Profil de la piste"
+    >
+      <polygon
+        points="${pad},${H} ${pts} ${W - pad},${H}"
+        fill="${p.c === 'n' ? 'currentColor' : CSS_COULEUR[p.c]}"
+        opacity=".18"
+      />
+      <polyline
+        points="${pts}"
+        fill="none"
+        stroke="${p.c === 'n' ? 'currentColor' : CSS_COULEUR[p.c]}"
+        stroke-width="2.5"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
+    <p class="small">Profil sur le relief IGN${p.s.length > 1 && ' · plus long tronçon, ' + distanceTexte(p.pL)}</p>`;
 }
 // la même heure que dans le calcul de trajet
 function fermetureRemontee(l) {
@@ -190,22 +195,36 @@ function horairesFiche(it) {
   if (!e) return 'Horaires : ' + it.op;
   return 'Horaires : ' + horaireTexte(it.op) + (e.ouvert ? ` · ouvert jusqu’à ${e.ferme}` : ' · fermé en ce moment');
 }
+// Appeler, site web, avis : de vrais boutons, assez grands pour des gants
+function liensPoint(it) {
+  const tel = it.ph && it.ph.split(/[;,]/)[0].trim(),
+    lien = (href, texte) =>
+      html`<a class="ibtn jcenter nodeco btn ghost" href="${href}" target="_blank" rel="noopener">${texte}</a>`,
+    L = [
+      tel &&
+        html`<a class="ibtn jcenter nodeco btn ghost" href="tel:${tel.replace(/\(0\)|[^\d+]/g, '')}"
+          >Appeler le ${tel}</a
+        >`,
+      it.we && /^https?:\/\//i.test(it.we) && lien(it.we, 'Site web'),
+      it.t === 'resto' && it.n && lien(lienAvis(it), 'Avis (Google Maps)')
+    ].filter(Boolean);
+  return L.length ? html`<div class="row mt8">${L}</div>` : '';
+}
 function fichePoint(it, id) {
   const pt = TYPES_POINTS[it.t] ? it.t : 'vue',
     tn = TYPES_POINTS[pt][2];
   const info = [
     it.e && it.e + ' m',
     horairesFiche(it),
-    it.cu && 'Cuisine : ' + it.cu.replace(/;/g, ', '),
+    it.cu && 'Cuisine : ' + cuisineTexte(it.cu),
     it.t === 'resto' && it.n && PRIX_RESTOS[cle(it.n)] && 'Prix indicatif : ' + TEXTE_PRIX[PRIX_RESTOS[cle(it.n)]],
-    it.ph && 'Tél. ' + it.ph,
     it.t === 'banc' && it.ba === 'yes' && 'avec dossier',
     it.ts && 'Ajouté le ' + it.ts
   ]
     .filter(Boolean)
     .join(' · ');
   return html`<h3><span class="badge pt-${pt}">${tn}</span>${it.n || tn}</h3>
-    ${info && html`<div class="meta">${info}</div>`}${it.nt && html`<p class="note">${it.nt}</p>`}${it.we && /^https?:\/\//i.test(it.we) && html`<p class="note"><a href="${it.we}" target="_blank" rel="noopener">Site web</a></p>`}${it.t === 'resto' && it.n && html`<p class="note"><a href="${lienAvis(it)}" target="_blank" rel="noopener">Voir les avis (Google Maps)</a></p>`}${
+    ${info && html`<div class="meta">${info}</div>`}${it.nt && html`<p class="note">${it.nt}</p>`}${liensPoint(it)}${
       it.sv &&
       html`<p class="note">${it.sv.map(c => NOM_SERVICE[c]).join(' · ')}</p>
         <p class="small">D'après le plan officiel 2026-27.</p>`

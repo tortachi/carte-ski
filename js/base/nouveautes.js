@@ -20,6 +20,9 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-21',
     points: [
+      'Trajet sur la carte : le bandeau orange prend beaucoup moins de place.',
+      'Restaurants : un bouton pour appeler, un pour le site et un pour les avis ; le type de cuisine est en français.',
+      'Plan schématique : les boutons se lisent aussi en mode sombre.',
       'SOS : l’âge de la dernière position avance tout seul, à l’écran et dans le SMS.',
       'Rentrer à la maison : l’âge de la position est affiché, et une position trop ancienne n’est plus utilisée.',
       'Itinéraire : le trajet à skis choisi reste affiché quand les remontées ou les options changent.',
