@@ -264,7 +264,7 @@ export async function partagerResume(btn) {
     setTimeout(() => URL.revokeObjectURL(u), 30000);
     avertir('Image enregistrée');
   } catch (e) {
-    noterErreur(e && e.message, 'image du séjour');
+    noterErreur(e && e.message, 'image du séjour', false, 'autre');
     avertir("L'image n'a pas pu être créée");
   } finally {
     if (btn) {

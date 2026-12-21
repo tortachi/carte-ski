@@ -7,6 +7,7 @@
  * Jamais pendant un guidage GPS ni sur l'écran SOS. La page se recharge aussitôt : elle ne mélange jamais son code avec les fichiers
  * d'une autre version (avant, la nouvelle version prenait la main pendant que l'ancien code tournait encore,
  * et la vue 3D chargeait alors les fichiers de la nouvelle). */
+import { direVersion } from '../base/erreurs.js';
 import { $, avertir, EN_LIGNE_HTTPS } from '../base/outils.js';
 import { GUIDAGE } from '../etat.js';
 import { ecrireFileTrace, ENREGISTREMENT } from '../gps/suivi.js';
@@ -137,6 +138,7 @@ export async function versionActuelle() {
 async function afficherVersion() {
   const v = await versionActuelle();
   $('#verN').textContent = v ? v.slice(0, 7) : EN_LIGNE_HTTPS ? 'non installée' : 'locale';
+  direVersion($('#verN').textContent);
 }
 let versionOccupee = false;
 export async function chercherMiseAJour() {
