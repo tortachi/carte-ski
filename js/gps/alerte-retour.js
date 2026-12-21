@@ -87,11 +87,6 @@ export function alerteRetour(left, txt) {
   } catch (e) {}
   bip();
 }
-$('#retAOk').onclick = () => ($('#retAlert').hidden = true);
-$('#retAGo').onclick = () => {
-  $('#retAlert').hidden = true;
-  $('#retPill').onclick();
-};
 // le son n'est permis qu'après un geste de l'utilisateur : on prépare l'audio au premier appui
 let AUDIO = null;
 document.addEventListener(
@@ -122,17 +117,6 @@ function bip() {
     });
   } catch (e) {}
 }
-$('#retPill').onclick = () => {
-  // position perdue : le trajet part de la dernière connue, au lieu d'attendre le GPS
-  const perdue = !positionFiable(MA_POSITION) && DERNIERE_PRECISE;
-  lieuxEnPlus.from = perdue ? ['xy:' + perdue.x + ',' + perdue.y, 'Dernière position connue'] : null;
-  remplirLieux();
-  $('#rFrom').value = perdue ? lieuxEnPlus.from[0] : 'gps:';
-  $('#rTo').value = 'home:';
-  changerDepart(minutesMaintenant());
-  afficherEcran('vToday');
-  signaler('calculer-trajet');
-};
 // sans argument : une position reçue n'oblige pas à recalculer (une fois par minute suffit)
 // minuterie : ne tourne que tant que le GPS donne des positions (sans GPS, il n'y a rien à revoir)
 let minuterieRetour = 0;
@@ -145,3 +129,22 @@ ecouter('gps-arret', () => {
   minuterieRetour = 0;
   $('#retPill').hidden = true;
 });
+// Alerte de retour : boutons de l'alerte et de la pastille (posés une fois par initialiserAlerteRetour(), appelée par js/main.js)
+export function initialiserAlerteRetour() {
+  $('#retAOk').onclick = () => ($('#retAlert').hidden = true);
+  $('#retAGo').onclick = () => {
+    $('#retAlert').hidden = true;
+    $('#retPill').onclick();
+  };
+  $('#retPill').onclick = () => {
+    // position perdue : le trajet part de la dernière connue, au lieu d'attendre le GPS
+    const perdue = !positionFiable(MA_POSITION) && DERNIERE_PRECISE;
+    lieuxEnPlus.from = perdue ? ['xy:' + perdue.x + ',' + perdue.y, 'Dernière position connue'] : null;
+    remplirLieux();
+    $('#rFrom').value = perdue ? lieuxEnPlus.from[0] : 'gps:';
+    $('#rTo').value = 'home:';
+    changerDepart(minutesMaintenant());
+    afficherEcran('vToday');
+    signaler('calculer-trajet');
+  };
+}
