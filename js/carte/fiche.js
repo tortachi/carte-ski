@@ -216,7 +216,7 @@ export function ecrireFiche(id) {
   $('#sheet').classList.add('on');
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]');
+  const b = /** @type {any} */ (e.target).closest('[data-act]');
   if (!b) return;
   const id = b.dataset.id,
     a = b.dataset.act;

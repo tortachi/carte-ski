@@ -47,16 +47,17 @@ class SafeHTML {
     return this.s;
   }
 }
-/** @type {(s: unknown) => SafeHTML} */
-export const brut = s => new SafeHTML(String(s ?? ''));
+/** @type {(s: unknown) => string} */
+export const brut = s => /** @type {any} */ (new SafeHTML(String(s ?? '')));
 const morceauHtml = v => {
   if (v instanceof SafeHTML) return v.s;
   if (Array.isArray(v)) return v.map(morceauHtml).join('');
   if (v === null || v === undefined || v === false) return '';
   return echapper(v);
 };
-/** @type {(str: TemplateStringsArray, ...vals: unknown[]) => SafeHTML} */
-export const html = (str, ...vals) => new SafeHTML(str.reduce((a, s, i) => a + morceauHtml(vals[i - 1]) + s));
+/** @type {(str: TemplateStringsArray, ...vals: unknown[]) => string} */
+export const html = (str, ...vals) =>
+  /** @type {any} */ (new SafeHTML(str.reduce((a, s, i) => a + morceauHtml(vals[i - 1]) + s)));
 // clé de recherche : sans accents, en minuscules (« Tovière » → « toviere »)
 /** @type {(s: unknown) => string} */
 // deux rectangles [x0, y0, x1, y1] se recouvrent-ils ? (étiquettes qui ne doivent pas se marcher dessus)
@@ -136,7 +137,7 @@ export const dureeTexte = s => {
 };
 
 /* ================= États d'une zone : chargement, erreur ================= */
-/** Squelette de n lignes grises ; le texte n'est lu que par les lecteurs d'écran @type {(texte: string, n?: number) => SafeHTML} */
+/** Squelette de n lignes grises ; le texte n'est lu que par les lecteurs d'écran @type {(texte: string, n?: number) => string} */
 export const squelette = (texte, n = 3) =>
   html`<div class="sk" role="status">
     <span class="vh">${texte}</span>${Array(n).fill(brut('<i class="skl"></i>'))}

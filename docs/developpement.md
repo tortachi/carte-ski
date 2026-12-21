@@ -53,7 +53,7 @@ requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle versio
 | `npm run test:court`    | les tests, échecs seulement (`-- tests/parcours.test.mjs` : un seul fichier)  |
 | `npm run format`        | remet le code en forme (`format:check` vérifie seulement)                     |
 | `npm run lint`          | ESLint sur `js`, `tests` et `tools` (règles de base ; configuration dans `eslint.config.js`) |
-| `npm run types`         | vérifie les types de `js/base` et `js/logique` (TypeScript, sans compilation) |
+| `npm run types`         | vérifie les types de tout `js/` (TypeScript, sans compilation) |
 | `npm run sw`            | régénère `sw.js`                                                              |
 | `npm run fonds`         | télécharge fonds, calques et relief (`-- --paquet` : fabrique leur archive)   |
 | `npm run soleil`        | refait les calques d'ombre et l'ensoleillement des pistes                     |
@@ -142,7 +142,7 @@ planifiée de Claude Code le lance chaque matin et ne prévient qu'en cas de pro
 
 ### Types (TypeScript)
 
-`npm run types` ne vérifie que `js/base` et `js/logique`. Élargir à tout `js/` (`jsconfig.json`) donne aujourd'hui environ 440 erreurs, surtout dans les écrans et la carte. Plan : ajouter un dossier à la fois dans `include`, en corrigeant ses erreurs avant de passer au suivant.
+`npm run types` vérifie tout `js/` (`jsconfig.json`) : 0 erreur. `vendor/three.js` (fichier généré par `tools/vendor.mjs`) porte `// @ts-nocheck` : ses types ne sont pas vérifiés. Pour les éléments du DOM, un cast `/** @type {any} */` ne se met que sur l'expression, pas sur ce qui suit ; une liste de nœuds se type entière (`/** @type {NodeListOf<any>} */`).
 
 ## Dépendances
 

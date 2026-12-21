@@ -36,7 +36,7 @@ export function afficherCalques() {
   const lbl = a => (a.some(([f]) => !filtres[f]) ? 'tout afficher' : 'tout masquer');
   document
     .querySelectorAll('#lay [data-grp]')
-    .forEach(b => (b.textContent = lbl(b.dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES)));
+    .forEach(b => (b.textContent = lbl(/** @type {any} */ (b).dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES)));
   if (typeof VUE_3D !== 'undefined' && VUE_3D) VUE_3D.paint();
   const off = [...FILTRES_PISTES, ...FILTRES_AUTRES].filter(([f]) => !filtres[f]).length;
   $('#layBtn').textContent = off ? `Calques · ${off} masqué${off > 1 ? 's' : ''}` : 'Calques';

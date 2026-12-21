@@ -162,7 +162,9 @@ svg.addEventListener('click', e => {
   const g = /** @type {Element} */ (e.target).closest('[data-id]');
   if (!g || glisse) return;
   svg.querySelectorAll('.on').forEach(x => x.classList.remove('on'));
-  svg.querySelectorAll(`[data-id="${CSS.escape(g.dataset.id)}"]:not(.se)`).forEach(x => x.classList.add('on'));
-  ouvrirFiche(g.dataset.id);
+  svg
+    .querySelectorAll(`[data-id="${CSS.escape(/** @type {any} */ (g).dataset.id)}"]:not(.se)`)
+    .forEach(x => x.classList.add('on'));
+  ouvrirFiche(/** @type {any} */ (g).dataset.id);
 });
 new ResizeObserver(() => dessin && schemaOuvert() && zoomer(k)).observe(zone);

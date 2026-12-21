@@ -177,7 +177,7 @@ export function afficherAujourdhui() {
   else $('#tdHomeOut').after($('#tdOut'));
   openIds.forEach(id => {
     const d = document.getElementById(id);
-    if (d) d.open = true;
+    if (d) /** @type {any} */ (d).open = true;
   });
   if (actif && document.activeElement === document.body) document.getElementById(actif)?.focus({ preventScroll: true });
   if (premierAffichageJour) {
@@ -197,7 +197,7 @@ export function afficherAujourdhui() {
   verifierPret();
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-tact]');
+  const b = /** @type {any} */ (e.target).closest('[data-tact]');
   if (!b) return;
   e.preventDefault();
   const a = b.dataset.tact;

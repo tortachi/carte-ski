@@ -57,7 +57,7 @@ export function afficherSejour() {
   $('#sHome').value = REGLAGES.home;
   document
     .querySelectorAll('#sPace button')
-    .forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === REGLAGES.pace));
+    .forEach(b => b.setAttribute('aria-pressed', String(+(/** @type {any} */ (b).dataset.p) === REGLAGES.pace)));
   $('#sWait').value = String(REGLAGES.wait);
   $('#sLink').value = REGLAGES.link;
   $('#sClose').value = REGLAGES.close;

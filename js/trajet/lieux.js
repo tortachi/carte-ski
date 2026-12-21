@@ -165,11 +165,11 @@ export function preparerTrajet() {
   };
   $('#rGo').onclick = () => signaler('trajet');
   document.querySelectorAll('.noBus').forEach(c => {
-    c.checked = !!REGLAGES.nobus;
-    c.onchange = () => {
-      REGLAGES.nobus = c.checked;
+    /** @type {any} */ (c).checked = !!REGLAGES.nobus;
+    /** @type {any} */ (c).onchange = () => {
+      REGLAGES.nobus = /** @type {any} */ (c).checked;
       ecrire('tvi3.set', REGLAGES);
-      document.querySelectorAll('.noBus').forEach(x => (x.checked = REGLAGES.nobus));
+      /** @type {NodeListOf<any>} */ (document.querySelectorAll('.noBus')).forEach(x => (x.checked = REGLAGES.nobus));
       resumerOptions();
       signaler('trajet-change');
       signaler('heure-limite');
@@ -198,13 +198,17 @@ document.addEventListener('visibilitychange', () => {
 });
 // Ski, ski de fond ou à pied : le niveau des pistes ne compte qu'à skis
 function changerMode(m) {
-  document.querySelectorAll('#rMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
+  document
+    .querySelectorAll('#rMode button')
+    .forEach(b => b.setAttribute('aria-pressed', String(/** @type {any} */ (b).dataset.m === m)));
   $('#rLvlF').hidden = m !== 'ski';
   $('#rModeNote').hidden = m === 'ski';
   resumerOptions();
 }
 function changerNiveau(l) {
-  document.querySelectorAll('#rLvl button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.l === l));
+  document
+    .querySelectorAll('#rLvl button')
+    .forEach(b => b.setAttribute('aria-pressed', String(+(/** @type {any} */ (b).dataset.l) === l)));
   resumerOptions();
 }
 // toucher la carte en mode « choisir un lieu » (voir carte/deplacement.js)

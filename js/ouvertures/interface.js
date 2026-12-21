@@ -43,6 +43,7 @@ const heureIso = s => new Date(s).toLocaleTimeString('fr-FR', { timeZone: FUSEAU
 const ageTexte = m => (m < 60 ? `il y a ${Math.max(1, Math.round(m))} min` : `il y a ${Math.round(m / 60)} h`);
 // texte du vent pour une remontée exposée, ou ''
 export function texteVent() {
+  /** @type {any} */
   const v = risqueVentDuJour();
   if (!v.niveau) return '';
   const date = v.age > PREVISION_ANCIENNE ? ` (prévision reçue ${ageTexte(v.age)})` : '';
@@ -178,7 +179,7 @@ function bandeauAnnuler(texte, defaire) {
   minuterieAnnuler = setTimeout(() => (el.hidden = true), REGLAGES.glove ? 10000 : 6000);
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-ouv]');
+  const b = /** @type {any} */ (e.target).closest('[data-ouv]');
   if (!b) return;
   e.preventDefault();
   const id = b.dataset.id,

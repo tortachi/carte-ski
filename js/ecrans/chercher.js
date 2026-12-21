@@ -220,13 +220,12 @@ function preparerEcran(w) {
   if (w) $('#q').value = $('#kind').value = '';
   actualiser();
 }
-document.querySelectorAll('[data-chercher]').forEach(
-  b =>
-    (b.onclick = () => {
-      ouvrirDepuisCarte('vList', '#q');
-      preparerEcran(b.dataset.chercher);
-    })
-);
+/** @type {NodeListOf<any>} */ (document.querySelectorAll('[data-chercher]')).forEach(b => {
+  b.onclick = () => {
+    ouvrirDepuisCarte('vList', '#q');
+    preparerEcran(b.dataset.chercher);
+  };
+});
 $('#srchBtn').onclick = () => {
   preparerEcran(null);
   ouvrirDepuisCarte('vList');

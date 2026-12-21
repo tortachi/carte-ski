@@ -110,11 +110,11 @@ export let BADGES_OBTENUS = [],
   BILAN_SEJOUR = null;
 const aUneTrace = d => lireBrut('tvi3.trk.' + d) !== null;
 document.addEventListener('click', e => {
-  if (e.target.closest('#shareOpen')) {
+  if (/** @type {any} */ (e.target).closest('#shareOpen')) {
     $('#dlgShare').classList.add('on');
     return;
   }
-  if (e.target.closest('#dlgShare button')) $('#dlgShare').classList.remove('on');
+  if (/** @type {any} */ (e.target).closest('#dlgShare button')) $('#dlgShare').classList.remove('on');
 });
 $('#shareBilan').onclick = async () => {
   if (!BILAN_SEJOUR) return;

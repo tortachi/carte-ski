@@ -172,9 +172,9 @@ async function dessinerResume() {
     c.font = F(700, 24, 'c');
     c.lineWidth = 6;
     c.strokeStyle = '#fff';
-    c.strokeText(n, px + 8, py + 6);
+    c.strokeText(String(n), px + 8, py + 6);
     c.fillStyle = '#10212c';
-    c.fillText(n, px + 8, py + 6);
+    c.fillText(String(n), px + 8, py + 6);
     c.beginPath();
     c.arc(px, py, 5, 0, 7);
     c.fill();
@@ -274,7 +274,7 @@ export async function partagerResume(btn) {
   }
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-tact=resume]');
+  const b = /** @type {any} */ (e.target).closest('[data-tact=resume]');
   if (b) {
     e.preventDefault();
     partagerResume(b);

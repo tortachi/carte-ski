@@ -18,7 +18,7 @@ export function afficherEcran(v) {
   const pv = wide && v === 'vMap' ? PANNEAU : v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === pv || (wide && s.id === 'vMap')));
   document.querySelectorAll('#tabs button').forEach(b => {
-    if (b.dataset.v === pv) b.setAttribute('aria-current', 'page');
+    if (/** @type {any} */ (b).dataset.v === pv) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
   if (!wide || v === 'vMap') fermerFiche();
@@ -33,7 +33,7 @@ export function afficherEcran(v) {
   }
 }
 document.querySelector('#tabs').addEventListener('click', e => {
-  const b = e.target.closest('[data-v]');
+  const b = /** @type {any} */ (e.target).closest('[data-v]');
   if (b) afficherEcran(b.dataset.v);
 });
 // écran ouvert par un bouton qui disparaît avec la carte : le focus va sur son titre, puis revient au bouton
@@ -57,7 +57,7 @@ $('#skip').onclick = e => {
   $('#contenu').focus();
 };
 document.querySelector('.secnav').addEventListener('click', e => {
-  const a = e.target.closest('a');
+  const a = /** @type {any} */ (e.target).closest('a');
   if (!a) return;
   e.preventDefault();
   const t = document.querySelector(a.getAttribute('href'));

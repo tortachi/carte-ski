@@ -15,7 +15,8 @@ import { ecartJours } from './cartes.js';
 /* ================= Prêt à partir ? (la semaine avant le séjour) =================
  * Ce qui doit être fait à la maison, en wifi : sur les pistes le réseau manque souvent. */
 const JOURS_AVANT_PRET = 7;
-const estInstallee = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const estInstallee = () =>
+  /** @type {any} */ (navigator).standalone || matchMedia('(display-mode: standalone)').matches;
 export const pretAAfficher = () => {
   const b = ecartJours(aujourdhui(), SEJOUR.from);
   return EN_LIGNE_HTTPS && b >= 1 && b <= JOURS_AVANT_PRET;

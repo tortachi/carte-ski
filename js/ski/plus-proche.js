@@ -46,7 +46,7 @@ export async function afficherPlusProches() {
   const o = $('#nearOut');
   document
     .querySelectorAll('#nearTabs button')
-    .forEach(b => b.setAttribute('aria-pressed', b.dataset.c === categorieProche));
+    .forEach(b => b.setAttribute('aria-pressed', String(/** @type {any} */ (b).dataset.c === categorieProche)));
   if (!categorieProche) {
     o.innerHTML = '';
     return;
@@ -69,7 +69,7 @@ export async function afficherPlusProches() {
     tree = dijkstra(G, src, [], now, REGLAGES.lvl, { full: true });
   if (categorieProche !== cat0) return;
   const test = CATEGORIES_PROCHES.find(c => c[0] === categorieProche)[2];
-  const L = POINTS.filter(test)
+  const L = POINTS.filter(/** @type {any} */ (test))
     .map(p => {
       let best = Infinity;
       noeudsProches(G, p.x, p.y).forEach(n => {

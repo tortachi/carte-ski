@@ -108,8 +108,8 @@ export function conditionsHTML() {
     <button class="btn ghost w100 mt6" data-tact="sun">Voir sur la carte</button>`;
 }
 document.addEventListener('change', e => {
-  if (!e.target || e.target.id !== 'cT') return;
-  const m = enMinutes(e.target.value);
+  if (!e.target || /** @type {any} */ (e.target).id !== 'cT') return;
+  const m = enMinutes(/** @type {any} */ (e.target).value);
   if (m === null) return;
   HEURE_CONDITIONS = m === heureConditionsParDefaut() ? null : m;
   signaler('aujourdhui');

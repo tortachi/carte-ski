@@ -10,7 +10,7 @@ export function carteInstallation() {
   if (pretAAfficher()) return ''; // déjà dans « Prêt à partir ? »
   if (
     !EN_LIGNE_HTTPS ||
-    navigator.standalone ||
+    /** @type {any} */ (navigator).standalone ||
     matchMedia('(display-mode: standalone)').matches ||
     lire('tvi3.instOk', false)
   )

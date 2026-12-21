@@ -202,8 +202,11 @@ export function installerToucher(V) {
   }
   async function compass() {
     try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) {
-        const r = await DeviceOrientationEvent.requestPermission();
+      if (
+        typeof DeviceOrientationEvent !== 'undefined' &&
+        /** @type {any} */ (DeviceOrientationEvent).requestPermission
+      ) {
+        const r = await /** @type {any} */ (DeviceOrientationEvent).requestPermission();
         if (r !== 'granted') {
           avertir('Boussole refusée');
           return;

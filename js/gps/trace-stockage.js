@@ -29,9 +29,10 @@ const CONSOLIDATION_TRACE = 300000;
 // « enregistrement en cours aujourd'hui » : gardé pour reprendre si Safari recharge l'appli (arrière-plan,
 // manque de mémoire, mise à jour). Contient le jour, pour ne jamais reprendre l'enregistrement de la veille.
 export const CLE_ENREGISTREMENT = 'tvi3.rec';
+let memAvertie = false;
 const memPleine = () => {
-  if (!ecrireTrace.warned) {
-    ecrireTrace.warned = 1;
+  if (!memAvertie) {
+    memAvertie = true;
     avertir('Mémoire du téléphone pleine : supprimez une ancienne journée GPS dans Séjour', true);
   }
 };

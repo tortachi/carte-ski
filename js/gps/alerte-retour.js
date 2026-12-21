@@ -98,8 +98,8 @@ document.addEventListener(
   'pointerdown',
   () => {
     try {
-      if (!AUDIO && (window.AudioContext || window.webkitAudioContext))
-        AUDIO = new (window.AudioContext || window.webkitAudioContext)();
+      if (!AUDIO && (window.AudioContext || /** @type {any} */ (window).webkitAudioContext))
+        AUDIO = new (window.AudioContext || /** @type {any} */ (window).webkitAudioContext)();
       if (AUDIO && AUDIO.state === 'suspended') AUDIO.resume();
     } catch (e) {}
   },

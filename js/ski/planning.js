@@ -202,7 +202,7 @@ export function afficherPlanning() {
       .map(carte)}`;
 }
 document.addEventListener('change', e => {
-  const s = e.target.closest('[data-plan]');
+  const s = /** @type {any} */ (e.target).closest('[data-plan]');
   if (!s) return;
   const m = objet(lire('tvi3.plan', {}));
   if (s.value) m[s.dataset.plan] = s.value;

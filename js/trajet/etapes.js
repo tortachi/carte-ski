@@ -7,6 +7,7 @@ import { PISTES, REGLAGES, REMONTEES } from '../etat.js';
 import { VITESSES } from '../logique/itineraire.js';
 import { nomArret, reseauNavettes, traceNavette } from './navettes.js';
 export function resumerTrajet(G, R) {
+  /** @type {any} */
   const st = [];
   let ski = 0,
     desc = 0,

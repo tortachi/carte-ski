@@ -13,6 +13,7 @@ import { traceNavette } from './navettes.js';
 export function coordonneesTrajet(L) {
   const { G, R } = L;
   const segs = [];
+  /** @type {any} */
   let cur = [];
   for (const j of R.path) {
     const a = G.fr[j],

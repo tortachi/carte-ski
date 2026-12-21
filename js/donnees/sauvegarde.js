@@ -46,7 +46,7 @@ function resumeSauvegarde(data) {
       [J('tvi3.rdv') ? 1 : 0, 'rendez-vous', 'rendez-vous']
     ]
       .filter(x => x[0])
-      .map(([v, a, b]) => `${v} ${v > 1 ? b : a}`)
+      .map(([v, a, b]) => `${v} ${Number(v) > 1 ? b : a}`)
       .join(' · ') || 'aucune donnée'
   );
 }
