@@ -101,10 +101,6 @@ function fermerSchema() {
 }
 const schemaOuvert = () => vue.classList.contains('on');
 
-$('#bSch').onclick = ouvrirSchema;
-$('#xsch').onclick = fermerSchema;
-$('#schIn').onclick = () => zoomer(k * 1.6);
-$('#schOut').onclick = () => zoomer(k / 1.6);
 // Gestes sur le plan : un doigt déplace (défilement fait ici, pas par le navigateur), deux doigts pincent pour
 // zoomer. Le navigateur ne prend rien pour lui (touch-action: none, css/schema.css) : sinon il annulait le pincement
 // dès qu'il défilait. À la fin du pincement, vrai zoom (net) ; pendant le geste, simple mise à l'échelle CSS.
@@ -168,3 +164,10 @@ svg.addEventListener('click', e => {
   ouvrirFiche(/** @type {any} */ (g).dataset.id);
 });
 new ResizeObserver(() => dessin && schemaOuvert() && zoomer(k)).observe(zone);
+// Plan schématique : boutons d'ouverture et de zoom (posés une fois par initialiserSchema(), appelée par js/main.js)
+export function initialiserSchema() {
+  $('#bSch').onclick = ouvrirSchema;
+  $('#xsch').onclick = fermerSchema;
+  $('#schIn').onclick = () => zoomer(k * 1.6);
+  $('#schOut').onclick = () => zoomer(k / 1.6);
+}
