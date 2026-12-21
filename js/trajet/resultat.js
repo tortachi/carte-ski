@@ -202,9 +202,12 @@ ecouter('trajet', calculerTrajet);
 // départ, arrivée ou option changés : le résultat affiché suit, au lieu de garder l'ancien trajet à l'écran
 ecouter('trajet-change', () => $('#rOut .res') && calculerTrajet());
 // carte de secours (js/ouvertures/trajet-ouvertures.js) : trajet avec navette ou train, ou écran SOS
-$('#rOut').addEventListener('click', e => {
-  const b = e.target.closest('[data-ouvtr]');
-  if (!b) return;
-  if (b.dataset.ouvtr === 'bus') calculerTrajet({ bus: true });
-  else $('#sosBtn').click();
-});
+// Résultat du trajet : clic sur les variantes (posé une fois par initialiserResultat(), appelée par js/main.js)
+export function initialiserResultat() {
+  $('#rOut').addEventListener('click', e => {
+    const b = e.target.closest('[data-ouvtr]');
+    if (!b) return;
+    if (b.dataset.ouvtr === 'bus') calculerTrajet({ bus: true });
+    else $('#sosBtn').click();
+  });
+}

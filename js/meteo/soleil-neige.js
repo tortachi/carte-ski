@@ -166,8 +166,11 @@ export function masquerSoleil() {
   });
   if (VUE_3D) VUE_3D.paint();
 }
-$('#sunR').addEventListener('input', e => afficherSoleil(480 + 30 * +e.target.value));
-$('#sunX').onclick = masquerSoleil;
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
 export const changerHEURE_CONDITIONS = v => (HEURE_CONDITIONS = v);
+// Ciel et neige : curseur et fermeture (posés une fois par initialiserSoleilNeige(), appelée par js/main.js)
+export function initialiserSoleilNeige() {
+  $('#sunR').addEventListener('input', e => afficherSoleil(480 + 30 * +e.target.value));
+  $('#sunX').onclick = masquerSoleil;
+}

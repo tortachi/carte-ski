@@ -164,31 +164,6 @@ export function afficherTrajet(o) {
   cadrer(a, b, c, e);
   if (VUE_3D) VUE_3D.paint();
 }
-$('#bannerSt').onclick = () => {
-  const on = $('#rSteps').classList.toggle('on');
-  $('#bannerSt').textContent = on ? 'Masquer' : 'Étapes';
-};
-$('#rSteps').addEventListener('click', e => {
-  const li = e.target.closest('[data-st]');
-  if (!li || !VUE_TRAJET) return;
-  const s = VUE_TRAJET.steps[+li.dataset.st];
-  if (!s.pts || s.pts.length < 2) return;
-  $('#gStep').innerHTML = html`<path class="rtS" d="${cheminSvg([s.pts])}" />`;
-  let a = 1e9,
-    b = 1e9,
-    c = -1e9,
-    d = -1e9;
-  for (let i = 0; i < s.pts.length; i += 2) {
-    a = Math.min(a, s.pts[i]);
-    c = Math.max(c, s.pts[i]);
-    b = Math.min(b, s.pts[i + 1]);
-    d = Math.max(d, s.pts[i + 1]);
-  }
-  const m = Math.max(c - a, d - b) * 0.25 + 15;
-  cadrer(a - m, b - m, c + m, d + m);
-  $('#rSteps').classList.remove('on');
-  $('#bannerSt').textContent = 'Étapes';
-});
 export function montrerTrajet() {
   if (!dernierTrajet) return;
   const { R, S } = dernierTrajet;
@@ -215,3 +190,31 @@ export const changerVUE_TRAJET = v => (VUE_TRAJET = v);
 export let dernierTrajet = null;
 export const changerDernierTrajet = v => (dernierTrajet = v);
 ecouter('carte-bougee', dessinerFleches);
+// Trajet sur la carte : bandeau des étapes (posé une fois par initialiserTrace(), appelée par js/main.js)
+export function initialiserTrace() {
+  $('#bannerSt').onclick = () => {
+    const on = $('#rSteps').classList.toggle('on');
+    $('#bannerSt').textContent = on ? 'Masquer' : 'Étapes';
+  };
+  $('#rSteps').addEventListener('click', e => {
+    const li = e.target.closest('[data-st]');
+    if (!li || !VUE_TRAJET) return;
+    const s = VUE_TRAJET.steps[+li.dataset.st];
+    if (!s.pts || s.pts.length < 2) return;
+    $('#gStep').innerHTML = html`<path class="rtS" d="${cheminSvg([s.pts])}" />`;
+    let a = 1e9,
+      b = 1e9,
+      c = -1e9,
+      d = -1e9;
+    for (let i = 0; i < s.pts.length; i += 2) {
+      a = Math.min(a, s.pts[i]);
+      c = Math.max(c, s.pts[i]);
+      b = Math.min(b, s.pts[i + 1]);
+      d = Math.max(d, s.pts[i + 1]);
+    }
+    const m = Math.max(c - a, d - b) * 0.25 + 15;
+    cadrer(a - m, b - m, c + m, d + m);
+    $('#rSteps').classList.remove('on');
+    $('#bannerSt').textContent = 'Étapes';
+  });
+}

@@ -251,9 +251,9 @@ test('hooks de test : aucun setter « pour les tests » dans js/', () => {
 // Effets de bord à l'import : un gestionnaire posé au niveau du module (ex. $('#x').onclick = …) s'exécute dès
 // que main.js importe le fichier, donc l'ordre des imports compte. Le compte ne doit plus monter ; il baisse en
 // passant chaque module à une fonction initialiser() appelée par main.js (voir le plan de refactoring).
-test('effets de bord à l’import : pas de nouveau gestionnaire posé au niveau du module (17 aujourd’hui)', () => {
+test('effets de bord à l’import : pas de nouveau gestionnaire posé au niveau du module (6 aujourd’hui)', () => {
   const RE = /^(\$\(|document\.|window\.|GRAND_ECRAN\.|SERVICE_WORKER\.)[^=]*\.(on[a-z]+ =|addEventListener\()/;
   let n = 0;
   for (const f of files) for (const l of readFileSync(join(ROOT, f), 'utf8').split('\n')) if (RE.test(l)) n++;
-  assert.ok(n <= 17, `${n} gestionnaires au niveau du module (17 maximum) : passer le nouveau dans initialiser()`);
+  assert.ok(n <= 6, `${n} gestionnaires au niveau du module (6 maximum) : passer le nouveau dans initialiser()`);
 });

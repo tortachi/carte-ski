@@ -191,5 +191,8 @@ export async function chercherMiseAJour() {
     done('Impossible de joindre le site : réessayez plus tard');
   }
 }
-$('#verB').onclick = chercherMiseAJour;
 afficherVersion();
+// Mise à jour : bouton « Version » (posé une fois par initialiserMiseAJour(), appelée par js/main.js)
+export function initialiserMiseAJour() {
+  $('#verB').onclick = chercherMiseAJour;
+}
