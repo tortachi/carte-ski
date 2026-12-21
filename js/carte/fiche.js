@@ -29,7 +29,7 @@ import { afficherEcran } from '../ecrans/navigation.js';
 import { afficherSejour } from '../ecrans/reglages.js';
 import { heureFermeture } from '../logique/itineraire.js';
 import { etatRemontee } from '../ouvertures/etat-ouvertures.js';
-import { blocOuvertureFiche } from '../ouvertures/interface.js';
+import { bandeauAnnuler, blocOuvertureFiche } from '../ouvertures/interface.js';
 import {
   changerMesPoints,
   enregistrerChoix,
@@ -42,7 +42,8 @@ import {
   REGLAGES,
   trouverElement
 } from '../etat.js';
-import { arreterGps, supprimerTrace } from '../gps/suivi.js';
+import { arreterGps, lireTrace, supprimerTrace } from '../gps/suivi.js';
+import { remettreTrace } from '../gps/trace-stockage.js';
 import { afficherTraces, exporterGpx, montrerTrace } from '../gps/traces.js';
 import { basculerDansJournee } from '../meteo/journee.js';
 import { ligneNeige } from '../meteo/soleil-neige.js';
@@ -51,7 +52,7 @@ import { choisirLieuDepuis } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
 import { dessinerFaites } from './dessin.js';
 import { centreDe } from './geometrie.js';
-import { fermerFiche, surligner } from './panneau.js';
+import { fermerFiche, montrerPanneau, surligner } from './panneau.js';
 /* ================= Fiche détail ================= */
 function boutonFavori(id) {
   return html`<button class="btn ghost" data-act="fav" data-id="${id}">
@@ -221,10 +222,8 @@ export function ecrireFiche(id) {
   // « Plus… » reste ouvert quand la fiche se redessine (favori, journée…)
   const more = $('#sheet').classList.contains('on') && $('#sheet').dataset.id === id && $('#sheetBody .plus[open]');
   $('#sheetBody').innerHTML = h;
-  $('#sheet').dataset.id = id;
   if (more && $('#sheetBody .plus')) $('#sheetBody .plus').open = true;
-  $('#sheet').classList.add('on');
-  $('#sheet').setAttribute('aria-hidden', 'false');
+  montrerPanneau(id);
 }
 document.addEventListener('click', e => {
   const b = /** @type {any} */ (e.target).closest('[data-act]');
@@ -298,11 +297,17 @@ document.addEventListener('click', e => {
     exporterGpx(id);
     return;
   } else if (a === 'trkdel') {
+    const points = lireTrace(id);
     supprimerTrace(id);
     afficherTraces();
     afficherCarnet();
     $('#gTrk').innerHTML = '';
-    avertir('Trace supprimée');
+    // un appui à côté de « GPX » ne doit pas faire perdre une journée
+    bandeauAnnuler('Trace supprimée.', () => {
+      remettreTrace(id, points);
+      afficherTraces();
+      afficherCarnet();
+    });
     return;
   } else if (a === 'cshow') {
     const it = trouverElement(id);

@@ -9,6 +9,7 @@ import { lireRendezVousRecu } from './aujourdhui/rendez-vous.js';
 import {
   $,
   afficherErreur,
+  avertir,
   carteSvg,
   choisir,
   EN_LIGNE_HTTPS,
@@ -134,10 +135,11 @@ const lireDonnees = fetch('data.json', { signal: AbortSignal.timeout(20e3) }).th
   return r.json();
 });
 Promise.all([lireDonnees, ouvrirStockage()])
-  .then(([D]) => {
+  .then(([D, stockageLu]) => {
     chargerMeteo();
     try {
       demarrer(D);
+      if (!stockageLu) avertir('Journées GPS illisibles pour le moment : fermez puis rouvrez l’appli', true);
     } catch (e) {
       console.error(e);
       echecDemarrage(true);

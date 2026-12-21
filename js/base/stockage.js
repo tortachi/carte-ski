@@ -89,27 +89,47 @@ async function reouvrir(essai) {
     if (essai < 5) setTimeout(() => reouvrir(essai + 1), 5000 * essai);
   }
 }
-/** @returns {Promise<void>} */
+// Trace présente aux deux endroits (IndexedDB muet la dernière fois : la suite est allée dans localStorage) : tous les
+// points, une fois chacun, avec la file d'attente, qui ne vaut que pour la trace de localStorage.
+function reunirTraces(k, v) {
+  const cleFile = k.replace('tvi3.trk.', 'tvi3.trkq.'),
+    points = s => (Array.isArray(s) ? s.filter(p => Array.isArray(p)) : []),
+    m = new Map();
+  for (const p of [...points(lireJson(gros.get(k))), ...points(lireJson(v)), ...points(lire(cleFile, {}).a)])
+    if (!m.has(p[0])) m.set(p[0], p);
+  return { cleFile, s: JSON.stringify([...m.values()].sort((a, b) => a[0] - b[0])) };
+}
+// Sur iPhone, IndexedDB peut ne jamais répondre : au-delà de ce délai, l'appli démarre sans lui
+const DELAI_IDB = 4000;
+/** @returns {Promise<boolean>} false si les grosses données n'ont pas pu être lues à temps */
 export async function ouvrirStockage() {
-  if (idb || typeof indexedDB === 'undefined') return;
+  if (idb || typeof indexedDB === 'undefined') return true;
   try {
-    const base = await ouvrirBase();
-    const { ks, vs } = await lireToutIdb(base);
+    const lecture = ouvrirBase().then(async base => ({ base, ...(await lireToutIdb(base)) }));
+    const lu = await Promise.race([lecture, new Promise(r => setTimeout(() => r(null), DELAI_IDB))]);
+    if (!lu) {
+      // réponse tardive : ignorée, ce lancement utilise localStorage (réuni au prochain)
+      lecture.then(l => l.base.close()).catch(() => {});
+      return false;
+    }
+    const { base, ks, vs } = lu;
     idb = base;
     ks.forEach((k, i) => gros.set(k, vs[i]));
     // grosses données d'une version précédente, encore dans localStorage : déplacées une fois pour toutes
     for (const k of lsCles())
       if (GROS(k)) {
         const v = localStorage.getItem(k);
-        if (!gros.has(k)) {
-          await idbEcrire(k, v);
-          gros.set(k, v);
-        }
+        // déjà dans IndexedDB : traces réunies ; météo et ouvertures, celle de localStorage est la plus récente
+        const r = gros.has(k) && k.startsWith('tvi3.trk.') ? reunirTraces(k, v) : { cleFile: '', s: v };
+        await idbEcrire(k, r.s);
+        gros.set(k, r.s);
         localStorage.removeItem(k);
+        if (r.cleFile) localStorage.removeItem(r.cleFile);
       }
   } catch (e) {
     idb = null; // IndexedDB refusé : on reste sur localStorage
   }
+  return true;
 }
 // texte enregistré sous la clé k, ou null
 /** @type {(k: string) => string | null} */
@@ -135,6 +155,23 @@ export const ecrireBrut = (k, s) => {
   } catch (e) {
     return false;
   }
+};
+/**
+ * Comme ecrireBrut, en disant aussi quand le texte est vraiment enregistré : IndexedDB écrit en différé, et peut refuser
+ * après coup. fini vaut null si c'est déjà fait (localStorage), sinon une promesse : true enregistré, false refusé.
+ * @type {(k: string, s: string) => { ok: boolean, fini: Promise<boolean> | null }}
+ */
+export const ecrireSuivi = (k, s) => {
+  if (!enIdb(k)) return { ok: ecrireBrut(k, s), fini: null };
+  gros.set(k, s);
+  if (!idb) return { ok: true, fini: Promise.resolve(false) }; // coupure : en mémoire seulement pour l'instant
+  return {
+    ok: true,
+    fini: idbEcrire(k, s).then(
+      () => true,
+      () => (grosErreur(), false)
+    )
+  };
 };
 /** @type {(k: string) => void} */
 export const supprimer = k => {

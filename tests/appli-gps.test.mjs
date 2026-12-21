@@ -496,7 +496,7 @@ test('SOS hors du domaine : position seule, sans piste, remontée ni altitude fa
 
 test('trace GPS : la file des derniers points se fusionne avec la trace complète, sans doublon', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
-  const r = await p.evaluate(() => {
+  const r = await p.evaluate(async () => {
     const d = aujourdhui();
     const pt = i => {
       const [lo, la] = deprojeter(1000 + i * 20, 500000 + i * 20);
@@ -507,6 +507,7 @@ test('trace GPS : la file des derniers points se fusionne avec la trace complèt
     oublierTrace();
     ENREGISTREMENT = true;
     ajouterPoint(pt(0)); // premier point : trace complète écrite tout de suite
+    await new Promise(r => setTimeout(r, 200)); // écriture confirmée
     ajouterPoint(pt(1));
     ajouterPoint(pt(2));
     ecrireFileTrace(); // les derniers points vont dans la file (petite, écrite à part)
@@ -515,7 +516,8 @@ test('trace GPS : la file des derniers points se fusionne avec la trace complèt
       file: JSON.parse(lireBrut('tvi3.trkq.' + d)).a.length,
       fusion: lireTraceStockee(d).length
     };
-    ecrireTrace(); // consolidation : la trace complète reprend tout, la file disparaît
+    ecrireTrace(); // consolidation : la trace complète reprend tout, la file disparaît une fois l'écriture confirmée
+    await new Promise(r => setTimeout(r, 200));
     const apresConsolidation = {
       complete: JSON.parse(lireBrut('tvi3.trk.' + d)).length,
       file: lireBrut('tvi3.trkq.' + d),

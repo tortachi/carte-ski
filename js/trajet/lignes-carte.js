@@ -6,6 +6,7 @@
 import { SAISON } from '../base/saison.js';
 import { ecouter } from '../base/evenements.js';
 import { $, calqueCarte, html } from '../base/outils.js';
+import { montrerPanneau } from '../carte/panneau.js';
 import { reseauOuNul } from './calcul.js';
 import { arretsNavettes, lignesNavettes, libelleArret } from './navettes.js';
 
@@ -35,8 +36,7 @@ ecouter('fiche', id => {
   if (!G || !/^(tr|arr):/.test(id)) return;
   $('#lay').classList.remove('on');
   $('#sheetBody').innerHTML = id.startsWith('tr:') ? ficheLiaison(id) : ficheArret(id);
-  $('#sheet').dataset.id = id;
-  $('#sheet').classList.add('on');
+  montrerPanneau(id);
 });
 
 const ficheLiaison = id => {

@@ -148,6 +148,7 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
 }
 // numéro du dernier calcul lancé : un calcul plus ancien qui finit après lui n'écrit plus à l'écran
 let seqCalcul = 0;
+// renvoie true si un trajet est affiché (sinon, dernierTrajet est encore celui d'avant)
 export async function calculerTrajet(opt) {
   const seq = ++seqCalcul;
   const ski = !!(opt && opt.ski === true),
@@ -197,6 +198,7 @@ export async function calculerTrajet(opt) {
       demarrerGuidage(S.steps, { dst, maxr: lvl, eta: dep + R.t / 60, ski });
     };
   signaler('heure-limite');
+  return true;
 }
 ecouter('trajet', calculerTrajet);
 // départ, arrivée ou option changés : le résultat affiché suit, au lieu de garder l'ancien trajet à l'écran

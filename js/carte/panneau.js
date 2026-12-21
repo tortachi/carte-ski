@@ -21,6 +21,13 @@ export function surligner(id, visible = true) {
 
 export const ouvrirFiche = id => signaler('fiche', id);
 
+// affiche le panneau, une fois son contenu écrit ; id : ce qu'il montre ('' : un simple point de la carte)
+export function montrerPanneau(id) {
+  $('#sheet').dataset.id = id;
+  $('#sheet').classList.add('on');
+  $('#sheet').setAttribute('aria-hidden', 'false');
+}
+
 export function fermerFiche() {
   if (VUE_3D && VUE_3D.sel) VUE_3D.select(null);
   $('#sheet').classList.remove('on');
