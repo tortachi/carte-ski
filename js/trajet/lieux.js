@@ -34,7 +34,6 @@ export let lieuxEnPlus = { from: null, to: null };
 export function remplirLieux() {
   const og = (l, a) =>
     html`<optgroup label="${l}">${a.map(([v, n]) => html`<option value="${v}">${n}</option>`)}</optgroup>`;
-  const home = VILLAGES.find(v => v[0] === REGLAGES.home) || VILLAGES[0];
   const vil = VILLAGES.filter(v => v[0] !== 'valdaille').map(v => ['v:' + v[0], v[1]]);
   const rest = POINTS.filter(o => o.t === 'resto' && !o.vil && o.n)
     .sort((a, b) => a.n.localeCompare(b.n, 'fr'))
@@ -44,18 +43,15 @@ export function remplirLieux() {
     .sort((a, b) => a[0].n.localeCompare(b[0].n, 'fr'));
   const my = mesPoints.map(m => ['m:' + m.id, m.n]);
   const gpsO = GPS_DISPONIBLE ? og('Position', [['gps:', 'Ma position (GPS)']]) : '';
-  for (const w of ['from', 'to', 'day']) {
-    const sel = $(w === 'from' ? '#rFrom' : w === 'to' ? '#rTo' : '#dFrom');
-    if (!sel) continue; // « Ma journée » retirée de Séjour
+  for (const w of ['from', 'to']) {
+    const sel = $(w === 'from' ? '#rFrom' : '#rTo');
     const cur = sel.value;
-    const ex = w === 'day' ? null : lieuxEnPlus[w];
+    const ex = lieuxEnPlus[w];
     sel.innerHTML = html`${
       w === 'to'
         ? brut('<option value="">Choisir l’arrivée…</option>')
-        : w === 'from'
-          ? brut('<option value="">Choisir le départ…</option>')
-          : ''
-    }${w === 'day' ? '' : og('Sur la carte', [['pick:', 'Choisir sur la carte…']])}${ex ? og('Point choisi', [ex]) : ''}${gpsO}${og('Maison', [['home:', w === 'day' ? 'Maison · ' + home[1] : 'Maison']])}${og('Villages', vil)}${og("Restaurants d'altitude", rest)}${og(
+        : brut('<option value="">Choisir le départ…</option>')
+    }${og('Sur la carte', [['pick:', 'Choisir sur la carte…']])}${ex ? og('Point choisi', [ex]) : ''}${gpsO}${og('Maison', [['home:', 'Maison']])}${og('Villages', vil)}${og("Restaurants d'altitude", rest)}${og(
       'Haut des remontées',
       tops.map(([l, i]) => ['lt:' + i, l.n + ' (haut, ' + l.top + ' m)'])
     )}${og(

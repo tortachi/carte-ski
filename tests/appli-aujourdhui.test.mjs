@@ -166,7 +166,7 @@ test('Aujourd’hui : « Créer le trajet retour » remplit « Aller à… » de
 test('Aujourd’hui : cartes repliables, défilement sans décaler l’écran', async () => {
   const r = await page.evaluate(async () => {
     afficherEcran('vToday');
-    modeIdees('J');
+    ouvrirItineraire();
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 50)));
     return {
       repliables: ['#tdItin', '#tdWx'].map(q => $(q) && $(q).tagName),

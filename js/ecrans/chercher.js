@@ -8,7 +8,7 @@ import { $, cle, distanceTexte, html } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
 import { faites, favoris, mesPoints, PISTES, POINTS, REMONTEES } from '../etat.js';
 import { choisirLieuDepuis, choisirValeur } from '../trajet/lieux.js';
-import { modeIdees } from './idees.js';
+import { ouvrirItineraire } from './itineraire.js';
 import { afficherEcran, ouvrirDepuisCarte, retourCarte } from './navigation.js';
 /* ================= Chercher ================= */
 const ORDRE_PISTES = ['n', 'r', 'f', 'h', 'b', 'v'];
@@ -187,7 +187,7 @@ const actualiser = () => {
 function revenirAuTrajet() {
   const w = choixLieu;
   afficherEcran('vToday'); // remet choixLieu à null
-  modeIdees('A');
+  ouvrirItineraire();
   $(w === 'from' ? '#rFrom' : '#rTo').focus({ preventScroll: true });
 }
 function preparerEcran(w) {

@@ -18,7 +18,7 @@ body:has(#vSos.on) #toast{display:none}body:has(#vMap.on) #toast{right:104px}bod
 #list details.grp{border-bottom:1px solid var(--line)}#list details.grp>summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;list-style:none}#list summary::-webkit-details-marker{display:none}#list summary h3{margin:0}
 #list summary::after{content:"▾";color:var(--mute);font-size:20px}#list details[open]>summary::after{transform:rotate(180deg)}#list .item:last-child{border-bottom:0}
 #vList .between{margin-bottom:8px}.listn{margin:0}.listn:empty{display:none}#vList.choix .tg{display:none}
-.item .nm{min-height:44px}.itp li>a{display:inline-block;padding:9px 0}
+.item .nm{min-height:44px}
 #rOpt{margin:0}#rOptSum{font-weight:500;font-size:14px}.fld .tg{display:grid;place-items:center}
 .danger{display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.danger .btn{flex:none;color:var(--rouge);border-color:var(--rouge)}
 

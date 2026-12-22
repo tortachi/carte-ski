@@ -41,7 +41,6 @@ import { PLAN_JONCTIONS, SENTIERS_PIETONS, VILLAGES } from '../base/plan-officie
  * @property {number} [joins] voir ReseauBrut
  * @property {Grille} [grid] grille de recherche, créée au premier besoin (grilleDe)
  * @property {Grille} [gridRelies] la même, sans les bouts reliés à rien (noeudsRelies)
- * @property {Map<number, Set<number>>} [pn] nœuds de chaque piste, créés au premier besoin (noeudSurPiste)
  * @property {{ cnt: Int32Array, ix: Int32Array }} [rin] arêtes entrantes, créées au premier besoin (retourPossible)
  * @property {Object<string, Uint8Array>} [ret] retours possibles déjà calculés (js/trajet/calcul.js)
  */
@@ -313,37 +312,6 @@ export const noeudsDepart = (G, x, y) => {
   const c = noeudsProches(G, x, y, true);
   return c.filter(n => G.Z[n] - G.Z[c[0]] <= MONTEE_MAX);
 };
-// Nœud de la piste pi le plus proche de (x, y) ; à défaut, le nœud le plus proche
-/**
- * @param {Reseau} G
- * @param {number} pi indice de la piste
- * @param {number} x
- * @param {number} y
- * @returns {number} nœud de la piste le plus proche du point (du réseau entier si la piste n'en a pas)
- */
-export function noeudSurPiste(G, pi, x, y) {
-  if (!G.pn) {
-    G.pn = new Map();
-    for (let j = 0; j < G.ty.length; j++)
-      if (G.ty[j] === 0) {
-        const r = G.rf[j];
-        if (!G.pn.has(r)) G.pn.set(r, new Set());
-        G.pn.get(r).add(G.fr[j]).add(G.to[j]);
-      }
-  }
-  const S = G.pn.get(pi);
-  if (!S) return noeudProche(G, x, y);
-  let b = -1,
-    bd = 1e18;
-  for (const n of S) {
-    const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
-    if (d < bd) {
-      bd = d;
-      b = n;
-    }
-  }
-  return b;
-}
 // Nœuds d'arrivée d'un village (identifiant de VILLAGES, ex. 'lac') : le bas de ses remontées
 /**
  * @param {Reseau} G

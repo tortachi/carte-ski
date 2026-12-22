@@ -25,7 +25,6 @@ export let HEURE_SOLEIL = null,
   MA_POSITION = null,
   DERNIERE_POSITION = null,
   DERNIERE_PRECISE = null,
-  JOURNEE,
   GUIDAGE = null,
   FAITES_LE = {};
 export let faites, favoris, mesPoints, filtres, fondCarte, REGLAGES;
@@ -158,7 +157,6 @@ export const enregistrerChoix = () => {
 };
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
-export const changerJOURNEE = v => (JOURNEE = v);
 export const changerFAITES_LE = v => (FAITES_LE = v);
 export const changerGUIDAGE = v => (GUIDAGE = v);
 export const changerMA_POSITION = v => {
@@ -191,8 +189,6 @@ export const trouverElement = id =>
 export let VUE_3D = null;
 export const changerVUE_3D = v => (VUE_3D = v);
 // idée de journée proposée en tête de l'écran « Aujourd'hui » (retirée de la liste des idées)
-export let IDEE_DU_JOUR = null;
-export const changerIDEE_DU_JOUR = v => (IDEE_DU_JOUR = v);
 // vrai quand l'appli a été ouverte par un lien de rendez-vous (voir aujourdhui/rendez-vous.js)
 export let RENDEZ_VOUS_RECU = false;
 export const changerRENDEZ_VOUS_RECU = v => (RENDEZ_VOUS_RECU = v);

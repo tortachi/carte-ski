@@ -13,7 +13,7 @@ import {
   squelette
 } from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
-import { modeIdees } from '../ecrans/idees.js';
+import { ouvrirItineraire } from '../ecrans/itineraire.js';
 import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
 import {
   CARTE_HAUTEUR,
@@ -122,7 +122,7 @@ export function allerAuPlusProche(id) {
   choisirLieuDepuis('to', id);
   changerDepart(minutesMaintenant());
   afficherEcran('vToday');
-  modeIdees('A');
+  ouvrirItineraire();
   // pas de trajet (on y est déjà, GPS imprécis…) : le message reste à l'écran, pas l'ancien trajet sur la carte
   calculerTrajet().then(ok => ok && montrerTrajet());
 }

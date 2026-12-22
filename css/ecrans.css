@@ -27,7 +27,7 @@ select,input[type=time],input[type=date],input[type=search],input[type=text]{hei
 h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600}/* iPhone : sans « appearance:none », un champ heure ou date garde sa largeur à lui et déborde sur le bouton voisin */
 input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-inline-size:0}input[type=time],input[type=date]{line-height:42px;padding-block:0}input::-webkit-date-and-time-value{text-align:left;line-height:inherit;margin:0}
 .chk input{width:22px;height:22px;flex:none}
-.tl{list-style:none;margin:10px 0;padding:0}.tl li{display:grid;grid-template-columns:3.4em 26px minmax(0,1fr);gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid var(--line)}.tl .h{font:700 16px "Barlow Condensed"}.tl small{display:block;color:var(--mute);font-size:14px}
+
 .wx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.wx div{background:var(--snow);border-radius:14px;padding:8px}.wx b{display:block;font:700 24px/1 "Barlow Condensed"}.wx small{display:block;color:var(--mute);font-size:12px}
 .hr{display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}.hr div{flex:none;width:52px;text-align:center;background:var(--snow);border-radius:10px;padding:4px 2px;font-size:12px}.hr b{display:block;font-size:14px}
 .snow{font:600 12px Barlow;border-radius:10px;padding:2px 7px;color:#111;white-space:nowrap}
@@ -45,7 +45,7 @@ input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;displa
 .steps li .ic2{width:26px;height:26px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex:none}
 .steps li .ic2.bg-bus{font-size:12px}
 .warn{background:#ffe7c2;color:#5a3300;border-radius:10px;padding:10px 12px;font-weight:600;font-size:16px;margin:8px 0}
-.itp{list-style:none;padding:0;margin:6px 0 12px}.itp li{padding:3px 0}.itp small{color:var(--mute)}
+
 #bannerSub{font-weight:500;font-size:14px;opacity:.85;margin-top:2px}
 .banner #bannerSt{background:#fff;color:#111}
 .rsteps{position:absolute;left:var(--bordg);right:var(--bordd);top:124px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-overlay);max-height:46%;overflow:auto;display:none;padding:4px 10px}

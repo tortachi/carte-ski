@@ -1,10 +1,9 @@
 /*
- * Écran « Aujourd'hui » : idée de journée, ordre des cartes selon l'heure, boutons.
+ * Écran « Aujourd'hui » : ordre des cartes selon l'heure, boutons.
  */
 import { departParDefaut } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
 import { $, avertir, brut, EN_LIGNE_HTTPS, faireDefilerVers, GPS_DISPONIBLE, html } from '../base/outils.js';
-import { IDEES } from '../base/plan-officiel.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui, DECALAGE_ESSAI, minutesMaintenant } from '../base/temps.js';
 import { afficherHorsLigne } from '../carte/fonds.js';
@@ -13,33 +12,18 @@ import { preparerEssai } from '../donnees/essai.js';
 import { gererRetour } from '../donnees/retour.js';
 import { exporterSauvegarde } from '../donnees/sauvegarde.js';
 import { appliquerGants } from '../ecrans/affaires.js';
-import { modeIdees } from '../ecrans/idees.js';
+import { ouvrirItineraire } from '../ecrans/itineraire.js';
 import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
-import {
-  changerIDEE_DU_JOUR,
-  faites,
-  FAITES_LE,
-  GRAND_ECRAN,
-  JOURNEE,
-  MA_POSITION,
-  PANNEAU,
-  parId,
-  PISTES,
-  REGLAGES,
-  RENDEZ_VOUS_RECU,
-  SEJOUR
-} from '../etat.js';
+import { FAITES_LE, GRAND_ECRAN, MA_POSITION, PANNEAU, PISTES, RENDEZ_VOUS_RECU, SEJOUR } from '../etat.js';
 import { preparerRetour } from '../gps/alerte-retour.js';
 import { demarrerGps, suiviGps } from '../gps/suivi.js';
 import { joursAvecTrace } from '../gps/traces.js';
-import { optimiserJournee } from '../meteo/journee-calcul.js';
 import { alertesMeteo, libelleTemps, METEO, telechargerMeteo, valeurMeteo } from '../meteo/meteo.js';
 import { carteLiaisonsVent } from '../ouvertures/interface.js';
 import { meteoCouvre } from '../resume/fraicheur.js';
 import { afficherDerniereDescente, calculerDerniereDescente } from '../ski/derniere-descente.js';
-import { joursSejour, planifierJour, preparerPlanning, raisonSecteur } from '../ski/planning.js';
 import { afficherPlusProches, allerAuPlusProche, categorieProche, changerCategorieProche } from '../ski/plus-proche.js';
-import { boutonLocaliser, reseauOuNul } from '../trajet/calcul.js';
+import { reseauOuNul } from '../trajet/calcul.js';
 import { calculerTrajet } from '../trajet/resultat.js';
 import {
   calculerHeureLimite,
@@ -48,15 +32,7 @@ import {
   positionPerimee,
   textePerimee
 } from './heure-limite.js';
-import {
-  carteJour,
-  carteMeteoJour,
-  ecartJours,
-  enteteJour,
-  ideeDuJour,
-  listePistesIdee,
-  momentDeLaJournee
-} from './cartes.js';
+import { carteJour, carteMeteoJour, ecartJours, enteteJour, momentDeLaJournee } from './cartes.js';
 import { afficherInstallation, etiquetteReseau } from './installation.js';
 import { cartePret, pretGps, verifierPret } from './pret.js';
 import {
@@ -70,44 +46,6 @@ import {
   rendezVousAVenir,
   rendezVousRecu
 } from './rendez-vous.js';
-function carteIdee() {
-  changerIDEE_DU_JOUR(null);
-  const d = aujourdhui(),
-    P = joursSejour().includes(d) && preparerPlanning()[d],
-    week = brut('<button class="lnk plnk" data-tact="plansee">Planning de la semaine ›</button>');
-  if (P) {
-    const t = P.S.it && IDEES.find(x => x.id === P.S.it),
-      ok = t && REGLAGES.lvl >= 2 && (t.lvl === 'r' || REGLAGES.lvl >= 3),
-      // « Le grand tour Val ↔ Tignes » sous « Grand tour Val ↔ Tignes » : même nom, on ne le répète pas
-      nm = x =>
-        x
-          .toLowerCase()
-          .replace(/^(le|la|les|l') ?/, '')
-          .trim(),
-      same = ok && nm(t.n) === nm(P.S.n);
-    if (ok) changerIDEE_DU_JOUR(t.id);
-    return html`<p class="small m0">${P.manual ? 'Secteur choisi dans le planning :' : "Proposition de l'appli :"}</p>
-      <p class="pick">${P.S.n}</p>
-      <p class="small mt0">${P.manual ? '' : raisonSecteur(P.S, P.w)}</p>
-      ${ok ? html`${same ? '' : html`<p class="m600 small">Idée : ${t.n}</p>`}${listePistesIdee(t)}` : ''}
-      <div class="row">
-        <button class="btn acc" data-tact="planday" data-id="${P.S.id}">
-          ${ok ? 'Calculer cette journée' : 'Préparer la journée'}
-        </button>
-      </div>
-      ${week}`;
-  }
-  if (REGLAGES.lvl < 2)
-    return html`<p class="small mt0">L'appli peut choisir des pistes de votre niveau selon le soleil et la neige.</p>
-      <div class="row"><button class="btn acc" data-tact="sugg">Me proposer une journée</button></div>`;
-  const { t, windy } = ideeDuJour();
-  changerIDEE_DU_JOUR(t.id);
-  return html`<p class="small m0">Proposition de l'appli :</p>
-    <p class="pick">${t.n}</p>
-    <p class="small mt0">${t.d}${windy ? " Choisie à l'abri du vent." : ''}</p>
-    ${listePistesIdee(t)}
-    <div class="row"><button class="btn acc" data-act="it" data-id="${t.id}">Calculer cette journée</button></div>`;
-}
 function carteResume() {
   const t = aujourdhui(),
     last = ecartJours(SEJOUR.to, t);
@@ -119,20 +57,6 @@ function carteResume() {
       '<p>Une image avec la carte de vos traces, le dénivelé de chaque jour, vos records et vos défis, prête à envoyer.</p><button class="btn acc w100" data-tact="resume">Créer l\'image du séjour</button>'
     )
   );
-}
-// « Ma journée » (planificateur fixe de l'onglet) : l'idée du jour tant que rien n'est prévu, et son résumé dans le titre
-function carteMesPoints() {
-  const box = $('#tdIdeaBox');
-  if (!box) return;
-  const L = JOURNEE.list.map(id => parId[id]).filter(Boolean),
-    fm = boutonLocaliser();
-  if (L.length) changerIDEE_DU_JOUR(null);
-  box.innerHTML = L.length ? '' : html`${carteIdee()}${fm ? html`<div class="row">${fm}</div>` : ''}`;
-  const sum = $('#tdDaySum');
-  if (sum)
-    sum.textContent = L.length
-      ? `· ${L.length} piste${L.length > 1 ? 's' : ''}${L.every(p => faites.has(p.id)) ? ' ✓' : ''}`
-      : '· rien de prévu';
 }
 // Météo en une ligne en haut de l'onglet ; toucher ouvre la carte Météo complète
 function ligneMeteoJour() {
@@ -212,22 +136,6 @@ document.addEventListener('click', e => {
     afficherDerniereDescente();
     return;
   }
-  if (a === 'planday') {
-    planifierJour(b.dataset.id);
-    return;
-  }
-  if (a === 'plansee') {
-    afficherEcran('vMe');
-    setTimeout(() => {
-      const g = $('#sPlan');
-      if (g) {
-        const d = g.querySelector(':scope > details');
-        if (d) d.open = true;
-        faireDefilerVers(g);
-      }
-    }, 60);
-    return;
-  }
   if (a === 'bk') {
     exporterSauvegarde(b);
     return;
@@ -266,7 +174,7 @@ document.addEventListener('click', e => {
       faireDefilerVers(w);
     }
   } else if (a === 'homego') {
-    modeIdees('A');
+    ouvrirItineraire();
     if (!positionConnue()) {
       $('#rOut').innerHTML = brut(
         '<div class="warn">Pas encore de position : le GPS la fournit dès qu’il capte, puis touchez « Créer le trajet retour ».</div>'
@@ -284,15 +192,6 @@ document.addEventListener('click', e => {
     }
     preparerRetour(departParDefaut());
     calculerTrajet();
-  } else if (a === 'day') {
-    afficherEcran('vMe');
-    modeIdees('J');
-    if (JOURNEE.list.length) optimiserJournee();
-  } else if (a === 'sugg') {
-    afficherEcran('vMe');
-    modeIdees('J');
-    $('#dSugg')?.click();
-    optimiserJournee();
   } else if (a === 'gps') {
     if (suiviGps === null) demarrerGps();
     b.disabled = true;
@@ -356,11 +255,8 @@ export function preparerAujourdhui() {
   } catch (e) {}
 }
 quandEcran('vToday', afficherAujourdhui);
-// redessiner l'écran s'il est affiché, quand la météo, la journée prévue, un rendez-vous… changent
+// redessiner l'écran s'il est affiché, quand la météo, un rendez-vous… changent
 ecouter('aujourdhui', () => {
   if ($('#vToday').classList.contains('on') && PISTES.length) afficherAujourdhui();
-  if ($('#vMe').classList.contains('on') && PISTES.length) carteMesPoints();
 });
-// « Ma journée » vit dans Séjour : son idée du jour et son résumé se mettent à jour à l'ouverture de Séjour
-quandEcran('vMe', carteMesPoints);
 quandEcran('vMe', afficherInstallation);
