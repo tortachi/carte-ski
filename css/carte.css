@@ -73,7 +73,11 @@ main{flex:1;position:relative;overflow:hidden}
 .poi{cursor:pointer}
 .ic circle{stroke:var(--snow);stroke-width:2}
 .ic text{font:700 10px Barlow;fill:#fff;pointer-events:none}
-#gBg image{pointer-events:none}.bord0,.bord1,.bord2,.bord3{stop-color:var(--snow)}.bord1{stop-opacity:.88}.bord2{stop-opacity:.35}.bord3{stop-opacity:0}
+/* autour du fond de carte : sa couleur moyenne (--terre), passée par la même transparence que lui (.bg-plan, .bg-ortho) */
+#map{--terre:#e0e2e1;--autour:light-dark(color-mix(in srgb,var(--terre) 85%,var(--snow)),color-mix(in srgb,var(--terre) 55%,var(--snow)))}
+#map.photo{--terre:#93938a;--autour:color-mix(in srgb,var(--terre) 95%,var(--snow))}
+.autour{fill:var(--autour)}.dessous{fill:var(--snow)}.dessous,#gBg rect{shape-rendering:crispEdges}
+#gBg image{pointer-events:none}.bord0,.bord1,.bord2,.bord3{stop-color:var(--terre)}.bord1{stop-opacity:.88}.bord2{stop-opacity:.35}.bord3{stop-opacity:0}
 /* carte vue de loin : icône qui cacherait un nom de village ou une autre icône (desencombrer, js/carte/dessin.js) */
 .poi.serre{display:none}
 .bg-plan{opacity:.85}

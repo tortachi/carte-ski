@@ -1,7 +1,7 @@
 /*
  * Carte 2D : dessin des pistes, remontées et points dans le SVG, tracés et repères.
  */
-import { TYPES_POINTS, VILLAGES_CARTE } from '../base/constantes.js';
+import { CADRE_FOND, TYPES_POINTS, VILLAGES_CARTE } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
 import { $, calqueCarte, carteSvg, chevauche, html } from '../base/outils.js';
 import {
@@ -86,12 +86,17 @@ export function dessiner() {
       y="${CARTE_Y - 3000}"
       width="${CARTE_LARGEUR + 6000}"
       height="${CARTE_HAUTEUR + 6000}"
-      fill="var(--snow)"
-    /><g id="gBg"></g><g id="gSun"></g><g id="gP">${pist}</g><g id="gDone"></g><g id="gL">${lifts}</g><g id="gRoute"></g
-    ><g id="gLab">${lab}</g><g id="gPoi"></g><g id="gTrk"></g><g id="gMe"></g>`;
+      class="autour"
+    />${dessousDuFond()}<g id="gBg"></g><g id="gSun"></g><g id="gP">${pist}</g><g id="gDone"></g><g id="gL">${lifts}</g
+    ><g id="gRoute"></g><g id="gLab">${lab}</g><g id="gPoi"></g><g id="gTrk"></g><g id="gMe"></g>`;
   ETIQUETTES.forEach((l, i) => (l.el = calqueCarte.querySelector(`[data-li="${i}"]`)));
   dessinerPoints();
   dessinerFaites();
+}
+// Uni sous le fond de carte (un peu transparent), de la même taille que ses bords fondus
+function dessousDuFond() {
+  const [x, y, l, h] = CADRE_FOND;
+  return html`<rect class="dessous" x="${x}" y="${y}" width="${l}" height="${h}" />`;
 }
 function groupePoint(o, cls) {
   const [c, t] =
