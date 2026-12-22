@@ -377,3 +377,43 @@ test('iPhone : si l’appli passe sous la barre d’état, le titre descend sous
   await p.close();
   assert.deepEqual(r, [6, 36]);
 });
+
+test('journal : le style qu’iOS pose dans ses listes déroulantes est ignoré, celui de l’appli est noté', async () => {
+  const { page: p } = await ouvrir({});
+  const r = await p.evaluate(() => {
+    localStorage.removeItem('tvi3.err');
+    const bloquer = (balise, style) => {
+      const e = document.createElement(balise);
+      document.body.append(e);
+      if (style) e.style.color = 'red';
+      e.dispatchEvent(
+        new SecurityPolicyViolationEvent('securitypolicyviolation', {
+          bubbles: true,
+          composed: true,
+          violatedDirective: 'style-src-attr',
+          effectiveDirective: 'style-src-attr',
+          blockedURI: 'inline',
+          documentURI: location.href,
+          originalPolicy: '',
+          disposition: 'enforce',
+          statusCode: 200
+        })
+      );
+      e.remove();
+      return JSON.parse(localStorage.getItem('tvi3.err') || '[]').length;
+    };
+    return [bloquer('select', false), bloquer('select', true), bloquer('p', false)];
+  });
+  await p.close();
+  assert.deepEqual(r, [0, 1, 2]);
+});
+
+test('en-tête : le titre n’est pas coupé en bas (« g » de Tignes)', async () => {
+  const { page: p } = await ouvrir({});
+  const r = await p.evaluate(() => {
+    const h = $('header h1');
+    return h.scrollHeight <= h.clientHeight;
+  });
+  await p.close();
+  assert.equal(r, true);
+});
