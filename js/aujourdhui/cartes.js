@@ -18,11 +18,10 @@ import {
   POINTS_METEO,
   valeurMeteo
 } from '../meteo/meteo.js';
-import { conditionsHTML } from '../meteo/soleil-neige.js';
 import { ligneFraicheur, meteoCouvre, meteoTropVieille } from '../resume/fraicheur.js';
 import { meteoDemainHTML } from './demain.js';
 /*
- * Écran « Aujourd'hui » (et mise en page grand écran) : en-tête, météo, où skier, retour à la maison,
+ * Écran « Aujourd'hui » (et mise en page grand écran) : en-tête, météo, retour à la maison,
  * idée du jour, rendez-vous à deux, demain, « Prêt à partir ? », installation, badge hors ligne.
  */
 /* ================= Aujourd'hui + grand écran ================= */
@@ -149,10 +148,6 @@ export const bloc = (t, b, id) =>
     <h4 class="sub">${t}</h4>
     ${b}
   </div>`;
-// Partie « Où skier » (contenu : conditionsHTML, js/meteo/soleil-neige.js)
-export function carteMeilleuresPistes() {
-  return bloc('Où skier', conditionsHTML(), 'tdBest');
-}
 export function ideeDuJour() {
   const ok = IDEES.filter(t => t.lvl === 'r' || REGLAGES.lvl >= 3);
   const windy = METEO && alertesMeteo().some(a => a.startsWith('Rafales'));

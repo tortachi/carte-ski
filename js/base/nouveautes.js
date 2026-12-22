@@ -18,6 +18,15 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-22',
+    points: [
+      'Carte et vue 3D : un bouton « État des pistes » grise les pistes sans remontée ouverte, à l’heure de votre choix.',
+      'Itinéraire : « Maintenant » met l’heure actuelle, même le soir, et ne chevauche plus l’heure de départ.',
+      'Plan schématique : « État des pistes » ne grise plus tout le domaine en pleine journée.',
+      'Aujourd’hui : la partie « Où skier » est retirée.'
+    ]
+  },
+  {
     jour: '2026-12-21',
     points: [
       'Trajet sur la carte : le bandeau orange prend beaucoup moins de place.',

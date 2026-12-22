@@ -35,7 +35,6 @@ import { joursAvecTrace } from '../gps/traces.js';
 import { optimiserJournee } from '../meteo/journee-calcul.js';
 import { alertesMeteo, libelleTemps, METEO, telechargerMeteo, valeurMeteo } from '../meteo/meteo.js';
 import { carteLiaisonsVent } from '../ouvertures/interface.js';
-import { afficherSoleil, changerHEURE_CONDITIONS, minutesConditions } from '../meteo/soleil-neige.js';
 import { meteoCouvre } from '../resume/fraicheur.js';
 import { afficherDerniereDescente, calculerDerniereDescente } from '../ski/derniere-descente.js';
 import { joursSejour, planifierJour, preparerPlanning, raisonSecteur } from '../ski/planning.js';
@@ -51,7 +50,6 @@ import {
 } from './heure-limite.js';
 import {
   carteJour,
-  carteMeilleuresPistes,
   carteMeteoJour,
   ecartJours,
   enteteJour,
@@ -151,19 +149,10 @@ function ligneMeteoJour() {
     ><span aria-hidden="true">›</span>
   </button>`;
 }
-// Dans la carte « Itinéraire » : Où skier et Rentrer à la maison, selon le moment.
-// Le matin, « Rentrer à la maison » est une carte à part, entre « Itinéraire » et la météo.
-const ORDRE_ITIN = {
-  am: ['best'],
-  day: ['best', 'home'],
-  pm: ['home', 'best'],
-  eve: ['home', 'best']
-};
+// « Rentrer à la maison » : dans la carte « Itinéraire », sauf le matin où elle est à part, avant la météo
 let premierAffichageJour = true;
 export function afficherAujourdhui() {
-  const F = { best: carteMeilleuresPistes, home: carteHeureLimite };
-  const slot = momentDeLaJournee(),
-    itin = ORDRE_ITIN[slot];
+  const slot = momentDeLaJournee();
   // les parties que l'utilisateur a dépliées restent dépliées quand l'écran se redessine
   // le bouton qui avait le focus est redessiné : on le lui rend (clavier, lecteur d'écran)
   const actif = $('#vToday').contains(document.activeElement) ? document.activeElement.id : '';
@@ -174,7 +163,7 @@ export function afficherAujourdhui() {
   ].map(d => d.id);
   $('#tdTop').innerHTML =
     html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteResume()}`;
-  $('#tdItinOut').innerHTML = html`${itin.map(k => F[k]())}`;
+  $('#tdItinOut').innerHTML = slot === 'am' ? '' : carteHeureLimite();
   $('#tdHomeOut').innerHTML = slot === 'am' ? carteHeureLimite(true) : '';
 
   // la météo : après la carte « Itinéraire » (et « Rentrer à la maison » le matin), sauf le soir où elle passe devant
@@ -269,14 +258,8 @@ document.addEventListener('click', e => {
     return;
   }
   if (a === 'wx') telechargerMeteo(true);
-  else if (a === 'ctnow') {
-    changerHEURE_CONDITIONS(null);
-    afficherAujourdhui();
-  } else if (a === 'sos') afficherEcran('vSos');
-  else if (a === 'sun') {
-    afficherEcran('vMap');
-    afficherSoleil(minutesConditions());
-  } else if (a === 'wxgo') {
+  else if (a === 'sos') afficherEcran('vSos');
+  else if (a === 'wxgo') {
     const w = $('#tdWx');
     if (w) {
       if (w.tagName === 'DETAILS') w.open = true;

@@ -41,7 +41,6 @@ nav button[aria-current=page] svg{stroke:var(--acc)}
 /* la dernière carte reste accessible au-dessus de la barre d'onglets et des messages */
 #vToday,#vMe,#vList{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 details.more{margin-top:6px;border-top:1px solid var(--line)}details.more>summary{cursor:pointer;list-style:none;font-weight:600;padding:10px 0;min-height:44px;color:var(--ink)}details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:"▸ ";color:var(--mute)}details.more[open]>summary::before{content:"▾ "}
-.cthead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}.cthead input{width:9em;flex:none;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
 .tdwx{display:grid;grid-template-columns:minmax(0,1fr) 3em;column-gap:8px;padding:6px 0;border-bottom:1px solid var(--line);align-items:baseline}
 .tdwx span{font-weight:600;font-size:16px}.tdwx b{font:700 24px/1 "Barlow Condensed";text-align:right}.tdwx small{grid-column:1/-1;color:var(--mute);font-size:14px}
 button.stat{font:inherit;color:#fff;cursor:pointer}
@@ -105,8 +104,6 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 .stats>p{grid-column:1/-1;margin:0}
 /* filtres « le plus proche » : pastille au-dessus du nom, le nom tient sur une ligne */
 #nearTabs button{flex-direction:column;justify-content:center;gap:4px;height:auto;min-height:60px;padding:6px 2px;font-size:14px}#nearTabs .pastille{margin:0}
-.cthead .btn{flex:none}
-
 .fiche-sec>.btn{flex:1 1 0;min-width:0}
 /* Mon séjour : plus compact, sans rien retirer (espaces resserrés, carte et réglages plus denses) */
 #vMe .card{padding:10px 12px;margin-bottom:8px}
