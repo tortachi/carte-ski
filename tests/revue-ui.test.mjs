@@ -213,3 +213,41 @@ test('État des pistes : le même sur la carte, le plan schématique et la vue 3
   await p.close();
   assert.deepEqual(errors, []);
 });
+
+test('Chercher : l’icône de chaque raccourci « le plus proche » est au-dessus de son nom, centrée', async () => {
+  const { page: p } = await ouvrir({});
+  const ecarts = await p.evaluate(() => {
+    afficherEcran('vList');
+    return [...document.querySelectorAll('#nearTabs button')].map(b => {
+      const i = b.querySelector('.pastille').getBoundingClientRect(),
+        c = b.getBoundingClientRect(),
+        r = document.createRange();
+      r.selectNodeContents(b.lastChild);
+      return {
+        dessus: i.bottom <= r.getBoundingClientRect().top + 2,
+        centre: Math.abs(i.left + i.width / 2 - c.left - c.width / 2) < 1.5
+      };
+    });
+  });
+  await p.close();
+  assert.equal(ecarts.length, 4);
+  for (const e of ecarts) assert.deepEqual(e, { dessus: true, centre: true });
+});
+
+test('iPhone, appli installée : hauteur entière et bande fixe unie derrière la barre d’état', async () => {
+  const { page: p } = await ouvrir({});
+  const r = await p.evaluate(() => {
+    const regles = [...document.styleSheets].flatMap(f => [...f.cssRules]);
+    const b = getComputedStyle($('.barre-etat'));
+    return {
+      plein: regles.some(
+        x => x instanceof CSSMediaRule && /standalone/.test(x.conditionText) && /height:\s*100vh/.test(x.cssText)
+      ),
+      position: b.position,
+      memeCouleur: b.backgroundColor === getComputedStyle($('header')).backgroundColor,
+      hauteur: b.height // sans encoche : rien
+    };
+  });
+  await p.close();
+  assert.deepEqual(r, { plein: true, position: 'fixed', memeCouleur: true, hauteur: '0px' });
+});
