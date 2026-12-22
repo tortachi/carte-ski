@@ -65,6 +65,11 @@ export function serve({ rewrite } = {}) {
       resolve({
         url: `http://127.0.0.1:${srv.address().port}/`,
         close: () => srv.close(),
+        // panne franche : plus aucune connexion, même déjà ouverte (téléphone en mode avion)
+        couper: () => {
+          srv.close();
+          srv.closeAllConnections();
+        },
         sansReponse: () => muettes
       })
     );
