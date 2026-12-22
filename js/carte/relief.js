@@ -36,19 +36,16 @@ export async function altitudes() {
   if (!ALTITUDES) ALTITUDES = await chargerAltitudes();
   return ALTITUDES;
 }
-export const altitudeEn = (x, y) => {
-  if (!ALTITUDES) return 0;
+// Valeur d'une grille de LARGEUR_RELIEF × HAUTEUR_RELIEF au point (x, y) : moyenne pondérée des quatre cases voisines
+export function interpoler(grille, x, y) {
   const c = Math.max(0, Math.min(LARGEUR_RELIEF - 1.001, ((x - X_OUEST) / (X_EST - X_OUEST)) * (LARGEUR_RELIEF - 1))),
     r = Math.max(0, Math.min(HAUTEUR_RELIEF - 1.001, ((y - Z_NORD) / (Z_SUD - Z_NORD)) * (HAUTEUR_RELIEF - 1)));
-  const c0 = c | 0,
-    r0 = r | 0,
-    fc = c - c0,
-    fr = r - r0,
-    g = (a, b) => ALTITUDES[b * LARGEUR_RELIEF + a] / 10;
+  const i = (r | 0) * LARGEUR_RELIEF + (c | 0),
+    fc = c % 1,
+    fr = r % 1;
   return (
-    g(c0, r0) * (1 - fc) * (1 - fr) +
-    g(c0 + 1, r0) * fc * (1 - fr) +
-    g(c0, r0 + 1) * (1 - fc) * fr +
-    g(c0 + 1, r0 + 1) * fc * fr
+    (grille[i] * (1 - fc) + grille[i + 1] * fc) * (1 - fr) +
+    (grille[i + LARGEUR_RELIEF] * (1 - fc) + grille[i + LARGEUR_RELIEF + 1] * fc) * fr
   );
-};
+}
+export const altitudeEn = (x, y) => (ALTITUDES ? interpoler(ALTITUDES, x, y) / 10 : 0);

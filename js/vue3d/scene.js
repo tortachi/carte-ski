@@ -6,7 +6,16 @@
 import { $ } from '../base/outils.js';
 import { lire } from '../base/stockage.js';
 import { aujourdhui, minutesMaintenant } from '../base/temps.js';
-import { EXAGERATION, HAUTEUR_RELIEF, LARGEUR_RELIEF, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
+import {
+  EXAGERATION,
+  HAUTEUR_RELIEF,
+  interpoler,
+  LARGEUR_RELIEF,
+  X_EST,
+  X_OUEST,
+  Z_NORD,
+  Z_SUD
+} from '../carte/relief.js';
 import { HEURE_SOLEIL } from '../etat.js';
 import { positionSoleil } from '../logique/soleil.js';
 import { CLE_QUALITE_3D } from './commun.js';
@@ -77,20 +86,6 @@ export function installerScene(V) {
     sun.position.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
   }
   sunLight();
-  const hAt = (x, z) => {
-    const c = Math.max(0, Math.min(LARGEUR_RELIEF - 1.001, ((x - X_OUEST) / (X_EST - X_OUEST)) * (LARGEUR_RELIEF - 1))),
-      r = Math.max(0, Math.min(HAUTEUR_RELIEF - 1.001, ((z - Z_NORD) / (Z_SUD - Z_NORD)) * (HAUTEUR_RELIEF - 1)));
-    const c0 = c | 0,
-      r0 = r | 0,
-      fc = c - c0,
-      fr = r - r0,
-      g = (a, b) => (H[b * LARGEUR_RELIEF + a] / 100) * EXAGERATION;
-    return (
-      g(c0, r0) * (1 - fc) * (1 - fr) +
-      g(c0 + 1, r0) * fc * (1 - fr) +
-      g(c0, r0 + 1) * (1 - fc) * fr +
-      g(c0 + 1, r0 + 1) * fc * fr
-    );
-  };
+  const hAt = (x, z) => (interpoler(H, x, z) / 100) * EXAGERATION;
   Object.assign(V, { R, TH, TW, ac, cam, cv, cx, hAt, on, phone, sc, tc, tex });
 }

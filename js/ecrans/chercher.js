@@ -75,7 +75,10 @@ function listeVide(q, filtre) {
     </div>
   </div>`;
 }
+let listeARefaire = false; // demandée pendant que l'écran Chercher est caché : faite à son ouverture
 export function afficherListe() {
+  listeARefaire = !$('#vList').classList.contains('on');
+  if (listeARefaire) return;
   if (!$('#kind').options.length) remplirMenuAfficher();
   const q = cle($('#q').value || '');
   const m = s => cle(s || '').includes(q);
@@ -197,6 +200,7 @@ function preparerEcran(w) {
 }
 // écran quitté sans choisir (onglet, bouton retour du téléphone) : il redevient l'écran Chercher
 ecouter('ecran', pv => pv !== 'vList' && choixLieu && preparerEcran(null));
+ecouter('ecran', pv => pv === 'vList' && listeARefaire && afficherListe());
 ecouter('liste', afficherListe);
 // Recherche : champs, liste et boutons, posés une fois par initialiserChercher() (appelée par js/main.js)
 export function initialiserChercher() {

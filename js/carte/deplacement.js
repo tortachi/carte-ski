@@ -54,6 +54,7 @@ export function ajusterTextes() {
   carteSvg.style.setProperty('--lfv', (17 * u).toFixed(3) + 'px');
   carteSvg.style.setProperty('--lsv', (4 * u * f).toFixed(3) + 'px');
 }
+let echelleAppliquee = ''; // zoom, rotation et taille d'écran pour lesquels icônes et étiquettes sont déjà réglées
 export const appliquerVue = () => {
   calqueCarte.setAttribute(
     'transform',
@@ -64,6 +65,10 @@ export const appliquerVue = () => {
       imageDemandee = 0;
       carteSvg.classList.toggle('k3', zoom >= 3.2 && zoom < 7);
       carteSvg.classList.toggle('k4', zoom >= 7);
+      // un simple déplacement ne change ni la taille ni le sens des icônes : rien à réécrire (carte plus fluide)
+      const echelle = `${zoom} ${rotation} ${unite()}`;
+      if (echelle === echelleAppliquee) return;
+      echelleAppliquee = echelle;
       ajusterIcones();
       ajusterTextes();
     });

@@ -244,20 +244,3 @@ export function masqueRemontees(remontees, retenus) {
   });
   return M;
 }
-
-/**
- * Le trajet (liste d'arêtes du réseau) passe-t-il par une remontée désormais fermée ? Renvoie l'indice
- * de la première remontée fermée rencontrée à partir de l'étape « depuis », ou -1.
- * @param {{ ty: ArrayLike<number>, rf: ArrayLike<number> }} G réseau (types et références des arêtes)
- * @param {number[]} chemin arêtes du trajet
- * @param {number} depuis indice de l'étape en cours dans chemin
- * @param {MasqueRemontees} M
- */
-export function remonteeFermeeSurTrajet(G, chemin, depuis, M) {
-  for (let k = Math.max(0, depuis); k < chemin.length; k++) {
-    const j = chemin[k],
-      t = G.ty[j];
-    if ((t === 1 || t === 3) && M.fermee[G.rf[j]]) return G.rf[j];
-  }
-  return -1;
-}
