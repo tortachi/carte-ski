@@ -3,11 +3,20 @@
  * curseur d'heure de la carte.
  */
 import { CADRE_GEO, projeter, RANG_COULEUR } from '../base/constantes.js';
-import { $, calqueCarte, carteSvg, heureTexte, html } from '../base/outils.js';
+import { $, avertir, calqueCarte, carteSvg, heureTexte, html } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { orientationTexte } from '../carte/relief.js';
-import { changerHEURE_SOLEIL, changerImageSoleil3d, imageSoleil3d, parId, PISTES, REGLAGES, VUE_3D } from '../etat.js';
+import {
+  changerHEURE_SOLEIL,
+  changerImageSoleil3d,
+  HEURE_SOLEIL,
+  imageSoleil3d,
+  parId,
+  PISTES,
+  REGLAGES,
+  VUE_3D
+} from '../etat.js';
 import { positionSoleil } from '../logique/soleil.js';
 import { basDePiste, noeudsRetour, RESEAU } from '../trajet/calcul.js';
 import { valeurMeteo } from './meteo.js';
@@ -111,6 +120,7 @@ export function afficherSoleil(m) {
   />`;
   carteSvg.classList.add('sunmode');
   $('#sunbar').classList.add('on');
+  $('#sunB').setAttribute('aria-pressed', 'true');
   $('#banner').classList.remove('on');
   calqueCarte.querySelectorAll('.piste').forEach(g => {
     const p = parId[g.dataset.id];
@@ -125,7 +135,7 @@ export function afficherSoleil(m) {
   });
   // le calque montre l'ombre au jour SAISON.calquesSoleil : hauteur du soleil ce jour-là
   const [, hauteur] = positionSoleil(SAISON.calquesSoleil, m);
-  $('#sunTxt').textContent = `soleil à ${Math.round(hauteur)}° au-dessus de l'horizon`;
+  $('#sunTxt').textContent = `soleil à ${Math.round(hauteur)}° de hauteur`;
   changerImageSoleil3d(new Image());
   imageSoleil3d.onload = () => {
     if (VUE_3D) VUE_3D.paint();
@@ -137,6 +147,7 @@ export function masquerSoleil() {
   $('#gSun').innerHTML = '';
   carteSvg.classList.remove('sunmode');
   $('#sunbar').classList.remove('on');
+  $('#sunB').setAttribute('aria-pressed', 'false');
   calqueCarte.querySelectorAll('.piste .case').forEach(c => {
     c.style.stroke = '';
     c.style.strokeWidth = '';
@@ -144,9 +155,26 @@ export function masquerSoleil() {
   if (VUE_3D) VUE_3D.paint();
 }
 
-// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
-// Ciel et neige : curseur et fermeture (posés une fois par initialiserSoleilNeige(), appelée par js/main.js)
+let bandeauMasque = false; // un trajet était affiché en haut de la carte : son bandeau revient à la fermeture
+// Ciel et neige : bouton des calques, curseur et fermeture (posés une fois par initialiserSoleilNeige(), appelée par js/main.js)
 export function initialiserSoleilNeige() {
+  const fermer = () => {
+    masquerSoleil();
+    if (bandeauMasque && $('#gRoute').innerHTML) $('#banner').classList.add('on');
+    bandeauMasque = false;
+  };
+  $('#sunB').onclick = () => {
+    $('#lay').classList.remove('on');
+    $('#layBtn').focus({ preventScroll: true });
+    if (HEURE_SOLEIL !== null) return fermer();
+    // le guidage occupe la même place en haut de la carte
+    if ($('#guide').classList.contains('on')) return avertir('Arrêtez d’abord le guidage pour voir le soleil');
+    bandeauMasque = $('#banner').classList.contains('on');
+    $('#rSteps').classList.remove('on');
+    $('#bannerSt').textContent = 'Étapes';
+    // la nuit, rien à voir : entre 9 h et 17 h, l'heure la plus proche de maintenant
+    afficherSoleil(Math.min(Math.max(minutesMaintenant(), 540), 1020));
+  };
   $('#sunR').addEventListener('input', e => afficherSoleil(480 + 30 * +e.target.value));
-  $('#sunX').onclick = masquerSoleil;
+  $('#sunX').onclick = fermer;
 }

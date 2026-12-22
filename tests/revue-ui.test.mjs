@@ -251,3 +251,47 @@ test('iPhone, appli installée : hauteur entière et bande fixe unie derrière l
   await p.close();
   assert.deepEqual(r, { plein: true, position: 'fixed', memeCouleur: true, hauteur: '0px' });
 });
+
+test('Calques : « Soleil et ombres » ouvre le curseur d’heure, puis rend la place au trajet', async () => {
+  const { page: p, errors } = await ouvrir({ date: '2027-03-22T11:10:00+01:00' });
+  await p.evaluate(() => {
+    afficherEcran('vMap');
+    dessinerTrajet([PISTES[0].s[0]], []);
+    $('#banner').classList.add('on');
+    $('#rSteps').classList.add('on');
+  });
+  const etat = () =>
+    p.evaluate(() => ({
+      barre: $('#sunbar').classList.contains('on'),
+      heure: $('#sunT').textContent,
+      ombre: $('#gSun image')?.getAttribute('href') || '',
+      bouton: $('#sunB').getAttribute('aria-pressed'),
+      bandeau: $('#banner').classList.contains('on'),
+      etapes: $('#rSteps').classList.contains('on'),
+      calques: $('#lay').classList.contains('on')
+    }));
+  await p.click('#layBtn');
+  await p.click('#sunB');
+  const ouvert = {
+    barre: true,
+    heure: '11:00',
+    ombre: 'sun/o1100.png',
+    bouton: 'true',
+    bandeau: false,
+    etapes: false,
+    calques: false
+  };
+  assert.deepEqual(await etat(), ouvert);
+  await p.fill('#sunR', '12');
+  assert.deepEqual(await etat(), { ...ouvert, heure: '14:00', ombre: 'sun/o1400.png' });
+  await p.click('#sunX');
+  const ferme = { ...ouvert, barre: false, heure: '14:00', ombre: '', bouton: 'false', bandeau: true };
+  assert.deepEqual(await etat(), ferme);
+  // pendant le guidage : refusé avec un message, le guidage reste seul en haut
+  await p.evaluate(() => $('#guide').classList.add('on'));
+  await p.evaluate(() => $('#sunB').click());
+  assert.equal((await etat()).barre, false);
+  assert.match(await p.textContent('#toast'), /guidage/);
+  await p.close();
+  assert.deepEqual(errors, []);
+});
