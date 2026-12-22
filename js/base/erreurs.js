@@ -88,6 +88,15 @@ function origineBlocage(e) {
     .pop();
   return `${fichier || '?'}:${e.lineNumber || 0} ${balise}${id}${classes.replace(/\s+/g, '')}`;
 }
+/**
+ * iOS pose lui-même un style dans les listes déroulantes qu'il dessine, et notre CSP le refuse : sans conséquence, et
+ * l'appli n'y peut rien. Un style écrit par l'appli, lui, reste visible dans l'attribut « style » : il est noté.
+ * @param {SecurityPolicyViolationEvent} e
+ */
+function blocageInterne(e) {
+  const c = /** @type {any} */ (e.target);
+  return e.violatedDirective === 'style-src-attr' && !!c && c.tagName === 'SELECT' && !c.hasAttribute('style');
+}
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('error', e => {
     // Avis sans conséquence, surtout sous Safari : la mise en page a encore bougé (police qui arrive, en-tête qui
@@ -103,13 +112,14 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     noterErreur(e.message, f ? f + ':' + e.lineno : '', false, categorieDuFichier(e.filename));
   });
   // une règle de la CSP qui bloque quelque chose : sur le téléphone elle serait invisible, on la note au journal
-  document.addEventListener('securitypolicyviolation', e =>
+  document.addEventListener('securitypolicyviolation', e => {
+    if (blocageInterne(e)) return;
     noterErreur(
       'Bloqué par la CSP : ' + e.violatedDirective + ' ← ' + (e.blockedURI || 'en ligne'),
       'csp ' + origineBlocage(e),
       true
-    )
-  );
+    );
+  });
   window.addEventListener('unhandledrejection', e => {
     const r = e.reason;
     // AbortError : partage ou requête annulée volontairement, ce n'est pas une panne
