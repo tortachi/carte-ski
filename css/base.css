@@ -11,6 +11,8 @@ html,body{height:100%}
 /* affichée dans un cadre d'un autre site (js/base/outils.js) : seulement un lien pour l'ouvrir seule */
 html.framed body>:not(#framed){display:none!important}#framed{margin:auto;font-size:20px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100vh;height:100dvh;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+/* appli ouverte depuis l'écran d'accueil : sur iPhone, 100dvh y oublie la barre d'état et laisse un vide sous les onglets */
+@media (display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}}
 button,a,select,input,label{touch-action:manipulation}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
 button,input,select{font:inherit;color:inherit}
@@ -22,6 +24,8 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* ================= En-tête ================= */
+/* iOS 26 floute le haut de l'appli installée, sauf si un élément fixe de couleur unie touche le bord : ne pas retirer */
+.barre-etat{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top);background-color:var(--head);z-index:12}
 header{background:var(--head);color:#fff;padding:calc(6px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));display:flex;align-items:baseline;gap:10px}
 header h1{font-size:20px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}body.sim #hdrSub{display:none}
 /* Prêt à partir ? */

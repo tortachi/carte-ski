@@ -15,6 +15,6 @@
 .gouv{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;background:var(--danger);border-radius:10px;padding:6px 6px 6px 12px}.gouv[hidden]{display:none}.gouv .btn{background:#fff;color:#7a1a10;min-height:44px}
 body.gloves .ouvb{font-size:16px;min-height:40px}body.gloves .ouvf [data-ouv],body.gloves .gouv .btn,body.gloves .ouvundo .btn{min-height:56px;font-size:16px}body.gloves .gouv{font-size:20px}
 body.gloves #map .lift.ferme .lf{opacity:.6;stroke:var(--ink);stroke-width:3.5}
-@media (max-width:480px){header:has(.ouvb:not([hidden])) #hdrSub{display:none}.ouvb{max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header:has(.ouvb:not([hidden])) .hstat{max-width:30vw;overflow:hidden;text-overflow:ellipsis}}
+@media (max-width:480px){header:has(.ouvb:not([hidden])) #hdrSub{display:none}.ouvb{flex:0 20 auto;max-width:54vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header:has(.ouvb:not([hidden])) .hstat{max-width:30vw;overflow:hidden;text-overflow:ellipsis}}
 /* Mode gants : la progression hors ligne (transitoire, au premier lancement) ne réduit plus le titre. */
 body.gloves .hstat{display:none}

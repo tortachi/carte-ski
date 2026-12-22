@@ -103,7 +103,7 @@ details.card>summary h3{margin:0}details.card>summary::after{content:"▾";font-
 #vMe h2.sgrp{font-weight:700;text-transform:uppercase}
 .stats>p{grid-column:1/-1;margin:0}
 /* filtres « le plus proche » : pastille au-dessus du nom, le nom tient sur une ligne */
-#nearTabs button{flex-direction:column;justify-content:center;gap:4px;height:auto;min-height:60px;padding:6px 2px;font-size:14px}#nearTabs .pastille{margin:0}
+#nearTabs button{display:flex;align-items:center;flex-direction:column;justify-content:center;gap:4px;height:auto;min-height:60px;padding:6px 2px;font-size:14px}#nearTabs .pastille{margin:0}
 .fiche-sec>.btn{flex:1 1 0;min-width:0}
 /* Mon séjour : plus compact, sans rien retirer (espaces resserrés, carte et réglages plus denses) */
 #vMe .card{padding:10px 12px;margin-bottom:8px}
