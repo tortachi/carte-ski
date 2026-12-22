@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-22',
     points: [
+      'Sauvegarde : les derniers points GPS d’une journée interrompue ne sont plus oubliés.',
       'Carte : elle suit mieux les doigts, pour glisser comme pour zoomer.',
       'Mises à jour plus légères : seuls les fichiers qui ont changé sont téléchargés.',
       'iPhone : l’en-tête n’est plus flou et le vide sous les onglets disparaît.',

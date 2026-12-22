@@ -33,6 +33,12 @@ export function clesSauvegarde() {
     if (k2.startsWith('tvi3.') && !k2.startsWith('tvi3.trkq.') && !CLES_NON_SAUVEGARDEES.has(k2)) ks.push(k2);
   return ks.sort();
 }
+// Texte à sauvegarder pour une clé. Une trace GPS prend aussi les derniers points encore dans sa file d'attente (iOS a
+// fermé l'appli avant qu'ils la rejoignent) : sans eux, la sauvegarde perdait jusqu'à 5 minutes de la journée.
+function contenuASauver(k2) {
+  const jour = k2.startsWith('tvi3.trk.') ? k2.slice(9) : '';
+  return jour && lireBrut('tvi3.trkq.' + jour) !== null ? JSON.stringify(lireTraceStockee(jour)) : lireBrut(k2);
+}
 function resumeSauvegarde(data) {
   const J = k2 => lireJson(data[k2]);
   const n = v => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
@@ -55,7 +61,7 @@ function fichierSauvegarde() {
   const data = {};
   clesSauvegarde().forEach(k2 => {
     try {
-      data[k2] = lireBrut(k2);
+      data[k2] = contenuASauver(k2);
     } catch (e) {}
   });
   const name = `carte-ski-sauvegarde-${aujourdhui()}.json`;
@@ -151,7 +157,7 @@ export function appliquerSauvegarde(mode) {
   // copie de l'état actuel : si la mémoire sature pendant l'import, on remet tout comme avant
   const snap = {};
   clesSauvegarde().forEach(k2 => {
-    const c = cur(k2);
+    const c = contenuASauver(k2);
     if (c !== null) snap[k2] = c;
   });
   let ok = true;
