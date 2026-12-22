@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readJSON } from './aide.mjs';
 import { ACCES_REMONTEES, corrigerAvecPlan, PLAN_JONCTIONS, VILLAGES } from '../js/base/plan-officiel.js';
-import { rangPiste } from '../js/base/constantes.js';
+import { projeter, rangPiste } from '../js/base/constantes.js';
 import { cle } from '../js/base/outils.js';
 import {
   compacterReseau,
@@ -366,6 +366,28 @@ test('départ : pas de nœud de départ plus haut que soi (retour « sans remont
   for (let i = 0; i < G.N; i += 37) {
     const c = noeudsDepart(G, G.X[2 * i], G.X[2 * i + 1]);
     assert.ok(c.length && c.every(k => G.Z[k] <= G.Z[c[0]] + 5));
+  }
+});
+
+test('départ à pied dans un village : jamais bloqué sur un bout de réseau isolé (tapis « Snowtubing »)', () => {
+  // tous les 50 m, à 300 m autour du centre : assez de nœuds atteignables, à 10 h 30, noires permises (certaines pentes voisines n'ont
+  // que cela)
+  for (const [nom, lon, lat] of [
+    ['Val Claret', 6.9007, 45.4577],
+    ['Le Lac', 6.9063, 45.4683],
+    ['Le Lavachet', 6.9075, 45.4745],
+    ['Tignes 1800', 6.9265, 45.4925],
+    ['Les Brévières', 6.9235, 45.5075],
+    ['La Daille', 6.9655, 45.4585],
+    ['Val d’Isère', 6.98, 45.4483]
+  ]) {
+    const [cx, cy] = projeter(lon, lat);
+    for (let i = -6; i <= 6; i++)
+      for (let j = -6; j <= 6; j++) {
+        const temps = chemin(noeudsDepart(G, cx + i * 5, cy + j * 5), [], 630, 3, {}, { full: true });
+        const n = [...temps].filter(Number.isFinite).length;
+        assert.ok(n > 1000, `${nom}, ${i * 50} m et ${j * 50} m : ${n} nœuds atteignables`);
+      }
   }
 });
 

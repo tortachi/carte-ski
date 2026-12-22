@@ -125,6 +125,9 @@ Séries :
 - `fonds` : fonds présents conformes à `tools/fonds.json`, archive sûre ;
 - `vendor` : `vendor/three.js` est bien fabriqué à partir du paquet three.js déclaré ;
 - `veille-osm` : comparaison et rapport de la veille OSM, sur des données inventées.
+- `robot` : touche l'appli au hasard ; le hasard est rejouable. Un échec donne le numéro de la suite et les derniers
+  gestes. Chercher plus loin : `ROBOT=12,13 GESTES=1000 npm run test:court -- tests/robot.test.mjs`.
+- `marges-iphone` : aucun bouton sous l'encoche ni sous la barre du bas, téléphone droit ou couché.
 
 Un seul fichier : `node --test tests/logique.test.mjs`.
 

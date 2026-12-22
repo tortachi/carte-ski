@@ -48,7 +48,7 @@ input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;displa
 .itp{list-style:none;padding:0;margin:6px 0 12px}.itp li{padding:3px 0}.itp small{color:var(--mute)}
 #bannerSub{font-weight:500;font-size:14px;opacity:.85;margin-top:2px}
 .banner #bannerSt{background:#fff;color:#111}
-.rsteps{position:absolute;left:10px;right:10px;top:124px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-overlay);max-height:46%;overflow:auto;display:none;padding:4px 10px}
+.rsteps{position:absolute;left:var(--bordg);right:var(--bordd);top:124px;z-index:3;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-overlay);max-height:46%;overflow:auto;display:none;padding:4px 10px}
 .rsteps.on{display:block}
 .rsteps ol{list-style:none;margin:0;padding:0}
 .rsteps li{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer;font-size:16px}

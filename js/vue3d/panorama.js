@@ -32,6 +32,8 @@ export function installerPanorama(V) {
     draw3();
   }
   function pano(x, y, lbl) {
+    if (V.FLY) V.flyStop(); // sinon le survol et le panorama se disputent la caméra
+    if (V.PANO) V.PANO.lb.forEach(l => l.el.remove()); // déjà ouvert : enlever les noms affichés
     const z0 = hAt(x, y);
     V.PANO = {
       eye: new T.Vector3(x, z0 + 0.25 + (3 * EXAGERATION) / 10, y),

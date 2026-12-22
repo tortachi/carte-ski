@@ -1,5 +1,5 @@
 /* ================= Fiche, calques, barre d'onglets, fenêtres, mode gants et le reste ================= */
-.sheet{visibility:hidden;position:absolute;left:0;right:0;bottom:0;z-index:10;background:var(--bg);border-radius:16px 18px 0 0;box-shadow:0 -6px 24px #0004;padding:4px 18px 16px;transform:translateY(110%);transition:transform .2s,visibility 0s .2s;max-height:72%;overflow:auto;max-width:720px;margin:0 auto;touch-action:pan-y}
+.sheet{visibility:hidden;position:absolute;left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:0;z-index:10;background:var(--bg);border-radius:16px 18px 0 0;box-shadow:0 -6px 24px #0004;padding:4px 18px 16px;transform:translateY(110%);transition:transform .2s,visibility 0s .2s;max-height:72%;overflow:auto;max-width:720px;margin:0 auto;touch-action:pan-y}
 .sheet.on{transform:none;visibility:visible;transition:transform .2s}.sheetx{position:absolute;right:10px;top:10px;z-index:1}
 .grabz{height:22px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
 .grabz i{width:44px;height:5px;border-radius:3px;background:var(--line)}
@@ -11,7 +11,7 @@
 .kv4 b{display:block;font:700 20px/1.1 "Barlow Condensed";color:var(--ink)}
 .prof{width:100%;height:58px;display:block;margin:4px 0 0}.prof+.small{margin:0 0 8px}
 .badge{font:600 14px Barlow;border-radius:10px;padding:3px 9px;color:#fff;white-space:nowrap}
-.lay{position:absolute;right:10px;top:62px;z-index:9;max-height:calc(100% - 80px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0003;padding:10px;width:min(330px,calc(100% - 20px));display:none}
+.lay{position:absolute;right:var(--bordd);top:62px;z-index:9;max-height:calc(100% - 80px);overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px #0003;padding:10px;width:min(330px,calc(100% - 20px));display:none}
 .lay.on{display:block}
 .lay h4{margin:6px 0 4px;font:700 14px Barlow;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .lnk{border:0;background:none;color:light-dark(var(--b),#8fd3e8);font:600 14px Barlow;padding:0 4px;min-height:44px;cursor:pointer}
@@ -25,17 +25,17 @@
 .chip i{width:12px;height:12px;border-radius:50%;display:inline-block}
 /* calque masqué : barré et rond vide, sans pâlir le texte (contraste) */
 .chip[aria-pressed=false]{background:var(--snow);color:var(--mute);text-decoration:line-through;border-style:dashed}.chip[aria-pressed=false] i{opacity:.35}
-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom);position:relative;z-index:11}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);background:var(--bg);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);position:relative;z-index:11}
 /* icône au-dessus du nom : repère plus vite, et chaque écran a son bouton (Chercher compris) */
 nav button{height:60px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:600;font-size:14px;line-height:1.1;padding:0 2px;color:var(--mute);border-top:3px solid transparent}
 nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 nav button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
 nav button[aria-current=page] svg{stroke:var(--acc)}
-.dlg{position:fixed;inset:0;z-index:20;background:#0007;display:none;align-items:center;justify-content:center;padding:16px}
+.dlg{position:fixed;inset:0;z-index:20;background:#0007;display:none;overflow:auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .dlg.on{display:flex}
-.dlg form,.dlg>div{background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:400px}
+.dlg form,.dlg>div{background:var(--bg);border-radius:16px;padding:18px;width:100%;max-width:400px;margin:auto}
 .dlg label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
-.dlg input,.dlg select{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
+.dlg .chk{display:flex;min-height:44px;margin:6px 0 0}.dlg input:not([type=checkbox]),.dlg select{width:100%;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-size:16px}
 /* Aujourd'hui */
 .tdh::first-letter{text-transform:uppercase}
 /* la dernière carte reste accessible au-dessus de la barre d'onglets et des messages */

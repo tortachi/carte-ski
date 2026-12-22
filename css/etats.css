@@ -10,7 +10,7 @@
 .etat b{display:block;font-size:16px}.etat p{margin:4px 0 10px;color:inherit;font-weight:500}.etat .btn{background:#5a3300;color:#fff}
 .vide{text-align:center;padding:28px 12px;border:2px dashed var(--line);border-radius:14px;margin-top:8px}.vide b{font-size:16px;overflow-wrap:anywhere}.vide p{color:var(--mute);margin:6px 0 14px}
 .card .champ-err{margin:-2px 0 8px calc(3.2em + 8px);font-weight:600;font-size:16px;color:var(--rouge)}[aria-invalid=true]{border:2px solid var(--rouge)!important}
-#toast{position:fixed;left:10px;right:10px;margin:0 auto;width:fit-content;max-width:min(480px,calc(100% - 20px));bottom:calc(66px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;background:#10212c;color:#fff;border-radius:14px;padding:2px 2px 2px 16px;font-weight:600;line-height:1.35;box-shadow:0 4px 16px #0005}#toast span{padding:8px 0}#toast button{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:none;color:inherit;font-size:18px}
+#toast{position:fixed;left:var(--bordg);right:var(--bordd);margin:0 auto;width:fit-content;max-width:min(480px,calc(100% - 20px));bottom:calc(66px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;background:#10212c;color:#fff;border-radius:14px;padding:2px 2px 2px 16px;font-weight:600;line-height:1.35;box-shadow:0 4px 16px #0005}#toast span{padding:8px 0}#toast button{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:none;color:inherit;font-size:18px}
 /* rien par-dessus le SOS : l'appel aux secours reste lisible (les erreurs s'affichent sur place) */
 body:has(#vSos.on) #toast{display:none}body:has(#vMap.on) #toast{right:104px}body.gloves #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
 
