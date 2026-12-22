@@ -24,7 +24,7 @@ export const NOUVEAUTES = [
       'Carte et vue 3D : un bouton « État des pistes » grise les pistes sans remontée ouverte, à l’heure de votre choix.',
       'Itinéraire : « Maintenant » met l’heure actuelle, même le soir, et ne chevauche plus l’heure de départ.',
       'Plan schématique : « État des pistes » ne grise plus tout le domaine en pleine journée.',
-      'Aujourd’hui : la partie « Où skier » est retirée.'
+      'Aujourd’hui : la partie « Où skier » est retirée ; le soleil et les ombres s’ouvrent depuis « Calques », sur la carte.'
     ]
   },
   {
