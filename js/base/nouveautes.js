@@ -23,6 +23,7 @@ export const NOUVEAUTES = [
       'Carte : elle suit mieux les doigts, pour glisser comme pour zoomer.',
       'Mises à jour plus légères : seuls les fichiers qui ont changé sont téléchargés.',
       'iPhone : l’en-tête n’est plus flou et le vide sous les onglets disparaît.',
+      'Carte vue de loin : noms des villages toujours lisibles, bords du fond adoucis, plus de grande bande vide.',
       'Carte et vue 3D : un bouton « État des pistes » grise les pistes sans remontée ouverte, à l’heure de votre choix.',
       'Itinéraire : « Maintenant » met l’heure actuelle, même le soir, et ne chevauche plus l’heure de départ.',
       'Plan schématique : « État des pistes » ne grise plus tout le domaine en pleine journée.',

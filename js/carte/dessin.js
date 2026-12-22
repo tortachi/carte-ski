@@ -121,14 +121,39 @@ export function dessinerPoints() {
     return groupePoint(o, c);
   })}${mesPoints.map(o => groupePoint(o, 'poi-mine'))}`;
   ajusterIcones();
+  desencombrer();
 }
 export function dessinerFaites() {
   $('#gDone').innerHTML =
     html`${PISTES.filter(p => faites.has(p.id)).map(p => html`<path class="dn" d="${cheminSvg(p.s)}" />`)}`;
 }
+// Carte vue de loin : une icône qui cacherait un nom de village ou une icône déjà gardée attend qu'on zoome. Les
+// restaurants passent d'abord ; vos points perso sont toujours montrés.
+const ZOOM_SERRE = 3.2;
+const FILTRE_ICONE = { 'poi-resto': 'resto', 'poi-vue': 'vue', 'poi-photo': 'vue', 'poi-info': 'vue' };
+function desserrerIcones(m, noms) {
+  const gardees = [];
+  const icones = [...document.querySelectorAll('#gPoi .poi:not(.z3):not(.poi-mine)')].map(el => {
+    const type = [...el.classList].find(c => FILTRE_ICONE[c]),
+      t = /** @type {any} */ (el).transform.baseVal[0].matrix;
+    return { el, type, x: m.a * t.e + m.c * t.f + m.e, y: m.b * t.e + m.d * t.f + m.f };
+  });
+  icones.sort((a, b) => Number(b.type === 'poi-resto') - Number(a.type === 'poi-resto'));
+  for (const { el, type, x, y } of icones) {
+    const visible = !type || !!filtres[FILTRE_ICONE[type]];
+    const serre =
+      zoom < ZOOM_SERRE &&
+      visible &&
+      (noms.some(b => chevauche([x - 7, y - 7, x + 7, y + 7], b)) ||
+        gardees.some(g => Math.hypot(g[0] - x, g[1] - y) < 15));
+    if (!serre && visible) gardees.push([x, y]);
+    if (el.classList.contains('serre') !== serre) el.classList.toggle('serre', serre);
+  }
+}
 export function desencombrer() {
   const m = calqueCarte.getScreenCTM();
   if (!m) return;
+  const noms = []; // noms de villages affichés
   const r = carteSvg.getBoundingClientRect();
   const hl = carteSvg.classList.contains('hl');
   const placed = [];
@@ -151,9 +176,11 @@ export function desencombrer() {
       if (bx[2] < r.left - 20 || bx[0] > r.right + 20 || bx[3] < r.top - 20 || bx[1] > r.bottom + 20) show = false;
       else if (placed.some(p => chevauche(bx, p))) show = false;
       else placed.push(bx);
+      if (show && l.big) noms.push(bx);
     }
     if (l.el.classList.contains('off') === show) l.el.classList.toggle('off', !show);
   }
+  desserrerIcones(m, noms);
 }
 // après un zoom ou un déplacement : masquer les étiquettes qui se chevauchent
 ecouter('carte-bougee', desencombrer);

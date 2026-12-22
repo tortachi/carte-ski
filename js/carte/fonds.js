@@ -30,6 +30,26 @@ const imageFond = (f, lo0, lo1, la0, la1) => {
     preserveAspectRatio="none"
   />`;
 };
+// Le fond s'arrête au cadre de la carte : ses quatre bords se fondent dans la couleur autour au lieu d'une coupure nette
+function bordsFondus() {
+  const [x0, y0] = projeter(CADRE_GEO[0], CADRE_GEO[3]),
+    [x1, y1] = projeter(CADRE_GEO[1], CADRE_GEO[2]),
+    e = 100; // largeur du fondu, en unités de carte
+  // le dégradé va du bord (x1, y1) vers l'intérieur (x2, y2)
+  const bord = (id, [a, b, c, d], x, y, l, h) =>
+    html`<linearGradient id="${id}" x1="${a}" y1="${b}" x2="${c}" y2="${d}"
+        ><stop class="bord0" offset=".12" /><stop class="bord1" offset=".3" /><stop class="bord2" offset=".65" /><stop
+          class="bord3"
+          offset="1" /></linearGradient
+      ><rect class="nopt" x="${x}" y="${y}" width="${l}" height="${h}" fill="url(#${id})" />`;
+  const [l, h] = [x1 - x0 + 20, y1 - y0 + 20];
+  return html`${[
+    bord('bordO', [0, 0, 1, 0], x0 - 10, y0 - 10, e, h),
+    bord('bordE', [1, 0, 0, 0], x1 + 10 - e, y0 - 10, e, h),
+    bord('bordN', [0, 0, 0, 1], x0 - 10, y0 - 10, l, e),
+    bord('bordS', [0, 1, 0, 0], x0 - 10, y1 + 10 - e, l, e)
+  ]}`;
+}
 export function dessinerFond() {
   const g = $('#gBg');
   detailsFaits = false;
@@ -40,7 +60,7 @@ export function dessinerFond() {
   g.innerHTML = html`${imageFond(fondCarte + '_lo', CADRE_GEO[0], CADRE_GEO[1], CADRE_GEO[2], CADRE_GEO[3])}<g
       id="gHi"
     ></g
-    ><g id="gHi2"></g><g id="gWp"></g><g id="gWc"></g>`;
+    ><g id="gHi2"></g><g id="gWp"></g><g id="gWc"></g>${bordsFondus()}`;
   tuilesIgnPosees.clear();
   fondDetaille();
   document

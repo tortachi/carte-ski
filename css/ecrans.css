@@ -25,7 +25,7 @@ textarea{border-radius:10px;border:1px solid var(--line);background:var(--bg);pa
 .note-resto{display:block;margin:10px 0 4px;font-weight:600}
 select,input[type=time],input[type=date],input[type=search],input[type=text]{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 10px;font-size:16px;width:100%;min-width:0;max-width:100%}
 h4.sub{font:700 16px Barlow;margin:12px 0 6px}.chk{display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:600}/* iPhone : sans « appearance:none », un champ heure ou date garde sa largeur à lui et déborde sur le bouton voisin */
-input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-inline-size:0}input::-webkit-date-and-time-value{text-align:left}
+input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-inline-size:0}input[type=time],input[type=date]{line-height:42px;padding-block:0}input::-webkit-date-and-time-value{text-align:left;line-height:inherit;margin:0}
 .chk input{width:22px;height:22px;flex:none}
 .tl{list-style:none;margin:10px 0;padding:0}.tl li{display:grid;grid-template-columns:3.4em 26px minmax(0,1fr);gap:8px;align-items:start;padding:7px 0;border-bottom:1px solid var(--line)}.tl .h{font:700 16px "Barlow Condensed"}.tl small{display:block;color:var(--mute);font-size:14px}
 .wx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.wx div{background:var(--snow);border-radius:14px;padding:8px}.wx b{display:block;font:700 24px/1 "Barlow Condensed"}.wx small{display:block;color:var(--mute);font-size:12px}

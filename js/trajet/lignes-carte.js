@@ -5,7 +5,7 @@
  */
 import { SAISON } from '../base/saison.js';
 import { ecouter } from '../base/evenements.js';
-import { $, calqueCarte, html } from '../base/outils.js';
+import { $, html } from '../base/outils.js';
 import { montrerPanneau } from '../carte/panneau.js';
 import { reseauOuNul } from './calcul.js';
 import { arretsNavettes, lignesNavettes, libelleArret } from './navettes.js';
@@ -27,7 +27,7 @@ export function dessinerTransports() {
     const arrets = arretsNavettes(G).map(
       a => html`<g class="arret" data-id="${'arr:' + a.n}"><circle cx="${a.x}" cy="${a.y}" r="${RAYON_ARRET}" /></g>`
     );
-    calqueCarte.insertAdjacentHTML('beforeend', html`<g class="transports">${lignes}${arrets}</g>`);
+    $('#gLab').insertAdjacentHTML('beforebegin', html`<g class="transports">${lignes}${arrets}</g>`);
   });
 }
 

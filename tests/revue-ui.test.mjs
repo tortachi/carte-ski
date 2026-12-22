@@ -234,22 +234,23 @@ test('Chercher : l’icône de chaque raccourci « le plus proche » est au-dess
   for (const e of ecarts) assert.deepEqual(e, { dessus: true, centre: true });
 });
 
-test('iPhone, appli installée : hauteur entière et bande fixe unie derrière la barre d’état', async () => {
+test('iPhone, appli installée : hauteur entière, barre d’état normale et en-tête uni collé en haut', async () => {
   const { page: p } = await ouvrir({});
   const r = await p.evaluate(() => {
     const regles = [...document.styleSheets].flatMap(f => [...f.cssRules]);
-    const b = getComputedStyle($('.barre-etat'));
+    const h = getComputedStyle($('header'));
     return {
       plein: regles.some(
-        x => x instanceof CSSMediaRule && /standalone/.test(x.conditionText) && /height:\s*100vh/.test(x.cssText)
+        x => x instanceof CSSMediaRule && /standalone/.test(x.conditionText) && /safe-area-inset-top/.test(x.cssText)
       ),
-      position: b.position,
-      memeCouleur: b.backgroundColor === getComputedStyle($('header')).backgroundColor,
-      hauteur: b.height // sans encoche : rien
+      barre: document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').content,
+      position: h.position,
+      uni: /^rgb\(/.test(h.backgroundColor),
+      dessus: $('header').contains(document.elementFromPoint(innerWidth / 2, 4))
     };
   });
   await p.close();
-  assert.deepEqual(r, { plein: true, position: 'fixed', memeCouleur: true, hauteur: '0px' });
+  assert.deepEqual(r, { plein: true, barre: 'default', position: 'sticky', uni: true, dessus: true });
 });
 
 test('Calques : « Soleil et ombres » ouvre le curseur d’heure, puis rend la place au trajet', async () => {
@@ -293,5 +294,53 @@ test('Calques : « Soleil et ombres » ouvre le curseur d’heure, puis rend la 
   assert.equal((await etat()).barre, false);
   assert.match(await p.textContent('#toast'), /guidage/);
   await p.close();
+  assert.deepEqual(errors, []);
+});
+
+test('carte vue de loin : noms de villages dégagés, navettes dessous, pas de grande bande vide', async () => {
+  const { page: p, errors } = await ouvrir({ viewport: { width: 393, height: 850 } });
+  await p.waitForSelector('.transports', { state: 'attached' });
+  const r = await p.evaluate(async () => {
+    // la carte s'est arrêtée : noms et icônes viennent d'être triés
+    const arret = () => new Promise(f => ecouter('carte-bougee', f));
+    const boites = sel =>
+      [...document.querySelectorAll(sel)].map(e => e.getBoundingClientRect()).filter(b => b.width > 0);
+    afficherEcran('vMap');
+    centrerSur(720, 790, 1.4);
+    await arret();
+    const noms = boites('#gLab .lbl.v:not(.off)'),
+      ronds = boites('#gPoi .poi:not(.poi-mine) .ic circle');
+    const caches = noms.filter(n =>
+      ronds.some(i => {
+        const x = i.left + i.width / 2,
+          y = i.top + i.height / 2;
+        return x > n.left && x < n.right && y > n.top && y < n.bottom;
+      })
+    ).length;
+    const serrees = document.querySelectorAll('.poi.serre').length;
+    // on tire la carte très loin vers le haut : elle s'arrête près de son bord
+    const m = $('#map'),
+      ev = (t, x, y) =>
+        m.dispatchEvent(
+          new PointerEvent(t, { pointerId: 1, isPrimary: true, clientX: x, clientY: y, bubbles: true, buttons: 1 })
+        );
+    centrerSur(720, 790, 4);
+    ev('pointerdown', 200, 700);
+    for (let i = 1; i <= 60; i++) ev('pointermove', 200, 700 - i * 100);
+    ev('pointerup', 200, -5300);
+    await arret();
+    const vide = m.getBoundingClientRect().bottom - $('#gBg image').getBoundingClientRect().bottom;
+    const ordre = [...document.querySelector('#gLab').parentNode.children];
+    return {
+      noms: noms.length > 3,
+      caches,
+      serrees: serrees > 0,
+      revenues: document.querySelectorAll('.poi.serre').length,
+      vide: Math.round(vide),
+      dessous: ordre.indexOf(document.querySelector('.transports')) < ordre.indexOf($('#gLab'))
+    };
+  });
+  await p.close();
+  assert.deepEqual(r, { noms: true, caches: 0, serrees: true, revenues: 0, vide: 60, dessous: true });
   assert.deepEqual(errors, []);
 });

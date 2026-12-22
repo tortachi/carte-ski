@@ -73,7 +73,9 @@ main{flex:1;position:relative;overflow:hidden}
 .poi{cursor:pointer}
 .ic circle{stroke:var(--snow);stroke-width:2}
 .ic text{font:700 10px Barlow;fill:#fff;pointer-events:none}
-#gBg image{pointer-events:none}
+#gBg image{pointer-events:none}.bord0,.bord1,.bord2,.bord3{stop-color:var(--snow)}.bord1{stop-opacity:.88}.bord2{stop-opacity:.35}.bord3{stop-opacity:0}
+/* carte vue de loin : icône qui cacherait un nom de village ou une autre icône (desencombrer, js/carte/dessin.js) */
+.poi.serre{display:none}
 .bg-plan{opacity:.85}
 #gWc{opacity:.6}:root[data-theme=dark] #gWc{opacity:1}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #gWc{opacity:1}}.bg-ortho{opacity:.95}
 :root[data-theme=dark] .bg-plan{opacity:.55}
