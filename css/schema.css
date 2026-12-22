@@ -23,7 +23,7 @@ main:has(#vsch.on) .sheet{max-height:55%}
 #map .piste.ferme-sup .pz{stroke:#7d878d;stroke-dasharray:2 5}
 #map .piste.ferme-sup .case{stroke-opacity:.5}
 .etat-heure{display:inline-flex;align-items:center;gap:.3em}
-.etat-heure input{width:auto;height:38px;border:0;background:none;padding:0 2px}
+.etat-heure input{width:auto;height:38px;line-height:38px!important;border:0;background:none;padding:0 2px}
 #vsch .sc-moi{fill:#1a73e8;stroke:#fff;stroke-width:3}
 .hide-l .sl{display:none}
 .mbtn.bsch{font:700 13px "Barlow Condensed";padding:0;letter-spacing:-.01em}

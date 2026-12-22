@@ -2,6 +2,7 @@
  * Carte 2D : zoom, rotation, déplacement au doigt ou à la souris, taille des étiquettes, toucher la carte, ajout
  * d'un point perso.
  */
+import { CADRE_GEO, projeter } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
 import { $, calqueCarte, carteSvg, EN_LIGNE_HTTPS, nomSur } from '../base/outils.js';
 import {
@@ -112,16 +113,44 @@ export const deplacerEcran = (dx, dy) => {
   decalY += y;
   appliquerVue();
 };
+// De combien la vue dépasse le fond de carte, sur chaque axe (ou s'écarte de son centre, s'il est plus petit qu'elle)
+function depassement() {
+  const [x0, y0] = projeter(CADRE_GEO[0], CADRE_GEO[3]),
+    [x1, y1] = projeter(CADRE_GEO[1], CADRE_GEO[2]),
+    l = (carteSvg.clientWidth * unite()) / 2,
+    h = (carteSvg.clientHeight * unite()) / 2,
+    a = (rotation * Math.PI) / 180,
+    c = Math.abs(Math.cos(a)),
+    s = Math.abs(Math.sin(a));
+  const axe = (centre, demi, debut, fin) =>
+    fin - debut <= 2 * demi
+      ? centre - (debut + fin) / 2
+      : Math.min(0, centre - demi - debut) + Math.max(0, centre + demi - fin);
+  return [
+    axe(centreX() - decalX, l * c + h * s, x0 * zoom, x1 * zoom),
+    axe(centreY() - decalY, l * s + h * c, y0 * zoom, y1 * zoom)
+  ];
+}
+// Après un geste : la vue ne s'éloigne pas du fond de plus de 60 px. Si elle en était déjà plus loin (fiche ouverte,
+// position GPS hors du domaine), elle n'est pas ramenée d'un coup : elle ne peut seulement pas s'éloigner davantage.
+function retenir(avant) {
+  const [x, y] = depassement(),
+    trop = (d, a) => Math.sign(d) * Math.max(0, Math.abs(d) - Math.max(Math.abs(a), 60 * unite()));
+  decalX += trop(x, avant[0]);
+  decalY += trop(y, avant[1]);
+}
 export let carteBougee = 0;
 const bornesZoom = z => Math.min(EN_LIGNE_HTTPS ? 40 : 14, Math.max(0.8, z));
 // Garde le point de la carte sous (px, py) à la même place pendant un zoom ou une rotation
 const ancrer = (px, py, nouveauZoom, nouvelleRotation) => {
-  const m = versCarte(px, py);
+  const avant = depassement(),
+    m = versCarte(px, py);
   zoom = nouveauZoom;
   rotation = ((nouvelleRotation % 360) + 360) % 360;
   const [rx, ry] = tourner(px - centreX(), py - centreY(), true);
   decalX = centreX() + rx - zoom * m.x;
   decalY = centreY() + ry - zoom * m.y;
+  retenir(avant);
   appliquerVue();
 };
 const zoomerEn = (px, py, f) => ancrer(px, py, bornesZoom(zoom * f), rotation);
@@ -197,9 +226,11 @@ window.addEventListener('pointermove', e => {
       carteBougee = Date.now();
       const p0 = versSvg(debutGeste.x, debutGeste.y),
         p1 = versSvg(e.clientX, e.clientY),
-        [ux, uy] = tourner(p1.x - p0.x, p1.y - p0.y, true);
+        [ux, uy] = tourner(p1.x - p0.x, p1.y - p0.y, true),
+        avant = depassement();
       decalX = debutGeste.tx + ux;
       decalY = debutGeste.ty + uy;
+      retenir(avant);
       appliquerVue();
     }
   }
