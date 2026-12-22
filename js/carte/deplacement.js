@@ -40,21 +40,40 @@ export function ajusterIcones() {
   const s = `scale(${(unite() / zoom).toFixed(4)})`,
     a = (-rotation).toFixed(2);
   calqueCarte.querySelectorAll('.ic').forEach(e => e.setAttribute('transform', `rotate(${a}) ${s}`));
-  calqueCarte
-    .querySelectorAll('#gLab text')
+  // les étiquettes ne dépendent que de la rotation : rien à réécrire pendant un zoom
+  const etiquettes = $('#gLab');
+  if (!etiquettes || etiquettes.dataset.rotation === a) return;
+  etiquettes.dataset.rotation = a;
+  etiquettes
+    .querySelectorAll('text')
     .forEach(t => t.setAttribute('transform', `rotate(${a} ${t.getAttribute('x')} ${t.getAttribute('y')})`));
 }
-// Taille des étiquettes selon le zoom : variables CSS posées sur la carte (CSSOM, permis par la CSP ; une
-// feuille <style> écrite par le script serait refusée sans 'unsafe-inline'). Règles dans css/carte.css (.lbl).
+// Taille des étiquettes selon le zoom : variables CSS (CSSOM, permis par la CSP ; une feuille <style> écrite par
+// le script serait refusée sans 'unsafe-inline'). Règles dans css/carte.css (.lbl). Posées sur le seul groupe des
+// étiquettes : sur la carte entière, le navigateur recalculait le style de ses 3 000 éléments à chaque image du zoom.
 export function ajusterTextes() {
+  const etiquettes = $('#gLab');
+  if (!etiquettes) return;
   const u = unite() / zoom;
   const f = carteSvg.classList.contains('photo') ? 1.6 : 1;
-  carteSvg.style.setProperty('--lf', (12 * u).toFixed(3) + 'px');
-  carteSvg.style.setProperty('--ls', (3.5 * u * f).toFixed(3) + 'px');
-  carteSvg.style.setProperty('--lfv', (17 * u).toFixed(3) + 'px');
-  carteSvg.style.setProperty('--lsv', (4 * u * f).toFixed(3) + 'px');
+  etiquettes.style.setProperty('--lf', (12 * u).toFixed(3) + 'px');
+  etiquettes.style.setProperty('--ls', (3.5 * u * f).toFixed(3) + 'px');
+  etiquettes.style.setProperty('--lfv', (17 * u).toFixed(3) + 'px');
+  etiquettes.style.setProperty('--lsv', (4 * u * f).toFixed(3) + 'px');
 }
-let echelleAppliquee = ''; // zoom, rotation et taille d'écran pour lesquels icônes et étiquettes sont déjà réglées
+// Taille et sens des icônes et des étiquettes. Un simple déplacement n'y change rien : rien à réécrire. Pendant un
+// zoom, la taille avance par paliers de 6 % (invisible à l'œil, deux fois moins de travail) ; exacte = à l'arrêt.
+let echelleReglee = 0,
+  rotationReglee = 0;
+function reglerEchelle(exacte) {
+  const u = unite() / zoom,
+    ecart = Math.abs(u / echelleReglee - 1);
+  if (rotation === rotationReglee && (exacte ? !ecart : ecart < 0.06)) return;
+  echelleReglee = u;
+  rotationReglee = rotation;
+  ajusterIcones();
+  ajusterTextes();
+}
 export const appliquerVue = () => {
   calqueCarte.setAttribute(
     'transform',
@@ -65,17 +84,13 @@ export const appliquerVue = () => {
       imageDemandee = 0;
       carteSvg.classList.toggle('k3', zoom >= 3.2 && zoom < 7);
       carteSvg.classList.toggle('k4', zoom >= 7);
-      // un simple déplacement ne change ni la taille ni le sens des icônes : rien à réécrire (carte plus fluide)
-      const echelle = `${zoom} ${rotation} ${unite()}`;
-      if (echelle === echelleAppliquee) return;
-      echelleAppliquee = echelle;
-      ajusterIcones();
-      ajusterTextes();
+      reglerEchelle(false);
     });
   // la boussole suit la rotation sans attendre la fin du déplacement
   signaler('carte-vue');
   clearTimeout(minuterieDeplacement);
   minuterieDeplacement = setTimeout(() => {
+    reglerEchelle(true);
     signaler('carte-bougee');
   }, 120);
 };

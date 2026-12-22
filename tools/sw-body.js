@@ -20,7 +20,11 @@
 // Celles demandées avec cache:'no-store' (téléchargement « Carte détaillée hors ligne ») vont directement au
 // réseau : l'appli les range elle-même dans tvi-tiles-pack, inutile d'en garder une deuxième copie ici.
 
-// Fonds de carte : EMPREINTES donne l'empreinte attendue de chaque fichier de REST ; sous la clé CLE_EMPREINTES, le
+// Fichiers indispensables : seuls ceux qui ont changé sont téléchargés, les autres sont recopiés de l'ancien cache.
+// Un fichier n'est recopié plus tard que si son contenu reçu correspondait bien à son empreinte (EMPREINTES) : juste
+// après une publication, le serveur peut encore donner l'ancien ; il sera alors redemandé à la version suivante.
+//
+// Fonds de carte : EMPREINTES donne l'empreinte attendue de chaque fichier ; sous la clé CLE_EMPREINTES, le
 // cache garde celle des fichiers qu'il contient vraiment. À la mise à jour, un fond inchangé est recopié de l'ancien
 // cache (rien à télécharger), et un fond qui n'arrive pas garde son ancienne image : sur un réseau faible, la carte
 // hors ligne ne perd rien. Ce qui manque est repris au lancement suivant (message « completer »).
@@ -82,6 +86,30 @@ async function completer() {
   }
 }
 
+// Début du SHA-256 d'un contenu, écrit comme dans EMPREINTES
+async function empreinte(contenu) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', contenu));
+  return Array.from(h.slice(0, 5), o => o.toString(16).padStart(2, '0')).join('');
+}
+
+// Range un fichier indispensable dans le cache : copie de l'ancien s'il n'a pas changé, sinon téléchargement
+async function rangerIndispensable(cache, u, avant, presents) {
+  const attendue = EMPREINTES[u];
+  for (const a of avant) {
+    const r = a.e[u] === attendue && (await a.c.match(u));
+    if (!r) continue;
+    await cache.put(u, r);
+    presents[u] = attendue;
+    return;
+  }
+  // cache:'reload' : on veut les fichiers du serveur, pas une copie gardée par le navigateur
+  const res = await fetch(u, { cache: 'reload' });
+  if (!res.ok) throw new Error(u);
+  const copie = res.clone();
+  await cache.put(u, res);
+  if ((await empreinte(await copie.arrayBuffer())) === attendue) presents[u] = attendue;
+}
+
 async function installer() {
   // Une ancienne version sans la marque SKIP_MSG ne sait pas envoyer 'skip' : on ne l'attendra pas.
   const anciens = (await caches.keys()).filter(k => /^ski-/.test(k) && k !== V);
@@ -89,22 +117,21 @@ async function installer() {
   for (const k of anciens) if (!(await (await caches.open(k)).match(SKIP_MSG))) ancienneSansSkip = true;
 
   const cache = await caches.open(V);
-  // cache:'reload' : on veut les fichiers du serveur, pas une copie gardée par le navigateur
-  const requete = u => new Request(u, { cache: 'reload' });
   const total = CORE.length + REST.length;
 
-  // Fichiers indispensables : si l'un manque, l'installation échoue (l'ancienne version reste en place).
-  await cache.addAll(CORE.map(requete));
-  let fait = CORE.length;
-  await annoncerProgres(fait, total);
-
-  // Fonds de carte et calques de soleil : une erreur sur l'un d'eux n'empêche pas l'installation.
   const avant = [];
   for (const k of anciens) {
     const c = await caches.open(k);
     avant.push({ c, e: await lireEmpreintes(c) });
   }
   const presents = {};
+
+  // Fichiers indispensables : si l'un manque, l'installation échoue (l'ancienne version reste en place).
+  await Promise.all(CORE.map(u => rangerIndispensable(cache, u, avant, presents)));
+  let fait = CORE.length;
+  await annoncerProgres(fait, total);
+
+  // Fonds de carte et calques de soleil : une erreur sur l'un d'eux n'empêche pas l'installation.
   for (const u of REST) {
     const copier = async a => {
       const r = a && (await a.c.match(u));
