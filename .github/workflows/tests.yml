@@ -45,12 +45,20 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ matrix.navigateur }}-${{ hashFiles('package-lock.json') }}
-      # le téléchargement des paquets Ubuntu peut rester bloqué : 8 minutes au plus par essai, 3 essais
+      # le téléchargement des paquets Ubuntu peut rester bloqué : apt abandonne un serveur muet après 20 s et réessaie ;
+      # au pire, 5 minutes par essai, 3 essais (moins que les 20 minutes de la tâche). « timeout » n'arrête pas apt-get,
+      # lancé par sudo : sans l'arrêter ici, il garde le verrou des paquets et les essais suivants échouent aussitôt
       - name: Navigateur de test
         run: |
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\n' |
+            sudo tee /etc/apt/apt.conf.d/99-delais > /dev/null
           for essai in 1 2 3; do
-            timeout 8m npx playwright install --with-deps ${{ matrix.navigateur }} && exit 0
-            echo "::warning::Installation du navigateur interrompue (essai $essai), nouvel essai"
+            timeout 5m npx playwright install --with-deps ${{ matrix.navigateur }} && exit 0
+            echo "::warning::Installation du navigateur interrompue (essai $essai)"
+            sudo pkill -TERM -x 'apt-get|dpkg' || true
+            for attente in 1 2 3 4 5; do pgrep -x 'apt-get|dpkg' > /dev/null || break; sleep 2; done
+            sudo pkill -KILL -x 'apt-get|dpkg' || true
+            sudo dpkg --configure -a || true
           done
           exit 1
       - name: Contrôle du code (ESLint)
