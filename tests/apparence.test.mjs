@@ -35,7 +35,6 @@ async function show(view, theme) {
       if (t) document.documentElement.dataset.theme = t;
       else delete document.documentElement.dataset.theme;
       afficherEcran(v);
-      if (v === 'vToday') modeIdees('J');
       document.querySelectorAll(`#${v} details`).forEach(d => (d.open = true));
       if (v === 'vMe') await afficherCarnet();
     },

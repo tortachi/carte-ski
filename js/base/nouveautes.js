@@ -20,6 +20,10 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-22',
     points: [
+      'Séjour et fiches : les boutons « Préparer cette journée » et « + Ma journée », devenus sans effet, sont retirés.',
+      'Itinéraire depuis « Ma position » : il marche maintenant partout dans Val Claret.',
+      'Téléphone couché : SOS et les boutons de la carte ne passent plus sous l’encoche.',
+      'Vue 3D : les noms des sommets ne s’affichent plus en double.',
       'Sauvegarde : les derniers points GPS d’une journée interrompue ne sont plus oubliés.',
       'Carte : elle suit mieux les doigts, pour glisser comme pour zoomer.',
       'Mises à jour plus légères : seuls les fichiers qui ont changé sont téléchargés.',

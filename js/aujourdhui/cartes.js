@@ -1,13 +1,10 @@
 /*
  * Écran « Aujourd'hui » : en-tête, météo, meilleures pistes, heure limite pour rentrer.
  */
-import { NOM_COULEUR } from '../base/constantes.js';
 import { brut, carteSvg, EN_LIGNE_HTTPS, enMinutes, heureTexte, html, squelette } from '../base/outils.js';
-import { IDEES } from '../base/plan-officiel.js';
 import { aujourdhui, DECALAGE_ESSAI, demain, FUSEAU, maintenant, minutesMaintenant } from '../base/temps.js';
 import { centrerSur, deplacerEcran, unite } from '../carte/deplacement.js';
-import { pistesIdee } from '../ecrans/idees.js';
-import { faites, GRAND_ECRAN, REGLAGES, SEJOUR } from '../etat.js';
+import { GRAND_ECRAN, REGLAGES, SEJOUR } from '../etat.js';
 import {
   alertesMeteo,
   echecMeteo,
@@ -148,26 +145,6 @@ export const bloc = (t, b, id) =>
     <h4 class="sub">${t}</h4>
     ${b}
   </div>`;
-export function ideeDuJour() {
-  const ok = IDEES.filter(t => t.lvl === 'r' || REGLAGES.lvl >= 3);
-  const windy = METEO && alertesMeteo().some(a => a.startsWith('Rafales'));
-  let pool = windy ? ok.filter(t => !/Glacier|Iseran/.test(t.n)) : ok;
-  if (!pool.length) pool = ok;
-  return { t: pool[((ecartJours('2026-01-01', aujourdhui()) % pool.length) + pool.length) % pool.length], windy };
-}
-export const listePistesIdee = t =>
-  html`<ul class="itp">
-    ${pistesIdee(t).map(
-      p =>
-        html`<li>
-          <span class="k-${p.c} dot"></span><b>${p.n}</b>
-          <small>${NOM_COULEUR[p.c]} · ${p.dz} m D-</small> ${faites.has(p.id) ? '✓' : ''}
-        </li>`
-    )}
-  </ul>`;
-// Idée du jour (planning de la semaine, ou idée de journée de l'appli) : affichée dans « Ma journée » tant que rien n'est prévu
-// idée déjà proposée en tête de « Ma journée » : on ne la répète pas dans « Autres idées de journée »
-// modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
 // Ordre des cartes selon le moment de la journée (toutes repliées, l'utilisateur ouvre ce qu'il veut)
 export function momentDeLaJournee(m = minutesMaintenant()) {
   const cl = enMinutes(REGLAGES.close) || 1020;

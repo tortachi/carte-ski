@@ -23,7 +23,7 @@ import { centrerSur } from '../carte/deplacement.js';
 import { centreDe } from '../carte/geometrie.js';
 import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
 import { deprojeter } from '../carte/relief.js';
-import { modeIdees } from '../ecrans/idees.js';
+import { ouvrirItineraire } from '../ecrans/itineraire.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { changerRENDEZ_VOUS_RECU, MA_POSITION, REGLAGES, trouverElement } from '../etat.js';
 import { partagerPoint } from '../gps/partage.js';
@@ -220,7 +220,7 @@ export function actionRendezVous(a) {
     if (MA_POSITION) $('#rFrom').value = 'gps:';
     changerDepart(departParDefaut());
     afficherEcran('vToday');
-    modeIdees('A');
+    ouvrirItineraire();
     calculerTrajet();
   }
 }

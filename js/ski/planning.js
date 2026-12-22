@@ -2,13 +2,11 @@
  * Planning des 7 jours : quel secteur skier chaque jour selon la météo.
  */
 import { signaler } from '../base/evenements.js';
-import { $, avertir, brut, html, objet } from '../base/outils.js';
-import { IDEES } from '../base/plan-officiel.js';
+import { $, brut, html, objet } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { ajouterJours, aujourdhui } from '../base/temps.js';
-import { modeIdees, montrerIdee } from '../ecrans/idees.js';
-import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
-import { REGLAGES, SEJOUR } from '../etat.js';
+import { quandEcran } from '../ecrans/navigation.js';
+import { SEJOUR } from '../etat.js';
 import { ciel, METEO, valeurMeteo } from '../meteo/meteo.js';
 /* ================= Planning des 7 jours ================= */
 // Secteurs : hauteur (1 = très exposé au vent et au jour blanc), forêt (1 = skiable par mauvais temps), idée de journée associée
@@ -19,7 +17,6 @@ const SECTEURS = [
     s: 'Tignes',
     hi: 1,
     fo: 0,
-    it: 'i3',
     d: 'le plus haut du domaine (3 456 m)'
   },
   {
@@ -28,7 +25,6 @@ const SECTEURS = [
     s: "Val d'Isère",
     hi: 1,
     fo: 0.4,
-    it: 'i5',
     d: 'glacier du Pissaillas puis forêt du Fornet'
   },
   {
@@ -37,7 +33,6 @@ const SECTEURS = [
     s: "Val d'Isère et Tignes",
     hi: 0.6,
     fo: 0.1,
-    it: 'i1',
     d: 'Bellevarde, La Daille, Tignes'
   },
   {
@@ -64,7 +59,6 @@ const SECTEURS = [
     s: 'Tignes',
     hi: 0.4,
     fo: 1,
-    it: 'i4',
     d: 'longues descentes dans les arbres vers Les Brévières'
   }
 ];
@@ -179,7 +173,6 @@ export function afficherPlanning() {
         ${w ? html`<b>${meteoCourte(w)}</b><br />` : ''}${manual ? 'Votre choix. ' : w ? raisonSecteur(S, w) + ' ' : ''}${S.s}
         : ${S.d}.
       </p>
-      ${past ? '' : html`<button class="btn acc" data-tact="planday" data-id="${S.id}">Préparer cette journée</button>`}
     </div>`;
   };
   const passes = Object.entries(P).filter(([d]) => d < t);
@@ -211,16 +204,4 @@ document.addEventListener('change', e => {
   afficherPlanning();
   signaler('aujourdhui');
 });
-export function planifierJour(id) {
-  const S = SECTEURS.find(s => s.id === id);
-  if (!S) return;
-  const t = S.it && IDEES.find(x => x.id === S.it);
-  if (t && (t.lvl === 'r' || REGLAGES.lvl >= 3) && REGLAGES.lvl >= 2) {
-    montrerIdee(t.id);
-    return;
-  }
-  afficherEcran('vMe');
-  modeIdees('J');
-  avertir('Secteur ' + S.n + ' : ajoutez-y des pistes, ou touchez Suggérer');
-}
 quandEcran('vMe', afficherPlanning);

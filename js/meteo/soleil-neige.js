@@ -2,23 +2,13 @@
  * Soleil et neige : ensoleillement des pistes (calques sun/), état probable de la neige de printemps,
  * curseur d'heure de la carte.
  */
-import { CADRE_GEO, projeter, RANG_COULEUR } from '../base/constantes.js';
+import { CADRE_GEO, projeter } from '../base/constantes.js';
 import { $, avertir, calqueCarte, carteSvg, heureTexte, html } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { orientationTexte } from '../carte/relief.js';
-import {
-  changerHEURE_SOLEIL,
-  changerImageSoleil3d,
-  HEURE_SOLEIL,
-  imageSoleil3d,
-  parId,
-  PISTES,
-  REGLAGES,
-  VUE_3D
-} from '../etat.js';
+import { changerHEURE_SOLEIL, changerImageSoleil3d, HEURE_SOLEIL, imageSoleil3d, parId, VUE_3D } from '../etat.js';
 import { positionSoleil } from '../logique/soleil.js';
-import { basDePiste, noeudsRetour, RESEAU } from '../trajet/calcul.js';
 import { valeurMeteo } from './meteo.js';
 /* ================= Soleil & neige ================= */
 const soleilSur = (p, m) => {
@@ -90,16 +80,6 @@ export function ligneNeige(p) {
     ${s > 0.5 ? 'au soleil' : "à l'ombre"}${first >= 0 ? html` · soleil de ${heureTexte(480 + first * 30)} à ${heureTexte(480 + last * 30)}` : " · à l'ombre presque toute la journée"}
   </p>`;
 }
-const pisteANiveau = p => p.n && RANG_COULEUR[p.c] <= REGLAGES.lvl && p.L > 400;
-export function meilleuresPistes(m, n, excl) {
-  const G = RESEAU,
-    rs = G ? noeudsRetour(G, REGLAGES.lvl) : null;
-  return PISTES.filter(p => pisteANiveau(p) && !(excl && excl.has(p.id)) && (!rs || rs[basDePiste(G, parId[p.id].i)]))
-    .map(p => ({ p, o: neigeDe(p, m), s: soleilSur(p, m) }))
-    .sort((a, b) => b.o.s - a.o.s || b.s - a.s || b.p.dz - a.p.dz)
-    .slice(0, n);
-}
-/* ---- Soleil et neige sur la carte, à l'heure du curseur ---- */
 export function afficherSoleil(m) {
   m = Math.round((Math.min(Math.max(m, 480), 1080) - 480) / 30) * 30 + 480;
   changerHEURE_SOLEIL(m);

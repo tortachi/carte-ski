@@ -40,7 +40,7 @@ import { PLAN_JONCTIONS, SENTIERS_PIETONS, VILLAGES } from '../base/plan-officie
  * @property {number} [stitched] voir ReseauBrut
  * @property {number} [joins] voir ReseauBrut
  * @property {Grille} [grid] grille de recherche, créée au premier besoin (grilleDe)
- * @property {Map<number, Set<number>>} [pn] nœuds de chaque piste, créés au premier besoin (noeudSurPiste)
+ * @property {Grille} [gridRelies] la même, sans les bouts reliés à rien (noeudsRelies)
  * @property {{ cnt: Int32Array, ix: Int32Array }} [rin] arêtes entrantes, créées au premier besoin (retourPossible)
  * @property {Object<string, Uint8Array>} [ret] retours possibles déjà calculés (js/trajet/calcul.js)
  */
@@ -201,15 +201,34 @@ export function compacterReseau(g) {
   for (let j = 0; j < M; j++) if (ty[j] === 1) lift[rf[j]] = [fr[j], to[j]];
   return { N, X: g.n, Z: g.z, off: cnt, to, ty, rf, ln, fr, lift, stitched: g.stitched, joins: g.joins };
 }
+// Bouts de réseau reliés à rien, comme le tapis « Snowtubing » de Val Claret (2 nœuds) : un départ les ignore. Sinon, à
+// côté du tapis, « Ma position » ne menait nulle part.
+const BOUT_MIN = 10; // nœuds
+/** @type {(G: Reseau) => number[]} nœuds reliés au reste du réseau (tous, si le réseau entier est tout petit) */
+function noeudsRelies(G) {
+  const chef = Array.from({ length: G.N }, (_, i) => i),
+    tete = i => {
+      while (chef[i] !== i) i = chef[i] = chef[chef[i]];
+      return i;
+    };
+  for (let j = 0; j < G.ty.length; j++) chef[tete(G.fr[j])] = tete(G.to[j]);
+  const tous = chef.map((_, i) => i),
+    taille = new Int32Array(G.N);
+  for (const i of tous) taille[tete(i)]++;
+  const relies = tous.filter(i => taille[tete(i)] >= BOUT_MIN);
+  return relies.length ? relies : tous;
+}
 // Grille de recherche des nœuds du réseau (cases de 300 m) : on ne regarde que les cases autour du point
 // au lieu des 6 000 nœuds, ce qui compte pendant le guidage GPS (appelé à chaque nouvelle position).
 const TAILLE_CASE = 30;
 /**
  * @param {Reseau} G
+ * @param {boolean} relie seulement les nœuds reliés au reste du réseau
  * @returns {Grille}
  */
-function grilleDe(G) {
-  if (G.grid) return G.grid;
+function grilleDe(G, relie) {
+  const cleGrille = relie ? 'gridRelies' : 'grid';
+  if (G[cleGrille]) return G[cleGrille];
   let x0 = Infinity,
     y0 = Infinity,
     x1 = -Infinity,
@@ -223,18 +242,18 @@ function grilleDe(G) {
   const nx = Math.floor((x1 - x0) / TAILLE_CASE) + 1,
     ny = Math.floor((y1 - y0) / TAILLE_CASE) + 1,
     cells = Array.from({ length: nx * ny }, () => []);
-  for (let i = 0; i < G.N; i++)
+  for (const i of relie ? noeudsRelies(G) : Array(G.N).keys())
     cells[Math.floor((G.X[2 * i + 1] - y0) / TAILLE_CASE) * nx + Math.floor((G.X[2 * i] - x0) / TAILLE_CASE)].push(i);
-  return (G.grid = { x0, y0, nx, ny, cells });
+  return (G[cleGrille] = { x0, y0, nx, ny, cells });
 }
 const caseDe = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / TAILLE_CASE)));
 // Nœud le plus proche (à égalité, le plus petit numéro, comme un parcours complet)
 /**
  * Nœud du réseau le plus proche du point (x, y).
- * @type {(G: Reseau, x: number, y: number) => number}
+ * @type {(G: Reseau, x: number, y: number, relie?: boolean) => number}
  */
-export const noeudProche = (G, x, y) => {
-  const g = grilleDe(G),
+export const noeudProche = (G, x, y, relie = false) => {
+  const g = grilleDe(G, relie),
     cx = caseDe(g, x, g.x0, g.nx),
     cy = caseDe(g, y, g.y0, g.ny);
   let b = -1,
@@ -268,11 +287,11 @@ export const noeudProche = (G, x, y) => {
 // Plusieurs nœuds proches (≈300 m) : la position GPS ou un point libre peut tomber sur une piste d'un autre niveau ou un bout isolé du réseau
 /**
  * Nœuds proches du point (x, y), du plus près au plus loin.
- * @type {(G: Reseau, x: number, y: number) => number[]}
+ * @type {(G: Reseau, x: number, y: number, relie?: boolean) => number[]}
  */
-export const noeudsProches = (G, x, y) => {
-  const g = grilleDe(G),
-    b = noeudProche(G, x, y),
+export const noeudsProches = (G, x, y, relie = false) => {
+  const g = grilleDe(G, relie),
+    b = noeudProche(G, x, y, relie),
     lim = Math.max(((G.X[2 * b] - x) ** 2 + (G.X[2 * b + 1] - y) ** 2) * 4, 900),
     R = Math.sqrt(lim),
     c = [];
@@ -290,40 +309,9 @@ export const noeudsProches = (G, x, y) => {
 const MONTEE_MAX = 5; // mètres
 /** @type {(G: Reseau, x: number, y: number) => number[]} */
 export const noeudsDepart = (G, x, y) => {
-  const c = noeudsProches(G, x, y);
+  const c = noeudsProches(G, x, y, true);
   return c.filter(n => G.Z[n] - G.Z[c[0]] <= MONTEE_MAX);
 };
-// Nœud de la piste pi le plus proche de (x, y) ; à défaut, le nœud le plus proche
-/**
- * @param {Reseau} G
- * @param {number} pi indice de la piste
- * @param {number} x
- * @param {number} y
- * @returns {number} nœud de la piste le plus proche du point (du réseau entier si la piste n'en a pas)
- */
-export function noeudSurPiste(G, pi, x, y) {
-  if (!G.pn) {
-    G.pn = new Map();
-    for (let j = 0; j < G.ty.length; j++)
-      if (G.ty[j] === 0) {
-        const r = G.rf[j];
-        if (!G.pn.has(r)) G.pn.set(r, new Set());
-        G.pn.get(r).add(G.fr[j]).add(G.to[j]);
-      }
-  }
-  const S = G.pn.get(pi);
-  if (!S) return noeudProche(G, x, y);
-  let b = -1,
-    bd = 1e18;
-  for (const n of S) {
-    const d = (G.X[2 * n] - x) ** 2 + (G.X[2 * n + 1] - y) ** 2;
-    if (d < bd) {
-      bd = d;
-      b = n;
-    }
-  }
-  return b;
-}
 // Nœuds d'arrivée d'un village (identifiant de VILLAGES, ex. 'lac') : le bas de ses remontées
 /**
  * @param {Reseau} G

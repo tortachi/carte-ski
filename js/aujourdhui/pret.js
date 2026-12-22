@@ -6,7 +6,7 @@ import { VILLAGES } from '../base/plan-officiel.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui } from '../base/temps.js';
 import { etatHorsLigne } from '../carte/fonds.js';
-import { faites, favoris, JOURNEE, mesPoints, REGLAGES, SEJOUR } from '../etat.js';
+import { faites, favoris, mesPoints, REGLAGES, SEJOUR } from '../etat.js';
 import { AIDE_GPS } from '../gps/suivi.js';
 import { joursAvecTrace } from '../gps/traces.js';
 import { METEO } from '../meteo/meteo.js';
@@ -39,13 +39,7 @@ function texteSauvegarde(has, bkOk, t) {
 export function cartePret() {
   if (!pretAAfficher()) return '';
   const inst = estInstallee() || lire('tvi3.instOk', false),
-    has =
-      faites.size ||
-      favoris.size ||
-      mesPoints.length ||
-      joursAvecTrace().length ||
-      JOURNEE.list.length ||
-      lire('tvi3.plan', null),
+    has = faites.size || favoris.size || mesPoints.length || joursAvecTrace().length || lire('tvi3.plan', null),
     t = +lire('tvi3.bkT', 0),
     bkOk = !has || (t && Date.now() - t < JOURS_AVANT_PRET * 864e5),
     wxOk = !!METEO && Date.now() - METEO.t < 12 * 3600e3,

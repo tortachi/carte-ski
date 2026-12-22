@@ -14,15 +14,6 @@ after(async () => {
   server?.close();
 });
 
-test('itinéraires « Idées de journées » : toutes les pistes citées existent', async () => {
-  const miss = await page.evaluate(() =>
-    IDEES.filter(it => pistesIdee(it).length !== it.p.length).map(
-      it => `${it.id} : ${pistesIdee(it).length} pistes trouvées sur ${it.p.length}`
-    )
-  );
-  assert.deepEqual(miss, []);
-});
-
 test('trajet : durée cohérente avec le détail des étapes, et pistes du bon niveau', async () => {
   const r = await page.evaluate(async () => {
     const G = await reseau();

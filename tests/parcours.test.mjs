@@ -20,7 +20,6 @@ test('zones tactiles : 44 px de haut au moins sur tous les écrans (liens dans u
   for (const v of ['vMap', 'vToday', 'vMe', 'vList', 'vSos']) {
     const petits = await page.evaluate(v => {
       afficherEcran(v);
-      if (v === 'vToday') modeIdees('J');
       document.querySelectorAll(`#${v} details`).forEach(d => (d.open = true));
       return [
         ...document.querySelectorAll(`#${v} :is(button, select, summary, input:not([type=checkbox], [type=file]))`)

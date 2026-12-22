@@ -6,20 +6,8 @@ import { enregistrerServiceWorker } from './appli/mise-a-jour.js';
 import { annoncerNouveautes } from './appli/nouveautes.js';
 import { preparerAujourdhui } from './aujourdhui/ecran.js';
 import { lireRendezVousRecu } from './aujourdhui/rendez-vous.js';
-import {
-  $,
-  afficherErreur,
-  avertir,
-  carteSvg,
-  choisir,
-  EN_LIGNE_HTTPS,
-  estHeure,
-  GPS_DISPONIBLE,
-  html,
-  objet,
-  tableau
-} from './base/outils.js';
-import { lire, ouvrirStockage } from './base/stockage.js';
+import { $, afficherErreur, avertir, carteSvg, EN_LIGNE_HTTPS, GPS_DISPONIBLE, html } from './base/outils.js';
+import { ouvrirStockage } from './base/stockage.js';
 import { afficherCalques } from './carte/calques.js';
 import { centrerSur } from './carte/deplacement.js';
 import { dessiner } from './carte/dessin.js';
@@ -27,9 +15,8 @@ import { dessinerFond } from './carte/fonds.js';
 import { altitudes } from './carte/relief.js';
 import { preparerAffaires } from './ecrans/affaires.js';
 import { afficherListe } from './ecrans/chercher.js';
-import { afficherIdees } from './ecrans/idees.js';
 import { afficherSejour } from './ecrans/reglages.js';
-import { changerJOURNEE, JOURNEE, parId, remplirEtat } from './etat.js';
+import { remplirEtat } from './etat.js';
 import { lirePointPartage } from './gps/partage.js';
 import { reprendreEnregistrement } from './gps/suivi.js';
 import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/meteo.js';
@@ -76,7 +63,6 @@ export function demarrer(D) {
   decorerCarte();
   dessinerFond();
   afficherCalques();
-  afficherIdees();
   afficherListe();
   afficherSejour();
   preparerTrajet();
@@ -88,21 +74,6 @@ export function demarrer(D) {
 }
 /* ================= Démarrage des extras ================= */
 function preparerReste() {
-  changerJOURNEE(
-    Object.assign(
-      { list: [], lunch: '', lt: '12:30', ld: 60, from: 'home:', dep: '09:00', snow: true },
-      objet(lire('tvi3.day', {}))
-    )
-  );
-  JOURNEE.list = tableau(JOURNEE.list)
-    .filter(id => parId[id])
-    .slice(0, 14);
-  if (typeof JOURNEE.from !== 'string') JOURNEE.from = 'home:';
-  if (typeof JOURNEE.lunch !== 'string') JOURNEE.lunch = '';
-  if (!estHeure(JOURNEE.dep)) JOURNEE.dep = '09:00';
-  if (!estHeure(JOURNEE.lt)) JOURNEE.lt = '12:30';
-  JOURNEE.ld = choisir(+JOURNEE.ld, [45, 60, 90], 60);
-  JOURNEE.snow = JOURNEE.snow !== false;
   if (GPS_DISPONIBLE) {
     $('#bGps').hidden = false;
     $('#trkMap').hidden = false;

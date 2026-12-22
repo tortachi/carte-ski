@@ -1,17 +1,17 @@
 /* ================= Carte et écrans ================= */
 main{flex:1;position:relative;overflow:hidden}
-.view{position:absolute;inset:0;overflow:auto;display:none;padding:16px 16px 24px}
+.view{position:absolute;inset:0;overflow:auto;display:none;padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
 .view.on{display:block}
 #vMap{padding:0;overflow:hidden;background:var(--snow)}
 #map{width:100%;height:100%;display:block;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;box-shadow:var(--shadow-control);display:flex;align-items:center;justify-content:center}
-.zoom{position:absolute;right:10px;bottom:22px;display:flex;flex-direction:column;gap:6px;z-index:2}
-.topr{position:absolute;right:10px;top:10px;z-index:2;display:flex;gap:6px}
-@media (max-height:520px){.zoom{flex-direction:row;bottom:10px;right:10px}.basgauche{bottom:10px}.retpill{bottom:62px}.guide,.sunbar{right:auto;max-width:60%}}.topl{position:absolute;left:10px;top:10px;z-index:2}
-.guide{position:absolute;left:10px;right:10px;top:62px;z-index:4;background:var(--head);color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600;flex:none}
+.zoom{position:absolute;right:var(--bordd);bottom:22px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.topr{position:absolute;right:var(--bordd);top:10px;z-index:2;display:flex;gap:6px}
+@media (max-height:520px){.zoom{flex-direction:row;bottom:10px}.basgauche{bottom:10px}.retpill{bottom:62px}.guide,.sunbar{right:auto;max-width:60%}}.topl{position:absolute;left:var(--bordg);top:10px;z-index:2}
+.guide{position:absolute;left:var(--bordg);right:var(--bordd);top:62px;z-index:4;background:var(--head);color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600;flex:none}
 .guide.off{background:var(--danger)}
-.retpill{position:absolute;left:10px;bottom:74px;z-index:2;border:0;border-radius:12px;min-height:44px;max-width:calc(100% - 130px);padding:8px 12px;text-align:left;line-height:1.3;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:var(--shadow-control)}.retpill.warn{background:var(--alerte);color:#fff;margin:0}.retpill.late{background:var(--danger)}
-.sunbar{position:absolute;left:10px;right:10px;top:62px;z-index:3;background:var(--head);color:#fff;border-radius:12px;padding:8px 12px;display:none}
+.retpill{position:absolute;left:var(--bordg);bottom:74px;z-index:2;border:0;border-radius:12px;min-height:44px;max-width:calc(100% - 110px - var(--bordg) - var(--bordd));padding:8px 12px;text-align:left;line-height:1.3;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:var(--shadow-control)}.retpill.warn{background:var(--alerte);color:#fff;margin:0}.retpill.late{background:var(--danger)}
+.sunbar{position:absolute;left:var(--bordg);right:var(--bordd);top:62px;z-index:3;background:var(--head);color:#fff;border-radius:12px;padding:8px 12px;display:none}
 .sunbar.on{display:block}.sunbar b{font:700 22px "Barlow Condensed"}.sunbar button{margin-left:auto;border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600}
 .sunbar input{width:100%;accent-color:var(--acc);height:44px}
 .sunleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.sunbar .row{gap:8px}.sunleg i.sw-shade{box-shadow:0 0 0 1px #fff}.sunleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
@@ -22,20 +22,20 @@ main{flex:1;position:relative;overflow:hidden}
 .pill.dark{background:var(--head);color:#fff;border-color:var(--head)}
 .pill[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
 /* bas à gauche : Itinéraire, Trace et + Mon point ; elles passent sur deux lignes si l'écran est étroit */
-.basgauche{position:absolute;left:10px;bottom:22px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 70px)}
+.basgauche{position:absolute;left:var(--bordg);bottom:22px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 50px - var(--bordg) - var(--bordd))}
 .basgauche .pill{padding:0 12px}
 /* téléphone à l'horizontale : les boutons de zoom sont sur la même ligne, à droite */
-@media (max-height:520px){.basgauche{max-width:calc(100% - 230px)}}
+@media (max-height:520px){.basgauche{max-width:calc(100% - 210px - var(--bordg) - var(--bordd))}}
 .osm{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;color:var(--ink);z-index:1;pointer-events:none}
 .osm span{background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:4px}
 .osm a{pointer-events:auto;color:inherit}
-.banner{position:absolute;left:10px;right:10px;top:62px;z-index:2;background:var(--acc);color:#111;border-radius:12px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:8px;font-weight:600;font-size:15px;line-height:1.25}
+.banner{position:absolute;left:var(--bordg);right:var(--bordd);top:62px;z-index:2;background:var(--acc);color:#111;border-radius:12px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:8px;font-weight:600;font-size:15px;line-height:1.25}
 .banner.on{display:flex}
 /* trajet (trois boutons) sur un téléphone : le texte sur toute la largeur, les boutons dessous. Côte à côte, le texte
  * tenait dans une colonne de 60 px et le bandeau couvrait la moitié de la carte. */
 @media (max-width:640px){.banner:has(#bannerSt:not([hidden])){flex-wrap:wrap;padding:8px 10px}.banner:has(#bannerSt:not([hidden]))>.f1{flex:1 0 100%!important}.banner:has(#bannerSt:not([hidden])) button{flex:1 1 auto;margin:0}}
 .banner button{margin-left:auto;border:0;background:#0002;border-radius:8px;height:44px;padding:0 12px;font-weight:600;flex:none}
-.pickhint{position:absolute;left:10px;right:10px;top:62px;z-index:2;background:var(--head);color:#fff;border-radius:12px;padding:10px 14px;font-weight:600;display:none}
+.pickhint{position:absolute;left:var(--bordg);right:var(--bordd);top:62px;z-index:2;background:var(--head);color:#fff;border-radius:12px;padding:10px 14px;font-weight:600;display:none}
 .pickhint.on{display:block}
 /* svg */
 #map path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}

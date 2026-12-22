@@ -25,7 +25,7 @@ import { etatHoraires, horaireTexte } from '../logique/horaires.js';
 import { aujourdhui, dateStation, minutesMaintenant } from '../base/temps.js';
 import { afficherCarnet } from '../ecrans/carnet.js';
 import { afficherListe } from '../ecrans/chercher.js';
-import { afficherIdees, modeIdees, montrerIdee } from '../ecrans/idees.js';
+import { ouvrirItineraire } from '../ecrans/itineraire.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { afficherSejour } from '../ecrans/reglages.js';
 import { heureFermeture } from '../logique/itineraire.js';
@@ -37,7 +37,6 @@ import {
   faites,
   FAITES_LE,
   favoris,
-  JOURNEE,
   MA_POSITION,
   mesPoints,
   REGLAGES,
@@ -46,7 +45,6 @@ import {
 import { arreterGps, lireTrace, supprimerTrace } from '../gps/suivi.js';
 import { remettreTrace } from '../gps/trace-stockage.js';
 import { afficherTraces, exporterGpx, montrerTrace } from '../gps/traces.js';
-import { basculerDansJournee } from '../meteo/journee.js';
 import { ligneNeige } from '../meteo/soleil-neige.js';
 import { niveauRetour, reseauOuNul } from '../trajet/calcul.js';
 import { choisirLieuDepuis } from '../trajet/lieux.js';
@@ -123,10 +121,6 @@ function fichePiste(it, id) {
     html`<button class="btn ghost" data-act="done" data-id="${id}" aria-pressed="${faites.has(id)}">
       ${faites.has(id) ? '✓ Faite' : 'Marquer faite'}
     </button>`,
-    it.n &&
-      html`<button class="btn ghost" data-act="dayadd" data-id="${id}">
-        ${JOURNEE.list.includes(id) ? '✓ Dans ma journée' : '+ Ma journée'}
-      </button>`,
     boutonFavori(id)
   ].filter(Boolean);
   return html`<h3><span class="badge k-${it.c}">${NOM_COULEUR[it.c]}</span>${it.n || 'Piste sans nom'}</h3>
@@ -278,16 +272,6 @@ document.addEventListener('click', e => {
       ecrireFiche(id);
     }
     return;
-  } else if (a === 'it') {
-    montrerIdee(id);
-    return;
-  } else if (a === 'dayadd') {
-    basculerDansJournee(id);
-    if ($('#sheet').classList.contains('on')) ecrireFiche(id);
-    return;
-  } else if (a === 'dayrm') {
-    basculerDansJournee(id);
-    return;
   } else if (a === 'mesave') {
     if (MA_POSITION) {
       mesPoints.push({
@@ -339,7 +323,7 @@ document.addEventListener('click', e => {
   } else if (a === 'goto' || a === 'from') {
     choisirLieuDepuis(a === 'goto' ? 'to' : 'from', id);
     afficherEcran('vToday');
-    modeIdees('A');
+    ouvrirItineraire();
     calculerTrajet();
     return;
   }
@@ -347,7 +331,6 @@ document.addEventListener('click', e => {
   dessinerFaites();
   afficherListe();
   afficherSejour();
-  afficherIdees();
   if ($('#vMe').classList.contains('on')) afficherCarnet();
   if (a !== 'del' && $('#sheet').classList.contains('on')) ecrireFiche(id);
 });

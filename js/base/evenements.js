@@ -20,7 +20,7 @@
  *  'carte-bougee'        → après un zoom ou un déplacement : étiquettes, fond, flèches du trajet
  *  'lieu-choisi' (De/À, x, y) → point touché sur la carte pour un trajet (trajet/lieux.js)
  *  'trajet'              → calculer le trajet (trajet/resultat.js)
- *  'calculer-trajet'     → ouvrir la partie Trajet de l'écran Aujourd'hui, puis calculer (ecrans/idees.js)
+ *  'calculer-trajet'     → ouvrir la partie Trajet de l'écran Aujourd'hui, puis calculer (ecrans/itineraire.js)
  *  'position'            → nouvelle position GPS : guidage, alerte de retour (gps/)
  *  'gps-arret'           → GPS arrêté : fin du guidage (gps/guidage.js)
  *  'trace-en-cours'      → la trace de la journée a un point de plus (gps/traces.js)

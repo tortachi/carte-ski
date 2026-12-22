@@ -55,7 +55,7 @@ La liste des événements et de leurs abonnés est en tête de `js/base/evenemen
 
 Un module ES ne peut pas réaffecter une variable importée (`import { REGLAGES } …; REGLAGES = …` est refusé).
 Chaque variable partagée qui change a donc une fonction `changerX` à côté de sa déclaration
-(`changerMA_POSITION`, `changerJOURNEE`…, dans `js/etat.js`). Les objets et tableaux, eux, se modifient sur place.
+(`changerMA_POSITION`, `changerGUIDAGE`…, dans `js/etat.js`). Les objets et tableaux, eux, se modifient sur place.
 
 ## Unités
 

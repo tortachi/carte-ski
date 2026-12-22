@@ -14,7 +14,6 @@ import {
   noeudProche,
   noeudsDepart,
   noeudsProches,
-  noeudSurPiste,
   noeudsVillage,
   reparerReseau
 } from '../logique/reseau.js';
@@ -55,14 +54,6 @@ export const niveauRetour = (G, n, demain) => {
 };
 export const boutonLocaliser = (cls = 'btn ghost') =>
   EST_IOS ? html`<a class="ibtn jcenter nodeco ${cls}" href="findmy://">Où est l'autre ? (Localiser)</a>` : '';
-export function basDePiste(G, pi) {
-  G.bot = G.bot || {};
-  if (G.bot[pi] === undefined) {
-    const s = segmentPrincipal(PISTES[pi]);
-    G.bot[pi] = noeudSurPiste(G, pi, s[s.length - 2], s[s.length - 1]);
-  }
-  return G.bot[pi];
-}
 export const reseauAbsent = (zone, relancer) =>
   afficherErreur(
     zone,

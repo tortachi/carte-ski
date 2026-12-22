@@ -23,7 +23,6 @@ const REMPLI = {
   'tvi3.pois': [{ id: 'm1', n: 'Banc au soleil', t: 'banc', x: 700.5, y: 800.25 }],
   'tvi3.notesRestos': { 'o:1': 'Très bon, réserver' },
   'tvi3.plan': { '2027-03-23': 'motte' },
-  'tvi3.day': { list: ['PISTE1'] },
   'tvi3.rdv': null,
   'tvi3.set': { home: 'claret', pace: 1.2, wait: 9, link: '16:15', close: '16:30', lvl: 3 },
   'tvi3.maisonSaison': 'valdaille',
