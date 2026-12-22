@@ -162,3 +162,54 @@ test('profil et pastille Bus : légende en vrai texte, contraste suffisant ; SOS
   assert.ok(contraste(...r.bus) >= 4.5);
   assert.equal(r.deborde, false);
 });
+
+test('État des pistes : le même sur la carte, le plan schématique et la vue 3D', async () => {
+  const { page: p, errors } = await ouvrir({ date: '2027-03-22T16:20:00+01:00' });
+  const gris = sel => p.evaluate(s => document.querySelectorAll(s + '.ferme-sup').length, sel);
+  const regler = async heure => {
+    await p.evaluate(h => {
+      const c = $('#etatCarte + label input');
+      c.value = h;
+      c.dispatchEvent(new Event('change'));
+    }, heure);
+  };
+  await p.evaluate(() => {
+    afficherEcran('vMap');
+    $('#etatCarte').click();
+  });
+  await p.waitForFunction(() => document.querySelector('.piste.ferme-sup'));
+  assert.equal(await p.evaluate(() => $('#etatCarte + label input').value), '16:20');
+  const tard = await gris('#map .piste');
+  // à midi, moins de pistes grises qu'en fin de journée ; le soir, toutes
+  await regler('12:00');
+  await p.waitForFunction(n => document.querySelectorAll('#map .piste.ferme-sup').length < n, tard);
+  const midi = await gris('#map .piste');
+  assert.ok(midi <= 5, `à midi, presque tout est ouvert (${midi} pistes grises)`);
+  assert.ok(tard > midi && tard < 150, `à 16 h 20, une partie seulement (${tard})`);
+  await p.evaluate(() => $('#bSch').click());
+  await p.waitForFunction(() => document.querySelector('#vsch .sp') && !$('#msgsch').textContent);
+  assert.equal(await gris('#vsch .sp'), midi);
+  assert.equal(
+    await p.evaluate(() => $('#bEtat').getAttribute('aria-pressed') + $('#bEtat + label input').value),
+    'true12:00'
+  );
+  await p.evaluate(() => $('#xsch').click());
+  await regler('22:00');
+  await p.waitForFunction(() => document.querySelectorAll('#map .piste.ferme-sup').length === PISTES.length);
+  // la 3D est repeinte à chaque changement ; éteindre depuis la 3D éteint partout
+  await p.evaluate(() => ouvrir3d());
+  const peintures = await p.evaluate(async () => {
+    let n = 0;
+    const vrai = VUE_3D.paint;
+    VUE_3D.paint = () => (n++, vrai());
+    $('#etat3d').click();
+    for (let i = 0; i < 40 && !n; i++) await new Promise(r => setTimeout(r, 50));
+    fermer3d();
+    return n;
+  });
+  assert.equal(peintures, 1);
+  assert.equal(await gris('#map .piste'), 0);
+  assert.equal(await p.evaluate(() => $('#bEtat').getAttribute('aria-pressed')), 'false');
+  await p.close();
+  assert.deepEqual(errors, []);
+});

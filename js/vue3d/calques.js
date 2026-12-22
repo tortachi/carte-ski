@@ -9,6 +9,7 @@ import { ORDRE_COULEURS } from '../carte/geometrie.js';
 import { ouvrirFiche } from '../carte/panneau.js';
 import { X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { filtres, HEURE_SOLEIL, imageSoleil3d, mesPoints, parId, PISTES, POINTS, REMONTEES, VUE_3D } from '../etat.js';
+import { pistesFermees } from '../carte/etat-pistes.js';
 import { couleurNeige, neigeDe } from '../meteo/soleil-neige.js';
 import { TRAJET } from '../trajet/trace.js';
 import { fond3d, SOMMETS_3D, survolPossible } from './commun.js';
@@ -63,8 +64,11 @@ export function installerCalques(V) {
           cx.lineWidth = (HEURE_SOLEIL !== null ? 10 : 7) * sw;
           cx.stroke();
         } else {
-          cx.setLineDash(p.c === 'f' ? [6 * sw, 5 * sw] : p.c === 'h' ? [0.1 * sw, 5 * sw] : []);
-          cx.strokeStyle = COL[p.c];
+          // « État des pistes » : sans remontée ouverte, en gris pointillé comme sur la carte
+          const fermee = pistesFermees.has(p.id);
+          if (fermee) cx.setLineDash([2 * sw, 7 * sw]);
+          else cx.setLineDash(p.c === 'f' ? [6 * sw, 5 * sw] : p.c === 'h' ? [0.1 * sw, 5 * sw] : []);
+          cx.strokeStyle = fermee ? '#7d878d' : COL[p.c];
           cx.lineWidth = (p.c === 'n' ? 4.5 : 4) * sw;
           cx.stroke();
         }

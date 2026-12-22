@@ -24,6 +24,8 @@ main{flex:1;position:relative;overflow:hidden}
 /* bas à gauche : Itinéraire, Trace et + Mon point ; elles passent sur deux lignes si l'écran est étroit */
 .basgauche{position:absolute;left:10px;bottom:22px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 70px)}
 .basgauche .pill{padding:0 12px}
+/* téléphone à l'horizontale : les boutons de zoom sont sur la même ligne, à droite */
+@media (max-height:520px){.basgauche{max-width:calc(100% - 230px)}}
 .osm{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;color:var(--ink);z-index:1;pointer-events:none}
 .osm span{background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:4px}
 .osm a{pointer-events:auto;color:inherit}

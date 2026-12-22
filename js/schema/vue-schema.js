@@ -11,7 +11,7 @@ import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
 import { altitudeEn, altitudes } from '../carte/relief.js';
 import { filtres, MA_POSITION } from '../etat.js';
 import { etiquettesVisibles, projeterSchema } from '../logique/schema.js';
-import { appliquerEtatPistes } from './etat-pistes.js';
+import { appliquerEtatPistes } from '../carte/etat-pistes.js';
 import { dessinerSchema } from './dessin-schema.js';
 import { chargerFondSchema } from './fond-schema.js';
 

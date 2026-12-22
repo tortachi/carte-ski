@@ -131,9 +131,7 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
       aller: n('#tdItin'),
       // « Aller à… » est ouvert d'office pendant le séjour seulement (un test précédent a changé les dates)
       ouvert: $('#tdItin').open === (aujourdhui() >= SEJOUR.from && aujourdhui() <= SEJOUR.to),
-      best: n('#tdBest'),
       wx: n('#tdWx'),
-      heure: n('#cT'),
       actualiser: n('#wxR'),
       depart: $('#tdFrom') ? $('#tdFrom').value : 'absent',
       maison: n('[data-tact=homego]'),
@@ -144,9 +142,7 @@ test('Aujourd’hui : chaque carte une seule fois, sans erreur affichée d’off
     aller: 1,
     ouvert: true,
     maison: 1,
-    best: 1,
     wx: 1,
-    heure: 1,
     actualiser: 1,
     depart: 'absent',
     erreur: false
@@ -320,15 +316,35 @@ test('Aujourd’hui : la carte utile au moment de la journée s’ouvre d’elle
   assert.deepEqual(await ouvert('2027-02-10T19:00:00+01:00'), []); // avant le séjour : rien d'imposé
 });
 
-test('Aujourd’hui : « Maintenant » revient à l’heure actuelle ; plus de plan soleil de la journée', async () => {
-  const r = await page.evaluate(() => {
-    afficherEcran('vToday');
-    const c = $('#cT');
-    c.value = '15:00';
-    c.dispatchEvent(new Event('change', { bubbles: true }));
-    const avant = !!$('[data-tact=ctnow]');
-    $('[data-tact=ctnow]').click();
-    return { avant, apres: $('#cT').value !== '15:00', plan: !!$('#cPlanD') };
-  });
-  assert.deepEqual(r, { avant: true, apres: true, plan: false });
+test('Itinéraire : « Maintenant » met l’heure actuelle, même après la fermeture ; plus de partie « Où skier »', async () => {
+  for (const heure of ['14:32', '20:47']) {
+    const { page: p } = await openApp(browser, server.url, { date: `2027-03-22T${heure}:00+01:00` });
+    await p.evaluate(() => {
+      afficherEcran('vToday');
+      $('#tdItin').open = $('#rOpt').open = true;
+    });
+    await p.fill('#rDep', '11:10');
+    await p.click('#rNow');
+    const r = await p.evaluate(() => {
+      const d = $('#rDep').getBoundingClientRect(),
+        n = $('#rNow').getBoundingClientRect();
+      return {
+        depart: $('#rDep').value,
+        resume: $('#rOptSum').textContent.includes('départ ' + $('#rDep').value),
+        message: $('#toast').textContent.includes($('#rDep').value),
+        chevauche: d.right > n.left,
+        natif: getComputedStyle($('#rDep')).appearance,
+        ouSkier: /Où skier/.test($('#vToday').textContent)
+      };
+    });
+    await p.close();
+    assert.deepEqual(r, {
+      depart: heure,
+      resume: true,
+      message: true,
+      chevauche: false,
+      natif: 'none',
+      ouSkier: false
+    });
+  }
 });

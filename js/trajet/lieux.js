@@ -3,7 +3,8 @@
  */
 import { departParDefaut } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, brut, GPS_DISPONIBLE, heureTexte, html } from '../base/outils.js';
+import { $, avertir, brut, GPS_DISPONIBLE, heureTexte, html } from '../base/outils.js';
+import { minutesMaintenant } from '../base/temps.js';
 import { VILLAGES } from '../base/plan-officiel.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { changerModeChoix } from '../carte/deplacement.js';
@@ -160,7 +161,10 @@ export function preparerTrajet() {
     signaler('trajet-change');
   };
   $('#rNow').onclick = () => {
-    changerDepart(departParDefaut());
+    // l'heure qu'il est vraiment, même le soir (avant, le bouton remettait 9:00) ; le message montre que c'est pris
+    const m = minutesMaintenant();
+    changerDepart(m);
+    avertir('Départ maintenant : ' + heureTexte(m));
     signaler('trajet-change');
   };
   $('#rGo').onclick = () => signaler('trajet');

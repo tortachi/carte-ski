@@ -6,8 +6,11 @@
  * js/base/saison.js (pas de l'état publié en direct) : c'est une estimation. Pur calcul, sans accès à la page.
  */
 
+// Dénivelé (m) qu'on accepte de monter à pied entre une remontée et une piste
+const MONTEE_A_PIED = 20;
+
 /**
- * @param {{ N: number, off: ArrayLike<number>, to: ArrayLike<number>, ty: ArrayLike<number>, rf: ArrayLike<number>, lift: (number[] | undefined)[] }} G réseau
+ * @param {{ N: number, off: ArrayLike<number>, to: ArrayLike<number>, ty: ArrayLike<number>, rf: ArrayLike<number>, Z: ArrayLike<number>, lift: (number[] | undefined)[] }} G réseau
  * @param {string[]} idsRemontees identifiants des remontées, dans l'ordre de G.lift (ordre de data.json)
  * @param {number} minutes heure visée, en minutes depuis minuit
  * @param {{ ouverture: number, fermeture: number, fermetures: Map<string, number> }} h heures : ouverture, fermeture par défaut, fermeture par remontée
@@ -37,7 +40,10 @@ export function pistesSupposees(G, idsRemontees, minutes, h) {
       if (t === 0) {
         ouvertes.add(G.rf[j]);
         atteindre(G.to[j]);
-      } else if ((t === 1 || t === 3) && remonteeOuverte(G.rf[j])) {
+      } else if (t === 1 || t === 3) {
+        if (remonteeOuverte(G.rf[j])) atteindre(G.to[j]);
+      } else if (t === 5 || (t === 2 && G.Z[G.to[j]] - G.Z[u] <= MONTEE_A_PIED)) {
+        // le court passage entre l'arrivée d'une remontée et le départ des pistes : sans lui, aucune piste n'est atteinte
         atteindre(G.to[j]);
       }
     }

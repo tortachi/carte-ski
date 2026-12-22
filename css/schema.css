@@ -17,10 +17,13 @@ main:has(#vsch.on) .sheet{max-height:55%}
 #vsch .sk-v rect{fill:var(--v)}#vsch .sk-b rect{fill:var(--b)}#vsch .sk-r rect{fill:var(--r)}#vsch .sk-n rect,#vsch .sk-f rect{fill:#111}#vsch .sk-h rect{fill:var(--h)}
 #vsch .sk-l rect{fill:#ffffffe6;stroke:#1d2b33}#vsch .sk-l text{fill:#1d2b33;font-weight:600;font-size:10.5px}
 #vsch .sk-vil rect,#vsch .sk-pic rect{fill:none;stroke:none}#vsch .sk-pic text{fill:#1d2b33;font-size:10px;font-weight:600;stroke:#fff;stroke-width:3px;paint-order:stroke}#vsch .sk-vil text{fill:#0e4a5c;font-size:15px;font-weight:800;text-transform:uppercase;stroke:#fff;stroke-width:3.5px;paint-order:stroke;letter-spacing:.03em}
-/* État des pistes (bouton de la barre du haut) : pistes sans remontée ouverte en gris pointillé */
-#vsch.etat-sup .sp.ferme-sup .sc-pz{stroke:#9aa3a8;stroke-dasharray:2 5}
-#vsch.etat-sup .sp.ferme-sup .sc-case{stroke-opacity:.25}
-#etatHeure{display:inline-flex;align-items:center;gap:.3em}#etatHeure[hidden]{display:none}
+/* État des pistes (js/carte/etat-pistes.js) : pistes sans remontée ouverte en gris pointillé, sur le plan et la carte */
+#vsch .sp.ferme-sup .sc-pz{stroke:#9aa3a8;stroke-dasharray:2 5}
+#vsch .sp.ferme-sup .sc-case{stroke-opacity:.25}
+#map .piste.ferme-sup .pz{stroke:#7d878d;stroke-dasharray:2 5}
+#map .piste.ferme-sup .case{stroke-opacity:.5}
+.etat-heure{display:inline-flex;align-items:center;gap:.3em}
+.etat-heure input{width:auto;height:38px;border:0;background:none;padding:0 2px}
 #vsch .sc-moi{fill:#1a73e8;stroke:#fff;stroke-width:3}
 .hide-l .sl{display:none}
 .mbtn.bsch{font:700 13px "Barlow Condensed";padding:0;letter-spacing:-.01em}

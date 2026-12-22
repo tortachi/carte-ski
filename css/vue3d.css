@@ -9,6 +9,6 @@ main:has(#v3d.on) .sheet{max-height:55%}
 #lab3d span.far{background:#fff7;font-style:italic}
 .flybar{overflow:hidden}.flyp{position:absolute;left:0;bottom:0;height:4px;width:0;background:#ff8a00}.pill.acc3{background:#ff8a00;color:#111;border-color:#ff8a00}
 .msg3d{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;pointer-events:none;text-align:center;padding:20px}
-#lab3d{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#lab3d{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #lab3d span{position:absolute;transform:translate(-50%,-100%);font:700 13px Barlow,sans-serif;color:#10212c;background:#ffffffd9;border-radius:6px;padding:1px 6px;white-space:nowrap}
 #lab3d span.pk{font-weight:500;font-size:12px;background:#ffffffb0}

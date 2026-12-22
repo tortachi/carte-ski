@@ -1,10 +1,9 @@
 /*
  * Soleil et neige : ensoleillement des pistes (calques sun/), état probable de la neige de printemps,
- * carte « Où skier » et curseur d'heure de la carte.
+ * curseur d'heure de la carte.
  */
 import { CADRE_GEO, projeter, RANG_COULEUR } from '../base/constantes.js';
-import { signaler } from '../base/evenements.js';
-import { $, calqueCarte, carteSvg, enMinutes, heureTexte, html } from '../base/outils.js';
+import { $, calqueCarte, carteSvg, heureTexte, html } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { orientationTexte } from '../carte/relief.js';
@@ -91,29 +90,7 @@ export function meilleuresPistes(m, n, excl) {
     .sort((a, b) => b.o.s - a.o.s || b.s - a.s || b.p.dz - a.p.dz)
     .slice(0, n);
 }
-/* ---- Carte « Où skier » : une heure au choix (maintenant par défaut) et la carte des pistes ---- */
-let HEURE_CONDITIONS = null; // heure choisie en minutes ; null = maintenant (suit l'heure qui passe)
-const heureConditionsParDefaut = () => Math.min(Math.max(minutesMaintenant(), 540), 1020);
-export const minutesConditions = () => (HEURE_CONDITIONS === null ? heureConditionsParDefaut() : HEURE_CONDITIONS);
-export function conditionsHTML() {
-  const m = minutesConditions();
-  return html`<div class="cthead">
-      <label for="cT">À</label><input type="time" id="cT" value="${heureTexte(m)}" step="900" /><button
-        class="mh40 btn ghost"
-        data-tact="ctnow"
-      >
-        Maintenant
-      </button>
-    </div>
-    <button class="btn ghost w100 mt6" data-tact="sun">Voir sur la carte</button>`;
-}
-document.addEventListener('change', e => {
-  if (!e.target || /** @type {any} */ (e.target).id !== 'cT') return;
-  const m = enMinutes(/** @type {any} */ (e.target).value);
-  if (m === null) return;
-  HEURE_CONDITIONS = m === heureConditionsParDefaut() ? null : m;
-  signaler('aujourdhui');
-});
+/* ---- Soleil et neige sur la carte, à l'heure du curseur ---- */
 export function afficherSoleil(m) {
   m = Math.round((Math.min(Math.max(m, 480), 1080) - 480) / 30) * 30 + 480;
   changerHEURE_SOLEIL(m);
@@ -168,7 +145,6 @@ export function masquerSoleil() {
 }
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
-export const changerHEURE_CONDITIONS = v => (HEURE_CONDITIONS = v);
 // Ciel et neige : curseur et fermeture (posés une fois par initialiserSoleilNeige(), appelée par js/main.js)
 export function initialiserSoleilNeige() {
   $('#sunR').addEventListener('input', e => afficherSoleil(480 + 30 * +e.target.value));
