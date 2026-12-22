@@ -128,7 +128,7 @@ Un service worker est un script que le navigateur garde installé et qui interce
    change, `sw.js` change et le navigateur installe la nouvelle version **à côté** de l'ancienne. Elle attend
    (« waiting ») que la page lui dise de prendre la main à un moment sûr (`js/appli/mise-a-jour.js`), puis la
    page se recharge : l'ancien code ne reçoit jamais les fichiers de la nouvelle version.
-   Jamais pendant un guidage ni sur l'écran SOS. Les fonds inchangés (`EMPREINTES`) sont recopiés de l'ancien
+   Jamais pendant un guidage ni sur l'écran SOS. Les fichiers inchangés (`EMPREINTES`) sont recopiés de l'ancien
    cache ; un fond qui n'arrive pas garde son ancienne image et est repris au lancement suivant.
 
 Le détail est en tête de `tools/sw-body.js`.

@@ -13,10 +13,14 @@ let ver = 'aaaaaaaaaa',
   ignMuet = false; // tuiles IGN envoyées vers un serveur qui ne répond jamais
 let server,
   browser,
+  dataPerime = false, // le serveur donne un data.json qui ne correspond pas à l'empreinte de sw.js
+  demandes = [], // fichiers demandés au serveur
   fondsDemandes = 0;
 before(async () => {
   server = await serve({
     rewrite: (p, body) => {
+      demandes.push(p);
+      if (dataPerime && p === '/data.json') return Buffer.concat([Buffer.from(body), Buffer.from('\n')]);
       if (p.startsWith('/fond/') || p.startsWith('/sun/')) {
         fondsDemandes++;
         if (fondsCoupes) throw new Error('coupé');
@@ -221,3 +225,34 @@ test('mise à jour sur réseau faible : fonds gardés, rien à retélécharger, 
   fondChange = false;
   await page.context().close();
 });
+
+test(
+  'mise à jour : seuls les fichiers changés ou douteux sont téléchargés, le reste est recopié',
+  DUREE_TEST,
+  async () => {
+    ver = '5555555555';
+    dataPerime = true;
+    const { page } = await ouvrir();
+    // une page ouverte ne redemande rien au serveur : tout ce qui suit vient de l'installation
+    const installer = async v => {
+      demandes = [];
+      await nouvelleVersion(page, v);
+      assert.ok(
+        await page.evaluate(async () => !!(await versionInstallee(await navigator.serviceWorker.getRegistration())))
+      );
+      return page.evaluate(async v => {
+        const c = await caches.open('ski-' + v);
+        return { total: (await c.keys()).length, js: (await (await c.match('js/main.js')).text()).length };
+      }, v);
+    };
+    const cache = await installer('6666666666');
+    assert.deepEqual(
+      demandes.filter(p => p !== '/sw.js'),
+      ['/data.json'],
+      'contenu différent de son empreinte : redemandé, et lui seul'
+    );
+    assert.ok(cache.total > 250 && cache.js > 1000, 'la nouvelle version est complète');
+    dataPerime = false;
+    await page.context().close();
+  }
+);
