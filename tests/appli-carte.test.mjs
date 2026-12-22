@@ -283,3 +283,30 @@ test('boussole : la carte tourne avec le cap du téléphone, le bouton remet le 
   assert.equal(nord.carte, 0);
   assert.equal(nord.pressé, 'false');
 });
+
+test('performances : la liste de Chercher attend l’ouverture de son écran, glisser la carte ne touche pas aux icônes', async () => {
+  const { page: p } = await openApp(browser, server.url);
+  const r = await p.evaluate(async () => {
+    const image = () => new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+    const lignes = () => document.querySelectorAll('#list .item').length;
+    afficherEcran('vMap');
+    const avant = lignes();
+    afficherEcran('vList');
+    const apres = lignes();
+    afficherEcran('vMap');
+    await image();
+    const icone = document.querySelector('#gPoi .ic');
+    let ecritures = 0;
+    const o = new MutationObserver(l => (ecritures += l.length));
+    o.observe(icone, { attributes: true });
+    deplacerEcran(30, 10);
+    await image();
+    const glisse = ecritures,
+      taille = icone.getAttribute('transform');
+    centrerSur(720, 790, 7);
+    await image();
+    return { avant, apres: apres > 200, glisse, zoom: ecritures > 0 && icone.getAttribute('transform') !== taille };
+  });
+  await p.close();
+  assert.deepEqual(r, { avant: 0, apres: true, glisse: 0, zoom: true });
+});

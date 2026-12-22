@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-22',
     points: [
+      'Carte : elle suit le doigt plus vite quand on la fait glisser.',
       'iPhone : l’en-tête n’est plus flou et le vide sous les onglets disparaît.',
       'Carte et vue 3D : un bouton « État des pistes » grise les pistes sans remontée ouverte, à l’heure de votre choix.',
       'Itinéraire : « Maintenant » met l’heure actuelle, même le soir, et ne chevauche plus l’heure de départ.',

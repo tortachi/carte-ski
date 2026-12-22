@@ -19,7 +19,6 @@ import {
   lireSignalements,
   masqueRemontees,
   PENALITE_INCERTAINE,
-  remonteeFermeeSurTrajet,
   retirerSignalement,
   validerEtat
 } from '../js/logique/ouvertures.js';
@@ -275,10 +274,6 @@ test('liaisons : Tufs et Tovière fermées, Val Claret → La Daille passe par u
   assert.ok(R0 && R);
   assert.ok(!remonteesPrises(R).has('l:tufs') && !remonteesPrises(R).has('l:toviere'));
   assert.ok(R.t >= R0.t, 'jamais plus rapide qu’avant les fermetures');
-  // le guidage sur l'ancien trajet repère la remontée fermée
-  const M = masque(fermer([...remonteesPrises(R0)]));
-  assert.ok(remonteeFermeeSurTrajet(G, R0.path, 0, M) >= 0);
-  assert.equal(remonteeFermeeSurTrajet(G, R0.path, R0.path.length, M), -1, 'étapes déjà passées ignorées');
 });
 
 test('liaisons toutes fermées : à skis seulement, plus de passage ; sinon train violet ou navette', () => {

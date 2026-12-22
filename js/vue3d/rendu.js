@@ -24,6 +24,12 @@ export function installerRendu(V) {
   ctl.update();
   const v = new T.Vector3();
   V.qd = 0;
+  const placer = (el, visible, x, y) => {
+    el.style.display = visible ? '' : 'none';
+    if (!visible) return;
+    el.style.left = x.toFixed(1) + 'px';
+    el.style.top = y.toFixed(1) + 'px';
+  };
   function draw3() {
     if (V.qd) return;
     V.qd = requestAnimationFrame(() => {
@@ -45,11 +51,7 @@ export function installerRendu(V) {
             if (placed.some(p => chevauche(bx, p))) ok = false;
             else placed.push(bx);
           }
-          l.el.style.display = ok ? '' : 'none';
-          if (ok) {
-            l.el.style.left = sx.toFixed(1) + 'px';
-            l.el.style.top = sy.toFixed(1) + 'px';
-          }
+          placer(l.el, ok, sx, sy);
         });
         return;
       }
@@ -71,11 +73,7 @@ export function installerRendu(V) {
           if ((isP && !op ? placed.filter(p => p[4]) : placed).some(p => chevauche(bx, p))) ok = false;
           else placed.push(bx);
         }
-        l.el.style.display = ok ? '' : 'none';
-        if (ok) {
-          l.el.style.left = sx.toFixed(1) + 'px';
-          l.el.style.top = sy.toFixed(1) + 'px';
-        }
+        placer(l.el, ok, sx, sy);
       });
     });
   }
