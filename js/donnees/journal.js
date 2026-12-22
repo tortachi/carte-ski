@@ -8,7 +8,8 @@ const dateErreur = t =>
   new Date(+t || 0).toLocaleString('fr-FR', { timeZone: FUSEAU, dateStyle: 'short', timeStyle: 'medium' });
 const toutesErreurs = () => tableau(lire(CLE_ERREURS, [])).filter(e => e && typeof e.m === 'string');
 // Ligne d'une erreur : date · catégorie · version · lieu (les entrées anciennes n'ont pas de catégorie ni de version)
-const libelleErreur = e => [dateErreur(e.t), e.c, e.v ? 'v. ' + e.v : '', e.w].filter(Boolean).join(' · ');
+const libelleErreur = e =>
+  [dateErreur(e.t), e.c, e.v ? 'v. ' + e.v : '', e.n > 1 ? e.n + ' fois' : '', e.w].filter(Boolean).join(' · ');
 function afficherJournal() {
   const box = $('#sErr');
   if (!box) return;

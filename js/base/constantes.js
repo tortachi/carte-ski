@@ -213,3 +213,7 @@ export const POINTS_AJOUTES = [
   ]
 ];
 export const NOM_NIVEAU = ['', 'bleu', 'rouge', 'noir'];
+// Rectangle de la carte (x, y, largeur, hauteur) que couvrent le fond et ses bords fondus : 10 unités de plus que l'image
+const [FOND_X, FOND_Y] = projeter(CADRE_GEO[0], CADRE_GEO[3]),
+  [FOND_X2, FOND_Y2] = projeter(CADRE_GEO[1], CADRE_GEO[2]);
+export const CADRE_FOND = [FOND_X - 10, FOND_Y - 10, FOND_X2 - FOND_X + 20, FOND_Y2 - FOND_Y + 20];

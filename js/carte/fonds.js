@@ -2,7 +2,7 @@
  * Fonds de carte : images IGN fournies avec l'appli (plan et photo), tuiles IGN en direct quand on zoome,
  * et téléchargement de la « Carte détaillée hors ligne ».
  */
-import { CADRE_GEO, METRES_PAR_LAT, METRES_PAR_LON, projeter } from '../base/constantes.js';
+import { CADRE_FOND, CADRE_GEO, METRES_PAR_LAT, METRES_PAR_LON, projeter } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
 import { $, avertir, brut, carteSvg, EN_LIGNE_HTTPS, html, largeurBarres } from '../base/outils.js';
 import { CARTE_X, fondCarte, PISTES, REGLAGES, REMONTEES } from '../etat.js';
@@ -32,22 +32,20 @@ const imageFond = (f, lo0, lo1, la0, la1) => {
 };
 // Le fond s'arrête au cadre de la carte : ses quatre bords se fondent dans la couleur autour au lieu d'une coupure nette
 function bordsFondus() {
-  const [x0, y0] = projeter(CADRE_GEO[0], CADRE_GEO[3]),
-    [x1, y1] = projeter(CADRE_GEO[1], CADRE_GEO[2]),
+  const [x, y, l, h] = CADRE_FOND,
     e = 100; // largeur du fondu, en unités de carte
   // le dégradé va du bord (x1, y1) vers l'intérieur (x2, y2)
-  const bord = (id, [a, b, c, d], x, y, l, h) =>
+  const bord = (id, [a, b, c, d], bx, by, bl, bh) =>
     html`<linearGradient id="${id}" x1="${a}" y1="${b}" x2="${c}" y2="${d}"
         ><stop class="bord0" offset=".12" /><stop class="bord1" offset=".3" /><stop class="bord2" offset=".65" /><stop
           class="bord3"
           offset="1" /></linearGradient
-      ><rect class="nopt" x="${x}" y="${y}" width="${l}" height="${h}" fill="url(#${id})" />`;
-  const [l, h] = [x1 - x0 + 20, y1 - y0 + 20];
+      ><rect class="nopt" x="${bx}" y="${by}" width="${bl}" height="${bh}" fill="url(#${id})" />`;
   return html`${[
-    bord('bordO', [0, 0, 1, 0], x0 - 10, y0 - 10, e, h),
-    bord('bordE', [1, 0, 0, 0], x1 + 10 - e, y0 - 10, e, h),
-    bord('bordN', [0, 0, 0, 1], x0 - 10, y0 - 10, l, e),
-    bord('bordS', [0, 1, 0, 0], x0 - 10, y1 + 10 - e, l, e)
+    bord('bordO', [0, 0, 1, 0], x, y, e, h),
+    bord('bordE', [1, 0, 0, 0], x + l - e, y, e, h),
+    bord('bordN', [0, 0, 0, 1], x, y, l, e),
+    bord('bordS', [0, 1, 0, 0], x, y + h - e, l, e)
   ]}`;
 }
 export function dessinerFond() {

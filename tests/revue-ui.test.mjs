@@ -344,3 +344,36 @@ test('carte vue de loin : noms de villages dégagés, navettes dessous, pas de g
   assert.deepEqual(r, { noms: true, caches: 0, serrees: true, revenues: 0, vide: 60, dessous: true });
   assert.deepEqual(errors, []);
 });
+
+test('journal : une erreur répétée tient sur une ligne, un blocage de la CSP dit son élément', async () => {
+  const { page: p } = await ouvrir({});
+  const r = await p.evaluate(async () => {
+    localStorage.removeItem('tvi3.err');
+    const e = document.createElement('b');
+    e.id = 'essaiCsp';
+    document.body.append(e);
+    e.setAttribute('style', 'color:red');
+    for (let i = 0; i < 3; i++) noterErreur('répétée', 'essai.js:1', true);
+    await new Promise(f => setTimeout(f, 300));
+    return JSON.parse(localStorage.getItem('tvi3.err'))
+      .map(x => [x.n ?? null, x.w.replace(/^.*(b#essaiCsp)/, '$1')])
+      .sort();
+  });
+  await p.close();
+  assert.deepEqual(r, [
+    [null, 'b#essaiCsp'],
+    [3, 'essai.js:1']
+  ]);
+});
+
+test('iPhone : si l’appli passe sous la barre d’état, le titre descend sous le flou d’iOS', async () => {
+  const { page: p } = await ouvrir({});
+  const r = await p.evaluate(() => {
+    const haut = () => parseFloat(getComputedStyle($('header')).paddingTop);
+    const avant = haut();
+    document.documentElement.style.setProperty('--flou', '30px');
+    return [avant, haut()];
+  });
+  await p.close();
+  assert.deepEqual(r, [6, 36]);
+});

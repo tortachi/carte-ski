@@ -26,9 +26,12 @@ button{cursor:pointer}
 
 /* ================= En-tête ================= */
 /* iOS 26 floute le haut de l'appli installée, sauf si la barre d'état est normale (index.html, status-bar-style
- * « default ») et si un élément « sticky » de couleur unie, large comme l'écran, touche le bord : garder les deux */
+ * « default ») et si un élément « sticky » de couleur unie, large comme l'écran, touche le bord : garder les deux.
+ * Quand l'appli passe quand même sous la barre d'état (marge du haut > 0), le flou couvre une trentaine de points de
+ * plus : --flou descend le titre en dessous. Marge nulle (navigateur, barre d'état normale) : rien ne change */
+:root{--flou:min(env(safe-area-inset-top),30px)}
 header{position:sticky;top:0;z-index:12}
-header{background:var(--head);color:#fff;padding:calc(6px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));display:flex;align-items:baseline;gap:10px}
+header{background:var(--head);color:#fff;padding:calc(6px + env(safe-area-inset-top) + var(--flou)) max(14px,env(safe-area-inset-right)) 6px max(14px,env(safe-area-inset-left));display:flex;align-items:baseline;gap:10px}
 header h1{font-size:20px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}body.sim #hdrSub{display:none}
 /* Prêt à partir ? */
 #sApropos a{color:var(--ink);font-weight:600}
@@ -37,7 +40,7 @@ header h1{font-size:20px;white-space:nowrap;min-width:0;overflow:hidden;text-ove
 .rdy div>b{display:block}.rdy small{display:block;color:var(--mute);font-size:14px}.rdy .btn{margin-top:8px}
 .rdyi{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:var(--mute)}
 .rdy.ok .rdyi{background:var(--v)}.rdy.ko .rdyi{background:var(--danger)}.rdy.info .rdyi{background:var(--head)}
-.retalert{position:fixed;z-index:60;left:10px;right:10px;top:calc(112px + env(safe-area-inset-top));background:var(--danger);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 16px #0006;font-size:16px}
+.retalert{position:fixed;z-index:60;left:10px;right:10px;top:calc(112px + env(safe-area-inset-top) + var(--flou));background:var(--danger);color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 4px 16px #0006;font-size:16px}
 .retalert b{display:block;font:700 24px/1.2 "Barlow Condensed"}.retalert .row{margin-top:8px}.retalert .btn{color:#10212c;background:#fff;border-color:#fff}.retalert .btn.acc{background:var(--acc-clair);border-color:var(--acc-clair)}
 @media (min-width:900px) and (min-height:560px){.retalert{left:auto;width:min(420px,calc(100% - 20px))}}
 .simb{margin-left:auto;flex:none;align-self:center;border:0;background:var(--acc-clair);color:#2b1700;font:700 14px Barlow;border-radius:10px;padding:4px 10px;min-height:32px}.simb+.simb,.offb:not([hidden])+.simb{margin-left:6px}

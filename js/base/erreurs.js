@@ -47,12 +47,19 @@ export function noterErreur(msg, where, discret = false, categorie = 'autre') {
   erreurEnCours = true;
   try {
     const a = tableau(lire(CLE_ERREURS, []));
+    const lieu = couper(where || '', 160),
+      texte = couper(msg || 'Erreur inconnue', 300),
+      meme = a.findIndex(e => e && e.m === texte && e.w === lieu && e.v === versionNotee);
+    // la même erreur qui se répète garde une seule ligne, avec le nombre de fois : elle ne chasse pas les autres
+    const fois = meme < 0 ? 1 : (+a[meme].n || 1) + 1;
+    if (meme >= 0) a.splice(meme, 1);
     a.push({
       t: Date.now(),
-      m: couper(msg || 'Erreur inconnue', 300),
-      w: couper(where || '', 160),
+      m: texte,
+      w: lieu,
       c: CATEGORIES.includes(categorie) ? categorie : 'autre',
-      v: versionNotee
+      v: versionNotee,
+      ...(fois > 1 ? { n: fois } : {})
     });
     ecrire(CLE_ERREURS, a.slice(-20));
     // un seul message à l'écran toutes les 10 s, même si une erreur se répète en boucle
@@ -65,6 +72,21 @@ export function noterErreur(msg, where, discret = false, categorie = 'autre') {
   } finally {
     erreurEnCours = false;
   }
+}
+/**
+ * D'où vient un blocage : fichier et ligne du script, et l'élément visé (balise, id, classes ; jamais son texte)
+ * @param {SecurityPolicyViolationEvent} e
+ */
+function origineBlocage(e) {
+  const c = /** @type {any} */ (e.target),
+    balise = c && c.tagName ? String(c.tagName).toLowerCase() : 'page',
+    id = c && c.id ? '#' + c.id : '',
+    classes = c && c.getAttribute ? String(c.getAttribute('class') || '').replace(/\S+/g, '.$&') : '';
+  const fichier = String(e.sourceFile || '')
+    .split(/[?#]/)[0]
+    .split('/')
+    .pop();
+  return `${fichier || '?'}:${e.lineNumber || 0} ${balise}${id}${classes.replace(/\s+/g, '')}`;
 }
 if (typeof window !== 'undefined' && window.addEventListener) {
   window.addEventListener('error', e => {
@@ -82,7 +104,11 @@ if (typeof window !== 'undefined' && window.addEventListener) {
   });
   // une règle de la CSP qui bloque quelque chose : sur le téléphone elle serait invisible, on la note au journal
   document.addEventListener('securitypolicyviolation', e =>
-    noterErreur('Bloqué par la CSP : ' + e.violatedDirective + ' ← ' + (e.blockedURI || 'en ligne'), 'csp', true)
+    noterErreur(
+      'Bloqué par la CSP : ' + e.violatedDirective + ' ← ' + (e.blockedURI || 'en ligne'),
+      'csp ' + origineBlocage(e),
+      true
+    )
   );
   window.addEventListener('unhandledrejection', e => {
     const r = e.reason;
