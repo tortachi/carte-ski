@@ -134,3 +134,12 @@ test('nouveautés : dates valides, la plus récente en premier, au moins un poin
     assert.ok(n.points.length > 0 && n.points.every(p => typeof p === 'string' && p.trim() && p.length <= 160), n.jour);
   });
 });
+
+// Chaque fermeture de saison.js vise une remontée de data.json : une faute de frappe dans l'identifiant ferait
+// qu'aucune heure ne serait appliquée, sans erreur visible.
+test('saison.js : chaque fermeture par remontée vise une remontée de data.json', async () => {
+  const { SAISON } = await import('../js/base/saison.js');
+  const ids = new Set(D.lifts.map(l => l.id));
+  const absents = Object.keys(SAISON.fermetures).filter(id => !ids.has(id));
+  assert.deepEqual(absents, []);
+});
