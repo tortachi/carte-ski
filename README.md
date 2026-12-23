@@ -1,5 +1,7 @@
 # Carte Tignes – Val d'Isère
 
+[![Tests et publication](https://github.com/tortachi/carte-ski/actions/workflows/tests.yml/badge.svg)](https://github.com/tortachi/carte-ski/actions/workflows/tests.yml)
+
 Carte des pistes pour le téléphone, utilisable sans réseau : fonds IGN et vue 3D, calcul de trajet avec
 heure d'arrivée, heure limite pour rentrer, pistes au soleil, météo par altitude, suivi GPS, rendez-vous
 à deux, résumé du séjour. C'est un site statique (HTML, CSS et JavaScript, sans compilation) publié avec
