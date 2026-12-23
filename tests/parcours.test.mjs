@@ -174,8 +174,8 @@ test('clavier : calques, fiche fermée hors du parcours, flèches sur la carte',
   await page.evaluate(() => ouvrirFiche(PISTES.find(p => p.n).id));
   await page.waitForTimeout(300);
   await page.click('#sheetX');
-  await page.waitForTimeout(300);
-  assert.equal(await page.evaluate(() => getComputedStyle($('#sheet')).visibility), 'hidden');
+  // à la fin de l'animation, plus longue sur une machine chargée
+  await page.waitForFunction(() => getComputedStyle($('#sheet')).visibility === 'hidden');
   await page.focus('#map');
   const x = await page.evaluate(() => decalX);
   await page.keyboard.press('ArrowRight');

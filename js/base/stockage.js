@@ -30,16 +30,31 @@ const lsCles = () => {
   } catch (e) {}
   return out;
 };
+// écritures IndexedDB pas encore terminées (réussies ou refusées)
+const enCours = new Set();
+/**
+ * Attend que tout soit vraiment enregistré, avant d'annoncer un résultat ou de recharger la page : une page qui se ferme
+ * plus tôt perd ces écritures. Au plus delai ms, car IndexedDB peut ne jamais répondre sur iPhone.
+ * @type {(delai?: number) => Promise<unknown>}
+ */
+export const ecrituresFinies = (delai = 4000) =>
+  Promise.race([Promise.allSettled([...enCours]), new Promise(r => setTimeout(r, delai))]);
+/** Clé enregistrée en différé (IndexedDB) ? Sinon l'écriture est immédiate. @type {(k: string) => boolean} */
+export const estDifferee = k => enIdb(k);
 // une connexion fermée lève une exception immédiate (pas un échec différé) : elle devient une promesse rejetée
 const idbEcrire = (k, s) => {
   try {
     const tx = idb.transaction('kv', 'readwrite');
     if (s === null) tx.objectStore('kv').delete(k);
     else tx.objectStore('kv').put(s, k);
-    return new Promise((res, rej) => {
+    const fini = new Promise((res, rej) => {
       tx.oncomplete = res;
       tx.onerror = tx.onabort = () => rej(tx.error);
     });
+    const oter = () => enCours.delete(fini);
+    enCours.add(fini);
+    fini.then(oter, oter);
+    return fini;
   } catch (e) {
     return Promise.reject(e);
   }

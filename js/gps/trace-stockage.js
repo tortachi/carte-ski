@@ -85,10 +85,6 @@ export function supprimerTrace(d) {
   supprimer(cleTrace(d));
   supprimer(cleFile(d));
 }
-// après un import : la file de ce jour ne doit plus s'ajouter à la trace importée
-export function supprimerFileTrace(d) {
-  supprimer(cleFile(d));
-}
 // remet une trace supprimée par erreur, avec les points enregistrés depuis
 export function remettreTrace(d, points) {
   const vus = new Set(points.map(p => p[0])),
