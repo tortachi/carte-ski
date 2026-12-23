@@ -107,3 +107,18 @@ test('3D : survol d’un itinéraire jusqu’au bout, puis arrêté du doigt', a
   await p.close();
   assert.deepEqual(errors, []);
 });
+
+test('3D : chaque village et chaque sommet n’est nommé qu’une fois', async () => {
+  const { page: p, errors } = await openApp(browser, server.url);
+  await ouvrir(p);
+  const noms = await p.evaluate(() =>
+    [...document.querySelectorAll('#lab3d > :not(.poi3)')].map(e => e.textContent.replace(/ \d+$/, ''))
+  );
+  assert.ok(noms.includes('Grande Motte') && noms.includes('Val Claret'), noms.join(', '));
+  assert.deepEqual(
+    noms.filter((n, i) => noms.indexOf(n) !== i),
+    []
+  );
+  await p.close();
+  assert.deepEqual(errors, []);
+});
