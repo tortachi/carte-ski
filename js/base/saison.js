@@ -20,7 +20,7 @@ export const SAISON = {
   // Après cette heure (ou avant l'ouverture), le départ proposé par défaut est 9:00
   departMax: '16:30',
   // Fermeture par défaut des liaisons Val d'Isère ↔ Tignes et des autres remontées
-  liaisons: '16:15',
+  liaisons: '16:30',
   fermeture: '16:45',
   // Fermeture remontée par remontée, côté Tignes (identifiants de data.json) : heures du bulletin du 18 décembre
   // 2026. Elles servent sans état en direct (pas de réseau, état trop ancien, mode essai) ; un état récent les
@@ -28,7 +28,7 @@ export const SAISON = {
   // garde les deux heures ci-dessus.
   fermetures: {
     'l:grande motte': '15:30',
-    'l:toviere': '15:30',
+    'l:toviere': '16:30',
     'l:perce-neige': '16:00',
     'l:vanoise': '16:00',
     'l:grand huit': '16:10',
@@ -48,6 +48,8 @@ export const SAISON = {
     'l:tsd6 aiguille rouge': '16:30',
     'l:tsd6 chaudannes': '16:30',
     'l:tsd6 tichot': '16:30',
+    'l:tsd6 marais': '16:15',
+    'l:tsf3 col des ves': '15:45',
     'l:tufs': '16:30',
     'l:almes': '16:40',
     'l:lavachet': '16:40',
