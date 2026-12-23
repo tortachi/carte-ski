@@ -1,6 +1,7 @@
 /*
  * Écran « Séjour » : réglages (maison, rythme, attente, heures limites, dates), « Tout effacer ».
  */
+import { NOM_CHEMIN } from '../base/chemins.js';
 import { NOM_COULEUR, NOM_GROUPE, TYPES_POINTS } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
 import { $, avertir, brut, choisir, estHeure, estJour, html, largeurBarres } from '../base/outils.js';
@@ -13,6 +14,12 @@ import { afficherPlanning } from '../ski/planning.js';
 import { remplirLieux } from '../trajet/lieux.js';
 import { afficherCarnet } from './carnet.js';
 /* ================= Mon séjour ================= */
+// ce qu'est un favori, en un mot : couleur de la piste, type de remontée, d'itinéraire ou de point
+function sorteDe(x) {
+  if (x.k === 'p') return NOM_COULEUR[x.c];
+  if (x.k === 'l') return x.t;
+  return x.k === 'c' ? NOM_CHEMIN[x.t] : (TYPES_POINTS[x.t] || TYPES_POINTS.vue)[2];
+}
 export function afficherSejour() {
   // les chiffres du séjour (#stats) sont calculés avec le carnet, jour par jour : afficherCarnet (js/ecrans/carnet.js)
   if ($('#vMe').classList.contains('on')) afficherCarnet();
@@ -33,10 +40,7 @@ export function afficherSejour() {
         x =>
           html`<div class="item">
             <button type="button" class="nm" data-act="show" data-id="${x.id}">
-              <b>${x.n || 'Sans nom'}</b
-              ><small
-                >${x.k === 'p' ? NOM_COULEUR[x.c] : x.k === 'l' ? x.t : (TYPES_POINTS[x.t] || TYPES_POINTS.vue)[2]}</small
-              ></button
+              <b>${x.n || 'Sans nom'}</b><small>${sorteDe(x)}</small></button
             ><button class="tg f" aria-pressed="true" aria-label="Retirer" data-act="fav" data-id="${x.id}">★</button>
           </div>`
       )

@@ -3,9 +3,10 @@
  * étiquettes). La projection et le choix des étiquettes sont dans js/logique/schema.js ; l'ouverture, le zoom
  * et les gestes dans vue-schema.js.
  */
+import { CHEMINS } from '../base/chemins.js';
 import { VILLAGES_CARTE } from '../base/constantes.js';
 import { html } from '../base/outils.js';
-import { ORDRE_COULEURS } from '../carte/geometrie.js';
+import { milieuDe, ORDRE_COULEURS } from '../carte/geometrie.js';
 import { altitudeEn } from '../carte/relief.js';
 import { PISTES, POINTS, REMONTEES } from '../etat.js';
 import { cheminLisse, projeterSchema, simplifier } from '../logique/schema.js';
@@ -29,6 +30,7 @@ const sommet = (x, y, n, e) =>
  */
 export function dessinerSchema(svg, fond = null) {
   const tous = [],
+    chemins = [],
     pistes = [],
     lifts = [],
     etiquettes = [];
@@ -58,6 +60,21 @@ export function dessinerSchema(svg, fond = null) {
         [x, y] = P(s[m], s[m + 1]);
       etiquettes.push({ html: pastille(x, y, p.n, 'sk-' + p.c, p.id), pr: 100 + Math.min(60, p.L / 50) });
     }
+  }
+  for (const c of CHEMINS) {
+    const traits = c.s.map(s => {
+      const pts = [];
+      for (let i = 0; i < s.length; i += 2) pts.push(P(s[i], s[i + 1]));
+      return cheminLisse(simplifier(pts, 0.8));
+    });
+    const d = traits.join('');
+    chemins.push(
+      html`<g class="sc c-${c.t}" data-id="${c.id}"
+        ><path class="sc-case" d="${d}" /><path class="sc-pz" d="${d}" /><path class="sc-hit" d="${d}"
+      /></g>`
+    );
+    const [x, y] = P(...milieuDe(c.s));
+    etiquettes.push({ html: pastille(x, y, c.n, 'sk-' + c.t, c.id), pr: 95 });
   }
   for (const l of REMONTEES) {
     if (l.hide || l.t === 'Tapis') continue;
@@ -119,6 +136,7 @@ export function dessinerSchema(svg, fond = null) {
           />`
         : ''
     }
+    <g id="schC">${chemins}</g>
     <g id="schP">${pistes}</g>
     <g id="schL">${lifts}</g>
     <g id="schMoi"></g>

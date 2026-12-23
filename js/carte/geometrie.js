@@ -27,7 +27,8 @@ export const milieuDe = segs => {
   return [s[0], s[1]];
 };
 export const segmentPrincipal = p => p.s.reduce((a, b) => (longueurSegment(b) > longueurSegment(a) ? b : a));
-export const centreDe = it => (it.k === 'p' ? milieuDe(it.s) : it.k === 'l' ? milieuDe([it.s]) : [it.x, it.y]);
+export const centreDe = it =>
+  it.k === 'p' || it.k === 'c' ? milieuDe(it.s) : it.k === 'l' ? milieuDe([it.s]) : [it.x, it.y];
 export const ORDRE_COULEURS = { b: 1, v: 2, r: 3, n: 4, f: 5, h: 6 };
 /* ================= SOS ================= */
 export function pisteLaPlusProche(x, y) {

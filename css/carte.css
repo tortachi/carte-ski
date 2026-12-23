@@ -47,6 +47,9 @@ main{flex:1;position:relative;overflow:hidden}
 .pf .case,.ph .case{stroke-width:5}
 .ph .pz{stroke:var(--h);stroke-dasharray:0 5;stroke-linecap:round;stroke-width:3.5}
 #map .hit{stroke:transparent;stroke-width:20;cursor:pointer}
+/* itinéraires piétons (points) et ski de fond (tirets) : js/base/chemins.js */
+#map .chemin .case{stroke-width:5.5}#map .cz{stroke-width:3}.c-pied .cz{stroke:var(--pied);stroke-dasharray:1 6}.c-fond .cz{stroke:var(--fond);stroke-dasharray:9 5}
+.lbl.c-pied{fill:var(--pied)}.lbl.c-fond{fill:var(--fond)}.hide-pied .c-pied,.hide-fond .c-fond{display:none}
 #map .lf{stroke:var(--lift);stroke-width:2.2;stroke-dasharray:6 3}
 #map .lf.ap{stroke-dasharray:2 4}
 #map .dn{stroke:#fff;stroke-width:1.4;stroke-dasharray:1 5}
@@ -65,7 +68,7 @@ main{flex:1;position:relative;overflow:hidden}
 .photo .lbl{stroke:#fff}
 .z3{display:none}.k3 .z3,.k4 .z3{display:inline}
 .hide-v .pv,.hide-b .pb,.hide-r .pr,.hide-n .pn,.hide-f .pf,.hide-h .ph,.hide-l .lift,.hide-resto .poi-resto,.hide-rvil .poi-rvil,.hide-pique .poi-pique,.hide-pique .poi-banc,.hide-pique .poi-abri,.hide-vue .poi-vue,.hide-vue .poi-pic,.hide-vue .poi-photo,.hide-vue .poi-info,.hide-mine .poi-mine,.hide-serv .poi-serv{display:none}
-.hl .piste,.hl .lift{opacity:.15}
+.hl .piste,.hl .lift,.hl .chemin{opacity:.15}
 .hl .piste.on,.hl .lift.on{opacity:1}
 .hl .poi{display:none}
 .sel .case{stroke:var(--acc)!important;stroke-width:11!important}

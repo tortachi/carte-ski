@@ -3,6 +3,7 @@
  * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
  * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
  */
+import { CHEMINS } from '../base/chemins.js';
 import { NOM_COULEUR } from '../base/constantes.js';
 import { $, avertir, html } from '../base/outils.js';
 import { pisteLaPlusProche } from '../carte/geometrie.js';
@@ -76,8 +77,8 @@ export function installerToucher(V) {
       bd = 22;
     if (g) {
       const upp = (2 * g.t * Math.tan((cam.fov * Math.PI) / 360)) / (cv.clientHeight || 1);
-      PISTES.forEach(p => {
-        if (!filtres[p.c]) return;
+      [...PISTES, ...CHEMINS].forEach(p => {
+        if (!filtres['c' in p ? p.c : p.t]) return;
         p.s.forEach(s => {
           for (let i = 2; i < s.length; i += 2) {
             const d = segD(g.x, g.z, s[i - 2], s[i - 1], s[i], s[i + 1]) / upp;

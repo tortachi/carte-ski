@@ -67,8 +67,13 @@ entre deux gares, arêtes de type 7, jamais à skis). Les télésièges ouverts 
 redescente (`descP`, ajoutée par `reparerReseau`), sauf ceux « en montée seulement » ; le mode ski ne
 l'utilise pas.
 
-Limites : ni pistes de fond ni sentiers piétons dans les données, hors `SENTIERS_PIETONS`. À refaire chaque
-saison, les listes changent.
+À refaire chaque saison, les listes changent.
+
+Itinéraires piétons et pistes de fond dessinés : `js/base/chemins.js`, à part des pistes de ski et sans effet sur le
+calcul de trajet. Tracés OpenStreetMap : lac de Tignes (`piste:type=hike`, ways 1502560842, 1502560843, 1503410003),
+vallée du Manchet (`piste:type=nordic`, 209584245, 209584250, 209584247, 185278356, 185278352, 209584248) et contour du
+lac de l'Ouillette (209386891, le plan de la station montre le sentier le long de la rive). Pour les autres
+itinéraires des stations, pas encore de tracé : ne pas recopier le dessin de leurs plans.
 
 Au-delà de la rouge, trois niveaux (`SECURITE`, `js/base/constantes.js`) : **noire** (`n`, balisée, sécurisée,
 surveillée), **naturide** (`f`, itinéraire du plan officiel listé dans `PLAN_NATURIDE`, balisé et en partie

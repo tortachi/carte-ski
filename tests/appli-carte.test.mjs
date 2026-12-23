@@ -48,6 +48,36 @@ test('Chercher : le menu « Afficher » ne garde qu’une couleur de piste ou un
   assert.ok(r.tout.titres.length >= 6);
 });
 
+test('itinéraires piétons et ski de fond : tracés, calques, fiche et recherche, hors du carnet', async () => {
+  await page.evaluate(() => afficherEcran('vMap'));
+  const visibles = () =>
+    page.evaluate(() =>
+      ['pied', 'fond'].map(
+        t => [...document.querySelectorAll(`#gCh .c-${t}`)].filter(g => getComputedStyle(g).display !== 'none').length
+      )
+    );
+  const [pied, fond] = await visibles();
+  assert.ok(pied >= 2 && fond >= 1, `${pied} piétons, ${fond} fond`);
+  await page.click('#layBtn');
+  await page.click('#lay [data-f="pied"]');
+  assert.deepEqual(await visibles(), [0, fond], 'le calque piétons masque les itinéraires, pas le ski de fond');
+  await page.click('#lay [data-f="pied"]');
+  await page.click('#layX');
+  await page.evaluate(() =>
+    document.querySelector('[data-id="c:fond-manchet"] .hit').dispatchEvent(new MouseEvent('click', { bubbles: true }))
+  );
+  await page.evaluate(() => ecrireFiche('c:fond-manchet'));
+  const fiche = await page.textContent('#sheetBody');
+  assert.match(fiche, /Ski de fond/);
+  assert.match(fiche, /à vérifier auprès de la station/);
+  assert.doesNotMatch(fiche, /Marquer faite/, 'pas une piste du carnet');
+  await page.click('#sheetX');
+  await page.evaluate(() => afficherEcran('vList'));
+  await page.fill('#q', 'ouillette');
+  assert.match(await page.textContent('#list [data-g="c"]'), /Itinéraire piéton/);
+  await page.fill('#q', '');
+  await page.evaluate(() => afficherEcran('vMap'));
+});
 test('plan schématique : s’ouvre, étiquettes sans chevauchement, toucher = fiche, calques respectés, retour', async () => {
   await page.evaluate(() => afficherEcran('vMap'));
   await page.click('#bSch');

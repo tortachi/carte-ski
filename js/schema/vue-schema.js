@@ -9,7 +9,7 @@ import { ecrire, lire } from '../base/stockage.js';
 import { centreVue } from '../carte/deplacement.js';
 import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
 import { altitudeEn, altitudes } from '../carte/relief.js';
-import { filtres, MA_POSITION } from '../etat.js';
+import { calqueDe, filtres, MA_POSITION, parId } from '../etat.js';
 import { etiquettesVisibles, projeterSchema } from '../logique/schema.js';
 import { appliquerEtatPistes } from '../carte/etat-pistes.js';
 import { dessinerSchema } from './dessin-schema.js';
@@ -20,7 +20,7 @@ const vue = $('#vsch'),
   svg = /** @type {SVGSVGElement} */ ($('#schSvg'));
 let dessin = null,
   k = 1; // pixels d'écran par unité du schéma
-const FILTRES = ['v', 'b', 'r', 'n', 'f', 'h', 'l'];
+const FILTRES = ['v', 'b', 'r', 'n', 'f', 'h', 'l', 'pied', 'fond'];
 const kMin = () => Math.min(zone.clientWidth / dessin.cadre.l, zone.clientHeight / dessin.cadre.h),
   K_MAX = 4;
 
@@ -58,7 +58,8 @@ function appliquerFiltres() {
   for (const e of dessin.etiquettes) {
     const id = e.el.dataset.id || '',
       g = id && svg.querySelector(`[data-id="${CSS.escape(id)}"]:not(.se)`),
-      f = !g ? '' : g.classList.contains('sl') ? 'l' : [...g.classList].find(c => /^p[vbrnfh]$/.test(c))?.[1];
+      it = parId[id],
+      f = g && it ? calqueDe(it) : '';
     e.el.classList.toggle('cache', !!f && !filtres[f]);
   }
 }

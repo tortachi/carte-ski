@@ -2,6 +2,7 @@
  * Fiche détail (en bas de l'écran) d'une piste, d'une remontée ou d'un point, et ses boutons.
  */
 import { centrerAuDessusFiche } from '../aujourdhui/cartes.js';
+import { longueurChemin, NOM_CHEMIN } from '../base/chemins.js';
 import {
   FERMETURES_PIETONS,
   CSS_COULEUR,
@@ -137,6 +138,14 @@ function fichePiste(it, id) {
     </div>
     ${profilSvg(it)}${note}${ligneNeige(it)}${boutonsFiche(id, acts)}`;
 }
+// Itinéraire piéton ou piste de ski de fond (js/base/chemins.js)
+function ficheChemin(it, id) {
+  return html`<h3><span class="badge k-${it.t}">${NOM_CHEMIN[it.t]}</span>${it.n}</h3>
+    <div class="meta">${distanceTexte(longueurChemin(it))} tracés · tracé OpenStreetMap</div>
+    <p class="note">${it.nt}</p>
+    <p class="small">Ouverture non suivie par l'appli : à vérifier auprès de la station.</p>
+    ${boutonsFiche(id, [boutonFavori(id)])}`;
+}
 // Piétons et ski de fond, d'après les listes de Tignes et de Val d'Isère (ACCES_REMONTEES) ; absente : interdite
 function accesRemontee(it) {
   if (!it.acc) return 'Piéton : non · Ski de fond : non';
@@ -233,7 +242,8 @@ export function ecrireFiche(id) {
   if (!it) return;
   $('#lay').classList.remove('on');
   surligner(id, it.k !== 'o');
-  const h = it.k === 'p' ? fichePiste(it, id) : it.k === 'l' ? ficheRemontee(it, id) : fichePoint(it, id);
+  const fiche = { p: fichePiste, l: ficheRemontee, c: ficheChemin }[it.k] || fichePoint,
+    h = fiche(it, id);
   // « Plus… » reste ouvert quand la fiche se redessine (favori, journée…)
   const more = $('#sheet').classList.contains('on') && $('#sheet').dataset.id === id && $('#sheetBody .plus[open]');
   $('#sheetBody').innerHTML = h;
