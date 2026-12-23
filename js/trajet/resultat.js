@@ -1,0 +1,225 @@
+/*
+ * Écran « Aller à… » : calcul et affichage du trajet trouvé, avec ses variantes et avertissements.
+ */
+import { departParDefaut, NOM_COULEUR, NOM_NIVEAU, OUVERTURE } from '../base/constantes.js';
+import { ecouter, signaler } from '../base/evenements.js';
+import {
+  $,
+  annoncer,
+  brut,
+  distanceTexte,
+  dureeTexte,
+  enMinutes,
+  GPS_DISPONIBLE,
+  heureTexte,
+  html,
+  squelette
+} from '../base/outils.js';
+import { ecrire } from '../base/stockage.js';
+import { minutesMaintenant } from '../base/temps.js';
+import { MA_POSITION, REGLAGES } from '../etat.js';
+import { demarrerGuidage } from '../gps/guidage.js';
+import { demarrerGps } from '../gps/suivi.js';
+import { positionFiable } from '../logique/gps.js';
+import { departDemain, dijkstra, niveauRetour, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
+import { resumerTrajet } from './etapes.js';
+import { actualiserDepart, erreurArrivee } from './lieux.js';
+import { raisonSansTrajet } from './navettes.js';
+import { changerDernierTrajet, effacerTrajet, montrerTrajet } from './trace.js';
+import { marqueEtape, ouverturesTrajetHTML, secoursSansTrajet } from '../ouvertures/trajet-ouvertures.js';
+// opt.ski : trajet à skis demandé depuis le résultat (bouton « Voir le trajet à skis »)
+// Départ et arrivée choisis, en nœuds du réseau ; null (et l'explication affichée) s'ils ne conviennent pas
+function extremitesTrajet(G, out) {
+  const fv = $('#rFrom').value,
+    tv = $('#rTo').value;
+  if (!MA_POSITION && (fv === 'gps:' || tv === 'gps:')) {
+    out.innerHTML = brut(
+      '<div class="warn">Position GPS pas encore trouvée : touchez le bouton de localisation sur la carte, puis réessayez.</div>'
+    );
+    if (GPS_DISPONIBLE) demarrerGps();
+    return null;
+  }
+  if (!positionFiable(MA_POSITION) && (fv === 'gps:' || tv === 'gps:')) {
+    out.innerHTML = html`<div class="warn" role="alert">
+      Position GPS trop imprécise (± ${distanceTexte(MA_POSITION.acc)}) pour calculer un trajet : choisissez un village
+      ou une remontée, ou réessayez à découvert.
+    </div>`;
+    return null;
+  }
+  const src = noeudsDuLieu(G, fv, true),
+    dst = noeudsDuLieu(G, tv);
+  // champ oublié : le message est sous le champ « À », et le focus y va
+  if (!tv) {
+    out.innerHTML = '';
+    erreurArrivee('Choisissez où vous allez, dans la liste ou avec la loupe.');
+    $('#rTo').focus();
+    return null;
+  }
+  if (!src.length || !dst.length) {
+    out.innerHTML = html`<div class="warn" role="alert">Choisissez un départ et une arrivée.</div>`;
+    return null;
+  }
+  if (/^(v|o|lt|lb|m|home):/.test(tv)) ecrire('tvi3.rto', tv); // proposée au prochain lancement
+  if (src.some(s => dst.includes(s))) {
+    out.innerHTML = brut(
+      '<div class="warn" role="alert">Le départ et l\'arrivée sont au même endroit : changez l\'un des deux.</div>'
+    );
+    return null;
+  }
+  return { src, dst };
+}
+// Le trajet à skis, proposé à côté du plus rapide quand celui-ci prend la navette ou le train
+function autreTrajet(G, R, S, src, dst, dep, lvl, ski) {
+  // Le plus rapide est parfois tout en navette ou en train, même en pleine journée de ski : on montre aussi
+  // le trajet à skis, que la plupart des skieurs préfèrent, avec son temps, pour choisir en connaissance de cause.
+  if (ski)
+    return html`<div class="alt">
+      <span>${REGLAGES.mode === 'ski' ? 'Trajet à skis, sans navette ni train.' : 'Trajet sans navette ni train.'}</span
+      ><button class="btn ghost" id="rFast">Le plus rapide</button>
+    </div>`;
+  else if (!REGLAGES.nobus && !S.ski && R.path.some(j => G.ty[j] === 4 || G.ty[j] === 6)) {
+    const R2 = dijkstra(G, src, dst, dep, lvl, { noBus: true, demain: departDemain(dep) });
+    if (R2)
+      return html`<div class="alt">
+        <span
+          >${REGLAGES.mode === 'ski' ? 'À skis' : 'Sans navette'} : <b>${dureeTexte(R2.t)}</b> · arrivée
+          ${heureTexte(dep + R2.t / 60)}</span
+        ><button class="btn ghost" id="rSki">
+          ${REGLAGES.mode === 'ski' ? 'Voir le trajet à skis' : 'Voir ce trajet'}
+        </button>
+      </div>`;
+  }
+  return '';
+}
+// Avertissement si le retour vers la maison depuis l'arrivée dépasse le niveau choisi
+function avertissementTrajet(G, dst, lvl, demain) {
+  const rl = $('#rTo').value === 'home:' ? 1 : Math.min(...dst.map(n => niveauRetour(G, n, demain)));
+  return rl > lvl
+    ? html`<div class="warn">
+        ${rl > 3 && REGLAGES.mode !== 'ski' ? "Depuis l'arrivée, aucune remontée permise dans ce mode ne ramène à la maison." : rl > 3 ? "Depuis l'arrivée, aucune piste ne ramène à la maison : prévoyez de redescendre en remontée." : "Attention : depuis l'arrivée, le retour vers la maison demande le niveau " + NOM_NIVEAU[rl] + '.'}
+      </div>`
+    : '';
+}
+// Résultat du calcul : durée, chiffres, étapes
+function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
+  const ico = s => {
+    if (s.kind === 'l') return html`<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`;
+    if (s.kind === 'bus') return brut('<span class="bg-bus ic2">Bus</span>');
+    if (s.kind === 'w') return brut('<span class="bg-bus ic2" aria-label="À pied">⟶</span>');
+    return html`<span class="k-${s.c} ic2">${NOM_COULEUR[s.c][0]}</span>`;
+  };
+  // départ affiché quand ce n'est pas « maintenant » (le soir, le calcul part à 9:00 : sans cela on lisait
+  // « arrivée 09:48 » sans comprendre)
+  const demain = departDemain(dep);
+  const later =
+    Math.abs(dep - minutesMaintenant()) > 15
+      ? html`<div class="small resn0">Départ à ${heureTexte(dep)}${demain ? ' (demain matin)' : ''}</div>`
+      : '';
+  return html`<div class="res">
+      ${later}
+      <div class="big">${dureeTexte(R.t)} · arrivée ${heureTexte(dep + R.t / 60)}</div>
+      ${
+        S.ski
+          ? html`<div class="kv">
+              <div><b>${distanceTexte(S.ski)}</b>de pistes</div>
+              <div><b>${Math.round(S.desc)} m</b>descendus</div>
+              <div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div>
+            </div>`
+          : S.lifts
+            ? html`<div class="kv">
+                <div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div>
+              </div>`
+            : brut('<div class="small resn">Sans piste ni remontée : trajet en navette et à pied.</div>')
+      }
+    </div>
+    ${demain ? (S.lifts ? html`<div class="ouvt">Demain : heures habituelles, remontées à vérifier le matin</div>` : '') : ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt)}
+    ${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, dst, lvl, demain)}
+    <ol class="steps">
+      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<button type="button" class="inh" data-act="show" data-id="${s.id}">${s.lab}</button>` : s.lab}${marqueEtape(s)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`)}
+    </ol>
+    <p class="small">
+      Rythme ${REGLAGES.pace < 1 ? 'calme' : REGLAGES.pace > 1 ? 'rapide' : 'moyen'}, ${REGLAGES.wait} min d'attente par
+      remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.
+    </p>
+    <div class="row">
+      <button class="btn f1" id="rShow">Voir sur la carte</button
+      >${GPS_DISPONIBLE ? brut('<button class="btn acc f1" id="rGuide">Guider</button>') : ''}
+    </div>`;
+}
+// numéro du dernier calcul lancé : un calcul plus ancien qui finit après lui n'écrit plus à l'écran
+let seqCalcul = 0;
+// variante affichée (à skis, ou avec navette) et ce qui la rend valable : un recalcul automatique la garde
+let variante = { cle: '', opt: null };
+const cleVariante = () => [$('#rFrom').value, $('#rTo').value, REGLAGES.nobus, REGLAGES.mode].join('|');
+// renvoie true si un trajet est affiché (sinon, dernierTrajet est encore celui d'avant)
+export async function calculerTrajet(opt) {
+  const seq = ++seqCalcul;
+  const ski = !!(opt && opt.ski === true),
+    // « Voir ce trajet » de la carte de secours (remontées fermées) : navettes et train permis cette fois
+    bus = !ski && !!(opt && opt.bus === true),
+    optCalcul = ski ? { noBus: true } : bus ? { noBus: false } : {};
+  variante = { cle: cleVariante(), opt: ski ? { ski } : bus ? { bus } : null };
+  const out = $('#rOut');
+  erreurArrivee('');
+  out.innerHTML = squelette('Calcul…', 4);
+  const G = await reseauOuNul();
+  if (seq !== seqCalcul) return;
+  if (!G) {
+    reseauAbsent(out, () => calculerTrajet(opt));
+    return;
+  }
+  actualiserDepart();
+  const E = extremitesTrajet(G, out);
+  if (!E) return;
+  const { src, dst } = E;
+  const dep = enMinutes($('#rDep').value) ?? departParDefaut(),
+    lvl = REGLAGES.lvl;
+  // calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
+  const demain = departDemain(dep);
+  optCalcul.demain = demain;
+  const R = dijkstra(G, src, dst, dep, lvl, optCalcul);
+  // recalcul automatique : la variante gardée n'existe plus, le trajet normal la remplace
+  if (!R && opt && opt.repli) return calculerTrajet();
+  if (!R) {
+    const r2 = dijkstra(G, src, dst, OUVERTURE, lvl, { demain });
+    $('#rOpt').open = true; // l'heure, le niveau et les navettes débloquent le plus souvent
+    out.innerHTML = html`<div class="warn" role="alert">
+        ${r2 ? 'Aucun trajet possible en partant à ' + heureTexte(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + raisonSansTrajet(G, src, dst, dep, lvl, demain) + '.'}
+      </div>
+      ${demain ? '' : secoursSansTrajet(G, src, dst, dep, lvl)}`;
+    effacerTrajet();
+    signaler('heure-limite');
+    return;
+  }
+  const S = resumerTrajet(G, R);
+  changerDernierTrajet({ G, R, S, dst, maxr: lvl, ski });
+  out.innerHTML = trajetHTML(G, R, S, src, dst, dep, lvl, ski, optCalcul);
+  annoncer(`Trajet trouvé : ${dureeTexte(R.t)}, arrivée à ${heureTexte(dep + R.t / 60)}.`);
+  $('#rShow').onclick = () => montrerTrajet();
+  if ($('#rSki')) $('#rSki').onclick = () => calculerTrajet({ ski: true });
+  if ($('#rFast')) $('#rFast').onclick = () => calculerTrajet();
+  if (GPS_DISPONIBLE)
+    $('#rGuide').onclick = () => {
+      montrerTrajet();
+      demarrerGuidage(S.steps, { dst, maxr: lvl, eta: dep + R.t / 60, ski });
+    };
+  signaler('heure-limite');
+  return true;
+}
+ecouter('trajet', calculerTrajet);
+// départ, arrivée, option ou remontées changés : le résultat affiché suit, au lieu de garder l'ancien trajet à l'écran.
+// Entre les mêmes lieux, la variante choisie reste : signaler une remontée fermée remplaçait le trajet à skis.
+ecouter('trajet-change', () => {
+  if (!$('#rOut .res')) return;
+  calculerTrajet(variante.opt && variante.cle === cleVariante() ? { ...variante.opt, repli: true } : undefined);
+});
+// carte de secours (js/ouvertures/trajet-ouvertures.js) : trajet avec navette ou train, ou écran SOS
+// Résultat du trajet : clic sur les variantes (posé une fois par initialiserResultat(), appelée par js/main.js)
+export function initialiserResultat() {
+  $('#rOut').addEventListener('click', e => {
+    const b = e.target.closest('[data-ouvtr]');
+    if (!b) return;
+    if (b.dataset.ouvtr === 'bus') calculerTrajet({ bus: true });
+    else $('#sosBtn').click();
+  });
+}

@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carte Tignes – Val d'Isère</title>
+<meta name="robots" content="noindex,nofollow">
+<!-- Politique de sécurité : seuls les scripts de ce site s'exécutent (pas de script écrit dans la page, pas de
+     onclick="…"), et l'appli ne contacte que la météo (Open-Meteo), les fonds IGN et l'état des remontées
+     publié par ce dépôt (ce seul fichier de raw.githubusercontent.com, voir .github/workflows/etat-remontees.yml). Si un nom de point
+     contenait du code malveillant oublié par l'échappement, le navigateur refuserait de l'exécuter.
+     Nouveau site externe à contacter ? L'ajouter ici (connect-src pour fetch, img-src pour les images). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https://data.geopf.fr; connect-src 'self' https://api.open-meteo.com https://raw.githubusercontent.com/tortachi/carte-ski/etat/remontees.json https://data.geopf.fr; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="description" content="Carte des pistes Tignes – Val d'Isère hors ligne : itinéraires, soleil et neige, météo par altitude, suivi GPS.">
+<!-- Aperçu quand on partage le lien (WhatsApp, iMessage, Messenger…) : adresses complètes obligatoires -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:site_name" content="Carte Tignes – Val d'Isère">
+<meta property="og:title" content="Carte Tignes – Val d'Isère">
+<meta property="og:description" content="Carte des pistes hors ligne : trajets avec heure d'arrivée, pistes au soleil, météo par altitude, suivi GPS. Appli personnelle, non officielle.">
+<meta property="og:url" content="https://tortachi.github.io/carte-ski/">
+<meta property="og:image" content="https://tortachi.github.io/carte-ski/icons/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Carte des pistes de Tignes et Val d'Isère">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/fonts.css">
+<!-- ordre à garder : à force égale, la règle du dernier fichier gagne -->
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/carte.css">
+<link rel="stylesheet" href="css/vue3d.css">
+<link rel="stylesheet" href="css/ecrans.css">
+<link rel="stylesheet" href="css/panneaux.css">
+<link rel="stylesheet" href="css/utilitaires.css">
+<link rel="stylesheet" href="css/schema.css">
+<link rel="stylesheet" href="css/ouvertures.css">
+<link rel="stylesheet" href="css/etats.css">
+<link rel="stylesheet" href="css/refonte.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#0e4a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Ski Val-Tignes">
+</head>
+<body>
+<a class="skip" id="skip" href="#contenu">Aller au contenu</a>
+<noscript><p class="warn">Cette carte a besoin de JavaScript : activez-le dans les réglages du navigateur, puis rechargez la page.</p></noscript>
+<!-- annonces courtes pour les lecteurs d'écran (annoncer, js/base/outils.js) -->
+<div class="vh" id="annonce" role="status"></div>
+
+<header><h1>Tignes – Val d'Isère</h1><p id="hdrSub">300 km · 1550 → 3456 m</p><span id="offB" class="offb" hidden>Hors ligne</span><span id="hstat" class="hstat" role="status" hidden></span><button id="ouvB" class="ouvb" hidden aria-haspopup="dialog"></button><button id="simB" class="simb" hidden></button></header>
+<div id="retAlert" class="retalert" role="alert" hidden><b id="retAT"></b><span id="retAS"></span><div class="row"><button class="btn acc" id="retAGo">Voir le trajet</button><button class="btn" id="retAOk">Compris</button></div></div>
+
+
+<main id="contenu" tabindex="-1">
+<section class="view on" id="vMap" aria-label="Carte">
+  <div class="loading" id="loading" role="status"><div class="tc"><span class="rond" aria-hidden="true"></span><p>Chargement de la carte…</p></div></div>
+  <svg id="map" role="group" tabindex="0" aria-label="Carte du domaine. Flèches pour se déplacer, plus et moins pour zoomer. Pour ouvrir la fiche d'une piste, utilisez Chercher."><g id="vp"></g></svg>
+  <div class="haut"><button class="pill recherche" id="srchBtn"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><span>Piste, resto…</span></button><button class="pill" id="layBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lay">Calques</button></div>
+  <button class="pill sos sosrond" id="sosBtn">SOS</button>
+  <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i class="sw-ok"></i>neige idéale</span><span><i class="sw-mid"></i>correcte</span><span><i class="sw-bad"></i>dure ou lourde</span><span><i class="sw-shade"></i>ombre</span></div></div>
+  <div class="banner" id="banner"><div class="f1 minw0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">Voir en 3D</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
+  <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="gnext small"></div><div class="gouv" id="gOuv" role="alert" hidden><b id="gOuvT"></b><button class="btn" id="gOuvB">Nouveau trajet</button></div></div>
+  <button class="retpill" id="retPill" hidden></button>
+  <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
+  <div class="basgauche"><button class="pill" id="itinBtn" aria-label="Itinéraire : ouvrir le calcul d’un trajet">Itinéraire</button><button class="pill" id="trkMap" aria-pressed="false" hidden aria-label="Enregistrer la trace GPS">● Trace</button></div>
+  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn bbou" id="bBou" aria-pressed="false" aria-label="Boussole : tourner la carte comme le téléphone, ou remettre le nord en haut"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g id="bBouAig"><path d="M12 2.5 16 12h-8Z" fill="#c0392b"/><path d="M12 21.5 8 12h8Z" fill="currentColor" opacity=".45"/></g></svg></button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button></div>
+  <div id="v3d" aria-label="Vue 3D">
+    <canvas id="c3d"></canvas><div id="lab3d"></div>
+    <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond de carte : IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill" id="etat3d" data-etat aria-pressed="false">État des pistes</button><label class="pill etat-heure" hidden>à <input type="time" data-etat-heure step="1800" aria-label="Heure de l’état des pistes"></label><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
+    <div class="panobar flybar" id="flybar" role="status"><span id="flyTxt"></span><button class="pill" id="flyS">×1</button><button class="pill" id="flyX">Arrêter</button><i class="flyp" id="flyP"></i></div>
+    <div class="msg3d" id="msg3d">Chargement du relief…</div>
+    <div class="z4 osm"><span>© IGN · © OpenStreetMap · relief ×1,25</span></div>
+  </div>
+  <div id="vsch" aria-label="Plan schématique">
+    <div id="schScroll"><svg id="schSvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plan schématique des pistes et remontées"></svg></div>
+    <div class="bar3d"><button class="pill dark" id="xsch">← Carte 2D</button><button class="pill" id="bEtat" data-etat aria-pressed="false">État des pistes</button><label class="pill etat-heure" hidden>à <input type="time" data-etat-heure step="1800" aria-label="Heure de l’état des pistes"></label></div>
+    <div class="zoom"><button class="mbtn" id="schIn" aria-label="Zoomer">+</button><button class="mbtn" id="schOut" aria-label="Dézoomer">−</button></div>
+    <div class="msg3d" id="msgsch"></div>
+    <details class="legsch"><summary>Légende</summary><b>Pistes</b><span class="lg v"></span>vertes<span class="lg b"></span>bleues<span class="lg r"></span>rouges<span class="lg n"></span>noires<span class="lg h"></span>hors-piste<br /><b>Remontées</b><span class="lg t"></span>téléski<span class="lg l"></span>télésiège<span class="lg c"></span>télécabine<br /><span class="lg fo"></span>forêt<span class="lg ea"></span>eau<span class="lg ro"></span>route</details>
+    <div class="z4 osm"><span>Plan dessiné par l’appli · © OpenStreetMap · relief IGN ×1,6</span></div>
+  </div>
+  <div class="osm"><span>Pistes © <a href="https://www.openstreetmap.org/copyright">contributeurs OpenStreetMap</a> · Fond © IGN</span></div>
+</section>
+
+<section class="view" id="vToday" aria-label="Aujourd'hui"><div class="wrap">
+  <!-- Aujourd'hui réunit tout ce qui sert dans la journée (l'ancien onglet « Trajet » y est intégré) -->
+  <div id="tdTop"><div class="sk" role="status"><span class="vh">Chargement…</span><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i></div></div>
+  <details class="card tdsec" id="tdItin" open><summary><h3>Itinéraire</h3></summary>
+  <h4 class="sub">Aller à…</h4>
+  <div id="itA">
+    <div class="fld"><label for="rFrom">De</label><select id="rFrom"></select><button class="tg" type="button" data-chercher="from" aria-label="Chercher le départ par son nom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
+    <div class="fld"><label for="rTo">À</label><select id="rTo" aria-describedby="rToErr"></select><button class="tg" type="button" data-chercher="to" aria-label="Chercher l'arrivée par son nom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
+    <p class="champ-err" id="rToErr" hidden></p>
+    <button class="lnk" id="rSwap" type="button">⇅ Inverser départ et arrivée</button>
+    <details class="more" id="rOpt"><summary>Options <span class="small" id="rOptSum"></span></summary>
+    <div class="fld wide"><span class="fl" id="rModeL">Mode</span><div class="seg" id="rMode" role="group" aria-labelledby="rModeL"><button data-m="ski">Ski</button><button data-m="fond">Ski de fond</button><button data-m="pieton">À pied</button></div></div>
+    <p class="small" id="rModeNote" hidden>Sans les pistes : seulement les remontées ouvertes aux piétons ou au ski de fond (Tignes et Val d'Isère, hiver 2026-27), les passages à pied et les navettes. Forfait piéton souvent demandé.</p>
+    <div class="fld wide" id="rLvlF"><span class="fl" id="rLvlL">Niveau max.</span><div class="seg" id="rLvl" role="group" aria-labelledby="rLvlL"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div></div>
+    <div class="fld txt"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="btn ghost" id="rNow" type="button" aria-label="Partir maintenant">Maintenant</button></div>
+    <label class="chk"><input type="checkbox" class="noBus" id="rNoBus"> Sans navette ni train (à skis et à pied)</label>
+    </details>
+    <button class="btn acc w100 mt10" id="rGo">Calculer l'itinéraire</button>
+    <div id="rOut"></div>
+  </div>
+  <div id="tdItinOut"></div>
+  </details>
+  <div id="tdHomeOut"></div>
+  <div id="tdOut"></div>
+</div></section>
+
+
+
+
+<section class="view" id="vSos" aria-label="SOS"><div class="wrap">
+  <div class="row between"><h2 class="c-danger" tabindex="-1">SOS · Urgence</h2><button class="btn ghost" id="sosBack">← Carte</button></div>
+  <a class="sosbig" href="tel:112">Appeler le 112<small>Urgences, gratuit, même sans réseau de votre opérateur</small></a>
+  <a class="bg-orange sosbig" href="tel:+33479063200">Secours des pistes<small>+33 4 79 06 32 00 · numéro indiqué sur le plan des pistes officiel 2026-27</small></a>
+  <div class="row sosnum"><a class="btn ghost ibtn nodeco f1" href="tel:15">SAMU&nbsp;: 15</a><a class="btn ghost ibtn nodeco f1" href="sms:114">SMS au 114 (sourds, malentendants)</a></div>
+  <div class="card"><h3>Ma position à donner</h3><div id="sosPos"><div class="sk" role="status"><span class="vh">Chargement…</span><i class="skl"></i><i class="skl"></i></div></div></div>
+  <div class="card"><h3>Que faire en cas d'accident</h3>
+   <ol class="sosl"><li><b>Protéger</b> : plantez des skis en croix en amont du blessé, ou restez au-dessus pour faire ralentir les skieurs.</li>
+   <li><b>Alerter</b> : donnez le nom de la piste, le <b>numéro de la balise</b> la plus proche (les balises au bord des pistes portent un numéro), le nombre de blessés et leur état, votre nom et votre numéro.</li>
+   <li><b>Secourir</b> : ne déplacez pas le blessé, ne lui retirez pas son casque, couvrez-le et restez avec lui jusqu'à l'arrivée des pisteurs.</li></ol>
+   <p class="small">Sans réseau : prévenez le personnel au départ ou à l'arrivée de la remontée la plus proche.</p></div>
+  <div class="card"><h3>Avalanche et hors-piste</h3><p>Le bulletin d'estimation du risque d'avalanche (BERA) de Météo-France concerne le hors-piste, pas les pistes balisées ouvertes. Il paraît chaque jour vers 16 h pour le lendemain.</p><a class="btn ghost ibtn" href="https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche" target="_blank" rel="noopener">Bulletin Alpes du Nord (Haute-Tarentaise)</a><p class="small mt8">Hors-piste : DVA, pelle, sonde, jamais seul, idéalement avec un guide.</p></div>
+</div></section>
+<section class="view" id="vList" aria-label="Chercher"><div class="wrap">
+  <div class="row between"><h2 id="srchT" tabindex="-1">Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
+  <div class="mb8"><input type="search" id="q" placeholder="Piste, remontée, resto…" aria-label="Chercher une piste, une remontée, un restaurant ou un de vos points"></div>
+  <div class="puces" id="puces" role="group" aria-label="Couleur des pistes"><button type="button" class="puce c-v" data-kind="p:v" aria-pressed="false">Vertes</button><button type="button" class="puce c-b" data-kind="p:b" aria-pressed="false">Bleues</button><button type="button" class="puce c-r" data-kind="p:r" aria-pressed="false">Rouges</button><button type="button" class="puce c-n" data-kind="p:n" aria-pressed="false">Noires</button></div>
+  <div class="mb10 nowrap row"><select id="kind" aria-label="Afficher" class="f13 minw0"></select><select id="sort" aria-label="Trier" class="f1 minw0"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option></select></div>
+  <div class="nearbox"><p class="m006 small">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Toilettes</button><button data-c="manger" aria-pressed="false"><i class="pastille k-resto" aria-hidden="true">R</i>Manger</button><button data-c="hs" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Hors-sac</button><button data-c="sec" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Secours</button></div><div id="nearOut"></div></div>
+  <p class="small listn" id="listN" role="status"></p>
+  <div id="list"><div class="sk" role="status"><span class="vh">Chargement de la liste…</span><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i></div></div>
+</div></section>
+
+<section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
+  <h2>Mon séjour</h2>
+  <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
+  <div class="stats" id="stats"></div>
+  <div id="bars"></div>
+  <h2 class="sgrp">Maintenant</h2>
+  <div class="grp" id="sPlan"><details class="card tdsec" id="tdPlan"><summary><h3>Planning</h3></summary><div id="planOut"></div></details></div>
+  <h2 class="sgrp">Souvenirs</h2>
+  <div class="grp" id="sJours"><details class="card tdsec"><summary><h3>Carnet des journées</h3></summary>
+   <div id="carnet"></div>
+   <details class="more" id="bdgBox"><summary>Défis <span class="small" id="bdgN"></span></summary><div class="badges mt6" id="badges"></div></details>
+  </details></div>
+  <h2 class="sgrp">Lieux et réglages</h2>
+  <div class="grp" id="sLieux"><details class="card tdsec"><summary><h3>Mes lieux</h3></summary>
+   <h4 class="sub">Favoris</h4><div id="favs"></div>
+   <h4 class="sub">Mes points</h4><div id="mypts"></div>
+  </details></div>
+  <div class="grp" id="sInfos"><details class="card tdsec"><summary><h3>Infos pratiques</h3></summary>
+   <h4 class="sub">Navettes gratuites</h4>
+   <p class="small ink"><b>Train rouge</b> La Daille ↔ Val d'Isère ↔ Le Fornet : toutes les 5 min environ de 7 h à 17 h 40 (dernier départ du Fornet 17 h 55), puis toutes les 20 min le soir.<br><b>Train violet</b> Val d'Isère (Funival) ↔ Tignes 1800, environ 10 min :<br>· départs de Tignes 1800 : <span id="train-versVal"></span><br>· départs de Funival : <span id="train-versTignes"></span><br><b>Tignes</b> : navettes gratuites entre Val Claret, Le Lac, Le Lavachet et Tignes 1800 (toutes les 15 min environ entre Le Lac et 1800).</p>
+   <div class="row"><a class="btn ghost ibtn" href="https://www.valdisere.com/en/free-shuttle" target="_blank" rel="noopener">Horaires Val d'Isère</a><a class="btn ghost ibtn" href="https://zenbus.net/publicapp/web/tignes" target="_blank" rel="noopener">Navettes Tignes en direct</a></div>
+   <p class="small">Horaires de la saison 2026-27, publiés par Val d'Isère ; vérifiez sur place ou dans l'appli Val d'Isère Ski.</p>
+  </details>
+  </div>
+  <div class="grp" id="sReg"><details class="card tdsec"><summary><h3>Réglages</h3></summary>
+   <div id="instBox"></div>
+   <div class="card set">
+    <label for="sHome">Maison</label><select id="sHome"></select>
+    <label for="sFrom">Premier jour</label><input type="date" id="sFrom">
+    <label for="sTo">Dernier jour</label><input type="date" id="sTo">
+   </div>
+   <details class="card" id="sRegPlus"><summary><h4 class="sub m0">Rythme, remontées et alertes</h4></summary>
+   <div class="set mt10">
+    <span class="fl" id="sPaceL">Rythme</span><div class="seg" id="sPace" role="group" aria-labelledby="sPaceL"><button data-p="0.65">Calme</button><button data-p="1">Moyen</button><button data-p="1.4">Rapide</button></div>
+    <label for="sWait">Attente remontées</label><select id="sWait"><option value="1">1 min</option><option value="3">3 min</option><option value="6">6 min</option><option value="10">10 min</option></select>
+    <label for="sLink">Dernières liaisons</label><input type="time" id="sLink">
+    <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">
+    <label for="sEco">Économie de batterie</label><label class="chk m0"><input type="checkbox" id="sEco"> thème sombre, GPS espacé, sans 3D</label>
+    <label for="sGlove">Mode gants et soleil</label><label class="chk m0"><input type="checkbox" id="sGlove"> gros boutons, textes contrastés</label>
+    <label for="sOuv">État des remontées en direct</label><label class="chk m0"><input type="checkbox" id="sOuv"> relayé par le site de l'appli, sans contacter la station</label>
+    <label for="sVent">Alerte vent</label><label class="chk m0"><input type="checkbox" id="sVent"> prévenir si les liaisons risquent de fermer</label>
+   </div>
+   <details class="more"><summary>Comment l'appli estime les durées</summary>
+    <p class="small">Les heures de fermeture ci-dessus sont des valeurs par défaut à régler vous-même, pas des horaires officiels : relevez-les au pied des remontées. Une remontée qui ferme plus tôt garde son heure : celle du jour si l'état en direct est récent, sinon celle de la page des ouvertures du 23 décembre 2026 (Tovière 16:30, mais 15:30 à pied). Liaisons (plan officiel 2026-27) : vers Val d'Isère Tovière, Fresse, Tufs ; vers Tignes Tommeuses, Borsat. <b>Toutes les durées sont des estimations</b> : vitesses de ski choisies pour un skieur moyen (vertes 15, bleues et rouges 20, noires 14 km/h, pauses comprises ; calme ×0,65, rapide ×1,4), vitesse des remontées déduite de leur type, attente réglable. Navettes : 5 min d'attente + trajet estimé (La Daille → Le Fornet ≈ 20 min d'après les horaires du réseau).</p>
+   </details>
+   </details>
+  </details></div>
+  <div class="grp" id="sBk"><details class="card tdsec"><summary><h3>Mes données</h3></summary>
+   <p class="small">Tout reste sur ce téléphone. Exportez-le dans un fichier (Fichiers, iCloud Drive, e-mail) pour le mettre à l'abri ou le passer sur un autre téléphone.</p>
+   <div class="row"><button class="btn" id="bkExp">Exporter mes données</button><button class="btn" id="bkShare">Partager ma sauvegarde</button><button class="btn ghost" id="bkImp">Importer une sauvegarde</button></div>
+   <input type="file" id="bkFile" accept=".json,application/json" hidden>
+   <p class="small" id="bkMem" hidden></p>
+   <div class="danger"><button class="btn ghost" id="reset">Tout effacer…</button><span class="small">Supprime pistes, points, traces et planning de ce téléphone.</span></div>
+  </details></div>
+  <details class="mt18 card" id="sSim"><summary><h3>Mode essai</h3></summary>
+   <p class="small">Pour essayer l'appli avant le séjour : elle se croit au jour et à l'heure choisis, puis l'heure avance normalement. Quand vous arrêtez l'essai, tout redevient comme avant (pistes cochées, planning, réglages…). Pendant l'essai, le GPS ne s'enregistre pas et la météo reste celle du vrai jour.</p>
+   <div class="row" id="simQuick"></div>
+   <div class="set mt10"><label for="simD">Jour</label><input type="date" id="simD"><label for="simH">Heure</label><input type="time" id="simH" step="900"></div>
+   <div class="row"><button class="btn acc" id="simGo">Lancer l'essai</button><button class="btn ghost" id="simStop" hidden>Arrêter l'essai</button></div>
+  </details>
+  <details class="card" id="sNouv"><summary><h3>Nouveautés</h3></summary><div id="nouvListe"></div></details>
+  <details class="card" id="sApropos"><summary><h3>À propos et mentions</h3></summary>
+    <p class="small ink"><b>Appli personnelle et non officielle</b>, sans lien avec les stations de Tignes et de Val d'Isère, leurs remontées mécaniques ou l'IGN. Les noms des stations ne servent qu'à dire de quel domaine il s'agit.</p>
+    <h4 class="sub">Sécurité</h4>
+    <p class="small">L'appli ne sait pas quelles pistes sont ouvertes aujourd'hui, ni le risque d'avalanche. L'état des remontées n'est connu que côté Tignes, peut dater ou manquer, et ses durées sont des estimations. Elle ne remplace ni le balisage, ni les panneaux d'information des stations, ni les consignes des pisteurs-secouristes. Le hors-piste se pratique hors de toute sécurisation. En cas d'accident : écran <button type="button" class="lien-btn" data-tact="sos">SOS</button> (bouton rouge sur la carte).</p>
+    <h4 class="sub">Confidentialité</h4>
+    <p class="small">Pas de compte, pas de cookie, pas de mesure d'audience. Vos pistes, points, traces GPS et réglages restent sur ce téléphone (sauf si vous les exportez). Votre position GPS n'est envoyée à personne : la météo est demandée pour des points fixes du domaine. Pour la météo et la carte détaillée, le téléphone contacte Open-Meteo et l'IGN, qui voient alors son adresse IP, comme pour tout site web. L'état des remontées est relevé sur le bulletin de la station par une tâche automatique de GitHub et lu par le téléphone sur GitHub (qui héberge déjà l'appli) : la station ne voit jamais votre téléphone. Vos signalements « Je la vois fermée » restent sur ce téléphone. Un rendez-vous envoyé par lien contient la position du point choisi : ne l'envoyez qu'aux personnes concernées.</p>
+    <h4 class="sub">Sources et licences</h4>
+    <p class="small">tracés des pistes, remontées, sommets et restaurants © contributeurs OpenStreetMap ; fonds de carte et relief © IGN ; météo <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) ; numéro des secours, plus longue noire, points photo et naturides : plan des pistes officiel Tignes – Val d'Isère ; navettes et train violet : valdisere.com (hiver 2026-27) ; pente de la Face : presse spécialisée ; restaurants : valdisere.com, skiresort.info, refuges.info. Ensoleillement et état de la neige : calculs de l'application, pas des observations.</p>
+    <p class="small">Tracés OpenStreetMap : quelques pistes n'y ont pas de nom, et les funiculaires Funival et Perce-Neige sont tracés de façon approximative. Toilettes, salles hors-sac, postes de secours et points info : d'après la légende du plan officiel 2026-27, placés à la gare la plus proche (calque « WC, secours, infos »).</p>
+    <p class="small">Données des pistes issues d'OpenStreetMap, sous licence <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>. Polices Barlow (licence SIL Open Font License), vue 3D avec three.js (licence MIT). Détail dans le fichier LICENSE du <a href="https://github.com/tortachi/carte-ski" target="_blank" rel="noopener">code source</a>.</p>
+    <h4 class="sub">Éditeur et hébergeur</h4>
+    <p class="small">Site personnel, non professionnel, édité par un particulier. Hébergé par GitHub Pages : GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</p>
+  </details>
+  <div class="grp" id="sErr" hidden><h3>Journal des erreurs</h3>
+   <p class="small">Les derniers problèmes rencontrés par l'appli sur ce téléphone (les plus récents en haut). Ils ne partent nulle part tout seuls : touchez « Envoyer » pour les transmettre à la personne qui s'occupe de l'appli (par Mail, Messages, WhatsApp…). Ils ne contiennent ni position ni données personnelles, seulement le message d'erreur, la version et le modèle de navigateur.</p>
+   <ol class="errl" id="errList"></ol>
+   <div class="row"><button class="btn acc" id="errSend" type="button">Envoyer</button><button class="btn ghost" id="errCopy" type="button">Copier</button><button class="btn ghost" id="errClr" type="button">Effacer le journal</button></div>
+  </div>
+  <button class="vers" id="verB" type="button" aria-label="Version de l'appli, toucher pour chercher une mise à jour">Version <span id="verN">…</span></button>
+</div></section>
+<div class="lay" id="lay" role="dialog" aria-label="Calques">
+  <h4 class="layt">Calques<button class="tg" id="layX" type="button" aria-label="Fermer les calques">✕</button></h4>
+  <h4>Pistes <button class="lnk" data-grp="P">tout masquer</button></h4><div class="chips" id="chP"></div>
+  <h4>Sur la carte <button class="lnk" data-grp="O">tout masquer</button></h4><div class="chips" id="chO"></div>
+  <h4>Soleil et neige</h4><div class="seg"><button id="sunB" type="button" aria-pressed="false">Soleil et ombres, heure par heure</button></div>
+  <h4>Fond</h4><div class="seg" id="bgSeg" role="group" aria-label="Fond de carte"><button data-bg="plan">Plan IGN</button><button data-bg="ortho">Photo</button></div>
+  <h4>Outils</h4><div class="outils" id="outils"><button class="pill" id="bSch">Schéma des pistes</button><button class="pill" id="addBtn" aria-pressed="false">Ajouter un point</button><button class="pill" id="etatCarte" data-etat aria-pressed="false">État des pistes</button><label class="pill etat-heure" hidden>à <input type="time" data-etat-heure step="1800" aria-label="Heure de l’état des pistes"></label></div>
+  <div id="layOff" hidden></div>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Détail" tabindex="-1"><div class="grabz" id="grab"><i></i></div><button class="tg sheetx" id="sheetX" type="button" aria-label="Fermer la fiche">✕</button><div id="sheetBody"></div></div>
+
+</main>
+
+<!-- barre d'onglets : une navigation entre écrans (aria-current), pas des onglets ARIA -->
+<nav id="tabs" aria-label="Écrans de l'appli">
+  <button aria-current="page" data-v="vMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Carte</span></button>
+  <button data-v="vToday"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Aujourd'hui</span></button>
+  <button data-v="vMe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Séjour</span></button>
+</nav>
+
+<div class="dlg" id="dlgAdd" role="dialog" aria-modal="true" aria-labelledby="dlgAddT"><form id="fAdd">
+  <h3 class="dlgt" id="dlgAddT">Nouveau point</h3>
+  <label for="pName">Nom</label><input id="pName" required maxlength="40" placeholder="Ex. : pique-nique au soleil">
+  <label for="pType">Type</label>
+  <select id="pType"><option value="pique">Pique-nique</option><option value="vue">Belle vue</option><option value="photo">Spot photo</option><option value="rdv">Rendez-vous</option><option value="resto">Restaurant</option></select>
+  <div class="mt16 row"><button class="btn acc" type="submit">Ajouter</button><button class="btn ghost" type="button" id="pCancel">Annuler</button></div>
+</form></div>
+<div class="dlg" id="dlgRdv" role="dialog" aria-modal="true" aria-labelledby="dlgRdvT"><form id="fRdv">
+  <h3 class="dlgt" id="dlgRdvT">Envoyer à l'autre</h3>
+  <p class="m400 small">Le lien ouvre la carte de l'autre sur ce lieu. Avec une heure de rendez-vous, elle lui dit aussi quand partir.</p>
+  <label for="rdvName">Lieu</label><input id="rdvName" required maxlength="40">
+  <label class="chk"><input type="checkbox" id="rdvOn"> Fixer une heure de rendez-vous</label>
+  <div id="rdvWhen">
+  <div class="row nowrap"><div class="f1"><label for="rdvT">Heure</label><input type="time" id="rdvT"></div><div class="f13"><label for="rdvD">Jour</label><input type="date" id="rdvD"></div></div></div>
+  <div class="mt16 row"><button class="btn acc" type="submit" id="rdvGo">Envoyer</button><button class="btn ghost" type="button" id="rdvCancel">Annuler</button></div>
+</form></div>
+<div class="dlg" id="dlgBk" role="dialog" aria-modal="true" aria-labelledby="dlgBkT"><div>
+  <h3 class="dlgt" id="dlgBkT">Importer une sauvegarde</h3>
+  <p id="bkInfo" class="my8"></p>
+  <p class="small"><b>Fusionner</b> ajoute ces pistes, points et traces aux vôtres (vos réglages sont gardés). <b>Remplacer</b> efface les données de ce téléphone et met celles du fichier.</p>
+  <div class="mt12 row"><button class="btn acc" id="bkMerge">Fusionner</button><button class="bg-danger btn" id="bkRepl">Remplacer</button><button class="btn ghost" id="bkCancel">Annuler</button></div>
+</div></div>
+<div class="dlg" id="dlgShare" role="dialog" aria-modal="true" aria-labelledby="dlgShareT"><div>
+  <h3 class="dlgt" id="dlgShareT">Partager mon séjour</h3>
+  <div class="mt12 col row"><button class="btn acc" data-tact="resume">Image : carte, chiffres et défis</button><button class="btn ghost" id="shareBilan">Texte court</button><button class="btn ghost" id="shareX">Annuler</button></div>
+</div></div>
+<div class="dlg" id="dlgRdvIn" role="dialog" aria-modal="true" aria-labelledby="dlgRdvInT"><div>
+  <h3 class="dlgt" id="dlgRdvInT">Remplacer le rendez-vous ?</h3>
+  <p id="rdvInTxt" class="my8"></p>
+  <div class="mt12 row"><button class="btn acc" id="rdvInYes" type="button">Remplacer</button><button class="btn ghost" id="rdvInNo" type="button">Garder le mien</button></div>
+</div></div>
+<div class="dlg" id="dlgOuv" role="dialog" aria-modal="true" aria-labelledby="dlgOuvT"><div id="dlgOuvC"></div></div>
+<div class="ouvundo" id="ouvUndo" role="status" hidden><span id="ouvUndoT"></span><button class="btn acc" id="ouvUndoB" type="button">Annuler</button></div>
+<div class="dlg" id="dlgReset" role="dialog" aria-modal="true" aria-labelledby="dlgResetT"><form id="fReset">
+  <h3 class="dlgt" id="dlgResetT">Tout effacer ?</h3>
+  <p>Pistes faites, favoris, points, traces GPS, rendez-vous, journée prévue, planning et liste d'affaires seront supprimés de ce téléphone. Vos réglages sont gardés. Pensez à exporter avant.</p>
+  <div class="row"><button class="btn bg-r" type="submit">Effacer</button><button class="btn ghost" type="button" id="rCancel">Annuler</button></div>
+</form></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

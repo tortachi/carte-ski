@@ -1,0 +1,50 @@
+/* Plan schématique (js/schema/) : toujours en couleurs claires, comme un plan imprimé */
+#vsch{position:absolute;inset:0;z-index:5;display:none;background:#eef7fd;color-scheme:light;color:var(--ink)}
+#vsch.on{display:block}
+main:has(#vsch.on) .sheet{max-height:55%}
+#schScroll{position:absolute;inset:0;overflow:auto;display:flex;touch-action:none;overscroll-behavior:contain}
+#schSvg{display:block;flex:none;margin:auto;font-family:Barlow,sans-serif}
+#schSvg path,#schSvg circle{vector-effect:non-scaling-stroke}
+
+#vsch .sp path,#vsch .sc path,#vsch .sl path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#vsch .sc-case{stroke:#10212c;stroke-opacity:.55;stroke-width:7}#vsch .sc-pz{stroke-width:4}
+#vsch .pv .sc-pz{stroke:var(--v)}#vsch .pb .sc-pz{stroke:var(--b)}#vsch .pr .sc-pz{stroke:var(--r)}#vsch .pn .sc-pz{stroke:var(--n);stroke-width:3.4}
+#vsch .pf .sc-case{stroke:#fff;stroke-opacity:.9}#vsch .pf .sc-pz{stroke:var(--nat);stroke-dasharray:6 4}#vsch .ph .sc-pz{stroke:var(--h);stroke-dasharray:0 6;stroke-width:3.6}
+#vsch .sc .sc-case{stroke:#fff;stroke-opacity:.9}#vsch .c-pied .sc-pz{stroke:var(--pied);stroke-width:3;stroke-dasharray:1 6}#vsch .c-fond .sc-pz{stroke:var(--fond);stroke-width:3;stroke-dasharray:9 5}
+#vsch .sc-lf{stroke:#1d2b33;stroke-width:1.8}#vsch .sc-gare{fill:#fff;stroke:#1d2b33;stroke-width:1.5}#vsch .sc-gare.h{fill:#1d2b33}
+#vsch .sc-hit{stroke:transparent!important;stroke-width:18!important;cursor:pointer}
+#vsch .on .sc-case{stroke:var(--acc);stroke-width:10}#vsch .sl.on .sc-lf{stroke:var(--acc);stroke-width:3.5}
+#vsch .se{cursor:pointer}#vsch .se text{font-size:11px;font-weight:700;fill:#fff}#vsch .se rect{stroke:#fff;stroke-width:1}
+#vsch .sk-v rect{fill:var(--v)}#vsch .sk-b rect{fill:var(--b)}#vsch .sk-r rect{fill:var(--r)}#vsch .sk-n rect{fill:#111}#vsch .sk-f rect{fill:var(--nat)}#vsch .sk-h rect{fill:var(--h)}
+#vsch .sk-l rect{fill:#ffffffe6;stroke:#1d2b33}#vsch .sk-l text{fill:#1d2b33;font-weight:600;font-size:10.5px}
+#vsch .sk-vil rect,#vsch .sk-pic rect{fill:none;stroke:none}#vsch .sk-pic text{fill:#1d2b33;font-size:10px;font-weight:600;stroke:#fff;stroke-width:3px;paint-order:stroke}#vsch .sk-vil text{fill:#0e4a5c;font-size:15px;font-weight:800;text-transform:uppercase;stroke:#fff;stroke-width:3.5px;paint-order:stroke;letter-spacing:.03em}
+/* État des pistes (js/carte/etat-pistes.js) : pistes sans remontée ouverte en gris pointillé, sur le plan et la carte */
+#vsch .sp.ferme-sup .sc-pz{stroke:#9aa3a8;stroke-dasharray:2 5}
+#vsch .sp.ferme-sup .sc-case{stroke-opacity:.25}
+#map .piste.ferme-sup .pz{stroke:#7d878d;stroke-dasharray:2 5}
+#map .piste.ferme-sup .case{stroke-opacity:.5}
+.etat-heure{display:inline-flex;align-items:center;gap:.3em}
+.etat-heure input{width:auto;height:38px;line-height:38px!important;border:0;background:none;padding:0 2px}
+#vsch .sc-moi{fill:#1a73e8;stroke:#fff;stroke-width:3}
+.hide-l .sl{display:none}
+.mbtn.bsch{font:700 13px "Barlow Condensed";padding:0;letter-spacing:-.01em}
+/* étiquettes sans cadre : texte coloré sur un halo blanc, comme le plan officiel */
+#vsch .se rect{fill:none;stroke:none}
+#vsch .se text{font-size:11px;font-weight:700;fill:#111;stroke:#fff;stroke-width:3px;stroke-linejoin:round;paint-order:stroke}
+#vsch .sk-v text{fill:#0f6b34}#vsch .sk-b text{fill:#1f6fd1}#vsch .sk-r text{fill:#c62121}#vsch .sk-n text{fill:#111}#vsch .sk-f text{fill:var(--nat)}#vsch .sk-h text{fill:#7a4f22}
+#vsch .sk-pied text{fill:var(--pied)}#vsch .sk-fond text{fill:var(--fond)}
+#vsch .sk-l text{fill:#1d2b33;font-weight:600;font-size:10.5px}
+/* remontées : téléski en pointillé, télécabine avec sa cabine, télésiège plein */
+#vsch .sl-t .sc-lf{stroke-dasharray:2 3}#vsch .sl-c .sc-lf{stroke-width:2.4}
+#vsch .sc-cab{fill:#1d2b33;stroke:#fff;stroke-width:1.2}
+/* légende du plan */
+#vsch .legsch{position:absolute;left:var(--bordg);bottom:34px;max-width:min(62%,300px);background:rgba(255,255,255,.92);color:#10212c;border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.8;z-index:2}
+#vsch .legsch b{font-weight:700;margin-right:2px}
+#vsch .legsch summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center;list-style:none}
+#vsch .legsch[open]{padding-bottom:8px}
+#vsch .lg{display:inline-block;width:16px;height:4px;border-radius:2px;margin:0 4px 0 6px;vertical-align:middle}
+#vsch .lg.v{background:#169b48}#vsch .lg.b{background:#1f6fd1}#vsch .lg.r{background:#d62828}#vsch .lg.n{background:#111}#vsch .lg.h{background:#8a5a2b}
+#vsch .lg.l{background:#1d2b33}#vsch .lg.t{background:repeating-linear-gradient(90deg,#1d2b33 0 3px,transparent 3px 6px)}
+#vsch .lg.c{background:#1d2b33;box-shadow:inset 0 0 0 2px #fff}
+#vsch .lg.fo,#vsch .lg.ea,#vsch .lg.ro{width:10px;height:10px;border-radius:2px;margin-left:2px}
+#vsch .lg.fo{background:#468c50}#vsch .lg.ea{background:#4e8ed1}#vsch .lg.ro{background:#e8962a}

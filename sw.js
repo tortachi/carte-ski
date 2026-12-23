@@ -1,0 +1,235 @@
+// Service worker : carte utilisable hors-ligne. Version e56a77c264
+// Fichier généré par tools/build-sw.mjs : ne pas modifier à la main.
+const V='ski-e56a77c264';
+const CORE=["./","css/base.css","css/carte.css","css/ecrans.css","css/etats.css","css/fonts.css","css/fonts/OFL.txt","css/fonts/barlow-condensed-latin-600-normal.woff2","css/fonts/barlow-condensed-latin-700-normal.woff2","css/fonts/barlow-latin-400-normal.woff2","css/fonts/barlow-latin-500-normal.woff2","css/fonts/barlow-latin-600-normal.woff2","css/fonts/barlow-latin-700-normal.woff2","css/ouvertures.css","css/panneaux.css","css/refonte.css","css/schema.css","css/utilitaires.css","css/vue3d.css","data.json","graph.json","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","index.html","js/appli/mise-a-jour.js","js/appli/nouveautes.js","js/aujourdhui/cartes.js","js/aujourdhui/demain.js","js/aujourdhui/ecran.js","js/aujourdhui/heure-limite.js","js/aujourdhui/installation.js","js/aujourdhui/pret.js","js/aujourdhui/rendez-vous.js","js/base/chemins.js","js/base/constantes.js","js/base/erreurs.js","js/base/evenements.js","js/base/nouveautes.js","js/base/outils.js","js/base/plan-officiel.js","js/base/saison.js","js/base/stockage.js","js/base/temps.js","js/carte/boussole.js","js/carte/calques.js","js/carte/deplacement.js","js/carte/dessin.js","js/carte/etat-pistes.js","js/carte/fiche.js","js/carte/fonds.js","js/carte/geometrie.js","js/carte/panneau.js","js/carte/relief.js","js/demarrage.js","js/donnees/essai.js","js/donnees/fenetres.js","js/donnees/journal.js","js/donnees/notes-restos.js","js/donnees/onglets.js","js/donnees/place.js","js/donnees/retour.js","js/donnees/sauvegarde.js","js/ecrans/affaires.js","js/ecrans/carnet.js","js/ecrans/chercher.js","js/ecrans/itineraire.js","js/ecrans/navigation.js","js/ecrans/reglages.js","js/ecrans/sos.js","js/etat.js","js/gps/alerte-retour.js","js/gps/guidage.js","js/gps/partage.js","js/gps/suivi.js","js/gps/trace-stockage.js","js/gps/traces.js","js/logique/etat-pistes.js","js/logique/gps.js","js/logique/horaires.js","js/logique/itineraire.js","js/logique/ouvertures.js","js/logique/reseau.js","js/logique/retour.js","js/logique/schema.js","js/logique/soleil.js","js/logique/vent.js","js/main.js","js/meteo/meteo.js","js/meteo/soleil-neige.js","js/ouvertures/carte-ouvertures.js","js/ouvertures/etat-ouvertures.js","js/ouvertures/interface.js","js/ouvertures/recuperation.js","js/ouvertures/trajet-ouvertures.js","js/resume/fraicheur.js","js/resume/image.js","js/schema/dessin-schema.js","js/schema/fond-schema.js","js/schema/vue-schema.js","js/ski/derniere-descente.js","js/ski/planning.js","js/ski/plus-proche.js","js/trajet/calcul.js","js/trajet/etapes.js","js/trajet/lieux.js","js/trajet/lignes-carte.js","js/trajet/navettes.js","js/trajet/resultat.js","js/trajet/trace.js","js/vue3d/calques.js","js/vue3d/commun.js","js/vue3d/details.js","js/vue3d/panorama.js","js/vue3d/rendu.js","js/vue3d/scene.js","js/vue3d/survol.js","js/vue3d/toucher.js","js/vue3d/vue-3d.js","manifest.webmanifest","relief.png","vendor/three.js"];
+const REST=["fond/ortho_0_0.webp","fond/ortho_0_1.webp","fond/ortho_0_2.webp","fond/ortho_0_3.webp","fond/ortho_1_0.webp","fond/ortho_1_1.webp","fond/ortho_1_2.webp","fond/ortho_1_3.webp","fond/ortho_2_0.webp","fond/ortho_2_1.webp","fond/ortho_2_2.webp","fond/ortho_2_3.webp","fond/ortho_3_0.webp","fond/ortho_3_1.webp","fond/ortho_3_2.webp","fond/ortho_3_3.webp","fond/ortho_3d.webp","fond/ortho_h0_0.webp","fond/ortho_h0_1.webp","fond/ortho_h0_2.webp","fond/ortho_h0_3.webp","fond/ortho_h0_4.webp","fond/ortho_h0_5.webp","fond/ortho_h1_0.webp","fond/ortho_h1_1.webp","fond/ortho_h1_2.webp","fond/ortho_h1_3.webp","fond/ortho_h1_4.webp","fond/ortho_h1_5.webp","fond/ortho_h2_0.webp","fond/ortho_h2_1.webp","fond/ortho_h2_2.webp","fond/ortho_h2_3.webp","fond/ortho_h2_4.webp","fond/ortho_h2_5.webp","fond/ortho_h3_0.webp","fond/ortho_h3_1.webp","fond/ortho_h3_2.webp","fond/ortho_h3_3.webp","fond/ortho_h3_4.webp","fond/ortho_h3_5.webp","fond/ortho_h4_0.webp","fond/ortho_h4_1.webp","fond/ortho_h4_2.webp","fond/ortho_h4_3.webp","fond/ortho_h4_4.webp","fond/ortho_h4_5.webp","fond/ortho_h5_0.webp","fond/ortho_h5_1.webp","fond/ortho_h5_2.webp","fond/ortho_h5_3.webp","fond/ortho_h5_4.webp","fond/ortho_h5_5.webp","fond/ortho_h6_0.webp","fond/ortho_h6_1.webp","fond/ortho_h6_2.webp","fond/ortho_h6_3.webp","fond/ortho_h6_4.webp","fond/ortho_h6_5.webp","fond/ortho_lo.webp","fond/plan_0_0.webp","fond/plan_0_1.webp","fond/plan_0_2.webp","fond/plan_0_3.webp","fond/plan_1_0.webp","fond/plan_1_1.webp","fond/plan_1_2.webp","fond/plan_1_3.webp","fond/plan_2_0.webp","fond/plan_2_1.webp","fond/plan_2_2.webp","fond/plan_2_3.webp","fond/plan_3_0.webp","fond/plan_3_1.webp","fond/plan_3_2.webp","fond/plan_3_3.webp","fond/plan_3d.webp","fond/plan_h0_0.webp","fond/plan_h0_1.webp","fond/plan_h0_2.webp","fond/plan_h0_3.webp","fond/plan_h0_4.webp","fond/plan_h0_5.webp","fond/plan_h1_0.webp","fond/plan_h1_1.webp","fond/plan_h1_2.webp","fond/plan_h1_3.webp","fond/plan_h1_4.webp","fond/plan_h1_5.webp","fond/plan_h2_0.webp","fond/plan_h2_1.webp","fond/plan_h2_2.webp","fond/plan_h2_3.webp","fond/plan_h2_4.webp","fond/plan_h2_5.webp","fond/plan_h3_0.webp","fond/plan_h3_1.webp","fond/plan_h3_2.webp","fond/plan_h3_3.webp","fond/plan_h3_4.webp","fond/plan_h3_5.webp","fond/plan_h4_0.webp","fond/plan_h4_1.webp","fond/plan_h4_2.webp","fond/plan_h4_3.webp","fond/plan_h4_4.webp","fond/plan_h4_5.webp","fond/plan_h5_0.webp","fond/plan_h5_1.webp","fond/plan_h5_2.webp","fond/plan_h5_3.webp","fond/plan_h5_4.webp","fond/plan_h5_5.webp","fond/plan_h6_0.webp","fond/plan_h6_1.webp","fond/plan_h6_2.webp","fond/plan_h6_3.webp","fond/plan_h6_4.webp","fond/plan_h6_5.webp","fond/plan_lo.webp","schema-fond.json","schema-fond.webp","sun/o0800.png","sun/o0830.png","sun/o0900.png","sun/o0930.png","sun/o1000.png","sun/o1030.png","sun/o1100.png","sun/o1130.png","sun/o1200.png","sun/o1230.png","sun/o1300.png","sun/o1330.png","sun/o1400.png","sun/o1430.png","sun/o1500.png","sun/o1530.png","sun/o1600.png","sun/o1630.png","sun/o1700.png","sun/o1730.png","sun/o1800.png"];
+const EMPREINTES={"./":"5c14f6d5dc","css/base.css":"89778b3d94","css/carte.css":"1661eba11b","css/ecrans.css":"fb4eaf9830","css/etats.css":"f24bec9dcc","css/fonts.css":"a6e4b55279","css/fonts/OFL.txt":"fb5ebaa0b5","css/fonts/barlow-condensed-latin-600-normal.woff2":"215a93c696","css/fonts/barlow-condensed-latin-700-normal.woff2":"3787a5a419","css/fonts/barlow-latin-400-normal.woff2":"b0a8ad37ac","css/fonts/barlow-latin-500-normal.woff2":"cd759df8ef","css/fonts/barlow-latin-600-normal.woff2":"4b52ddd483","css/fonts/barlow-latin-700-normal.woff2":"2d797dd8b3","css/ouvertures.css":"2d6cdd711b","css/panneaux.css":"6b9eb23dfb","css/refonte.css":"3505a46912","css/schema.css":"09cc7b3cf9","css/utilitaires.css":"b042a9076e","css/vue3d.css":"3f2a70ffe9","data.json":"a96b18bee0","graph.json":"104c203fdf","icons/apple-touch-icon.png":"a8011bba5c","icons/icon-192.png":"8bf721557a","icons/icon-512.png":"6e5fd3d17b","icons/icon-maskable-512.png":"eb2ba41d93","index.html":"5c14f6d5dc","js/appli/mise-a-jour.js":"491fde78b4","js/appli/nouveautes.js":"69765e874f","js/aujourdhui/cartes.js":"94e42f632e","js/aujourdhui/demain.js":"7dbb27fb19","js/aujourdhui/ecran.js":"a0954ccf0d","js/aujourdhui/heure-limite.js":"ebb8002044","js/aujourdhui/installation.js":"02803f6be6","js/aujourdhui/pret.js":"7815633b92","js/aujourdhui/rendez-vous.js":"56952f651a","js/base/chemins.js":"2f3c38bb0b","js/base/constantes.js":"ac66195527","js/base/erreurs.js":"9a583f08bd","js/base/evenements.js":"0a2236329a","js/base/nouveautes.js":"2f6689515c","js/base/outils.js":"976f99ceb8","js/base/plan-officiel.js":"25f70559fd","js/base/saison.js":"78de9ac244","js/base/stockage.js":"042c5022d2","js/base/temps.js":"23aed2edc0","js/carte/boussole.js":"1b69da4a7c","js/carte/calques.js":"6ce4d96d98","js/carte/deplacement.js":"b3b1c232b8","js/carte/dessin.js":"028e49f905","js/carte/etat-pistes.js":"cc18522270","js/carte/fiche.js":"daa0080d2f","js/carte/fonds.js":"5611b21d8e","js/carte/geometrie.js":"28b1fa06a1","js/carte/panneau.js":"89030d3e16","js/carte/relief.js":"1f8c58f22a","js/demarrage.js":"75e53ec69c","js/donnees/essai.js":"9d62d0df8b","js/donnees/fenetres.js":"03ed709c90","js/donnees/journal.js":"258c574fb6","js/donnees/notes-restos.js":"8785302c3b","js/donnees/onglets.js":"d393a249d0","js/donnees/place.js":"b8a3ca068e","js/donnees/retour.js":"acfcf5cccc","js/donnees/sauvegarde.js":"b7d1274e51","js/ecrans/affaires.js":"bc1d074ac0","js/ecrans/carnet.js":"7d823bd6ea","js/ecrans/chercher.js":"6f48c31e99","js/ecrans/itineraire.js":"9869146ba4","js/ecrans/navigation.js":"ab09767db1","js/ecrans/reglages.js":"2f97d0ea93","js/ecrans/sos.js":"b812fb42a7","js/etat.js":"ae0759188c","js/gps/alerte-retour.js":"65e0190527","js/gps/guidage.js":"6ff05aecc5","js/gps/partage.js":"218c77ab27","js/gps/suivi.js":"c8d9ff21f1","js/gps/trace-stockage.js":"a9ba6c56a7","js/gps/traces.js":"b87560fe41","js/logique/etat-pistes.js":"91593f77eb","js/logique/gps.js":"7e37c87d9f","js/logique/horaires.js":"42cf3c22f0","js/logique/itineraire.js":"4cb8fb9675","js/logique/ouvertures.js":"e123e7151f","js/logique/reseau.js":"6af3f557f5","js/logique/retour.js":"4548fa0b00","js/logique/schema.js":"67a0eac865","js/logique/soleil.js":"be9ce292ff","js/logique/vent.js":"f814ba4f7a","js/main.js":"0ef5e51dc9","js/meteo/meteo.js":"1af4499400","js/meteo/soleil-neige.js":"e31a458e6a","js/ouvertures/carte-ouvertures.js":"a808d7b064","js/ouvertures/etat-ouvertures.js":"b644c89e03","js/ouvertures/interface.js":"75281a9c9f","js/ouvertures/recuperation.js":"06530b2417","js/ouvertures/trajet-ouvertures.js":"ed9308b614","js/resume/fraicheur.js":"49722fe5f1","js/resume/image.js":"dda62138ec","js/schema/dessin-schema.js":"360c4f249a","js/schema/fond-schema.js":"af3c098569","js/schema/vue-schema.js":"bbbbda359e","js/ski/derniere-descente.js":"9b798f129e","js/ski/planning.js":"777e4f4923","js/ski/plus-proche.js":"5a5c3eff3a","js/trajet/calcul.js":"632f75faff","js/trajet/etapes.js":"958f3ed407","js/trajet/lieux.js":"2980f4e1e8","js/trajet/lignes-carte.js":"9066e93cfa","js/trajet/navettes.js":"3bc05ce7d3","js/trajet/resultat.js":"a65af0a814","js/trajet/trace.js":"439b43a2f4","js/vue3d/calques.js":"801dfb054a","js/vue3d/commun.js":"b9551cc63b","js/vue3d/details.js":"4cbc2fb0e9","js/vue3d/panorama.js":"b1e5aff78f","js/vue3d/rendu.js":"fc18d3c522","js/vue3d/scene.js":"1c0c8ee73d","js/vue3d/survol.js":"b4036b60c6","js/vue3d/toucher.js":"ed0d0c65eb","js/vue3d/vue-3d.js":"05af95e06d","manifest.webmanifest":"b5eaaff654","relief.png":"d013d36363","vendor/three.js":"5f0afd359d","fond/ortho_0_0.webp":"46d749076f","fond/ortho_0_1.webp":"5b8d4b868a","fond/ortho_0_2.webp":"805c25ab64","fond/ortho_0_3.webp":"d8fb5b9a1d","fond/ortho_1_0.webp":"a5cd37f83b","fond/ortho_1_1.webp":"a91b6db363","fond/ortho_1_2.webp":"6db7d3df23","fond/ortho_1_3.webp":"f6b322261d","fond/ortho_2_0.webp":"ab25f98e4e","fond/ortho_2_1.webp":"900311c52e","fond/ortho_2_2.webp":"6d1315fc4f","fond/ortho_2_3.webp":"80e7fcee3d","fond/ortho_3_0.webp":"8f5bdeed65","fond/ortho_3_1.webp":"6d58f8c872","fond/ortho_3_2.webp":"6694421c7f","fond/ortho_3_3.webp":"3c59cc933a","fond/ortho_3d.webp":"e58d8598b0","fond/ortho_h0_0.webp":"e93496c8a8","fond/ortho_h0_1.webp":"750580eaf0","fond/ortho_h0_2.webp":"1d9abdb13f","fond/ortho_h0_3.webp":"e83114c4a7","fond/ortho_h0_4.webp":"1f5215c3fa","fond/ortho_h0_5.webp":"21ab7814eb","fond/ortho_h1_0.webp":"836cf84c8f","fond/ortho_h1_1.webp":"e82cd8361b","fond/ortho_h1_2.webp":"bbbafd0b80","fond/ortho_h1_3.webp":"64ecc22259","fond/ortho_h1_4.webp":"46453b7aee","fond/ortho_h1_5.webp":"f6be9825c9","fond/ortho_h2_0.webp":"51f81732af","fond/ortho_h2_1.webp":"52a1c0ff16","fond/ortho_h2_2.webp":"33c1f026bf","fond/ortho_h2_3.webp":"f644faa97f","fond/ortho_h2_4.webp":"a47c78605f","fond/ortho_h2_5.webp":"d6741ba29f","fond/ortho_h3_0.webp":"22d010d5a5","fond/ortho_h3_1.webp":"03f4764d5e","fond/ortho_h3_2.webp":"41c1b68322","fond/ortho_h3_3.webp":"25ae277483","fond/ortho_h3_4.webp":"c49e1ae5fb","fond/ortho_h3_5.webp":"4984fc231f","fond/ortho_h4_0.webp":"0b2a93f2c4","fond/ortho_h4_1.webp":"8d22541982","fond/ortho_h4_2.webp":"ccebd70e07","fond/ortho_h4_3.webp":"935b3beeda","fond/ortho_h4_4.webp":"7329e9ebf5","fond/ortho_h4_5.webp":"b8a60b9262","fond/ortho_h5_0.webp":"ce28044273","fond/ortho_h5_1.webp":"b45b4202ff","fond/ortho_h5_2.webp":"f12e879422","fond/ortho_h5_3.webp":"08cbc15c62","fond/ortho_h5_4.webp":"1f6dffbb77","fond/ortho_h5_5.webp":"f4df8835c2","fond/ortho_h6_0.webp":"a4e135d688","fond/ortho_h6_1.webp":"5f3302f353","fond/ortho_h6_2.webp":"9a45a3fa83","fond/ortho_h6_3.webp":"7e619e08e5","fond/ortho_h6_4.webp":"d341d2380f","fond/ortho_h6_5.webp":"37cf41f186","fond/ortho_lo.webp":"041b7ce8bb","fond/plan_0_0.webp":"3b7d4c7b53","fond/plan_0_1.webp":"d524902290","fond/plan_0_2.webp":"3bc5df6d15","fond/plan_0_3.webp":"d2c699b3fb","fond/plan_1_0.webp":"82ef3d642d","fond/plan_1_1.webp":"f3d0941194","fond/plan_1_2.webp":"83cdb52c09","fond/plan_1_3.webp":"a71399e938","fond/plan_2_0.webp":"de00234bdf","fond/plan_2_1.webp":"85a17ebcf4","fond/plan_2_2.webp":"57420109fd","fond/plan_2_3.webp":"8d18c224c6","fond/plan_3_0.webp":"e3ea881884","fond/plan_3_1.webp":"39978c2478","fond/plan_3_2.webp":"877e4359d0","fond/plan_3_3.webp":"4d66e21c68","fond/plan_3d.webp":"956310333a","fond/plan_h0_0.webp":"758faa9f79","fond/plan_h0_1.webp":"3626963f3f","fond/plan_h0_2.webp":"43f87f4c6b","fond/plan_h0_3.webp":"1b6fe9d988","fond/plan_h0_4.webp":"7ce51d2604","fond/plan_h0_5.webp":"06d1e7a9d3","fond/plan_h1_0.webp":"2e2c45093b","fond/plan_h1_1.webp":"49573fd261","fond/plan_h1_2.webp":"83d4d8687d","fond/plan_h1_3.webp":"9174b19afa","fond/plan_h1_4.webp":"fbb7be6c41","fond/plan_h1_5.webp":"e23b329d1f","fond/plan_h2_0.webp":"37eee9a08a","fond/plan_h2_1.webp":"3e9d6f2d69","fond/plan_h2_2.webp":"b6d2f09b44","fond/plan_h2_3.webp":"5ece2e4252","fond/plan_h2_4.webp":"0646ef831c","fond/plan_h2_5.webp":"b0c0c090c0","fond/plan_h3_0.webp":"5400772417","fond/plan_h3_1.webp":"ea27176c20","fond/plan_h3_2.webp":"c68b3b586b","fond/plan_h3_3.webp":"d764d991a4","fond/plan_h3_4.webp":"89035615e8","fond/plan_h3_5.webp":"0b488e771c","fond/plan_h4_0.webp":"de4ee683a0","fond/plan_h4_1.webp":"aa90d21bbe","fond/plan_h4_2.webp":"e3d05de5e7","fond/plan_h4_3.webp":"c90e29d734","fond/plan_h4_4.webp":"7ae7d3abe8","fond/plan_h4_5.webp":"99baabb743","fond/plan_h5_0.webp":"27e59cc8b0","fond/plan_h5_1.webp":"6bd519fae9","fond/plan_h5_2.webp":"28dffadcf2","fond/plan_h5_3.webp":"ad3c1ce2d2","fond/plan_h5_4.webp":"f38765857c","fond/plan_h5_5.webp":"deae91f500","fond/plan_h6_0.webp":"cdfcd71d29","fond/plan_h6_1.webp":"c0eca81ac3","fond/plan_h6_2.webp":"9b3b4bcf8c","fond/plan_h6_3.webp":"2fb7d8db3b","fond/plan_h6_4.webp":"d4fdc9750f","fond/plan_h6_5.webp":"8a8ee1f01d","fond/plan_lo.webp":"181caaa521","schema-fond.json":"97c5690053","schema-fond.webp":"5dda2fe1e8","sun/o0800.png":"708cda621a","sun/o0830.png":"4ecb19d32e","sun/o0900.png":"fc7b1dcd1e","sun/o0930.png":"91eb1cbf9d","sun/o1000.png":"1fa3e6b536","sun/o1030.png":"c3b21feed4","sun/o1100.png":"9e2deec2d7","sun/o1130.png":"b5f383060c","sun/o1200.png":"861926b963","sun/o1230.png":"9c51f02b86","sun/o1300.png":"9dd8cc7716","sun/o1330.png":"be2a3e4716","sun/o1400.png":"af7573ec39","sun/o1430.png":"7dcc351e4f","sun/o1500.png":"11a45aa1e0","sun/o1530.png":"259c39b45c","sun/o1600.png":"d5a7885b3a","sun/o1630.png":"7a2fcf1bf7","sun/o1700.png":"fa042102b3","sun/o1730.png":"2fb7ae80bb","sun/o1800.png":"7281395ea1"};
+// constantes V = nom du cache de cette version, CORE = fichiers indispensables, REST = fonds et calques).
+//
+// Rôle : rendre l'appli utilisable sans réseau. À l'installation, tous les fichiers du site sont rangés dans
+// le cache de cette version ; ensuite, chaque fichier demandé par la page est servi depuis ce cache.
+//
+// Mise à jour : une nouvelle version téléchargée attend (état « waiting ») au lieu de prendre la main tout de
+// suite. Sinon la page ouverte, qui tourne avec l'ancien code, recevrait les fichiers de la nouvelle version
+// qu'elle charge plus tard (three.js, vue 3D, calques) alors que l'ancien cache serait déjà effacé. C'est la
+// page qui envoie 'skip' à un moment sûr (démarrage, passage en arrière-plan, bouton « Version ») puis se
+// recharge aussitôt (voir la section « Mise à jour » de js/appli/mise-a-jour.js).
+//
+// SKIP_MSG marque les caches dont la page sait envoyer 'skip' : face à une version plus ancienne qui ne le
+// sait pas, on prend la main tout de suite, comme avant, sinon la nouvelle version n'arriverait jamais.
+//
+// sw.js lui-même n'est jamais mis en cache ici : le bouton « Version » le télécharge avec ?v=<heure>, ce qui
+// ajoutait une copie de plus au cache à chaque vérification.
+//
+// Les tuiles IGN en direct (data.geopf.fr) vont dans un cache à part (tvi-tiles-rt, 2 500 tuiles au plus).
+// Celles demandées avec cache:'no-store' (téléchargement « Carte détaillée hors ligne ») vont directement au
+// réseau : l'appli les range elle-même dans tvi-tiles-pack, inutile d'en garder une deuxième copie ici.
+
+// Fichiers indispensables : seuls ceux qui ont changé sont téléchargés, les autres sont recopiés de l'ancien cache.
+// Un fichier n'est recopié plus tard que si son contenu reçu correspondait bien à son empreinte (EMPREINTES) : juste
+// après une publication, le serveur peut encore donner l'ancien ; il sera alors redemandé à la version suivante.
+//
+// Fonds de carte : EMPREINTES donne l'empreinte attendue de chaque fichier ; sous la clé CLE_EMPREINTES, le
+// cache garde celle des fichiers qu'il contient vraiment. À la mise à jour, un fond inchangé est recopié de l'ancien
+// cache (rien à télécharger), et un fond qui n'arrive pas garde son ancienne image : sur un réseau faible, la carte
+// hors ligne ne perd rien. Ce qui manque est repris au lancement suivant (message « completer »).
+
+const CLE_EMPREINTES = 'sw-empreintes';
+const SKIP_MSG = 'sw-skip-msg';
+const TUILES_IGN = 'https://data.geopf.fr/wmts';
+const CACHE_TUILES = 'tvi-tiles-rt';
+const MAX_TUILES = 2500;
+// Une tuile qui ne répond pas est abandonnée au bout de 10 s (la carte garde le fond hors ligne). Sans cette
+// limite, une requête bloquée par un réseau de montagne retenait aussi la mise à jour de l'appli : Chromium
+// n'active pas la nouvelle version tant que l'ancienne a une requête en cours.
+const DELAI_TUILE = 10000;
+// Un fond (fichier entier, plusieurs centaines de Ko) : au-delà, on le laisse et on passe au suivant. Sans cette
+// limite, un fond qui pend bloquait toute la mise à jour (et « completer » restait marqué « en cours »).
+const DELAI_FOND = 30000;
+
+// Progression du premier téléchargement, envoyée aux pages ouvertes : { type: 'sw-progres', fait, total }.
+// L'appli l'affiche (« Carte hors ligne : 40 % ») ; sans page ouverte, le message est simplement perdu.
+async function annoncerProgres(fait, total) {
+  const pages = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
+  for (const p of pages) p.postMessage({ type: 'sw-progres', version: V, fait, total });
+}
+
+// empreintes des fonds d'un cache ({} pour une version d'avant ce mécanisme)
+async function lireEmpreintes(cache) {
+  try {
+    return await (await cache.match(CLE_EMPREINTES)).json();
+  } catch {
+    return {};
+  }
+}
+
+// Télécharge un fond entier dans le cache, dans la limite de DELAI_FOND ; une réponse en erreur lève une exception
+async function telechargerFond(cache, u) {
+  const res = await fetch(u, { cache: 'reload', signal: AbortSignal.timeout(DELAI_FOND) });
+  if (!res.ok) throw new Error(u);
+  await cache.put(u, res);
+}
+
+// Télécharge les fonds absents ou restés à l'ancienne image ; s'arrête à la première erreur (réseau encore faible)
+let complementEnCours = false;
+async function completer() {
+  if (complementEnCours) return;
+  complementEnCours = true;
+  try {
+    const cache = await caches.open(V),
+      presents = await lireEmpreintes(cache);
+    for (const u of REST) {
+      if (presents[u] === EMPREINTES[u]) continue;
+      await telechargerFond(cache, u);
+      presents[u] = EMPREINTES[u];
+      await cache.put(CLE_EMPREINTES, new Response(JSON.stringify(presents)));
+    }
+  } catch {
+    // nouvel essai au prochain lancement
+  } finally {
+    complementEnCours = false;
+  }
+}
+
+// Début du SHA-256 d'un contenu, écrit comme dans EMPREINTES
+async function empreinte(contenu) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', contenu));
+  return Array.from(h.slice(0, 5), o => o.toString(16).padStart(2, '0')).join('');
+}
+
+// Range un fichier indispensable dans le cache : copie de l'ancien s'il n'a pas changé, sinon téléchargement
+async function rangerIndispensable(cache, u, avant, presents) {
+  const attendue = EMPREINTES[u];
+  for (const a of avant) {
+    const r = a.e[u] === attendue && (await a.c.match(u));
+    if (!r) continue;
+    await cache.put(u, r);
+    presents[u] = attendue;
+    return;
+  }
+  // cache:'reload' : on veut les fichiers du serveur, pas une copie gardée par le navigateur
+  const res = await fetch(u, { cache: 'reload' });
+  if (!res.ok) throw new Error(u);
+  const copie = res.clone();
+  await cache.put(u, res);
+  if ((await empreinte(await copie.arrayBuffer())) === attendue) presents[u] = attendue;
+}
+
+async function installer() {
+  // Une ancienne version sans la marque SKIP_MSG ne sait pas envoyer 'skip' : on ne l'attendra pas.
+  const anciens = (await caches.keys()).filter(k => /^ski-/.test(k) && k !== V);
+  let ancienneSansSkip = false;
+  for (const k of anciens) if (!(await (await caches.open(k)).match(SKIP_MSG))) ancienneSansSkip = true;
+
+  const cache = await caches.open(V);
+  const total = CORE.length + REST.length;
+
+  const avant = [];
+  for (const k of anciens) {
+    const c = await caches.open(k);
+    avant.push({ c, e: await lireEmpreintes(c) });
+  }
+  const presents = {};
+
+  // Fichiers indispensables : si l'un manque, l'installation échoue (l'ancienne version reste en place).
+  await Promise.all(CORE.map(u => rangerIndispensable(cache, u, avant, presents)));
+  let fait = CORE.length;
+  await annoncerProgres(fait, total);
+
+  // Fonds de carte et calques de soleil : une erreur sur l'un d'eux n'empêche pas l'installation.
+  for (const u of REST) {
+    const copier = async a => {
+      const r = a && (await a.c.match(u));
+      if (!r) return false;
+      await cache.put(u, r);
+      presents[u] = a.e[u] || '';
+      return true;
+    };
+    if (!(await copier(avant.find(a => a.e[u] === EMPREINTES[u]))))
+      try {
+        await telechargerFond(cache, u);
+        presents[u] = EMPREINTES[u];
+      } catch {
+        // fichier manquant ou réseau coupé : l'ancienne image, s'il y en a une
+        for (const a of avant) if (await copier(a)) break;
+      }
+    fait++;
+    if (fait % 10 === 0 || fait === total) await annoncerProgres(fait, total);
+  }
+
+  await cache.put(CLE_EMPREINTES, new Response(JSON.stringify(presents)));
+  await cache.put(SKIP_MSG, new Response('1'));
+  if (ancienneSansSkip) await self.skipWaiting();
+}
+
+async function activer() {
+  // Efface les caches des versions précédentes (ski-…), et eux seuls : les tuiles IGN (tvi-tiles-…) sont gardées, et
+  // un autre site à la même adresse (tortachi.github.io) peut avoir les siens.
+  const noms = await caches.keys();
+  await Promise.all(noms.filter(k => /^ski-/.test(k) && k !== V).map(k => caches.delete(k)));
+  await self.clients.claim();
+}
+
+self.addEventListener('install', e => e.waitUntil(installer()));
+self.addEventListener('activate', e => e.waitUntil(activer()));
+
+self.addEventListener('message', e => {
+  if (e.data === 'skip') self.skipWaiting();
+  else if (e.data === 'completer') e.waitUntil(completer());
+  else if (e.data === 'ver' && e.ports[0]) e.ports[0].postMessage(V);
+});
+
+// Tuile IGN en direct : depuis le cache si on l'a déjà, sinon depuis le réseau (et gardée pour la suite).
+let tuilesAjoutees = 0;
+async function tuile(url) {
+  const enCache = await caches.match(url);
+  if (enCache) return enCache;
+  const res = await fetch(url, { mode: 'cors', signal: AbortSignal.timeout(DELAI_TUILE) });
+  if (res.ok) {
+    // rangée en arrière-plan : la page reçoit la tuile dès qu'elle arrive, sans attendre son enregistrement
+    const copie = res.clone();
+    caches
+      .open(CACHE_TUILES)
+      .then(async cache => {
+        await cache.put(url, copie);
+        // toutes les 50 tuiles, on retire les plus anciennes au-delà de MAX_TUILES
+        if (++tuilesAjoutees % 50 === 0) {
+          const cles = await cache.keys();
+          for (let i = 0; i < cles.length - MAX_TUILES; i++) await cache.delete(cles[i]);
+        }
+      })
+      .catch(() => {});
+  }
+  return res;
+}
+
+// Fichier du site : depuis le cache de cette version ; à défaut, depuis le réseau (et gardé).
+// Hors réseau, une page demandée (navigation) reçoit l'accueil « ./ ».
+async function fichierDuSite(req) {
+  const cache = await caches.open(V);
+  // sans la partie « ?… » : un lien de partage (?pt=…&n=…) ne laisse pas une copie de plus dans le cache
+  const cle = new URL(req.url);
+  cle.search = '';
+  const enCache = await cache.match(cle.href);
+  if (enCache) return enCache;
+  try {
+    const res = await fetch(req);
+    if (res.ok) cache.put(cle.href, res.clone()).catch(() => {}); // place pleine : pas de copie, sans bruit
+    return res;
+  } catch {
+    return req.mode === 'navigate' ? cache.match('./') : Response.error();
+  }
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  if (req.url.startsWith(TUILES_IGN)) {
+    if (req.cache === 'no-store') return; // téléchargement « Carte détaillée hors ligne » : voir plus haut
+    e.respondWith(tuile(req.url).catch(() => new Response('', { status: 504 })));
+    return;
+  }
+  const url = new URL(req.url);
+  if (url.origin !== location.origin || url.pathname.endsWith('/sw.js')) return;
+  e.respondWith(fichierDuSite(req));
+});

@@ -1,0 +1,24 @@
+/* ================= Nouvelle présentation : carte dégagée, grosses cibles ================= */
+.haut{position:absolute;left:var(--bordg);right:var(--bordd);top:8px;z-index:2;display:flex;gap:8px}
+.haut .pill{height:50px;border-radius:25px;box-shadow:var(--shadow-panel)}
+.haut #layBtn{flex:none}
+.pill.recherche{flex:1;display:flex;align-items:center;gap:10px;color:var(--mute);overflow:hidden;white-space:nowrap}
+.recherche svg{flex:none}.recherche span{overflow:hidden;text-overflow:ellipsis}
+.pill.sosrond{position:absolute;left:var(--bordg);bottom:92px;z-index:2;width:64px;height:64px;border-radius:50%;padding:0;border:3px solid #fff;font:700 22px "Barlow Condensed",sans-serif;box-shadow:var(--shadow-panel)}
+.basgauche{right:var(--bordd);max-width:none;bottom:20px;flex-wrap:nowrap;gap:8px}
+.basgauche .pill{height:56px;border-radius:18px;box-shadow:var(--shadow-panel)}
+.basgauche #itinBtn{flex:1;background:var(--acc);border-color:var(--acc);color:#1d1000;font:700 23px "Barlow Condensed",sans-serif}
+.zoom{bottom:92px;gap:8px}
+.zoom .mbtn{width:52px;height:52px;border-radius:16px}
+.retpill{bottom:170px}
+.outils{display:grid;gap:8px;margin-top:4px}.outils .pill{width:100%}
+/* carte : les commandes du bas laissent la place à la barre principale */
+body:has(#vMap.on) #toast{bottom:calc(150px + env(safe-area-inset-bottom));right:12px}
+.puces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.puce{min-height:48px;border-radius:24px;border:3px solid transparent;color:#fff;font-weight:700;padding:0 4px}
+.puce.c-v{background:#0f7a35}.puce.c-b{background:#1a5fb4}.puce.c-r{background:#c62424}.puce.c-n{background:#111}
+.puce[aria-pressed=true]{border-color:var(--acc);outline:2px solid var(--ink)}
+#vSos .sosbig{padding:20px 18px;font-size:30px}
+#vMe details.card>summary,#vToday details.card>summary{min-height:44px}
+body.gloves .zoom .mbtn{width:58px;height:58px}
+@media (max-height:520px){.pill.sosrond{width:52px;height:52px;bottom:76px}.zoom{bottom:76px}.basgauche{bottom:12px}.basgauche .pill{height:48px}.retpill{bottom:136px}}

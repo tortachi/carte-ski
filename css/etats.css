@@ -1,0 +1,37 @@
+/* ================= États : chargement, vide, erreur, message bref ================= */
+.skip{position:fixed;left:10px;top:-80px;z-index:70;background:#fff;color:#10212c;font-weight:700;padding:12px 16px;border-radius:10px}.skip:focus{top:calc(8px + env(safe-area-inset-top))}
+/* squelette : lignes grises à la place du contenu attendu */
+.sk{padding:6px 0}.skl{display:block;height:16px;margin:12px 0;border-radius:10px;background:linear-gradient(90deg,var(--line) 25%,var(--snow) 50%,var(--line) 75%) 0 0/300% 100%;animation:sk 1.4s linear infinite}
+.skl:nth-of-type(3n+1){width:62%;height:22px}.skl:nth-of-type(3n){width:84%}
+@keyframes sk{from{background-position:100% 0}to{background-position:-50% 0}}
+.rond{display:inline-block;width:36px;height:36px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:rond .9s linear infinite}
+@keyframes rond{to{transform:rotate(360deg)}}
+.loading p{margin:8px 16px}
+.etat b{display:block;font-size:16px}.etat p{margin:4px 0 10px;color:inherit;font-weight:500}.etat .btn{background:#5a3300;color:#fff}
+.vide{text-align:center;padding:28px 12px;border:2px dashed var(--line);border-radius:14px;margin-top:8px}.vide b{font-size:16px;overflow-wrap:anywhere}.vide p{color:var(--mute);margin:6px 0 14px}
+.card .champ-err{margin:-2px 0 8px calc(3.2em + 8px);font-weight:600;font-size:16px;color:var(--rouge)}[aria-invalid=true]{border:2px solid var(--rouge)!important}
+#toast{position:fixed;left:var(--bordg);right:var(--bordd);margin:0 auto;width:fit-content;max-width:min(480px,calc(100% - 20px));bottom:calc(66px + env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;background:#10212c;color:#fff;border-radius:14px;padding:2px 2px 2px 16px;font-weight:600;line-height:1.35;box-shadow:0 4px 16px #0005}#toast span{padding:8px 0}#toast button{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:none;color:inherit;font-size:18px}
+/* rien par-dessus le SOS : l'appel aux secours reste lisible (les erreurs s'affichent sur place) */
+body:has(#vSos.on) #toast{display:none}body:has(#vMap.on) #toast{right:104px}body.gloves #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+
+/* ================= Chercher : groupes repliés ================= */
+#list details.grp{border-bottom:1px solid var(--line)}#list details.grp>summary{display:flex;align-items:center;justify-content:space-between;min-height:52px;cursor:pointer;list-style:none}#list summary::-webkit-details-marker{display:none}#list summary h3{margin:0}
+#list summary::after{content:"▾";color:var(--mute);font-size:20px}#list details[open]>summary::after{transform:rotate(180deg)}#list .item:last-child{border-bottom:0}
+#vList .between{margin-bottom:8px}.listn{margin:0}.listn:empty{display:none}#vList.choix .tg{display:none}
+.item .nm{min-height:44px}
+#rOpt{margin:0}#rOptSum{font-weight:500;font-size:14px}.fld .tg{display:grid;place-items:center}
+.danger{display:flex;align-items:center;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.danger .btn{flex:none;color:var(--rouge);border-color:var(--rouge)}
+
+/* Survol (souris uniquement) et indisponible, pour les commandes tactiles. */
+@media (hover: hover) {
+  .btn:not(:disabled):hover,
+  .pill:not(:disabled):hover,
+  .mbtn:not(:disabled):hover,
+  .tg:not(:disabled):hover,
+  .chip:not(:disabled):hover { filter: brightness(0.94); }
+}
+.btn:disabled,
+.pill:disabled,
+.mbtn:disabled,
+.tg:disabled,
+.chip:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }

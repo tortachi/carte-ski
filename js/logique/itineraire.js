@@ -1,0 +1,260 @@
+// @ts-check
+/*
+ * Calcul d'itinéraire (Dijkstra), sans affichage ni état global : tout ce qu'il utilise est passé en
+ * paramètre, dont donnees = { pistes, remontees, reglages } (en pratique PISTES, REMONTEES et REGLAGES de js/etat.js).
+ * Il se teste directement dans Node (tests/logique.test.mjs). Le réseau G vient de js/logique/reseau.js.
+ *
+ * Dijkstra cherche le trajet le plus rapide à partir d'une heure de départ : le coût d'une arête dépend de
+ * l'heure à laquelle on y arrive (attente, ouverture et fermeture des remontées, horaires des navettes et du
+ * train), du niveau (pistes trop difficiles ignorées) et du rythme du skieur.
+ */
+import {
+  FERMETURES,
+  FERMETURES_PIETONS,
+  FIN_NAVETTES,
+  OUVERTURE,
+  rangPiste,
+  REMONTEES_LIAISON
+} from '../base/constantes.js';
+import { cle, enMinutes } from '../base/outils.js';
+import { SAISON } from '../base/saison.js';
+import { PENALITE_INCERTAINE } from './ouvertures.js';
+/**
+ * Piste de data.json (seuls les champs utiles au calcul sont décrits).
+ * @typedef {object} Piste
+ * @property {string} id identifiant, ex. « p:chardons »
+ * @property {string} n nom
+ * @property {'v'|'b'|'r'|'n'|'f'|'h'} c couleur : verte, bleue, rouge, noire, naturide, hors-piste
+ * @property {number} L longueur en mètres
+ * @property {boolean} [nat] noire non damée d'après le plan officiel
+ */
+/**
+ * Remontée de data.json.
+ * @typedef {object} Remontee
+ * @property {string} id identifiant, ex. « l:tcd10 des boisses »
+ * @property {string} n nom
+ * @property {string} t genre : « Télésiège », « Téléski », « Tapis »…
+ * @property {number} v vitesse en m/s
+ * @property {boolean} [hide] fermée cette saison ou réservée (plan officiel)
+ * @property {'val'|'tig'} [beg] conseillée aux débutants pour rentrer de ce côté (plan officiel)
+ * @property {{ fond: boolean, pieton: boolean, note: string, montee: boolean }} [acc] accès en ski de fond et à pied ; montee : à pied, en montée seulement
+ * @property {boolean} [descP] redescente ajoutée pour les piétons (reparerReseau), pas pour les skieurs
+ */
+/**
+ * Réglages du skieur (js/etat.js, enregistrés sous « tvi3.set »).
+ * @typedef {object} Reglages
+ * @property {number} lvl niveau : 1 bleues, 2 rouges, 3 noires
+ * @property {number} pace rythme : 0,65 tranquille, 1 normal, 1,4 rapide
+ * @property {number} wait attente moyenne aux remontées, en minutes
+ * @property {string} close heure de fermeture des remontées, « HH:MM »
+ * @property {string} link heure de fermeture des liaisons Val ↔ Tignes, « HH:MM »
+ * @property {boolean} [nobus] sans navette ni train
+ * @property {'ski'|'fond'|'pieton'} [mode] façon de se déplacer (ski par défaut)
+ */
+/**
+ * @typedef {object} Donnees
+ * @property {Piste[]} pistes
+ * @property {Remontee[]} remontees
+ * @property {Reglages} reglages
+ * @property {import('./ouvertures.js').MasqueRemontees | null} [ouv] ouvertures réelles (js/logique/ouvertures.js) ;
+ *   absent : seules les heures des réglages comptent
+ */
+/**
+ * Trajet trouvé : durée en secondes, arêtes suivies, heure de départ (minutes), durées vers chaque nœud.
+ * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array }} Trajet
+ */
+/** @typedef {import('./reseau.js').Reseau} Reseau */
+
+// Vitesse moyenne à skis selon la couleur de la piste, en km/h (multipliée par le rythme choisi)
+export const VITESSES = { v: 15, b: 20, r: 20, n: 14, f: 10, h: 10 };
+// Départs du train violet en minutes : [0] Tignes 1800 → Val d'Isère, [1] Val d'Isère → Tignes 1800
+export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.trainViolet.versTignes.map(enMinutes)];
+
+// Remontée utilisable dans ce mode : t = 1 montée, 3 descente. À skis, tout sauf les redescentes ajoutées pour
+// les piétons ; en ski de fond ou à pied, seulement les remontées permises (ACCES_REMONTEES), et à pied pas
+// de descente sur celles ouvertes en montée seulement.
+/**
+ * @param {Remontee} l
+ * @param {string | undefined} mode
+ * @param {number} t
+ */
+function remonteePermise(l, mode, t) {
+  if (l.hide) return false;
+  if (!mode || mode === 'ski') return !(t === 3 && l.descP);
+  return !!(l.acc && l.acc[mode] && !(t === 3 && mode === 'pieton' && l.acc.montee));
+}
+// Heure de fermeture d'une remontée, en minutes : celle des réglages (liaisons ou autres), ou plus tôt si la station
+// l'a publiée : finPubliee (état du jour, -1 sans information), à défaut l'heure de la saison (js/base/saison.js).
+/**
+ * @param {{ id: string, n: string }} l
+ * @param {{ link: string, close: string }} ST
+ * @param {number} [finPubliee]
+ * @param {string} [mode] avec 'pieton', dernier accès des piétons, parfois plus tôt que celui des skieurs
+ * @returns {number}
+ */
+export function heureFermeture(l, ST, finPubliee = -1, mode = 'ski') {
+  const reglage = enMinutes(REMONTEES_LIAISON.has(cle(l.n)) ? ST.link : ST.close),
+    station = finPubliee >= 0 ? finPubliee : FERMETURES.get(l.id),
+    pietons = mode === 'pieton' ? FERMETURES_PIETONS.get(l.id) : undefined;
+  return Math.min(reglage, station ?? reglage, pietons ?? reglage);
+}
+// opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
+// réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
+// le réglage ST.nobus n'est plus modifié le temps d'un calcul. opt.vent : scénario « le vent ferme les
+// remontées exposées » : celles marquées dans opt.vent.exposees ne se prennent plus après opt.vent.des.
+/**
+ * @param {Reseau} G
+ * @param {Donnees} donnees
+ * @param {number[]} src nœuds de départ
+ * @param {number[]} dst nœuds d'arrivée
+ * @param {number} dep heure de départ, en minutes depuis minuit
+ * @param {number} maxr rang de piste le plus difficile permis (voir rangPiste)
+ * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, vent?: { des: number, exposees: Uint8Array } }} [opt]
+ * @returns {any} Trajet, ou null sans trajet ; avec opt.full, les durées vers chaque nœud (Float64Array)
+ */
+export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ouv }, src, dst, dep, maxr, opt = {}) {
+  const N = G.N,
+    dist = new Float64Array(N).fill(Infinity),
+    pe = new Int32Array(N).fill(-1),
+    T = new Set(dst);
+  const h = [];
+  const push = (d, u) => {
+    h.push([d, u]);
+    let i = h.length - 1;
+    while (i) {
+      const p = (i - 1) >> 1;
+      if (h[p][0] <= h[i][0]) break;
+      [h[p], h[i]] = [h[i], h[p]];
+      i = p;
+    }
+  };
+  const pop = () => {
+    const t = h[0],
+      l = h.pop();
+    if (h.length) {
+      h[0] = l;
+      let i = 0;
+      for (;;) {
+        const a = 2 * i + 1,
+          b = a + 1;
+        let m = i;
+        if (a < h.length && h[a][0] < h[m][0]) m = a;
+        if (b < h.length && h[b][0] < h[m][0]) m = b;
+        if (m === i) break;
+        [h[m], h[i]] = [h[i], h[m]];
+        i = m;
+      }
+    }
+    return t;
+  };
+  src.forEach(s => {
+    dist[s] = 0;
+    push(0, s);
+  });
+  const noBus = opt.noBus ?? !!ST.nobus,
+    noTrain = noBus || !!opt.noTrain,
+    pace = ST.pace,
+    wait = ST.wait * 60,
+    mode = ST.mode || 'ski',
+    ski = mode === 'ski',
+    vent = opt.vent;
+  let hit = -1;
+  while (h.length) {
+    const [d, u] = pop();
+    if (d > dist[u]) continue;
+    if (T.has(u)) {
+      hit = u;
+      break;
+    }
+    const clock = dep + d / 60;
+    for (let j = G.off[u]; j < G.off[u + 1]; j++) {
+      const t = G.ty[j],
+        r = G.rf[j],
+        L = G.ln[j];
+      let c;
+      if (t === 0 || t === 5) {
+        const p = PI[r];
+        if (!ski || rangPiste(p) > maxr) continue;
+        c = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
+      } else if (t === 1 || t === 3) {
+        const l = LI[r];
+        if (!remonteePermise(l, mode, t) || (ouv && ouv.fermee[r])) continue;
+        // heures du jour publiées par la station : ouverture plus tardive, fermeture plus tôt que d'habitude
+        const ouvre = ouv && ouv.debut[r] >= 0 ? Math.max(OUVERTURE, ouv.debut[r]) : OUVERTURE;
+        let cl = heureFermeture(l, ST, ouv ? ouv.fin[r] : -1, mode);
+        if (vent && vent.exposees[r]) cl = Math.min(cl, vent.des);
+        let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
+        if (clock < ouvre) w += (ouvre - clock) * 60;
+        if (clock + w / 60 > cl) continue;
+        c = L / l.v + w + (ouv && ouv.incertaine[r] ? PENALITE_INCERTAINE : 0);
+      } else if (t === 4) {
+        if (noBus || clock > FIN_NAVETTES) continue;
+        c = r * 60 + 300;
+      } else if (t === 6) {
+        if (noTrain) continue;
+        const nx = TRAIN_VIOLET[r].find(x => x >= clock + 1);
+        if (nx === undefined) continue;
+        c = (nx - clock) * 60 + 600;
+      } else if (t === 7 && ski) continue;
+      else c = L / 1.2;
+      const nd = d + c,
+        v = G.to[j];
+      if (nd < dist[v]) {
+        dist[v] = nd;
+        pe[v] = j;
+        push(nd, v);
+      }
+    }
+  }
+  if (opt.full) return dist;
+  if (hit < 0) return null;
+  const path = [];
+  let u = hit;
+  while (pe[u] >= 0) {
+    path.push(pe[u]);
+    u = G.fr[pe[u]];
+  }
+  path.reverse();
+  return { t: dist[hit], path, dep, dist };
+}
+// Points d'où un retour vers les nœuds « arrivees » existe à ce niveau (remontées et navettes comprises, sans
+// tenir compte des horaires) : tableau de 0 et de 1 indexé par nœud. On remonte le réseau à l'envers.
+/**
+ * @param {Reseau} G
+ * @param {Donnees} donnees
+ * @param {number} lvl rang de piste le plus difficile permis
+ * @param {number[]} arrivees
+ * @returns {Uint8Array}
+ */
+export function retourPossible(G, { pistes: PI, remontees: LI, reglages: ST, ouv }, lvl, arrivees) {
+  if (!G.rin) {
+    const cnt = new Int32Array(G.N + 1);
+    for (let j = 0; j < G.to.length; j++) cnt[G.to[j] + 1]++;
+    for (let i = 0; i < G.N; i++) cnt[i + 1] += cnt[i];
+    const ix = new Int32Array(G.to.length),
+      f = cnt.slice(0, G.N);
+    for (let j = 0; j < G.to.length; j++) ix[f[G.to[j]]++] = j;
+    G.rin = { cnt, ix };
+  }
+  const ok = new Uint8Array(G.N),
+    q = [...arrivees],
+    mode = ST.mode || 'ski';
+  q.forEach(n => (ok[n] = 1));
+  while (q.length) {
+    const v = q.pop();
+    for (let a = G.rin.cnt[v]; a < G.rin.cnt[v + 1]; a++) {
+      const j = G.rin.ix[a],
+        t = G.ty[j];
+      if ((t === 0 || t === 5) && (mode !== 'ski' || rangPiste(PI[G.rf[j]]) > lvl)) continue;
+      if ((t === 1 || t === 3) && (!remonteePermise(LI[G.rf[j]], mode, t) || (ouv && ouv.fermee[G.rf[j]]))) continue;
+      if ((t === 4 || t === 6) && ST.nobus) continue;
+      if (t === 7 && mode === 'ski') continue;
+      const u = G.fr[j];
+      if (!ok[u]) {
+        ok[u] = 1;
+        q.push(u);
+      }
+    }
+  }
+  return ok;
+}

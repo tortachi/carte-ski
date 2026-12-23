@@ -1,0 +1,102 @@
+/* ================= Carte et écrans ================= */
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow:auto;display:none;padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
+.view.on{display:block}
+#vMap{padding:0;overflow:hidden;background:var(--snow)}
+#map{width:100%;height:100%;display:block;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;box-shadow:var(--shadow-control);display:flex;align-items:center;justify-content:center}
+.zoom{position:absolute;right:var(--bordd);bottom:22px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.topr{position:absolute;right:var(--bordd);top:10px;z-index:2;display:flex;gap:6px}
+@media (max-height:520px){.zoom{flex-direction:row;bottom:10px}.basgauche{bottom:10px}.retpill{bottom:62px}.guide,.sunbar{right:auto;max-width:60%}}.topl{position:absolute;left:var(--bordg);top:10px;z-index:2}
+.guide{position:absolute;left:var(--bordg);right:var(--bordd);top:62px;z-index:4;background:var(--head);color:#fff;border-radius:14px;padding:10px 12px;display:none;box-shadow:0 4px 16px #0005}.guide.on{display:block}.guide b{font:700 20px/1.15 "Barlow Condensed"}.guide button{border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600;flex:none}
+.guide.off{background:var(--danger)}
+.retpill{position:absolute;left:var(--bordg);bottom:74px;z-index:2;border:0;border-radius:12px;min-height:44px;max-width:calc(100% - 110px - var(--bordg) - var(--bordd));padding:8px 12px;text-align:left;line-height:1.3;font-weight:700;font-size:15px;background:var(--head);color:#fff;box-shadow:var(--shadow-control)}.retpill.warn{background:var(--alerte);color:#fff;margin:0}.retpill.late{background:var(--danger)}
+.sunbar{position:absolute;left:var(--bordg);right:var(--bordd);top:62px;z-index:3;background:var(--head);color:#fff;border-radius:12px;padding:8px 12px;display:none}
+.sunbar.on{display:block}.sunbar b{font:700 22px "Barlow Condensed"}.sunbar button{margin-left:auto;border:0;background:#fff3;color:#fff;border-radius:8px;height:44px;padding:0 12px;font-weight:600}
+.sunbar input{width:100%;accent-color:var(--acc);height:44px}
+.sunleg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px}.sunbar .row{gap:8px}.sunleg i.sw-shade{box-shadow:0 0 0 1px #fff}.sunleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+#map .trk{stroke:var(--b);stroke-width:3}
+#map .me1{fill:var(--b);stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke}#map .me0{fill:#1a73e822;stroke:#1a73e888;stroke-width:1;vector-effect:non-scaling-stroke}
+.num{font:700 11px Barlow;fill:#111}
+.pill{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;padding:0 14px;box-shadow:var(--shadow-control)}
+.pill.dark{background:var(--head);color:#fff;border-color:var(--head)}
+.pill[aria-pressed=true]{background:var(--acc);color:#111;border-color:var(--acc)}
+/* bas à gauche : Itinéraire, Trace et + Mon point ; elles passent sur deux lignes si l'écran est étroit */
+.basgauche{position:absolute;left:var(--bordg);bottom:22px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 50px - var(--bordg) - var(--bordd))}
+.basgauche .pill{padding:0 12px}
+/* téléphone à l'horizontale : les boutons de zoom sont sur la même ligne, à droite */
+@media (max-height:520px){.basgauche{max-width:calc(100% - 210px - var(--bordg) - var(--bordd))}}
+.osm{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:11px;color:var(--ink);z-index:1;pointer-events:none}
+.osm span{background:color-mix(in srgb,var(--bg) 80%,transparent);padding:1px 6px;border-radius:4px}
+.osm a{pointer-events:auto;color:inherit}
+.banner{position:absolute;left:var(--bordg);right:var(--bordd);top:62px;z-index:2;background:var(--acc);color:#111;border-radius:12px;padding:8px 8px 8px 14px;display:none;align-items:center;gap:8px;font-weight:600;font-size:15px;line-height:1.25}
+.banner.on{display:flex}
+/* trajet (trois boutons) sur un téléphone : le texte sur toute la largeur, les boutons dessous. Côte à côte, le texte
+ * tenait dans une colonne de 60 px et le bandeau couvrait la moitié de la carte. */
+@media (max-width:640px){.banner:has(#bannerSt:not([hidden])){flex-wrap:wrap;padding:8px 10px}.banner:has(#bannerSt:not([hidden]))>.f1{flex:1 0 100%!important}.banner:has(#bannerSt:not([hidden])) button{flex:1 1 auto;margin:0}}
+.banner button{margin-left:auto;border:0;background:#0002;border-radius:8px;height:44px;padding:0 12px;font-weight:600;flex:none}
+.pickhint{position:absolute;left:var(--bordg);right:var(--bordd);top:62px;z-index:2;background:var(--head);color:#fff;border-radius:12px;padding:10px 14px;font-weight:600;display:none}
+.pickhint.on{display:block}
+/* svg */
+#map path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#map .case{stroke:var(--snow);stroke-width:7}
+#map .pz{stroke-width:3.6}
+.pn .case,.pf .case,.ph .case{stroke:var(--ncase)}
+.pv .pz{stroke:var(--v)}.pb .pz{stroke:var(--b)}.pr .pz{stroke:var(--r)}.pn .pz{stroke:var(--n);stroke-width:4}
+.pf .pz{stroke:var(--nat);stroke-dasharray:5 4;stroke-width:3}
+.pf .case,.ph .case{stroke-width:5}
+.ph .pz{stroke:var(--h);stroke-dasharray:0 5;stroke-linecap:round;stroke-width:3.5}
+#map .hit{stroke:transparent;stroke-width:20;cursor:pointer}
+/* itinéraires piétons (points) et ski de fond (tirets) : js/base/chemins.js */
+#map .chemin .case{stroke-width:5.5}#map .cz{stroke-width:3}.c-pied .cz{stroke:var(--pied);stroke-dasharray:1 6}.c-fond .cz{stroke:var(--fond);stroke-dasharray:9 5}
+.lbl.c-pied{fill:var(--pied)}.lbl.c-fond{fill:var(--fond)}.hide-pied .c-pied,.hide-fond .c-fond{display:none}
+#map .lf{stroke:var(--lift);stroke-width:2.2;stroke-dasharray:6 3}
+#map .lf.ap{stroke-dasharray:2 4}
+#map .dn{stroke:#fff;stroke-width:1.4;stroke-dasharray:1 5}
+#map .rt0{stroke:#fff;stroke-width:11}
+#map .rt1{stroke:var(--route);stroke-width:6}
+#map .rtb0{stroke:#fff;stroke-width:9}
+#map .rtb{stroke:var(--route);stroke-width:5;stroke-dasharray:1 9}
+.photo .lf{stroke:#fff!important}
+.lbl{font:600 12px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--snow);stroke-linejoin:round;pointer-events:none}
+.lbl.v{font:700 17px "Barlow Condensed",sans-serif}
+.lbl.pk{fill:var(--mute);font-weight:500}
+.lbl.lt{font-style:italic;fill:var(--mute)}
+.lbl.off{display:none}
+/* tailles calculées selon le zoom par ajusterTextes() (js/carte/deplacement.js) */
+#map .lbl{font-size:var(--lf,12px)!important;stroke-width:var(--ls,3.5px)}#map .lbl.v{font-size:var(--lfv,17px)!important;stroke-width:var(--lsv,4px)}
+.photo .lbl{stroke:#fff}
+.z3{display:none}.k3 .z3,.k4 .z3{display:inline}
+.hide-v .pv,.hide-b .pb,.hide-r .pr,.hide-n .pn,.hide-f .pf,.hide-h .ph,.hide-l .lift,.hide-resto .poi-resto,.hide-rvil .poi-rvil,.hide-pique .poi-pique,.hide-pique .poi-banc,.hide-pique .poi-abri,.hide-vue .poi-vue,.hide-vue .poi-pic,.hide-vue .poi-photo,.hide-vue .poi-info,.hide-mine .poi-mine,.hide-serv .poi-serv{display:none}
+.hl .piste,.hl .lift,.hl .chemin{opacity:.15}
+.hl .piste.on,.hl .lift.on{opacity:1}
+.hl .poi{display:none}
+.sel .case{stroke:var(--acc)!important;stroke-width:11!important}
+.sel .lf{stroke:var(--acc)!important;stroke-width:4!important}
+.poi{cursor:pointer}
+.ic circle{stroke:var(--snow);stroke-width:2}
+.ic text{font:700 10px Barlow;fill:#fff;pointer-events:none}
+/* autour du fond de carte : sa couleur moyenne (--terre), passée par la même transparence que lui (.bg-plan, .bg-ortho) */
+#map{--terre:#e0e2e1;--autour:light-dark(color-mix(in srgb,var(--terre) 85%,var(--snow)),color-mix(in srgb,var(--terre) 55%,var(--snow)))}
+#map.photo{--terre:#93938a;--autour:color-mix(in srgb,var(--terre) 95%,var(--snow))}
+.autour{fill:var(--autour)}.dessous{fill:var(--snow)}.dessous,#gBg rect{shape-rendering:crispEdges}
+#gBg image{pointer-events:none}.bord0,.bord1,.bord2,.bord3{stop-color:var(--terre)}.bord1{stop-opacity:.88}.bord2{stop-opacity:.35}.bord3{stop-opacity:0}
+/* carte vue de loin : icône qui cacherait un nom de village ou une autre icône (desencombrer, js/carte/dessin.js) */
+.poi.serre{display:none}
+.bg-plan{opacity:.85}
+#gWc{opacity:.6}:root[data-theme=dark] #gWc{opacity:1}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #gWc{opacity:1}}.bg-ortho{opacity:.95}
+:root[data-theme=dark] .bg-plan{opacity:.55}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .bg-plan{opacity:.55}}
+.loading{z-index:3;background:var(--snow);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:600;color:var(--mute)}
+/* boussole : bouton pressé quand la carte suit le téléphone */
+.mbtn.bbou[aria-pressed=true]{background:var(--head);border-color:var(--head)}
+.mbtn.bbou[aria-pressed=true] #bBouAig path:last-child{fill:#fff}
+/* petit écran : SOS, Chercher et Calques ne se chevauchent pas */
+@media (max-width:400px){.topl .pill,.topr .pill{padding:0 8px;font-size:14px}}
+/* calque « Navettes et train violet » : tracé orange en pointillé sur fond blanc, sans bloquer les gestes */
+.transports .tr-case,.transports .tr-lig,.transports .tr-hit{pointer-events:none}
+.transports .tr-hit{fill:none;stroke:transparent;stroke-width:18;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}
+.transports .arret circle{fill:var(--bus);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke;cursor:pointer}
+.transports .tr-case{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.transports .tr-lig{fill:none;stroke:var(--bus);stroke-width:2.6;stroke-dasharray:6 4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.hide-bus .transports{display:none}
