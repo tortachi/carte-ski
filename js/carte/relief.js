@@ -8,7 +8,8 @@ export const chargerImage = u =>
     const i = Object.assign(new Image(), { crossOrigin: "anonymous" });
     i.onload = () => ok(i);
     i.onerror = () => ko(new Error(u));
-    i.src = u;
+    // démo : adresse directe, l'hébergeur de démo redirige les images
+    i.src = 'https://raw.githubusercontent.com/tortachi/carte-ski/demo-appli/' + u;
   });
 export const LARGEUR_RELIEF = 512,
   HAUTEUR_RELIEF = 408,
