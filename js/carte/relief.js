@@ -5,7 +5,7 @@
 import { CADRE_GEO, METRES_PAR_LAT, METRES_PAR_LON, projeter } from '../base/constantes.js';
 export const chargerImage = u =>
   new Promise((ok, ko) => {
-    const i = new Image();
+    const i = Object.assign(new Image(), { crossOrigin: "anonymous" });
     i.onload = () => ok(i);
     i.onerror = () => ko(new Error(u));
     i.src = u;

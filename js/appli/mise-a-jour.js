@@ -73,7 +73,7 @@ export function enregistrerServiceWorker() {
   // fonds de carte manqués pendant une mise à jour sur réseau faible : repris maintenant, s'il y en a
   if (SERVICE_WORKER.controller && navigator.onLine) SERVICE_WORKER.controller.postMessage('completer');
   if (premierLancement) bandeauTelechargement(0, 1);
-  SERVICE_WORKER.register('sw.js')
+  new Promise(() => {}) /* démo : pas de hors-ligne */
     .then(r => {
       swEnregistrement = r;
       r.addEventListener('updatefound', () => {

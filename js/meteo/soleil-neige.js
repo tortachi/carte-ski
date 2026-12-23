@@ -116,7 +116,7 @@ export function afficherSoleil(m) {
   // le calque montre l'ombre au jour SAISON.calquesSoleil : hauteur du soleil ce jour-là
   const [, hauteur] = positionSoleil(SAISON.calquesSoleil, m);
   $('#sunTxt').textContent = `soleil à ${Math.round(hauteur)}° de hauteur`;
-  changerImageSoleil3d(new Image());
+  changerImageSoleil3d(Object.assign(new Image(), { crossOrigin: "anonymous" }));
   imageSoleil3d.onload = () => {
     if (VUE_3D) VUE_3D.paint();
   };

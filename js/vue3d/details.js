@@ -82,7 +82,7 @@ export function installerDetails(V) {
       DT.set(
         kk,
         new Promise(ok => {
-          const i = new Image();
+          const i = Object.assign(new Image(), { crossOrigin: "anonymous" });
           i.crossOrigin = 'anonymous'; // sinon la texture 3D serait refusée
           i.onload = () => ok(i);
           i.onerror = () => {
