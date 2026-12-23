@@ -261,3 +261,12 @@ test('effets de bord à l’import : aucun gestionnaire posé au niveau du modul
   );
   assert.deepEqual(trouves, []);
 });
+
+// Un lien sert à aller quelque part : une action (SOS, ouvrir une piste) est un bouton. Un href="#" ajoute une entrée à
+// l'historique et est annoncé comme un lien par les lecteurs d'écran.
+test('liens : aucun faux lien (href="#") dans la page ni dans le code', () => {
+  const trouves = [html, ...tous('js').map(f => readFileSync(join(ROOT, f), 'utf8'))].filter(t =>
+    /href=["']#["']/.test(t)
+  );
+  assert.equal(trouves.length, 0, 'remplacer par un bouton (type="button")');
+});

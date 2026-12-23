@@ -135,7 +135,7 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
     ${demain ? (S.lifts ? html`<div class="ouvt">Demain : heures habituelles, remontées à vérifier le matin</div>` : '') : ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt)}
     ${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, dst, lvl, demain)}
     <ol class="steps">
-      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<a class="inh" href="#" data-act="show" data-id="${s.id}">${s.lab}</a>` : s.lab}${marqueEtape(s)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`)}
+      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<button type="button" class="inh" data-act="show" data-id="${s.id}">${s.lab}</button>` : s.lab}${marqueEtape(s)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`)}
     </ol>
     <p class="small">
       Rythme ${REGLAGES.pace < 1 ? 'calme' : REGLAGES.pace > 1 ? 'rapide' : 'moyen'}, ${REGLAGES.wait} min d'attente par

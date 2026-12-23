@@ -95,7 +95,7 @@ function fenetreHTML() {
     ${
       fermees.length
         ? html`<ul class="ouvl">
-            ${fermees.map(l => html`<li><span aria-hidden="true">⛔</span> <a class="inh" href="#" data-act="show" data-id="${l.id}">${l.n}</a>${etatRemontee(l.id).source === 'sig' ? ' · signalée par vous' : ''}</li>`)}
+            ${fermees.map(l => html`<li><span aria-hidden="true">⛔</span> <button type="button" class="inh" data-act="show" data-id="${l.id}">${l.n}</button>${etatRemontee(l.id).source === 'sig' ? ' · signalée par vous' : ''}</li>`)}
           </ul>`
         : brut('<p class="small">Aucune remontée connue comme fermée.</p>')
     }
