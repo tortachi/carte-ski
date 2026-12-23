@@ -125,7 +125,7 @@ export function installerCalques(V) {
   /** @type {any[]} */
   const LB = [
     // « Grande Motte » est déjà nommée à son sommet, avec l'altitude
-    ...VILLAGES_CARTE.filter(([n]) => !SOMMETS_3D.includes(n)).map(([n, x, z]) => ({ n, x, z, c: '' })),
+    ...VILLAGES_CARTE.filter(([n]) => !SOMMETS_3D.includes(String(n))).map(([n, x, z]) => ({ n, x, z, c: '' })),
     ...POINTS.filter(o => o.t === 'pic' && SOMMETS_3D.includes(o.n)).map(o => ({
       n: o.n + (o.e ? ' ' + o.e : ''),
       x: o.x,
