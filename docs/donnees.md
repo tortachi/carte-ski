@@ -67,8 +67,19 @@ entre deux gares, arêtes de type 7, jamais à skis). Les télésièges ouverts 
 redescente (`descP`, ajoutée par `reparerReseau`), sauf ceux « en montée seulement » ; le mode ski ne
 l'utilise pas.
 
-Limites : ni pistes de fond ni sentiers piétons dans les données, hors `SENTIERS_PIETONS`. À refaire chaque
-saison, les listes changent.
+À refaire chaque saison, les listes changent.
+
+Itinéraires piétons et pistes de fond dessinés : `js/base/chemins.js`, à part des pistes de ski et sans effet sur le
+calcul de trajet. Tracés OpenStreetMap (licence ODbL), lus dans la copie qu'en publie Overture Maps (version
+2026-12-16, thème « transportation »), sauf le lac de Tignes et le fond du Manchet (Overpass : ways 1502560842,
+1502560843, 1503410003 en `piste:type=hike` ; 209584250, 209584247, 185278356, 185278352, 209584248 en
+`piste:type=nordic`). Les plans de secteur de Val d'Isère ont servi à choisir les bons chemins (S1, S4, S5, S6, S8,
+petite boucle de l'Ouillette), pas à les dessiner. Au Manchet, OSM marque aussi la route au sud du pont en ski de
+fond (way 209584245) : le plan officiel la donne aux piétons, elle n'est donc que dans S4.
+
+Restent sans tracé fiable : boucle de La Daille (S2), Laisinant et Fornet (S7), col de l'Iseran, Joseray, La Ferme,
+Les Branges, Les Marmottes, du Manchet à Solaise ; en fond, boucles du Manchet, grande boucle de l'Ouillette ; à
+Tignes, Les Brévières, Chartreux, le Marais et la piste de fond du lac. Ne pas recopier le dessin des plans.
 
 Au-delà de la rouge, trois niveaux (`SECURITE`, `js/base/constantes.js`) : **noire** (`n`, balisée, sécurisée,
 surveillée), **naturide** (`f`, itinéraire du plan officiel listé dans `PLAN_NATURIDE`, balisé et en partie

@@ -3,6 +3,7 @@
  * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
  * (scène, caméra…), et reçoit ce que celui-ci partage avec les suivants.
  */
+import { CHEMINS } from '../base/chemins.js';
 import { TYPES_POINTS, VILLAGES_CARTE } from '../base/constantes.js';
 import { $, calqueCarte, carteSvg } from '../base/outils.js';
 import { ORDRE_COULEURS } from '../carte/geometrie.js';
@@ -33,7 +34,16 @@ export function installerCalques(V) {
   sc.add(lg);
   // épaisseur des traits en unités de carte (les mêmes sur le fond général et sur la zone détaillée)
   const SW0 = 4096 / 2400 / (4096 / (X_EST - X_OUEST));
-  const COL = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111', f: '#555', h: '#8a5a2b' };
+  const COL = {
+    v: '#169b48',
+    b: '#1f6fd1',
+    r: '#d62828',
+    n: '#111',
+    f: '#555',
+    h: '#8a5a2b',
+    pied: '#c2307a',
+    fond: '#0b7285'
+  };
   // dessine pistes, sélection, calque soleil et itinéraire sur une toile : V = { c, x0, z0, sx, sz } où
   // sx, sz = pixels par unité de carte et (x0, z0) le coin haut-gauche ; f = facteur d'épaisseur
   function layers(V, f) {
@@ -53,6 +63,20 @@ export function installerCalques(V) {
     const rt = !!TRAJET;
     cx.lineCap = 'round';
     cx.lineJoin = 'round';
+    for (const c of CHEMINS) {
+      if (!filtres[c.t]) continue;
+      cx.globalAlpha = hl || rt ? 0.3 : 1;
+      for (const [couleur, large, tirets] of /** @type {[string, number, number[]][]} */ ([
+        ['#fff', 6, []],
+        [COL[c.t], 3.2, c.t === 'pied' ? [2 * sw, 6 * sw] : [9 * sw, 5 * sw]]
+      ])) {
+        stroke(c.s);
+        cx.setLineDash(tirets);
+        cx.strokeStyle = couleur;
+        cx.lineWidth = large * sw;
+        cx.stroke();
+      }
+    }
     for (const pass of [0, 1])
       for (const p of [...PISTES].sort((a, b) => ORDRE_COULEURS[a.c] - ORDRE_COULEURS[b.c])) {
         if (!filtres[p.c]) continue;
@@ -76,13 +100,13 @@ export function installerCalques(V) {
     cx.setLineDash([]);
     cx.globalAlpha = 1;
     const sp = V.SEL && V.SEL.id && parId[V.SEL.id];
-    if (sp && sp.k === 'p') {
+    if (sp && (sp.k === 'p' || sp.k === 'c')) {
       stroke(sp.s);
       cx.strokeStyle = '#ff8a00';
       cx.lineWidth = 13 * sw;
       cx.stroke();
       stroke(sp.s);
-      cx.strokeStyle = COL[sp.c];
+      cx.strokeStyle = COL[sp.k === 'c' ? sp.t : sp.c];
       cx.lineWidth = 5 * sw;
       cx.stroke();
     }

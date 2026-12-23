@@ -17,6 +17,8 @@ const FILTRES_PISTES = [
   ['h', 'Hors-piste']
 ];
 const FILTRES_AUTRES = [
+  ['pied', 'Itinéraires piétons'],
+  ['fond', 'Ski de fond'],
   ['l', 'Remontées'],
   ['lfx', 'Remontées fermées'],
   ['bus', 'Navettes et train violet'],

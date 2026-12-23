@@ -2,6 +2,7 @@
  * Écran « Chercher » : liste des pistes, remontées et points. Sert aussi à choisir par son nom le départ ou
  * l'arrivée d'un trajet (loupe à côté de « De » et « À », voir choixLieu).
  */
+import { CHEMINS, longueurChemin, NOM_CHEMIN } from '../base/chemins.js';
 import { NOM_COULEUR, NOM_GROUPE, TYPES_DAMAGE, TYPES_POINTS } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
 import { $, cle, distanceTexte, html } from '../base/outils.js';
@@ -166,6 +167,13 @@ export function afficherListe() {
       'l',
       `${k === 'l' && v ? pluriel(v) : 'Remontées'} (${ls.length})`,
       ls.map(l => orow(l, l.t + ' · +' + (l.top - l.bot) + ' m · ' + distanceTexte(l.L)))
+    );
+  const cs = CHEMINS.filter(c => m(c.n) || m(NOM_CHEMIN[c.t]));
+  if (!filtre && cs.length)
+    ajouter(
+      'c',
+      `À pied et ski de fond (${cs.length})`,
+      cs.map(c => orow(c, NOM_CHEMIN[c.t] + ' · ' + distanceTexte(longueurChemin(c))))
     );
   const rs = POINTS.filter(o => o.t === 'resto' && o.n && m(o.n)).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
   if (!filtre && rs.length)

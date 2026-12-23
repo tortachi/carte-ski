@@ -71,6 +71,9 @@ export function choisirLieuDepuis(w, id) {
   } else if (it.k === 'l') {
     v = (w === 'to' ? 'lb:' : 'lt:') + it.i;
     n = it.n + (w === 'to' ? ' (bas)' : ' (haut)');
+  } else if (it.k === 'c') {
+    v = 'xy:' + it.s[0][0] + ',' + it.s[0][1];
+    n = 'Départ : ' + it.n;
   } else {
     v = (it.own ? 'm:' : 'o:') + id;
     n = it.n || 'Point';

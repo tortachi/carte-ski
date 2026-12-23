@@ -8,6 +8,7 @@
  * Rempli au démarrage par demarrer (js/demarrage.js). Une variable modifiée depuis un autre fichier passe par sa
  * fonction changerX : un import ne se réaffecte pas.
  */
+import { CHEMINS } from './base/chemins.js';
 import { POINTS_AJOUTES, projeter, TYPES_POINTS } from './base/constantes.js';
 import { $, carteSvg, choisir, estHeure, estJour, nomSur, objet, tableau } from './base/outils.js';
 import { corrigerAvecPlan, VILLAGES } from './base/plan-officiel.js';
@@ -58,6 +59,7 @@ export function remplirEtat(D) {
   PISTES.forEach((p, i) => (parId[p.id] = { ...p, k: 'p', i }));
   REMONTEES.forEach((l, i) => (parId[l.id] = { ...l, k: 'l', i }));
   POINTS.forEach(o => (parId[o.id] = { ...o, k: 'o' }));
+  CHEMINS.forEach(c => (parId[c.id] = { ...c, k: 'c' }));
   // stockage + migration des versions précédentes
   const mig = ids => {
     const out = new Set();
@@ -74,7 +76,25 @@ export function remplirEtat(D) {
   favoris = Array.isArray(lire('tvi3.fav', null)) ? new Set(ids(lire('tvi3.fav', []))) : mig(ids(lire('tvi2.fav', [])));
   mesPoints = nettoyerPoints(lire('tvi3.pois', null) ?? lire('tvi2.pois', []));
   filtres = Object.assign(
-    { v: 1, b: 1, r: 1, n: 1, f: 1, h: 1, l: 1, lfx: 1, bus: 0, resto: 1, rvil: 1, pique: 1, vue: 1, mine: 1, serv: 1 },
+    {
+      v: 1,
+      b: 1,
+      r: 1,
+      n: 1,
+      f: 1,
+      h: 1,
+      pied: 1,
+      fond: 1,
+      l: 1,
+      lfx: 1,
+      bus: 0,
+      resto: 1,
+      rvil: 1,
+      pique: 1,
+      vue: 1,
+      mine: 1,
+      serv: 1
+    },
     objet(lire('tvi3.filt', {}))
   );
   fondCarte = lire('tvi3.bg', lire('tvi2.bg', 'plan'));
@@ -178,6 +198,11 @@ export const changerMesPoints = v => (mesPoints = v);
 export const changerImageSoleil3d = v => (imageSoleil3d = v);
 export function remonteeParNom(n) {
   return REMONTEES.findIndex(l => l.n === n);
+}
+// calque (menu « Calques ») d'une piste, d'une remontée ou d'un itinéraire
+export function calqueDe(it) {
+  if (it.k === 'l') return 'l';
+  return it.k === 'c' ? it.t : it.c;
 }
 export const trouverElement = id =>
   parId[id] ||

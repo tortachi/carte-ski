@@ -1,10 +1,12 @@
 /*
  * Carte 2D : dessin des pistes, remontées et points dans le SVG, tracés et repères.
  */
+import { CHEMINS } from '../base/chemins.js';
 import { CADRE_FOND, TYPES_POINTS, VILLAGES_CARTE } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
 import { $, calqueCarte, carteSvg, chevauche, html } from '../base/outils.js';
 import {
+  calqueDe,
   CARTE_HAUTEUR,
   CARTE_LARGEUR,
   CARTE_X,
@@ -28,6 +30,12 @@ export function dessiner() {
       ><path class="case" d="${d}" /><path class="pz" d="${d}" /><path class="hit" d="${d}"
     /></g>`;
   });
+  const chemins = CHEMINS.map(c => {
+    const d = cheminSvg(c.s);
+    return html`<g class="chemin c-${c.t}" data-id="${c.id}"
+      ><path class="case" d="${d}" /><path class="cz" d="${d}" /><path class="hit" d="${d}"
+    /></g>`;
+  });
   const lifts = REMONTEES.map(l => {
     if (l.hide) return '';
     const d = cheminSvg([l.s]);
@@ -48,6 +56,10 @@ export function dessiner() {
       mz: p.L > 1500 || p.c === 'n' ? 2.2 : 4,
       dy: '-0.5em'
     });
+  });
+  CHEMINS.forEach(c => {
+    const [x, y] = milieuDe(c.s);
+    ETIQUETTES.push({ x, y, t: c.n, cls: 'lbl c-' + c.t, id: c.id, pr: 37, mz: 4, dy: '-0.5em' });
   });
   REMONTEES.filter(l => l.t !== 'Tapis' && !l.hide).forEach(l => {
     const [x, y] = milieuDe([l.s]);
@@ -87,8 +99,9 @@ export function dessiner() {
       width="${CARTE_LARGEUR + 6000}"
       height="${CARTE_HAUTEUR + 6000}"
       class="autour"
-    />${dessousDuFond()}<g id="gBg"></g><g id="gSun"></g><g id="gP">${pist}</g><g id="gDone"></g><g id="gL">${lifts}</g
-    ><g id="gRoute"></g><g id="gLab">${lab}</g><g id="gPoi"></g><g id="gTrk"></g><g id="gMe"></g>`;
+    />${dessousDuFond()}<g id="gBg"></g><g id="gSun"></g><g id="gCh">${chemins}</g><g id="gP">${pist}</g
+    ><g id="gDone"></g><g id="gL">${lifts}</g><g id="gRoute"></g><g id="gLab">${lab}</g><g id="gPoi"></g
+    ><g id="gTrk"></g><g id="gMe"></g>`;
   ETIQUETTES.forEach((l, i) => (l.el = calqueCarte.querySelector(`[data-li="${i}"]`)));
   dessinerPoints();
   dessinerFaites();
@@ -167,7 +180,7 @@ export function desencombrer() {
     const l = ETIQUETTES[i];
     let show = zoom >= l.mz && !(hl && l.id && !l.el.classList.contains('on'));
     if (show && l.id) {
-      const f = l.id[0] === 'l' ? 'l' : (parId[l.id] || {}).c;
+      const f = calqueDe(parId[l.id] || {});
       if (f && !filtres[f]) show = false;
     }
     if (show) {
