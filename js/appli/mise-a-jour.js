@@ -69,7 +69,7 @@ if (SERVICE_WORKER && premierLancement)
 
 // appelé une fois l'appli affichée : le premier téléchargement (14 Mo) ne ralentit pas le démarrage
 export function enregistrerServiceWorker() {
-  if (!SERVICE_WORKER) return;
+  return; // démo : pas de hors-ligne
   // fonds de carte manqués pendant une mise à jour sur réseau faible : repris maintenant, s'il y en a
   if (SERVICE_WORKER.controller && navigator.onLine) SERVICE_WORKER.controller.postMessage('completer');
   if (premierLancement) bandeauTelechargement(0, 1);
