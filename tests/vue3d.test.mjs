@@ -36,10 +36,16 @@ test('3D : toucher ouvre la fiche d’une piste ou du relief, et nomme les somme
   assert.ok(alt > 1300 && alt < 3700, vus.Relief.t);
 
   // sommets vus de ce point
-  await p.evaluate(() => fermerFiche());
-  await p.waitForTimeout(220);
-  await p.mouse.click(vus.Relief.x, vus.Relief.y);
-  await p.click('#sheetBody [data-a3=pano]');
+  // la vue bouge encore un peu après le premier appui : on retouche le même point tant que le bouton n'apparaît pas
+  let bouton = null;
+  for (let essai = 0; essai < 4 && !bouton; essai++) {
+    await p.evaluate(() => fermerFiche());
+    await p.waitForTimeout(220);
+    await p.mouse.click(vus.Relief.x, vus.Relief.y);
+    bouton = await p.waitForSelector('#sheetBody [data-a3=pano]', { timeout: 4000 }).catch(() => null);
+  }
+  assert.ok(bouton, 'le bouton « Quels sommets d’ici ? » apparaît sur le point du relief');
+  await bouton.click();
   await p.waitForSelector('#panobar.on');
   const sommets = () =>
     p.evaluate(() =>
