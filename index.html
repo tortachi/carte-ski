@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="css/schema.css">
 <link rel="stylesheet" href="css/ouvertures.css">
 <link rel="stylesheet" href="css/etats.css">
+<link rel="stylesheet" href="css/refonte.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -59,14 +60,15 @@
 <section class="view on" id="vMap" aria-label="Carte">
   <div class="loading" id="loading" role="status"><div class="tc"><span class="rond" aria-hidden="true"></span><p>Chargement de la carte…</p></div></div>
   <svg id="map" role="group" tabindex="0" aria-label="Carte du domaine. Flèches pour se déplacer, plus et moins pour zoomer. Pour ouvrir la fiche d'une piste, utilisez Chercher."><g id="vp"></g></svg>
-  <div class="topl"><button class="pill sos" id="sosBtn">SOS</button> <button class="pill" id="srchBtn">Chercher</button></div><div class="topr"><button class="pill" id="layBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lay">Calques</button></div>
+  <div class="haut"><button class="pill recherche" id="srchBtn"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><span>Piste, resto…</span></button><button class="pill" id="layBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="lay">Calques</button></div>
+  <button class="pill sos sosrond" id="sosBtn">SOS</button>
   <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i class="sw-ok"></i>neige idéale</span><span><i class="sw-mid"></i>correcte</span><span><i class="sw-bad"></i>dure ou lourde</span><span><i class="sw-shade"></i>ombre</span></div></div>
   <div class="banner" id="banner"><div class="f1 minw0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">Voir en 3D</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
   <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="gnext small"></div><div class="gouv" id="gOuv" role="alert" hidden><b id="gOuvT"></b><button class="btn" id="gOuvB">Nouveau trajet</button></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
-  <div class="basgauche"><button class="pill" id="itinBtn" aria-label="Itinéraire : ouvrir le calcul d’un trajet">Itinéraire</button><button class="pill" id="trkMap" aria-pressed="false" hidden aria-label="Enregistrer la trace GPS">● Trace</button><button class="pill" id="addBtn" aria-pressed="false">Ajouter un point</button><button class="pill" id="etatCarte" data-etat aria-pressed="false">État des pistes</button><label class="pill etat-heure" hidden>à <input type="time" data-etat-heure step="1800" aria-label="Heure de l’état des pistes"></label></div>
-  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn bbou" id="bBou" aria-pressed="false" aria-label="Boussole : tourner la carte comme le téléphone, ou remettre le nord en haut"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g id="bBouAig"><path d="M12 2.5 16 12h-8Z" fill="#c0392b"/><path d="M12 21.5 8 12h8Z" fill="currentColor" opacity=".45"/></g></svg></button><button class="mbtn bsch" id="bSch" aria-label="Schéma des pistes, façon plan de la station">Schéma</button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button></div>
+  <div class="basgauche"><button class="pill" id="itinBtn" aria-label="Itinéraire : ouvrir le calcul d’un trajet">Itinéraire</button><button class="pill" id="trkMap" aria-pressed="false" hidden aria-label="Enregistrer la trace GPS">● Trace</button></div>
+  <div class="zoom"><button class="mbtn" id="bGps" aria-label="Me localiser" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button class="mbtn bbou" id="bBou" aria-pressed="false" aria-label="Boussole : tourner la carte comme le téléphone, ou remettre le nord en haut"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><g id="bBouAig"><path d="M12 2.5 16 12h-8Z" fill="#c0392b"/><path d="M12 21.5 8 12h8Z" fill="currentColor" opacity=".45"/></g></svg></button><button class="mbtn b3d" id="b3d" aria-label="Vue 3D">3D</button></div>
   <div id="v3d" aria-label="Vue 3D">
     <canvas id="c3d"></canvas><div id="lab3d"></div>
     <div class="bar3d"><button class="pill dark" id="x3d">← Carte 2D</button><button class="pill" id="bg3d">Fond de carte : IGN</button><button class="pill" id="pano3d">Quel est ce sommet ?</button><button class="pill" id="etat3d" data-etat aria-pressed="false">État des pistes</button><label class="pill etat-heure" hidden>à <input type="time" data-etat-heure step="1800" aria-label="Heure de l’état des pistes"></label><button class="pill acc3" id="fly3d" hidden>▶ Survoler l’itinéraire</button></div><div class="panobar" id="panobar"><span id="panoTxt">Vue depuis…</span><button class="pill" id="panoC">Boussole</button><button class="pill" id="panoX">Quitter</button></div>
@@ -119,17 +121,18 @@
   <a class="sosbig" href="tel:112">Appeler le 112<small>Urgences, gratuit, même sans réseau de votre opérateur</small></a>
   <a class="bg-orange sosbig" href="tel:+33479063200">Secours des pistes<small>+33 4 79 06 32 00 · numéro indiqué sur le plan des pistes officiel 2026-27</small></a>
   <div class="row sosnum"><a class="btn ghost ibtn nodeco f1" href="tel:15">SAMU&nbsp;: 15</a><a class="btn ghost ibtn nodeco f1" href="sms:114">SMS au 114 (sourds, malentendants)</a></div>
+  <div class="card"><h3>Ma position à donner</h3><div id="sosPos"><div class="sk" role="status"><span class="vh">Chargement…</span><i class="skl"></i><i class="skl"></i></div></div></div>
   <div class="card"><h3>Que faire en cas d'accident</h3>
    <ol class="sosl"><li><b>Protéger</b> : plantez des skis en croix en amont du blessé, ou restez au-dessus pour faire ralentir les skieurs.</li>
    <li><b>Alerter</b> : donnez le nom de la piste, le <b>numéro de la balise</b> la plus proche (les balises au bord des pistes portent un numéro), le nombre de blessés et leur état, votre nom et votre numéro.</li>
    <li><b>Secourir</b> : ne déplacez pas le blessé, ne lui retirez pas son casque, couvrez-le et restez avec lui jusqu'à l'arrivée des pisteurs.</li></ol>
    <p class="small">Sans réseau : prévenez le personnel au départ ou à l'arrivée de la remontée la plus proche.</p></div>
-  <div class="card"><h3>Ma position à donner</h3><div id="sosPos"><div class="sk" role="status"><span class="vh">Chargement…</span><i class="skl"></i><i class="skl"></i></div></div></div>
   <div class="card"><h3>Avalanche et hors-piste</h3><p>Le bulletin d'estimation du risque d'avalanche (BERA) de Météo-France concerne le hors-piste, pas les pistes balisées ouvertes. Il paraît chaque jour vers 16 h pour le lendemain.</p><a class="btn ghost ibtn" href="https://meteofrance.com/meteo-montagne/alpes-du-nord/risques-avalanche" target="_blank" rel="noopener">Bulletin Alpes du Nord (Haute-Tarentaise)</a><p class="small mt8">Hors-piste : DVA, pelle, sonde, jamais seul, idéalement avec un guide.</p></div>
 </div></section>
 <section class="view" id="vList" aria-label="Chercher"><div class="wrap">
   <div class="row between"><h2 id="srchT" tabindex="-1">Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
   <div class="mb8"><input type="search" id="q" placeholder="Piste, remontée, resto…" aria-label="Chercher une piste, une remontée, un restaurant ou un de vos points"></div>
+  <div class="puces" id="puces" role="group" aria-label="Couleur des pistes"><button type="button" class="puce c-v" data-kind="p:v" aria-pressed="false">Vertes</button><button type="button" class="puce c-b" data-kind="p:b" aria-pressed="false">Bleues</button><button type="button" class="puce c-r" data-kind="p:r" aria-pressed="false">Rouges</button><button type="button" class="puce c-n" data-kind="p:n" aria-pressed="false">Noires</button></div>
   <div class="mb10 nowrap row"><select id="kind" aria-label="Afficher" class="f13 minw0"></select><select id="sort" aria-label="Trier" class="f1 minw0"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option></select></div>
   <div class="nearbox"><p class="m006 small">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Toilettes</button><button data-c="manger" aria-pressed="false"><i class="pastille k-resto" aria-hidden="true">R</i>Manger</button><button data-c="hs" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Hors-sac</button><button data-c="sec" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Secours</button></div><div id="nearOut"></div></div>
   <p class="small listn" id="listN" role="status"></p>
@@ -139,7 +142,6 @@
 <section class="view" id="vMe" aria-label="Mon séjour"><div class="wrap">
   <h2>Mon séjour</h2>
   <p class="lead"><span id="stayLbl">Du 20 au 27 mars.</span></p>
-  <div class="secnav" role="navigation" aria-label="Sections de Mon séjour"><a href="#sPlan">Planning</a><a href="#sJours">Carnet</a><a href="#sLieux">Mes lieux</a><a href="#sInfos">Infos pratiques</a><a href="#sReg">Réglages</a><a href="#sBk">Mes données</a></div>
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
   <h2 class="sgrp">Maintenant</h2>
@@ -224,6 +226,7 @@
   <h4>Sur la carte <button class="lnk" data-grp="O">tout masquer</button></h4><div class="chips" id="chO"></div>
   <h4>Soleil et neige</h4><div class="seg"><button id="sunB" type="button" aria-pressed="false">Soleil et ombres, heure par heure</button></div>
   <h4>Fond</h4><div class="seg" id="bgSeg" role="group" aria-label="Fond de carte"><button data-bg="plan">Plan IGN</button><button data-bg="ortho">Photo</button></div>
+  <h4>Outils</h4><div class="outils" id="outils"><button class="pill" id="bSch">Schéma des pistes</button><button class="pill" id="addBtn" aria-pressed="false">Ajouter un point</button><button class="pill" id="etatCarte" data-etat aria-pressed="false">État des pistes</button><label class="pill etat-heure" hidden>à <input type="time" data-etat-heure step="1800" aria-label="Heure de l’état des pistes"></label></div>
   <div id="layOff" hidden></div>
 </div>
 <div class="sheet" id="sheet" role="dialog" aria-label="Détail" tabindex="-1"><div class="grabz" id="grab"><i></i></div><button class="tg sheetx" id="sheetX" type="button" aria-label="Fermer la fiche">✕</button><div id="sheetBody"></div></div>
@@ -234,7 +237,6 @@
 <nav id="tabs" aria-label="Écrans de l'appli">
   <button aria-current="page" data-v="vMap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span>Carte</span></button>
   <button data-v="vToday"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Aujourd'hui</span></button>
-  <button data-v="vList"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>Chercher</span></button>
   <button data-v="vMe"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Séjour</span></button>
 </nav>
 

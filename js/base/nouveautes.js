@@ -20,6 +20,9 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-23',
     points: [
+      'Nouvelle présentation : barre de recherche sur la carte, gros bouton Itinéraire, SOS en bas à gauche.',
+      'Le schéma, l’état des pistes et l’ajout d’un point sont maintenant dans « Calques ».',
+      'Chercher : pastilles de couleur ; l’écran s’ouvre par la barre de recherche de la carte.',
       'Nouveaux calques « Itinéraires piétons » et « Ski de fond » : lac de Tignes, La Daille, Manchet, lac de l’Ouillette, pont Saint-Charles.',
       'Sauvegarde : si un import échoue, les traces GPS ne risquent plus d’être perdues en fermant l’appli.',
       'Quatre pistes du plan officiel de plus : Myrtilles, Buis, Bergerie, Stade Olympique ; Myrtilles passe de bleue à verte.',

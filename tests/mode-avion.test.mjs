@@ -61,7 +61,7 @@ test('mode avion : l’appli se rouvre, cherche, calcule un trajet et donne la p
   assert.deepEqual([carte.relief, carte.village], [true, true]);
 
   // chercher
-  await p.click('[data-v=vList]');
+  await p.click('#srchBtn');
   await p.fill('#q', 'grande motte');
   await p.waitForFunction(() => /Grande Motte/.test($('#list').textContent));
 

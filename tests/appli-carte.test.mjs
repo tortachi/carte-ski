@@ -80,6 +80,7 @@ test('itinéraires piétons et ski de fond : tracés, calques, fiche et recherch
 });
 test('plan schématique : s’ouvre, étiquettes sans chevauchement, toucher = fiche, calques respectés, retour', async () => {
   await page.evaluate(() => afficherEcran('vMap'));
+  await page.click('#layBtn');
   await page.click('#bSch');
   await page.waitForSelector('#schE .se', { state: 'attached' });
   const r = await page.evaluate(() => {
@@ -276,13 +277,14 @@ test('restaurants : horaires lisibles dans la fiche, et notes personnelles enreg
   assert.ok(r.effacee);
 });
 
-test('boutons Schéma, 3D et boussole directement sur la carte, sans menu « Affichage »', async () => {
+test('boussole et 3D directement sur la carte, Schéma dans Calques', async () => {
   await page.evaluate(() => afficherEcran('vMap'));
   const r = await page.evaluate(() => ({
     affichage: !!$('#bVue'),
     boutons: [...$('.zoom').querySelectorAll('button')].map(b => b.id)
   }));
-  assert.deepEqual(r, { affichage: false, boutons: ['bGps', 'bBou', 'bSch', 'b3d'] });
+  assert.deepEqual(r, { affichage: false, boutons: ['bGps', 'bBou', 'b3d'] });
+  assert.ok(await page.evaluate(() => !!$('#lay #bSch')));
 });
 
 test('boussole : la carte tourne avec le cap du téléphone, le bouton remet le nord en haut', async () => {

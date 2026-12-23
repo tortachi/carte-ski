@@ -54,20 +54,13 @@ export function initialiserNavigation() {
     $('#tdItin').open = true;
     faireDefilerVers($('#tdItin'), true);
   };
+  // un outil choisi dans le panneau Calques : le panneau se ferme pour laisser voir la carte
+  $('#outils').addEventListener('click', e => {
+    if (/** @type {any} */ (e.target).closest('#addBtn, #bSch')) $('#lay').classList.remove('on');
+  });
   $('#skip').onclick = e => {
     e.preventDefault(); // pas de « #contenu » dans l'adresse : le bouton retour est géré par js/donnees/retour.js
     $('#contenu').focus();
   };
-  document.querySelector('.secnav').addEventListener('click', e => {
-    const a = /** @type {any} */ (e.target).closest('a');
-    if (!a) return;
-    e.preventDefault();
-    const t = document.querySelector(a.getAttribute('href'));
-    if (!t) return;
-    // chaque section de Séjour est un menu déroulant : le toucher l'ouvre, comme le planning
-    const d = t.querySelector(':scope > details');
-    if (d) d.open = true;
-    faireDefilerVers(t, true);
-  });
   $('#sosBack').onclick = () => retourCarte('#sosBtn');
 }

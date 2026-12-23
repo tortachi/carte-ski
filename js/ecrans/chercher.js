@@ -250,4 +250,18 @@ export function initialiserChercher() {
   $('#srchBack').onclick = () => (choixLieu ? revenirAuTrajet() : retourCarte('#srchBtn'));
   $('#sort').addEventListener('change', afficherListe);
   $('#kind').addEventListener('change', afficherListe);
+  // pastilles de couleur : un raccourci vers le menu « Afficher » ; un second toucher revient à « Tout »
+  const marquer = () =>
+    document.querySelectorAll('#puces button').forEach(b => {
+      b.setAttribute('aria-pressed', String(/** @type {any} */ (b).dataset.kind === $('#kind').value));
+    });
+  $('#kind').addEventListener('change', marquer);
+  ecouter('ecran', pv => pv === 'vList' && marquer());
+  $('#puces').addEventListener('click', e => {
+    const b = /** @type {any} */ (e.target).closest('[data-kind]');
+    if (!b) return;
+    if (!$('#kind').options.length) return;
+    $('#kind').value = $('#kind').value === b.dataset.kind ? '' : b.dataset.kind;
+    $('#kind').dispatchEvent(new Event('change'));
+  });
 }
