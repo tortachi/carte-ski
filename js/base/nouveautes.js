@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-22',
     points: [
+      'Plan schématique : les boutons + et − ne font plus d’erreur pendant le premier chargement du plan.',
       'Pied de page : le lien vers les tickets GitHub est retiré ; le texte de contact est supprimé avec lui.',
       'Séjour et fiches : les boutons « Préparer cette journée » et « + Ma journée », devenus sans effet, sont retirés.',
       'Itinéraire depuis « Ma position » : il marche maintenant partout dans Val Claret.',
