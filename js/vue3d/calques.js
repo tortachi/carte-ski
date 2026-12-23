@@ -33,7 +33,7 @@ export function installerCalques(V) {
   sc.add(lg);
   // épaisseur des traits en unités de carte (les mêmes sur le fond général et sur la zone détaillée)
   const SW0 = 4096 / 2400 / (4096 / (X_EST - X_OUEST));
-  const COL = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111', f: '#333', h: '#8a5a2b' };
+  const COL = { v: '#169b48', b: '#1f6fd1', r: '#d62828', n: '#111', f: '#555', h: '#8a5a2b' };
   // dessine pistes, sélection, calque soleil et itinéraire sur une toile : V = { c, x0, z0, sx, sz } où
   // sx, sz = pixels par unité de carte et (x0, z0) le coin haut-gauche ; f = facteur d'épaisseur
   function layers(V, f) {
@@ -124,7 +124,8 @@ export function installerCalques(V) {
   }
   /** @type {any[]} */
   const LB = [
-    ...VILLAGES_CARTE.map(([n, x, z]) => ({ n, x, z, c: '' })),
+    // « Grande Motte » est déjà nommée à son sommet, avec l'altitude
+    ...VILLAGES_CARTE.filter(([n]) => !SOMMETS_3D.includes(String(n))).map(([n, x, z]) => ({ n, x, z, c: '' })),
     ...POINTS.filter(o => o.t === 'pic' && SOMMETS_3D.includes(o.n)).map(o => ({
       n: o.n + (o.e ? ' ' + o.e : ''),
       x: o.x,
