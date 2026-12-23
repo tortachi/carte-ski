@@ -13,11 +13,12 @@ const MONTEE_A_PIED = 20;
  * @param {{ N: number, off: ArrayLike<number>, to: ArrayLike<number>, ty: ArrayLike<number>, rf: ArrayLike<number>, Z: ArrayLike<number>, lift: (number[] | undefined)[] }} G réseau
  * @param {string[]} idsRemontees identifiants des remontées, dans l'ordre de G.lift (ordre de data.json)
  * @param {number} minutes heure visée, en minutes depuis minuit
- * @param {{ ouverture: number, fermeture: number, fermetures: Map<string, number> }} h heures : ouverture, fermeture par défaut, fermeture par remontée
+ * @param {{ ouverture: number, fermeture: number, fermetures: Map<string, number>, masquees?: Set<string> }} h heures : ouverture, fermeture par défaut, fermeture par remontée ; remontées masquées (hors service), jamais ouvertes
  * @returns {Set<number>} indices des pistes supposées ouvertes
  */
 export function pistesSupposees(G, idsRemontees, minutes, h) {
   const remonteeOuverte = i => {
+    if (h.masquees?.has(idsRemontees[i])) return false;
     const fin = h.fermetures.get(idsRemontees[i]) ?? h.fermeture;
     return minutes >= h.ouverture && minutes < fin;
   };

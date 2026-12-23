@@ -49,7 +49,12 @@ async function calculer() {
       G,
       REMONTEES.map(r => r.id),
       minutes,
-      { ouverture: OUVERTURE, fermeture: FERMETURE_PAR_DEFAUT, fermetures: FERMETURES }
+      {
+        ouverture: OUVERTURE,
+        fermeture: FERMETURE_PAR_DEFAUT,
+        fermetures: FERMETURES,
+        masquees: new Set(REMONTEES.filter(r => r.hide).map(r => r.id))
+      }
     );
     pistesFermees = new Set(PISTES.filter((p, i) => !ouvertes.has(i)).map(p => p.id));
   } else if (actif) {

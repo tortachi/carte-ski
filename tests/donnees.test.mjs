@@ -140,6 +140,20 @@ test('nouveautés : dates valides, la plus récente en premier, au moins un poin
 test('saison.js : chaque fermeture par remontée vise une remontée de data.json', async () => {
   const { SAISON } = await import('../js/base/saison.js');
   const ids = new Set(D.lifts.map(l => l.id));
-  const absents = Object.keys(SAISON.fermetures).filter(id => !ids.has(id));
+  const absents = [...Object.keys(SAISON.fermetures), ...Object.keys(SAISON.fermeturesPietons)].filter(
+    id => !ids.has(id)
+  );
   assert.deepEqual(absents, []);
+});
+
+// Une couleur trop facile envoie un débutant sur une piste trop dure : les deux « Signal » portent le même nom.
+test('plan officiel : Signal du Fornet noire, Signal du Palet bleue, Pitots verte, Traversée du Rogoney bleue', () => {
+  const E = { P: structuredClone(D.pistes), L: structuredClone(D.lifts), O: [] };
+  C.corrigerAvecPlan(E.P, E.L, E.O);
+  const couleur = id => E.P.find(p => p.id === id).c;
+  assert.equal(couleur('p:signal#2'), 'n', 'Fornet');
+  assert.equal(couleur('p:signal'), 'b', 'Palet');
+  assert.equal(couleur('p:pitots'), 'v');
+  assert.equal(couleur('p:traversee du rogoney'), 'b');
+  assert.equal(couleur('p:traversee du rogoney#2'), 'b');
 });

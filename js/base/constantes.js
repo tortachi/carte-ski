@@ -14,6 +14,10 @@ export const OUVERTURE = enMinutes(SAISON.ouverture),
   FIN_NAVETTES = enMinutes(SAISON.navettes);
 // heures de fermeture propres à une remontée (id de data.json -> minutes)
 export const FERMETURES = new Map(Object.entries(SAISON.fermetures).map(([id, h]) => [id, enMinutes(h)]));
+// dernier accès des piétons, s'il est plus tôt (id de data.json -> minutes)
+export const FERMETURES_PIETONS = new Map(
+  Object.entries(SAISON.fermeturesPietons).map(([id, h]) => [id, enMinutes(h)])
+);
 // heure de départ proposée : maintenant, ou 9:00 hors des heures de ski
 export const departParDefaut = () => {
   const m = minutesMaintenant();
