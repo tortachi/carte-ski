@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-23',
     points: [
+      'Quatre pistes du plan officiel de plus : Myrtilles, Buis, Bergerie, Stade Olympique ; Myrtilles passe de bleue à verte.',
       'Naturides : le même gris pointillé sur la carte, le plan schématique et la vue 3D.',
       'Vue 3D : « Grande Motte » n’est plus écrite deux fois.',
       'Piste Signal, au Fornet : c’est une noire, elle n’est plus affichée en bleu ni proposée dans un trajet facile.',

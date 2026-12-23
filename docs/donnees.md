@@ -38,9 +38,16 @@ Après une publication, `npm run controle-site` vérifie le site en ligne.
 ## Corrections sans toucher aux fichiers
 
 Au démarrage, l'appli corrige les données d'OpenStreetMap d'après le plan officiel des pistes
-(`js/base/plan-officiel.js`) : couleurs, naturides, remontées fermées, vitesse des télésièges à pinces fixes, services aux gares, et **jonctions
+(`js/base/plan-officiel.js`) : noms (`PLAN_NOMS`, par identifiant), couleurs, naturides, remontées fermées, vitesse des télésièges à pinces fixes, services aux gares, et **jonctions
 manquantes** (`PLAN_JONCTIONS`), ajoutées au réseau par `reparerReseau` (`js/logique/reseau.js`). Pour une
 liaison qui manque dans le calcul de trajet, c'est là qu'il faut l'ajouter, pas dans `graph.json`.
+
+Une exception, faite dans `data.json` et `graph.json` : **Stade Olympique**, qu'OpenStreetMap confond avec la Face de
+Bellevarde, en est séparée à la jonction avec Joseray (limite lue sur le plan, à une centaine de mètres près).
+
+Pistes de la page officielle des ouvertures (23 décembre 2026) sans tracé connu : Chartreux (dessinée sur le plan
+des pistes, mais absente d'OpenStreetMap), Dépôt, Balmes, Lac Ouillette et Zone tranquille de Madeleine (sans nom
+sur le plan). Ne pas les dessiner au jugé.
 
 ### Accès des piétons et du ski de fond
 

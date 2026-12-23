@@ -105,6 +105,9 @@ export const cuisineTexte = cu =>
 export const TYPES_DAMAGE = { backcountry: 'non damée', mogul: 'bosses', classic: 'damée' };
 export const NOTES_PISTES = {
   'face de bellevarde': 'Piste de la descente olympique hommes de 1992. Pente maxi annoncée 71 %.',
+  'stade olympique':
+    "Bas de la Face de Bellevarde, jusqu'au village. Limite entre les deux placée au départ de Joseray, d'après le plan officiel.",
+  myrtilles: 'Suit la route des Ruines, de Tignes 1800 aux Brévières.',
   'coupe du monde': 'Tracé de la piste Coupe du monde « OK » (Oreiller-Killy), qui arrive à La Daille.',
   ok: 'Piste Coupe du monde « OK » (Oreiller-Killy), arrivée à La Daille.',
   orange: "Rouge qui part au même endroit que la OK, au-dessus de l'arrivée du Funival.",

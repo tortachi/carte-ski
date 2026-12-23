@@ -7,7 +7,7 @@ import { NOUVEAUTES } from '../js/base/nouveautes.js';
 const D = readJSON('data.json');
 const G = readJSON('graph.json');
 const C = await loadConstants();
-const pisteKeys = new Set(D.pistes.filter(p => p.n).map(p => C.cle(p.n)));
+const pisteKeys = new Set(D.pistes.map(p => C.cle(C.PLAN_NOMS[p.id] || p.n || '')).filter(Boolean));
 const liftKeys = new Set(D.lifts.map(l => C.cle(l.n)));
 
 test('data.json : pistes, remontées et points bien formés', () => {
@@ -156,4 +156,36 @@ test('plan officiel : Signal du Fornet noire, Signal du Palet bleue, Pitots vert
   assert.equal(couleur('p:pitots'), 'v');
   assert.equal(couleur('p:traversee du rogoney'), 'b');
   assert.equal(couleur('p:traversee du rogoney#2'), 'b');
+});
+
+test('plan officiel : Myrtilles, Buis, Bergerie et Stade Olympique, avec leur couleur', () => {
+  const P = structuredClone(D.pistes);
+  C.corrigerAvecPlan(P, structuredClone(D.lifts), []);
+  for (const id of Object.keys(C.PLAN_NOMS))
+    assert.ok(
+      P.some(p => p.id === id),
+      id + ' absente de data.json'
+    );
+  const couleurs = n => P.filter(p => p.n === n).map(p => p.c);
+  assert.deepEqual(couleurs('Myrtilles'), ['v']);
+  assert.deepEqual(couleurs('Buis'), ['v']);
+  assert.deepEqual(couleurs('Bergerie'), ['b']);
+  assert.deepEqual(couleurs('Stade Olympique'), ['n']);
+});
+test('Face de Bellevarde et Stade Olympique : la première rejoint la seconde, qui descend au village', () => {
+  const noeuds = id => {
+    const i = D.pistes.findIndex(p => p.id === id),
+      s = new Set();
+    for (let k = 0; k < G.e.length; k += 5) if (G.e[k + 2] === 0 && G.e[k + 3] === i) s.add(G.e[k]).add(G.e[k + 1]);
+    return s;
+  };
+  const face = noeuds('p:face de bellevarde'),
+    stade = noeuds('p:stade olympique');
+  const communs = [...face].filter(n => stade.has(n));
+  assert.equal(communs.length, 1, 'une seule jonction');
+  assert.ok(Math.min(...[...stade].map(n => G.z[n])) < 1845, 'arrive au village');
+  assert.ok(
+    [...face].every(n => G.z[n] >= G.z[communs[0]]),
+    'la Face est au-dessus'
+  );
 });
