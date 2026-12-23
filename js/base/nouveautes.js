@@ -20,7 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-23',
     points: [
-      'Nouveaux calques « Itinéraires piétons » et « Ski de fond » : lac de Tignes, lac de l’Ouillette et vallée du Manchet.',
+      'Nouveaux calques « Itinéraires piétons » et « Ski de fond » : lac de Tignes, La Daille, Manchet, lac de l’Ouillette, pont Saint-Charles.',
       'Sauvegarde : si un import échoue, les traces GPS ne risquent plus d’être perdues en fermant l’appli.',
       'Quatre pistes du plan officiel de plus : Myrtilles, Buis, Bergerie, Stade Olympique ; Myrtilles passe de bleue à verte.',
       'Naturides : le même gris pointillé sur la carte, le plan schématique et la vue 3D.',
