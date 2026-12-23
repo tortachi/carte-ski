@@ -22,14 +22,16 @@ export const SAISON = {
   // Fermeture par défaut des liaisons Val d'Isère ↔ Tignes et des autres remontées
   liaisons: '16:30',
   fermeture: '16:45',
-  // Fermeture remontée par remontée, côté Tignes (identifiants de data.json) : heures du bulletin du 18 décembre
-  // 2026. Elles servent sans état en direct (pas de réseau, état trop ancien, mode essai) ; un état récent les
-  // remplace. Une heure plus tôt dans les réglages reste prioritaire. Une remontée absente (tout Val d'Isère)
-  // garde les deux heures ci-dessus.
+  // Fermeture remontée par remontée (identifiants de data.json) : heures de la page officielle des ouvertures du
+  // 23 décembre 2026. Elles servent sans état en direct (pas de réseau, état trop ancien, mode essai) ; un état
+  // récent les remplace. Une heure plus tôt dans les réglages, dont les deux ci-dessus, reste prioritaire. Une
+  // remontée absente garde ces deux heures.
   fermetures: {
     'l:grande motte': '15:30',
     'l:toviere': '16:30',
     'l:perce-neige': '16:00',
+    // absent de la page : on n'y arrive que par le funiculaire et la Vanoise, fermés à 16:00
+    'l:panoramic': '16:00',
     'l:vanoise': '16:00',
     'l:grand huit': '16:10',
     'l:aiguille percee': '16:15',
@@ -54,7 +56,7 @@ export const SAISON = {
     'l:funival': '16:30',
     'l:olympique': '16:30',
     'l:daille': '16:30',
-    'l:bellevarde express': '16:15',
+    'l:bellevarde express': '16:30',
     'l:borsat': '16:30',
     'l:loyes express': '16:25',
     'l:grand pre': '16:15',
@@ -66,6 +68,8 @@ export const SAISON = {
     'l:fornet': '16:30',
     "l:vallon de l'iseran": '16:15',
     'l:pyramides': '16:15',
+    'l:signal 1': '16:15',
+    'l:signal 2': '16:15',
     'l:cascade': '16:00',
     'l:cema': '16:15',
     'l:pays desert': '16:10',
@@ -99,6 +103,8 @@ export const SAISON = {
     'l:tke grande parei': '16:45',
     'l:centre': '16:50'
   },
+  // Dernier accès des piétons, quand il est plus tôt que celui des skieurs (même page, « Remontées piétons »)
+  fermeturesPietons: { 'l:toviere': '15:30' },
   // Dernière navette gratuite prise en compte par le calcul de trajet
   navettes: '19:00',
   // Train violet : heures de départ (horaires publiés par Val d'Isère)

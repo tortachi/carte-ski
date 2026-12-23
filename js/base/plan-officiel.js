@@ -6,7 +6,15 @@
 import { cle } from './outils.js';
 /* ================= Plan officiel des pistes 2026-27 =================
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
-export const PLAN_COULEUR = { 'combe folle': 'n', cugnai: 'r', 'pays desert': 'b', rabotch: 'r' };
+// « Signal » n'y est pas : il y en a deux, la bleue du Palet et la noire du Fornet, justes dans data.json.
+export const PLAN_COULEUR = {
+  'combe folle': 'n',
+  cugnai: 'r',
+  'pays desert': 'b',
+  pitots: 'v',
+  rabotch: 'r',
+  'traversee du rogoney': 'b'
+};
 export const PLAN_NATURIDE = new Set([
   '3000',
   'aiguille percee',
@@ -155,7 +163,6 @@ export function corrigerAvecPlan(PI, LI, PO) {
   PI.forEach(p => {
     const k = cle(p.n || '');
     if (PLAN_COULEUR[k]) p.c = PLAN_COULEUR[k];
-    else if (k === 'signal' && p.c === 'n') p.c = 'b';
     if (PLAN_NATURIDE.has(k)) {
       p.c = 'f';
       p.nat = 1;

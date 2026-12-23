@@ -18,6 +18,16 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-23',
+    points: [
+      'Piste Signal, au Fornet : c’est une noire, elle n’est plus affichée en bleu ni proposée dans un trajet facile.',
+      'À pied : la télécabine de Tovière n’est plus proposée après 15 h 30, dernier accès des piétons.',
+      'Téléskis du Signal : fermeture à 16 h 15 ; télésiège Bellevarde : 16 h 30.',
+      'Couleurs corrigées : Pitots est verte, la Traversée du Rogoney est bleue.',
+      '« État des pistes » : les pistes de la Grande Motte ne restent plus affichées ouvertes après la fermeture.'
+    ]
+  },
+  {
     jour: '2026-12-22',
     points: [
       'Horaires de fermeture à Val d’Isère : remontée par remontée, d’après la page officielle du 23 décembre.',

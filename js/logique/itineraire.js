@@ -8,7 +8,14 @@
  * l'heure à laquelle on y arrive (attente, ouverture et fermeture des remontées, horaires des navettes et du
  * train), du niveau (pistes trop difficiles ignorées) et du rythme du skieur.
  */
-import { FERMETURES, FIN_NAVETTES, OUVERTURE, rangPiste, REMONTEES_LIAISON } from '../base/constantes.js';
+import {
+  FERMETURES,
+  FERMETURES_PIETONS,
+  FIN_NAVETTES,
+  OUVERTURE,
+  rangPiste,
+  REMONTEES_LIAISON
+} from '../base/constantes.js';
 import { cle, enMinutes } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
 import { PENALITE_INCERTAINE } from './ouvertures.js';
@@ -82,12 +89,14 @@ function remonteePermise(l, mode, t) {
  * @param {{ id: string, n: string }} l
  * @param {{ link: string, close: string }} ST
  * @param {number} [finPubliee]
+ * @param {string} [mode] avec 'pieton', dernier accès des piétons, parfois plus tôt que celui des skieurs
  * @returns {number}
  */
-export function heureFermeture(l, ST, finPubliee = -1) {
+export function heureFermeture(l, ST, finPubliee = -1, mode = 'ski') {
   const reglage = enMinutes(REMONTEES_LIAISON.has(cle(l.n)) ? ST.link : ST.close),
-    station = finPubliee >= 0 ? finPubliee : FERMETURES.get(l.id);
-  return station === undefined ? reglage : Math.min(reglage, station);
+    station = finPubliee >= 0 ? finPubliee : FERMETURES.get(l.id),
+    pietons = mode === 'pieton' ? FERMETURES_PIETONS.get(l.id) : undefined;
+  return Math.min(reglage, station ?? reglage, pietons ?? reglage);
 }
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
@@ -172,7 +181,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
         if (!remonteePermise(l, mode, t) || (ouv && ouv.fermee[r])) continue;
         // heures du jour publiées par la station : ouverture plus tardive, fermeture plus tôt que d'habitude
         const ouvre = ouv && ouv.debut[r] >= 0 ? Math.max(OUVERTURE, ouv.debut[r]) : OUVERTURE;
-        let cl = heureFermeture(l, ST, ouv ? ouv.fin[r] : -1);
+        let cl = heureFermeture(l, ST, ouv ? ouv.fin[r] : -1, mode);
         if (vent && vent.exposees[r]) cl = Math.min(cl, vent.des);
         let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
         if (clock < ouvre) w += (ouvre - clock) * 60;

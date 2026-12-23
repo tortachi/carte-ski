@@ -23,8 +23,8 @@ ajoutés à la main, jusqu'à 1,6 km.
 1. **`js/base/saison.js`** : changer `nom` (ex. « 2027-28 »), `sejour` (premier et dernier jour de ski) et
    `calquesSoleil` (milieu du séjour). Puis `npm run soleil` pour refaire les calques d'ombre.
 2. **Horaires** : `ouverture`, `departMax`, `liaisons`, `fermeture` et `fermetures` (heure de fermeture par
-   remontée, côté Tignes), d'après le bulletin officiel. Noter la date du bulletin dans le commentaire, comme
-   aujourd'hui (« bulletin du 18 décembre 2026 »).
+   remontée) et `fermeturesPietons` (dernier accès des piétons, s'il est plus tôt), d'après le bulletin officiel. Noter la date du bulletin dans le commentaire, comme
+   aujourd'hui (« page officielle du 23 décembre 2026 »).
 3. **`data.json`** : vérifier que les pistes et remontées fermées ou réservées (champ `hide`) correspondent au
    plan officiel. `npm run veille-osm` compare OpenStreetMap à `data.json` et écrit un rapport.
 4. **Tests** : `npm run test:court -- tests/donnees.test.mjs tests/soleil.test.mjs`, puis une fois tout

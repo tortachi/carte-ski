@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJSON, ROOT } from './aide.mjs';
-import { REMONTEES_EXPOSEES, REMONTEES_LIAISON } from '../js/base/constantes.js';
+import { FERMETURES, REMONTEES_EXPOSEES, REMONTEES_LIAISON } from '../js/base/constantes.js';
+import { pistesSupposees } from '../js/logique/etat-pistes.js';
 import { cle, nomSur } from '../js/base/outils.js';
 import { corrigerAvecPlan } from '../js/base/plan-officiel.js';
 import { heureFermeture, plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../js/logique/itineraire.js';
@@ -267,6 +268,33 @@ test('Tovière sans état en direct : plus de montée après 15:30', () => {
   };
   assert.ok(prise(960));
   assert.ok(!prise(991));
+});
+test('Tovière à pied : dernier accès à 15:30, une heure avant les skieurs', () => {
+  const [bas, haut] = G.lift[D.lifts.findIndex(l => l.id === 'l:toviere')];
+  const prise = (dep, mode) => {
+    const R = chemin([bas], [haut], dep, null, { mode, nobus: true });
+    return !!R && remonteesPrises(R).has('l:toviere');
+  };
+  assert.ok(prise(900, 'pieton'), '15:00 à pied');
+  assert.ok(!prise(931, 'pieton'), '15:31 à pied');
+  assert.ok(prise(931, 'ski'), '15:31 à skis');
+});
+test('état des pistes : une remontée masquée ne garde pas la Grande Motte ouverte', () => {
+  const ouvertes = (minutes, masquees) =>
+    pistesSupposees(
+      G,
+      D.lifts.map(l => l.id),
+      minutes,
+      { ouverture: 525, fermeture: 1005, fermetures: FERMETURES, masquees }
+    );
+  const glacier = D.pistes.findIndex(p => p.id === 'p:glacier#2'),
+    cairn = D.pistes.findIndex(p => p.n === 'Cairn'),
+    masquees = new Set(D.lifts.filter(l => l.hide).map(l => l.id));
+  assert.ok(masquees.size > 0);
+  assert.ok(ouvertes(720, masquees).has(glacier) && ouvertes(720, masquees).has(cairn), 'midi');
+  assert.ok(!ouvertes(935, masquees).has(glacier), 'Glacier après 15:30');
+  assert.ok(!ouvertes(980, masquees).has(cairn), 'Cairn après 16:15 (dernier accès par les Lanches)');
+  assert.ok(ouvertes(980).has(cairn), 'sans les écarter, elle paraîtrait encore ouverte');
 });
 test('liaisons : Tufs et Tovière fermées, Val Claret → La Daille passe par une autre liaison', () => {
   const R0 = chemin(village('claret'), village('daille'), 600, null);

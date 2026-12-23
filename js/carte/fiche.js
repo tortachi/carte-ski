@@ -3,6 +3,7 @@
  */
 import { centrerAuDessusFiche } from '../aujourdhui/cartes.js';
 import {
+  FERMETURES_PIETONS,
   CSS_COULEUR,
   cuisineTexte,
   lienAvis,
@@ -139,8 +140,9 @@ function fichePiste(it, id) {
 // Piétons et ski de fond, d'après les listes de Tignes et de Val d'Isère (ACCES_REMONTEES) ; absente : interdite
 function accesRemontee(it) {
   if (!it.acc) return 'Piéton : non · Ski de fond : non';
-  const oui = b => (b ? 'oui' : 'non');
-  return `Piéton : ${oui(it.acc.pieton)}${it.acc.pieton && it.acc.note ? ' (' + it.acc.note + ')' : ''} · Ski de fond : ${oui(it.acc.fond)}`;
+  const oui = b => (b ? 'oui' : 'non'),
+    finPietons = FERMETURES_PIETONS.get(it.id); // seulement si elle est plus tôt que pour les skieurs
+  return `Piéton : ${oui(it.acc.pieton)}${it.acc.pieton && it.acc.note ? ' (' + it.acc.note + ')' : ''}${it.acc.pieton && finPietons ? ', jusqu’à ' + heureTexte(finPietons) : ''} · Ski de fond : ${oui(it.acc.fond)}`;
 }
 function ficheRemontee(it, id) {
   const tr = it.L / it.v / 60;
