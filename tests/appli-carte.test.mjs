@@ -310,3 +310,19 @@ test('performances : la liste de Chercher attend l’ouverture de son écran, gl
   await p.close();
   assert.deepEqual(r, { avant: 0, apres: true, glisse: 0, zoom: true });
 });
+
+// Premier ouverture du plan : le dessin se charge (fonds, relief) et les boutons + et − sont déjà là. Les toucher pendant
+// ce temps ne doit pas faire d'erreur (sur un réseau lent, c'est le cas le plus courant).
+test('plan schématique : + et − pendant le premier chargement, sans erreur', async () => {
+  const { page: p, errors } = await openApp(browser, server.url);
+  await p.evaluate(() => {
+    afficherEcran('vMap');
+    $('#bSch').click();
+    $('#schIn').click();
+    $('#schOut').click();
+  });
+  await p.waitForFunction(() => !$('#msgsch').textContent.includes('Dessin'), null, { timeout: 60000 });
+  await p.evaluate(() => $('#xsch').click());
+  await p.close();
+  assert.deepEqual(errors, []);
+});

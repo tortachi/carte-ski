@@ -26,6 +26,8 @@ const kMin = () => Math.min(zone.clientWidth / dessin.cadre.l, zone.clientHeight
 
 // taille du dessin pour le zoom k, en gardant sous le point (px, py) de la zone le même endroit du schéma
 function zoomer(nk, px = zone.clientWidth / 2, py = zone.clientHeight / 2) {
+  // le dessin n'existe pas encore pendant son premier chargement : les boutons + et − ne font rien alors
+  if (!dessin) return;
   nk = Math.max(kMin(), Math.min(K_MAX, nk));
   const c = dessin.cadre,
     sx = (zone.scrollLeft + px) / k,

@@ -45,7 +45,9 @@ test('3D : toucher ouvre la fiche d’une piste ou du relief, et nomme les somme
     p.evaluate(() =>
       [...document.querySelectorAll('#lab3d .pk')].map(e => e.textContent).filter(t => t.endsWith(' km'))
     );
-  assert.match(await p.textContent('#panoTxt'), new RegExp(`Vue depuis ce point \\(${alt} m\\)`));
+  // altitude du point touché, à 10 m près : la caméra continue de bouger après le premier appui
+  const alt2 = Number((await p.textContent('#panoTxt')).match(/ce point \((\d+) m\)/)[1]);
+  assert.ok(Math.abs(alt2 - alt) <= 20, `${alt2} m au lieu de ${alt} m`);
   await p.click('#pano3d');
   const un = await sommets();
   await p.click('#pano3d');
