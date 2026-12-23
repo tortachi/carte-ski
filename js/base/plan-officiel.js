@@ -1,15 +1,23 @@
 // @ts-check
 /*
- * Corrections des tracés OpenStreetMap d'après le plan officiel des pistes (couleurs, naturides,
+ * Corrections des tracés OpenStreetMap d'après le plan officiel des pistes (noms, couleurs, naturides,
  * remontées masquées, services aux gares, jonctions manquantes). corrigerAvecPlan() les applique au démarrage.
  */
 import { cle } from './outils.js';
 /* ================= Plan officiel des pistes 2026-27 =================
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
+// Noms du plan officiel, par identifiant de piste : OpenStreetMap leur en donne un autre, ou aucun. L'identifiant ne
+// change pas : les pistes déjà cochées dans le carnet le restent.
+export const PLAN_NOMS = {
+  'p:route des ruines': 'Myrtilles',
+  'p:acces merles': 'Bergerie',
+  'u:195': 'Buis'
+};
 // « Signal » n'y est pas : il y en a deux, la bleue du Palet et la noire du Fornet, justes dans data.json.
 export const PLAN_COULEUR = {
   'combe folle': 'n',
   cugnai: 'r',
+  myrtilles: 'v',
   'pays desert': 'b',
   pitots: 'v',
   rabotch: 'r',
@@ -161,6 +169,7 @@ export const SENTIERS_PIETONS = [
 // corrige pistes, remontées et points (data.json) d'après le plan officiel ; appelé par remplirEtat (js/etat.js)
 export function corrigerAvecPlan(PI, LI, PO) {
   PI.forEach(p => {
+    if (PLAN_NOMS[p.id]) p.n = PLAN_NOMS[p.id];
     const k = cle(p.n || '');
     if (PLAN_COULEUR[k]) p.c = PLAN_COULEUR[k];
     if (PLAN_NATURIDE.has(k)) {
