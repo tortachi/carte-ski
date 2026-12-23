@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-22',
     points: [
+      'Horaires de fermeture à Val d’Isère : remontée par remontée, d’après la page officielle du 23 décembre.',
       'Horaires de fermeture : Tovière à 16 h 30, Marais à 16 h 15, Col des Vés à 15 h 45, liaisons Tignes ↔ Val d’Isère à 16 h 30.',
       'Plan schématique : les boutons + et − ne font plus d’erreur pendant le premier chargement du plan.',
       'Pied de page : le lien vers les tickets GitHub est retiré ; le texte de contact est supprimé avec lui.',
