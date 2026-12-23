@@ -1,15 +1,18 @@
 /* ================= Sauvegarde : exporter / importer ses données ================= */
 import { signaler } from '../base/evenements.js';
 import { $, avertir, html, objet, tableau } from '../base/outils.js';
-import { cles, ecrire, ecrireBrut, lireBrut, lireJson, supprimer } from '../base/stockage.js';
-import { aujourdhui } from '../base/temps.js';
 import {
-  changerENREGISTREMENT,
-  ecrireTrace,
-  lireTraceStockee,
-  oublierTrace,
-  supprimerFileTrace
-} from '../gps/suivi.js';
+  cles,
+  ecrire,
+  ecrireBrut,
+  ecrituresFinies,
+  estDifferee,
+  lireBrut,
+  lireJson,
+  supprimer
+} from '../base/stockage.js';
+import { aujourdhui } from '../base/temps.js';
+import { changerENREGISTREMENT, ecrireTrace, lireTraceStockee, oublierTrace } from '../gps/suivi.js';
 // gardés hors des sauvegardes : propres à ce téléphone ou recalculés (mode essai, GPS déjà autorisé…)
 export const CLES_NON_SAUVEGARDEES = new Set([
   'tvi3.wx',
@@ -147,7 +150,10 @@ export async function choisirSauvegarde(file) {
     : ${resumeSauvegarde(data)}`;
   $('#dlgBk').classList.add('on');
 }
-export function appliquerSauvegarde(mode) {
+// Les traces GPS s'écrivent en différé, et la page peut se fermer à tout instant : une trace est remplacée sur place,
+// jamais effacée puis réécrite. Les effacements (traces absentes du fichier, files d'attente) viennent en dernier, une
+// fois l'import réussi et enregistré.
+export async function appliquerSauvegarde(mode) {
   const data = sauvegardeEnAttente;
   if (!data) return;
   const J = lireJson;
@@ -161,11 +167,13 @@ export function appliquerSauvegarde(mode) {
     if (c !== null) snap[k2] = c;
   });
   let ok = true;
+  const aEffacer = [];
   if (mode === 'replace') {
     clesSauvegarde().forEach(k2 => {
-      supprimer(k2);
+      if (!estDifferee(k2)) supprimer(k2);
+      else if (!(k2 in data)) aEffacer.push(k2);
     });
-    cles().forEach(k2 => k2.startsWith('tvi3.trkq.') && supprimer(k2)); // file d'attente GPS : hors sauvegarde
+    aEffacer.push(...cles().filter(k2 => k2.startsWith('tvi3.trkq.'))); // file d'attente GPS : hors sauvegarde
     for (const [k2, v] of Object.entries(data)) ok = put(k2, v) && ok;
   } else
     for (const [k2, v] of Object.entries(data)) {
@@ -190,7 +198,7 @@ export function appliquerSauvegarde(mode) {
             .filter(p => Array.isArray(p) && !seen.has(p[0]) && seen.add(p[0]))
             .sort((x, y) => x[0] - y[0]);
         ok = put(k2, m) && ok;
-        supprimerFileTrace(k2.slice(9));
+        aEffacer.push('tvi3.trkq.' + k2.slice(9));
       }
       // réglages, journée prévue, calques, affaires, rendez-vous : on garde ceux de ce téléphone
     }
@@ -198,15 +206,19 @@ export function appliquerSauvegarde(mode) {
   sauvegardeEnAttente = null;
   if (!ok) {
     clesSauvegarde().forEach(k2 => {
-      supprimer(k2);
+      if (!(k2 in snap) || !estDifferee(k2)) supprimer(k2);
     });
     for (const [k2, v] of Object.entries(snap)) put(k2, v);
+    await ecrituresFinies();
     avertir("Mémoire du téléphone pleine : import annulé, vos données n'ont pas changé");
     return;
   }
   // la trace gardée en mémoire ne doit pas écraser la trace importée au rechargement
   changerENREGISTREMENT(false);
   oublierTrace();
+  await ecrituresFinies();
+  aEffacer.forEach(k2 => supprimer(k2));
+  await ecrituresFinies();
   avertir(mode === 'replace' ? 'Données remplacées, rechargement…' : 'Données fusionnées, rechargement…');
   setTimeout(() => location.reload(), 900);
 }

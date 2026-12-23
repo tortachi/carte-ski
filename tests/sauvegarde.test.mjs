@@ -205,10 +205,50 @@ test('sauvegarde : import raté faute de place, les derniers points GPS restent 
     };
   });
   await p.click('#bkRepl');
-  await p.waitForFunction(() => /import annulé/.test($('#toast').textContent));
+  await p.waitForFunction(() => /import annulé/.test($('#toast')?.textContent));
   await p.reload();
   await pret(p);
   assert.deepEqual(await vuParAppli(p), avant);
+  await p.close();
+  assert.deepEqual(errors, []);
+});
+
+// L'appli peut être fermée à tout instant : aucune trace GPS ne doit être effacée avant d'être remplacée.
+test('sauvegarde : page fermée pendant un import raté, les traces GPS restent', async () => {
+  const { page: p, errors } = await openApp(browser, server.url);
+  await remplir(p);
+  const avant = await vuParAppli(p);
+  for (const bouton of ['#bkRepl', '#bkMerge']) {
+    await ouvrirReglages(p);
+    const texte = JSON.stringify({
+      app: 'carte-ski',
+      v: 1,
+      data: { 'tvi3.fav': '["x"]', ['tvi3.trk.' + J1]: '[[1,2,3]]' }
+    });
+    await p.setInputFiles('#bkFile', { name: 's.json', mimeType: 'application/json', buffer: Buffer.from(texte) });
+    await p.waitForSelector('#dlgBk.on');
+    const effacees = await p.evaluate(b => {
+      const vrai = Storage.prototype.setItem,
+        efface = IDBObjectStore.prototype.delete,
+        liste = [];
+      let refus = 1;
+      Storage.prototype.setItem = function (k, v) {
+        if (k === 'tvi3.fav' && refus-- > 0) throw new DOMException('plein', 'QuotaExceededError');
+        return vrai.call(this, k, v);
+      };
+      IDBObjectStore.prototype.delete = function (k) {
+        liste.push(k);
+        return efface.call(this, k);
+      };
+      $(b).click();
+      return liste;
+    }, bouton);
+    assert.deepEqual(effacees, [], bouton + ' : aucune trace effacée');
+    await p.waitForFunction(() => /import annulé/.test($('#toast')?.textContent));
+    await p.reload();
+    await pret(p);
+    assert.deepEqual(await vuParAppli(p), avant, bouton);
+  }
   await p.close();
   assert.deepEqual(errors, []);
 });
