@@ -6,6 +6,9 @@
 .w100{width:100%!important}.f1{flex:1!important}
 .nowrap{flex-wrap:nowrap!important}.between{justify-content:space-between!important}
 .ink{color:var(--ink)!important}.inh{color:inherit!important}
+/* bouton qui a l'aspect d'un lien dans un texte : zone de toucher de 44 px sans changer la mise en page */
+button.inh,button.lien-btn{display:inline-block;padding:11px 0;margin:-11px 0;background:none;border:0;font:inherit;text-align:inherit;cursor:pointer;color:inherit}
+button.lien-btn{color:light-dark(var(--b),#8fd3e8);text-decoration:underline}
 .dlgt{font-size:24px!important}.ibtn{display:inline-flex!important;align-items:center!important}
 .bg-r{background:var(--r)!important}.bg-head{background:var(--head)!important}.bg-n{background:#111!important}
 .resn{color:#fff!important;opacity:.9;margin-top:6px!important}.resn0{color:#fff!important;opacity:.9}
