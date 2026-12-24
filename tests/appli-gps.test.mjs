@@ -548,3 +548,83 @@ test('suivi GPS : la carte ne se recentre pas à chaque position, seulement quan
   assert.deepEqual(r, { petit: true, grand: true });
   assert.deepEqual(errs, []);
 });
+
+test('SOS : un numéro de secours des pistes par station', async () => {
+  const numeros = await page.$$eval('#vSos a.sosbig', l => l.map(x => x.getAttribute('href')));
+  assert.deepEqual(numeros, ['tel:112', 'tel:+33479060210', 'tel:+33479063200']);
+});
+
+test('SOS : haute précision redemandée après un arrêt prolongé, et gardée tant que l’écran est ouvert', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const essai = eco =>
+    p.evaluate(async eco => {
+      const demandes = [];
+      let recue;
+      Object.defineProperty(navigator.geolocation, 'watchPosition', {
+        configurable: true,
+        value: (ok, ko, o) => ((recue = ok), demandes.push(o.enableHighAccuracy), demandes.length)
+      });
+      const capter = () => recue({ coords: { latitude: 45.45, longitude: 6.95, accuracy: 8 }, timestamp: Date.now() });
+      const vraie = Date.now,
+        attendre = minutes => {
+          const t = Date.now() + minutes * 60000;
+          Date.now = () => t;
+        };
+      afficherEcran('vMap');
+      arreterGps();
+      REGLAGES.eco = eco;
+      demarrerGps();
+      capter();
+      attendre(3);
+      capter();
+      const immobile = demandes.at(-1);
+      afficherEcran('vSos');
+      await afficherSos();
+      const sos = demandes.at(-1);
+      attendre(3);
+      capter();
+      const ensuite = demandes.at(-1);
+      afficherEcran('vMap');
+      const quitte = demandes.at(-1);
+      Date.now = vraie;
+      return { immobile, sos, ensuite, quitte };
+    }, eco);
+  const normal = await essai(false);
+  assert.deepEqual([normal.immobile, normal.sos, normal.ensuite], [false, true, true]);
+  const eco = await essai(true);
+  assert.deepEqual(eco, { immobile: false, sos: true, ensuite: true, quitte: false });
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('carte : un message ne recouvre ni le bouton SOS ni les boutons ronds', async () => {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [667, 375],
+    [1280, 800]
+  ]) {
+    const { page: p, errors: errs } = await openApp(browser, server.url, { viewport: { width, height } });
+    const couverts = await p.evaluate(() => {
+      afficherEcran('vMap');
+      const bad = [];
+      for (const gants of [false, true]) {
+        document.body.classList.toggle('gloves', gants);
+        avertir("La carte hors ligne n'a pas pu s'installer : l'appli marche, mais avec du réseau", true);
+        bandeauAnnuler('Signalée fermée. Trajets recalculés.', () => {});
+        for (const id of ['#toast', '#ouvUndo']) {
+          const m = document.querySelector(id).getBoundingClientRect();
+          for (const cible of ['#sosBtn', '.zoom']) {
+            const c = document.querySelector(cible).getBoundingClientRect();
+            if (m.left < c.right && c.left < m.right && m.top < c.bottom && c.top < m.bottom)
+              bad.push(`${gants ? 'gants ' : ''}${id} sur ${cible}`);
+          }
+        }
+      }
+      return bad;
+    });
+    assert.deepEqual(couverts, [], `${width}x${height}`);
+    await p.close();
+    assert.deepEqual(errs, []);
+  }
+});

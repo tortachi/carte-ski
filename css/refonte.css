@@ -13,7 +13,13 @@
 .retpill{bottom:170px}
 .outils{display:grid;gap:8px;margin-top:4px}.outils .pill{width:100%}
 /* carte : les commandes du bas laissent la place à la barre principale */
-body:has(#vMap.on) #toast{bottom:calc(150px + env(safe-area-inset-bottom));right:12px}
+/* messages : au-dessus du bouton SOS, et à gauche des boutons ronds de droite */
+body:has(#vMap.on) :is(#toast,.ouvundo){bottom:calc(226px + env(safe-area-inset-bottom));right:calc(var(--bordd) + 74px)}
+body.gloves:has(#vMap.on) :is(#toast,.ouvundo){bottom:calc(236px + env(safe-area-inset-bottom))}
+body:has(#vMap.on) .ouvundo{left:var(--bordg);width:auto;transform:none}
+/* téléphone couché : trop bas pour passer au-dessus, le message passe entre le SOS et les boutons ronds */
+@media (max-height:520px){body:has(#vMap.on) :is(#toast,.ouvundo){bottom:calc(132px + env(safe-area-inset-bottom));left:calc(var(--bordg) + 62px);right:calc(var(--bordd) + 196px)}body.gloves:has(#vMap.on) :is(#toast,.ouvundo){bottom:calc(144px + env(safe-area-inset-bottom));right:calc(var(--bordd) + 214px)}}
+@media (min-width:900px) and (min-height:560px){body:has(#vMap.on) :is(#toast,.ouvundo){right:calc(var(--pw) + 74px)}}
 .puces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .puce{min-height:48px;border-radius:24px;border:3px solid transparent;color:#fff;font-weight:700;padding:0 4px}
 .puce.c-v{background:#0f7a35}.puce.c-b{background:#1a5fb4}.puce.c-r{background:#c62424}.puce.c-n{background:#111}

@@ -105,6 +105,12 @@ function regler(precise) {
 }
 // revient en précision maximale dès qu'un enregistrement ou un guidage en a besoin
 const precisionMaximale = () => precisionAllegee && !REGLAGES.eco && regler(true);
+// Écran SOS : toujours la meilleure précision, même immobile ou en mode éco (la position est donnée aux secours)
+const sosAffiche = () => $('#vSos').classList.contains('on');
+export function gpsPourSecours() {
+  demarrerGps();
+  if (precisionAllegee) regler(true);
+}
 // après deux minutes sans bouger de plus de 15 m : allégée ; au premier déplacement : précise
 function suivreMouvement(x, y) {
   const now = Date.now(),
@@ -113,7 +119,14 @@ function suivreMouvement(x, y) {
     dernierPointFixe = [x, y];
     dernierDeplacement = now;
     precisionMaximale();
-  } else if (!precisionAllegee && !REGLAGES.eco && !ENREGISTREMENT && !GUIDAGE && now - dernierDeplacement > 120000)
+  } else if (
+    !precisionAllegee &&
+    !REGLAGES.eco &&
+    !ENREGISTREMENT &&
+    !GUIDAGE &&
+    !sosAffiche() &&
+    now - dernierDeplacement > 120000
+  )
     regler(false);
 }
 export function demarrerGps() {
@@ -292,6 +305,11 @@ try {
     nombres = p && [p.x, p.y, p.t].every(Number.isFinite) && (p.acc === null || Number.isFinite(p.acc));
   if (nombres && Math.abs(Date.now() - p.t) < 12 * 3600e3) reprendrePosition(p);
 } catch (e) {} // rien de gardé, ou illisible
+// mode éco : la haute précision demandée par l'écran SOS s'arrête quand on le quitte
+ecouter('ecran', pv => {
+  if (pv !== 'vSos' && REGLAGES.eco && suiviGps !== null && !precisionAllegee) regler(false);
+});
+
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
 export const changerENREGISTREMENT = v => (ENREGISTREMENT = v);
 export const changerSuiviGps = v => (suiviGps = v);

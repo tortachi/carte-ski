@@ -7,7 +7,7 @@ import { $, avertir, brut, distanceTexte, dureeTexte, EST_IOS, GPS_DISPONIBLE, h
 import { pisteLaPlusProche, remonteeLaPlusProche } from '../carte/geometrie.js';
 import { altitudeEn, ALTITUDES, altitudes, deprojeter, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { DERNIERE_POSITION, MA_POSITION, POINTS } from '../etat.js';
-import { AIDE_GPS, changerGPS_REFUSE, demarrerGps, GPS_REFUSE } from '../gps/suivi.js';
+import { AIDE_GPS, changerGPS_REFUSE, GPS_REFUSE, gpsPourSecours } from '../gps/suivi.js';
 import { quandEcran } from './navigation.js';
 const AGE_ANCIEN = 2; // minutes : au-delà, l'âge de la position est écrit, à l'écran et dans le SMS
 const LOIN = 3000; // mètres de la piste la plus proche
@@ -61,7 +61,7 @@ export async function afficherSos() {
     };
     return;
   }
-  if (perdue && !GPS_REFUSE) demarrerGps(); // sans effet s'il est déjà allumé
+  if (!GPS_REFUSE) gpsPourSecours(); // l'allume, ou lui redemande la haute précision
   if (!pos) {
     // une seule fois : relancé toutes les 4 s, il ferait répéter la phrase aux lecteurs d'écran
     if (!$('#sosAttente'))

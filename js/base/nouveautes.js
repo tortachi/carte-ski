@@ -18,6 +18,14 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-24',
+    points: [
+      'SOS : le numéro des secours des pistes de Val d’Isère est ajouté, à côté de celui de Tignes.',
+      'SOS : la position est demandée avec la meilleure précision, même après un arrêt prolongé.',
+      'Carte : les messages ne recouvrent plus le bouton SOS.'
+    ]
+  },
+  {
     jour: '2026-12-23',
     points: [
       'Nouvelle présentation : barre de recherche sur la carte, gros bouton Itinéraire, SOS en bas à gauche.',
