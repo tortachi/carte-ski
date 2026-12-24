@@ -395,3 +395,14 @@ test('retour impossible à ce niveau : le message dit quoi faire', () => {
   assert.match(texteSansRetour(3), /noire.*pisteurs/);
   assert.match(texteSansRetour(4), /Pas de retour trouvé.*taxi/);
 });
+
+test('fermetures de printemps : le décalage repousse les heures relevées, pas l’heure publiée du jour', async () => {
+  const { heureFermeture } = await import('../js/logique/itineraire.js');
+  const motte = { id: 'l:grande motte', n: 'Grande Motte' },
+    ST = { link: '17:30', close: '17:30' };
+  assert.equal(heureFermeture(motte, ST), 15 * 60 + 30);
+  assert.equal(heureFermeture(motte, { ...ST, tard: 45 }), 16 * 60 + 15);
+  assert.equal(heureFermeture(motte, { ...ST, tard: 45 }, 15 * 60), 15 * 60);
+  // le réglage de fermeture reste le maximum
+  assert.equal(heureFermeture(motte, { link: '16:00', close: '16:00', tard: 60 }), 16 * 60);
+});

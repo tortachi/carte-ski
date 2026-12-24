@@ -5,7 +5,7 @@
 1. Revoir `js/base/saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
    Le dépôt est public : n'y mettez pas votre logement (`maison: null`), réglez-le dans l'appli sur votre
    téléphone. `fermetures` donne l'heure de chaque remontée (et `fermeturesPietons` le dernier accès à pied),
-   relevée sur la page officielle des ouvertures du 23 décembre 2026. Avant le séjour, la comparer au bulletin du moment : au printemps, les remontées peuvent fermer plus tard.
+   relevée sur la page officielle des ouvertures du 23 décembre 2026. Avant le séjour, la comparer au bulletin du moment : au printemps, les remontées peuvent fermer plus tard : chacun peut alors les décaler dans Séjour › Réglages (« Fermetures plus tardives »), sans toucher au code.
 2. Si le séjour change de période, changer `calquesSoleil` (milieu du séjour) dans le même fichier, puis
    refaire les calques d'ombre (voir [donnees.md](donnees.md#calques-de-soleil)).
 3. Revoir les textes d'horaires de l'onglet Séjour (« Infos pratiques ») dans `index.html`.
@@ -36,7 +36,8 @@ changer sur son téléphone dans Séjour › Réglages.
 
   ```sh
   git checkout main && git pull
-  git checkout version-sejour -- . && git commit -m "Retour à la version du séjour" && git push
+  git restore --source=version-sejour --staged --worktree :/   # retire aussi les fichiers ajoutés depuis
+  git commit -m "Retour à la version du séjour" && git push
   ```
 
   `tools/fonds.json` revient lui aussi à sa version d'alors : les fonds de carte publiés sont ceux de la

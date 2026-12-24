@@ -22,7 +22,8 @@ export const NOUVEAUTES = [
     points: [
       'SOS : le numéro des secours des pistes de Val d’Isère est ajouté, à côté de celui de Tignes.',
       'SOS : la position est demandée avec la meilleure précision, même après un arrêt prolongé.',
-      'Carte : les messages ne recouvrent plus le bouton SOS.'
+      'Carte : les messages ne recouvrent plus le bouton SOS.',
+      'Séjour : au printemps, les heures de fermeture de chaque remontée peuvent être décalées (jusqu’à 1 h).'
     ]
   },
   {

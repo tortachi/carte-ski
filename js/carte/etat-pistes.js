@@ -6,9 +6,10 @@
  */
 import { FERMETURES, OUVERTURE } from '../base/constantes.js';
 import { SAISON } from '../base/saison.js';
+import { ecouter } from '../base/evenements.js';
 import { avertir, enMinutes, heureTexte } from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
-import { PISTES, REMONTEES, VUE_3D } from '../etat.js';
+import { PISTES, REGLAGES, REMONTEES, VUE_3D } from '../etat.js';
 import { pistesSupposees } from '../logique/etat-pistes.js';
 import { reseau } from '../trajet/calcul.js';
 
@@ -52,7 +53,7 @@ async function calculer() {
       {
         ouverture: OUVERTURE,
         fermeture: FERMETURE_PAR_DEFAUT,
-        fermetures: FERMETURES,
+        fermetures: new Map([...FERMETURES].map(([id, h]) => [id, h + REGLAGES.tard])),
         masquees: new Set(REMONTEES.filter(r => r.hide).map(r => r.id))
       }
     );
@@ -66,6 +67,9 @@ async function calculer() {
   appliquerEtatPistes();
   if (VUE_3D) VUE_3D.paint();
 }
+
+// un réglage des fermetures a changé : les pistes grisées suivent
+ecouter('heure-limite', () => actif && calculer());
 
 // Boutons et heures des trois vues (posés une fois par initialiserEtatPistes(), appelée par js/main.js)
 export function initialiserEtatPistes() {
