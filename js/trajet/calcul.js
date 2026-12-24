@@ -97,6 +97,7 @@ export function dernierDepart(G, src, dst, lvl) {
     lvl,
     REGLAGES.close,
     REGLAGES.link,
+    REGLAGES.tard,
     REGLAGES.mode || 'ski',
     REGLAGES.nobus,
     REGLAGES.pace,

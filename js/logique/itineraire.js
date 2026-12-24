@@ -49,6 +49,7 @@ import { PENALITE_INCERTAINE } from './ouvertures.js';
  * @property {string} close heure de fermeture des remontées, « HH:MM »
  * @property {string} link heure de fermeture des liaisons Val ↔ Tignes, « HH:MM »
  * @property {boolean} [nobus] sans navette ni train
+ * @property {number} [tard] minutes ajoutées aux heures relevées remontée par remontée (fermetures de printemps)
  * @property {'ski'|'fond'|'pieton'} [mode] façon de se déplacer (ski par défaut)
  */
 /**
@@ -87,15 +88,17 @@ function remonteePermise(l, mode, t) {
 // l'a publiée : finPubliee (état du jour, -1 sans information), à défaut l'heure de la saison (js/base/saison.js).
 /**
  * @param {{ id: string, n: string }} l
- * @param {{ link: string, close: string }} ST
+ * @param {{ link: string, close: string, tard?: number }} ST
  * @param {number} [finPubliee]
  * @param {string} [mode] avec 'pieton', dernier accès des piétons, parfois plus tôt que celui des skieurs
  * @returns {number}
  */
 export function heureFermeture(l, ST, finPubliee = -1, mode = 'ski') {
   const reglage = enMinutes(REMONTEES_LIAISON.has(cle(l.n)) ? ST.link : ST.close),
-    station = finPubliee >= 0 ? finPubliee : FERMETURES.get(l.id),
-    pietons = mode === 'pieton' ? FERMETURES_PIETONS.get(l.id) : undefined;
+    // heures relevées en début de saison, décalées par le réglage ; l'heure du jour publiée, elle, ne bouge pas
+    decaler = (/** @type {number | undefined} */ h) => (h === undefined ? undefined : h + (ST.tard || 0)),
+    station = finPubliee >= 0 ? finPubliee : decaler(FERMETURES.get(l.id)),
+    pietons = mode === 'pieton' ? decaler(FERMETURES_PIETONS.get(l.id)) : undefined;
   return Math.min(reglage, station ?? reglage, pietons ?? reglage);
 }
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le

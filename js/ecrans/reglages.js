@@ -65,6 +65,7 @@ export function afficherSejour() {
   $('#sWait').value = String(REGLAGES.wait);
   $('#sLink').value = REGLAGES.link;
   $('#sClose').value = REGLAGES.close;
+  $('#sTard').value = String(REGLAGES.tard);
   $('#sFrom').value = SEJOUR.from;
   $('#sTo').value = SEJOUR.to;
 }
@@ -120,6 +121,10 @@ export function initialiserReglages() {
   };
   $('#sWait').onchange = e => {
     REGLAGES.wait = choisir(+e.target.value, [1, 3, 6, 10], 6);
+    enregistrerReglages();
+  };
+  $('#sTard').onchange = e => {
+    REGLAGES.tard = choisir(+e.target.value, [0, 15, 30, 45, 60], 0);
     enregistrerReglages();
   };
   $('#sLink').onchange = e => {

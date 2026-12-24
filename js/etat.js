@@ -126,6 +126,7 @@ export function remplirEtat(D) {
   REGLAGES.mode = choisir(REGLAGES.mode, ['ski', 'fond', 'pieton'], 'ski');
   if (!estHeure(REGLAGES.link)) REGLAGES.link = SAISON.liaisons;
   if (!estHeure(REGLAGES.close)) REGLAGES.close = SAISON.fermeture;
+  REGLAGES.tard = choisir(+REGLAGES.tard, [0, 15, 30, 45, 60], 0);
   // Dates du séjour choisies dans les réglages (sinon celles de js/base/saison.js)
   if (!estJour(REGLAGES.from) || !estJour(REGLAGES.to) || REGLAGES.to < REGLAGES.from) {
     delete REGLAGES.from;
