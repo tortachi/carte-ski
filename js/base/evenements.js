@@ -25,7 +25,7 @@
  *  'position'            → nouvelle position GPS : guidage, alerte de retour (gps/)
  *  'gps-arret'           → GPS arrêté : fin du guidage et de l'écran noir (gps/)
  *  'alerte-retour'       → il est temps de rentrer : l'écran noir se rallume (gps/ecran-noir.js)
- *  'trace-en-cours'      → la trace de la journée a un point de plus (gps/traces.js)
+ *  'trace-en-cours' (reprise) → trace démarrée ou allongée (gps/traces.js) ; reprise : après un rechargement (gps/ecran-noir.js)
  *  'ouvertures'          → état des remontées reçu ou signalé : carte, trajet, guidage (ouvertures/)
  *  'schema'              → plan schématique ouvert : remontées fermées marquées (ouvertures/carte-ouvertures.js)
  */

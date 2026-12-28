@@ -1,7 +1,7 @@
 // Écran noir pendant l'enregistrement : la trace continue, la poche n'appuie sur rien, et l'écran se rallume quand il faut.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
 
 let server, browser;
 before(async () => {
@@ -142,6 +142,43 @@ test('écran noir : SOS s’ouvre directement, par un appui maintenu seulement',
     assert.equal(await p.isVisible('#vSos'), true);
     assert.equal(await p.evaluate(() => ENREGISTREMENT), true); // la trace continue
   }
+  await p.close();
+  assert.deepEqual(errors, []);
+});
+
+test('écran noir : revient si Safari recharge l’appli, mais pas après avoir été rallumé', async () => {
+  const { p, errors } = await enTrace();
+  // la puce GPS simulée survit aux rechargements
+  await p.addInitScript(() =>
+    Object.defineProperty(navigator.geolocation, 'watchPosition', { configurable: true, value: () => 1 })
+  );
+  await p.click('#trkMap');
+  await p.click('#noirBtn');
+  await p.waitForFunction(() => sessionStorage.getItem('tvi3.noir') === '1');
+  for (const fois of [1, 2]) {
+    await p.reload();
+    await pret(p);
+    await p.waitForFunction(() => $('#noir').classList.contains('on'), null, { timeout: 5000 });
+    assert.equal(await p.evaluate(() => ENREGISTREMENT), true, `rechargement ${fois}`);
+    await p.waitForFunction(() => sessionStorage.getItem('tvi3.noir') === '1');
+  }
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => !sessionStorage.getItem('tvi3.noir'));
+  await p.reload();
+  await pret(p);
+  await p.waitForFunction(() => ENREGISTREMENT);
+  assert.equal(await noir(p), false);
+
+  // écran noir resté noté, mais trace terminée entre-temps : une nouvelle trace démarre écran allumé
+  await p.click('#trkMap');
+  await p.waitForFunction(() => !ENREGISTREMENT);
+  await p.evaluate(() => sessionStorage.setItem('tvi3.noir', '1'));
+  await p.reload();
+  await pret(p);
+  await p.evaluate(() => afficherEcran('vMap'));
+  await p.click('#trkMap');
+  await p.waitForFunction(() => ENREGISTREMENT);
+  assert.equal(await noir(p), false);
   await p.close();
   assert.deepEqual(errors, []);
 });

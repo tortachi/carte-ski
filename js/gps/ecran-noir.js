@@ -19,6 +19,22 @@ let minuterieHeure;
 let minuterieAppui;
 let couleurBarre = ''; // couleur de la barre du téléphone avant l'écran noir
 
+/* Appli rechargée par Safari dans la poche : l'enregistrement reprend seul (gps/suivi.js), l'écran noir aussi. Sans cela,
+ * l'écran se rallumait et un appui involontaire pouvait arrêter la trace. sessionStorage : oublié avec l'onglet. */
+const CLE_NOIR = 'tvi3.noir';
+let aReprendre = false;
+try {
+  aReprendre = sessionStorage.getItem(CLE_NOIR) === '1';
+  sessionStorage.removeItem(CLE_NOIR); // ne sert qu'une fois : jamais pour une trace démarrée plus tard
+} catch (e) {}
+/** @type {(on: boolean) => void} */
+function retenir(on) {
+  try {
+    if (on) sessionStorage.setItem(CLE_NOIR, '1');
+    else sessionStorage.removeItem(CLE_NOIR);
+  } catch (e) {} // stockage refusé : l'écran noir marche, sans revenir après un rechargement
+}
+
 const ouvert = () => $('#noir').classList.contains('on');
 /** N'écrit que ce qui change. @type {(id: string, t: string) => void} */
 const ecrireTexte = (id, t) => {
@@ -53,6 +69,7 @@ export const fermerEcranNoir = () => $('#noir').classList.remove('on');
 /** @type {(on: boolean) => void} */
 function suivreOuverture(on) {
   relacher();
+  retenir(on);
   clearInterval(minuterieHeure);
   const barre = document.querySelector('meta[name="theme-color"]');
   if (on) {
@@ -75,6 +92,11 @@ function maintenir(b, action) {
 }
 ecouter('alerte-retour', fermerEcranNoir);
 ecouter('gps-arret', fermerEcranNoir);
+ecouter('trace-en-cours', (/** @type {boolean} */ reprise) => {
+  if (!reprise || !aReprendre) return;
+  aReprendre = false;
+  ouvrirEcranNoir();
+});
 // Écran noir : boutons (posés une fois par initialiserEcranNoir(), appelée par js/main.js)
 export function initialiserEcranNoir() {
   const x = $('#noirX');

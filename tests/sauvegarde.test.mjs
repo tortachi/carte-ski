@@ -179,7 +179,7 @@ test('sauvegarde : chaque donnée gardée par l’appli est essayée ici, ou éc
     .join('\n');
   const cles = new Set(code.match(/(?<=')tvi3\.\w+(?=[.'])/g));
   // traces : essayées à part ; tvi3.pos : dernière position, gardée le temps de l'onglet seulement
-  const connues = new Set([...Object.keys(REMPLI), ...ecartees, 'tvi3.trk', 'tvi3.trkq', 'tvi3.pos']);
+  const connues = new Set([...Object.keys(REMPLI), ...ecartees, 'tvi3.trk', 'tvi3.trkq', 'tvi3.pos', 'tvi3.noir']);
   assert.deepEqual(
     [...cles].filter(k => !connues.has(k)),
     [],
