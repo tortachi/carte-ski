@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Départ et arrivée d'un trajet : listes de lieux, point choisi sur la carte, heure de départ, niveau.
  */
@@ -11,6 +12,8 @@ import { changerModeChoix } from '../carte/deplacement.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { mesPoints, POINTS, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
 // message sous le champ « À » ('' : l'effacer)
+/** Liste concernée : De ou À. @typedef {'from' | 'to'} Champ */
+/** @type {(t: string) => void} */
 export function erreurArrivee(t) {
   $('#rToErr').textContent = t;
   $('#rToErr').hidden = !t;
@@ -20,7 +23,7 @@ export function erreurArrivee(t) {
 // les options repliées se lisent dans leur titre : « Ski · rouges · départ 10:30 »
 function resumerOptions() {
   const ski = REGLAGES.mode === 'ski',
-    mode = { ski: 'Ski', fond: 'Ski de fond', pieton: 'À pied' }[REGLAGES.mode] || 'Ski';
+    mode = { ski: 'Ski', fond: 'Ski de fond', pieton: 'À pied' }[/** @type {'ski'} */ (REGLAGES.mode)] || 'Ski';
   $('#rOptSum').textContent = [
     mode,
     ski && "jusqu'aux " + ['', 'bleues', 'rouges', 'noires'][REGLAGES.lvl],
@@ -30,20 +33,22 @@ function resumerOptions() {
     .filter(Boolean)
     .join(' · ');
 }
+/** @type {Record<Champ, [valeur: string, nom: string] | null>} */
 export let lieuxEnPlus = { from: null, to: null };
 export function remplirLieux() {
+  /** @type {(l: string, a: (string | number)[][]) => any} */
   const og = (l, a) =>
     html`<optgroup label="${l}">${a.map(([v, n]) => html`<option value="${v}">${n}</option>`)}</optgroup>`;
   const vil = VILLAGES.filter(v => v[0] !== 'valdaille').map(v => ['v:' + v[0], v[1]]);
   const rest = POINTS.filter(o => o.t === 'resto' && !o.vil && o.n)
     .sort((a, b) => a.n.localeCompare(b.n, 'fr'))
     .map(o => ['o:' + o.id, o.n]);
-  const tops = REMONTEES.map((l, i) => [l, i])
+  const tops = REMONTEES.map((l, i) => /** @type {const} */ ([l, i]))
     .filter(([l]) => l.t !== 'Tapis' && !l.hide && l.t !== 'Fil neige' && !/^(Téléski|Télésiège|Télécabine)$/.test(l.n))
     .sort((a, b) => a[0].n.localeCompare(b[0].n, 'fr'));
-  const my = mesPoints.map(m => ['m:' + m.id, m.n]);
+  const my = mesPoints.map((/** @type {{ id: string, n: string }} */ m) => ['m:' + m.id, m.n]);
   const gpsO = GPS_DISPONIBLE ? og('Position', [['gps:', 'Ma position (GPS)']]) : '';
-  for (const w of ['from', 'to']) {
+  for (const w of /** @type {Champ[]} */ (['from', 'to'])) {
     const sel = $(w === 'from' ? '#rFrom' : '#rTo');
     const cur = sel.value;
     const ex = lieuxEnPlus[w];
@@ -61,6 +66,7 @@ export function remplirLieux() {
     if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
   }
 }
+/** @type {(w: Champ, id: string) => void} */
 export function choisirLieuDepuis(w, id) {
   const it = trouverElement(id);
   if (!it) return;
@@ -83,11 +89,13 @@ export function choisirLieuDepuis(w, id) {
   choisirValeur(w, v);
 }
 // village (ou autre valeur de la liste) choisi dans l'écran Chercher
+/** @type {(w: Champ, v: string) => void} */
 export function choisirValeur(w, v) {
   const sel = $(w === 'from' ? '#rFrom' : '#rTo');
   sel.value = sel.dataset.prev = v;
   if (w === 'to') erreurArrivee('');
 }
+/** @type {(w: Champ, x: number, y: number) => void} */
 export function choisirSurCarte(w, x, y) {
   changerModeChoix(null);
   $('#pickhint').classList.remove('on');
@@ -98,6 +106,7 @@ export function choisirSurCarte(w, x, y) {
   signaler('calculer-trajet');
 }
 // « Choisir sur la carte… » : une option des listes De / À (plus clair qu'une icône à côté)
+/** @type {(w: Champ) => void} */
 function commencerChoix(w) {
   changerModeChoix(w);
   afficherEcran('vMap');
@@ -105,7 +114,7 @@ function commencerChoix(w) {
     w === 'from' ? 'Touchez la carte pour choisir le départ' : "Touchez la carte pour choisir l'arrivée";
   $('#pickhint').classList.add('on');
 }
-for (const w of ['from', 'to']) {
+for (const w of /** @type {Champ[]} */ (['from', 'to'])) {
   const sel = $(w === 'from' ? '#rFrom' : '#rTo');
   sel.addEventListener('focus', () => (sel.dataset.prev = sel.value));
   sel.addEventListener('change', () => {
@@ -130,7 +139,7 @@ export function preparerTrajet() {
   $('#rDep').addEventListener('change', () => signaler('trajet-change'));
   changerNiveau(REGLAGES.lvl);
   changerMode(REGLAGES.mode);
-  $('#rMode').onclick = e => {
+  $('#rMode').onclick = (/** @type {any} */ e) => {
     const b = e.target.closest('[data-m]');
     if (!b || b.dataset.m === REGLAGES.mode) return;
     REGLAGES.mode = b.dataset.m;
@@ -140,7 +149,7 @@ export function preparerTrajet() {
     signaler('heure-limite');
     signaler('aujourdhui');
   };
-  $('#rLvl').onclick = e => {
+  $('#rLvl').onclick = (/** @type {any} */ e) => {
     const b = e.target.closest('[data-l]');
     if (b) {
       REGLAGES.lvl = +b.dataset.l;
@@ -184,6 +193,7 @@ export function preparerTrajet() {
 /* Heure de départ du calcul de trajet. Posée au lancement, elle vieillissait avec l'appli restée ouverte
  * en arrière-plan : à 14 h, le trajet partait encore de 9 h (arrivée et fermetures fausses). Elle suit
  * donc l'heure, sauf si on l'a choisie soi-même (gardée 2 h, le temps de préparer un trajet). */
+/** @type {(m: number | null, manual?: boolean) => void} */
 export function changerDepart(m, manual) {
   const el = $('#rDep');
   if (m !== null) el.value = heureTexte(m);
@@ -200,6 +210,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') actualiserDepart();
 });
 // Ski, ski de fond ou à pied : le niveau des pistes ne compte qu'à skis
+/** @type {(m: string) => void} */
 function changerMode(m) {
   document
     .querySelectorAll('#rMode button')
@@ -208,6 +219,7 @@ function changerMode(m) {
   $('#rModeNote').hidden = m === 'ski';
   resumerOptions();
 }
+/** @type {(l: number) => void} */
 function changerNiveau(l) {
   document
     .querySelectorAll('#rLvl button')

@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Calque « Navettes et train violet » de la carte : les liaisons tracées le long des routes et les arrêts
  * (navettes.js). Touchez une liaison ou un arrêt pour sa fiche. Dessiné une fois le réseau chargé ; le calque les
@@ -11,6 +12,7 @@ import { reseauOuNul } from './calcul.js';
 import { arretsNavettes, lignesNavettes, libelleArret } from './navettes.js';
 
 const RAYON_ARRET = 9;
+/** @type {import('../logique/reseau.js').Reseau | null} */
 let G = null;
 
 // Appelé au démarrage, une fois data.json lu (le réseau se construit à partir des pistes et remontées)
@@ -39,6 +41,7 @@ ecouter('fiche', id => {
   montrerPanneau(id);
 });
 
+/** @type {(id: string) => any} */
 const ficheLiaison = id => {
   const [u, v] = id.slice(3).split('-').map(Number);
   return html`<h3>Navette ou train violet</h3>
@@ -48,6 +51,7 @@ const ficheLiaison = id => {
     </p>`;
 };
 
+/** @type {(id: string) => any} */
 const ficheArret = id => {
   const n = Number(id.slice(4)),
     liens = lignesNavettes(G).filter(l => l.u === n || l.v === n);
@@ -59,6 +63,7 @@ const ficheArret = id => {
 };
 
 // tracé en points (x y x y …) vers un chemin SVG
+/** @type {(pts: number[]) => string} */
 function cheminTransport(pts) {
   let d = '';
   for (let i = 0; i < pts.length; i += 2) d += (i ? 'L' : 'M') + pts[i].toFixed(1) + ' ' + pts[i + 1].toFixed(1);

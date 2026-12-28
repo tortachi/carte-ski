@@ -124,6 +124,7 @@ Séries :
 - `mise-a-jour` : la nouvelle version attend, puis s'installe au bon moment ; bouton « Version » ;
 - `fonds` : fonds présents conformes à `tools/fonds.json`, archive sûre ;
 - `vendor` : `vendor/three.js` est bien fabriqué à partir du paquet three.js déclaré ;
+- `surveillance` : quand ouvrir, compléter ou fermer le ticket de panne du site ;
 - `veille-osm` : comparaison et rapport de la veille OSM, sur des données inventées.
 - `robot` : touche l'appli au hasard ; le hasard est rejouable. Un échec donne le numéro de la suite et les derniers
   gestes. Chercher plus loin : `ROBOT=12,13 GESTES=1000 npm run test:court -- tests/robot.test.mjs`.
@@ -140,12 +141,17 @@ Si Playwright ne trouve pas le navigateur de test (« Navigateur de test … abs
 `npm run controle-site` vérifie ce que les téléphones reçoivent vraiment de GitHub Pages : même version que le
 dépôt, tous les fichiers de `sw.js` présents (ceux du démarrage identiques au dépôt), démarrage dans Chromium
 sans erreur ni blocage de la CSP, puis redémarrage hors ligne une fois tout mis en cache. Météo et tuiles IGN en
-direct ne sont pas vérifiées. Code de sortie : 0 tout va bien, 1 problème, 2 contrôle impossible. Une tâche
-planifiée de Claude Code le lance chaque matin et ne prévient qu'en cas de problème.
+direct ne sont pas vérifiées. Code de sortie : 0 tout va bien, 1 problème, 2 contrôle impossible.
+
+Il tourne tout seul (`.github/workflows/surveillance.yml`) : après chaque publication et chaque mercredi matin. Après
+trois contrôles ratés de suite, un ticket « Site en ligne : problème détecté » est ouvert (`tools/surveillance.mjs`) ; il
+est complété si la panne dure et se ferme seul quand tout remarche. Contrôle impossible : pas de ticket, mais
+l'automatisation échoue et GitHub prévient par courriel. Une tâche planifiée de Claude Code fait aussi le contrôle
+chaque matin et ne prévient qu'en cas de problème.
 
 ### Types (TypeScript)
 
-`npm run types` vérifie tout `js/` (`jsconfig.json`) : 0 erreur. `vendor/three.js` (fichier généré par `tools/vendor.mjs`) porte `// @ts-nocheck` : ses types ne sont pas vérifiés. Pour les éléments du DOM, un cast `/** @type {any} */` ne se met que sur l'expression, pas sur ce qui suit ; une liste de nœuds se type entière (`/** @type {NodeListOf<any>} */`).
+`npm run types` vérifie tout `js/` (`jsconfig.json`) : 0 erreur. `js/base`, `js/logique`, `js/gps` et `js/trajet` commencent par `// @ts-check`. Dans `js/gps` et `js/trajet`, le test `code` refuse en plus toute valeur de type inconnu (`noImplicitAny`) : position, étape de trajet, réseau et guidage ont un type nommé (`js/etat.js`, `js/trajet/etapes.js`, `js/trajet/trace.js`). `vendor/three.js` (fichier généré par `tools/vendor.mjs`) porte `// @ts-nocheck` : ses types ne sont pas vérifiés. Pour les éléments du DOM, un cast `/** @type {any} */` ne se met que sur l'expression, pas sur ce qui suit ; une liste de nœuds se type entière (`/** @type {NodeListOf<any>} */`).
 
 ## Dépendances
 

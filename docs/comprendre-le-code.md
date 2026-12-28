@@ -172,6 +172,6 @@ gabarit `html` ou un `brut('…')` (texte fixe écrit dans le code). Voir aussi 
 
 ## Types
 
-`js/base/` et `js/logique/` commencent par `// @ts-check` et décrivent leurs données en commentaires JSDoc
+`js/base/`, `js/logique/`, `js/gps/` et `js/trajet/` commencent par `// @ts-check` et décrivent leurs données en commentaires JSDoc
 (`@typedef Piste`, `@param {Reseau} G`…). `npm run types` les fait vérifier par TypeScript : un champ mal
 nommé ou un paramètre oublié est signalé, sans changer le code ni ajouter de compilation.

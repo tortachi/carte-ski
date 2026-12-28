@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Écran « Aller à… » : calcul et affichage du trajet trouvé, avec ses variantes et avertissements.
  */
@@ -29,6 +30,11 @@ import { changerDernierTrajet, effacerTrajet, montrerTrajet } from './trace.js';
 import { marqueEtape, ouverturesTrajetHTML, secoursSansTrajet } from '../ouvertures/trajet-ouvertures.js';
 // opt.ski : trajet à skis demandé depuis le résultat (bouton « Voir le trajet à skis »)
 // Départ et arrivée choisis, en nœuds du réseau ; null (et l'explication affichée) s'ils ne conviennent pas
+/** @typedef {import('./etapes.js').Reseau} Reseau */
+/** @typedef {import('./etapes.js').Trajet} Trajet */
+/** @typedef {import('./etapes.js').Etape} Etape */
+/** Variante demandée : à skis, avec navettes et train ; repli : revenir au trajet normal si elle n'existe plus. @typedef {{ ski?: boolean, bus?: boolean, repli?: boolean }} Variante */
+/** @type {(G: Reseau, out: HTMLElement) => { src: number[], dst: number[] } | null} */
 function extremitesTrajet(G, out) {
   const fv = $('#rFrom').value,
     tv = $('#rTo').value;
@@ -69,6 +75,7 @@ function extremitesTrajet(G, out) {
   return { src, dst };
 }
 // Le trajet à skis, proposé à côté du plus rapide quand celui-ci prend la navette ou le train
+/** @type {(G: Reseau, R: Trajet, S: import('./etapes.js').Resume, src: number[], dst: number[], dep: number, lvl: number, ski: boolean) => any} */
 function autreTrajet(G, R, S, src, dst, dep, lvl, ski) {
   // Le plus rapide est parfois tout en navette ou en train, même en pleine journée de ski : on montre aussi
   // le trajet à skis, que la plupart des skieurs préfèrent, avec son temps, pour choisir en connaissance de cause.
@@ -92,6 +99,7 @@ function autreTrajet(G, R, S, src, dst, dep, lvl, ski) {
   return '';
 }
 // Avertissement si le retour vers la maison depuis l'arrivée dépasse le niveau choisi
+/** @type {(G: Reseau, dst: number[], lvl: number, demain: boolean) => any} */
 function avertissementTrajet(G, dst, lvl, demain) {
   const rl = $('#rTo').value === 'home:' ? 1 : Math.min(...dst.map(n => niveauRetour(G, n, demain)));
   return rl > lvl
@@ -101,7 +109,9 @@ function avertissementTrajet(G, dst, lvl, demain) {
     : '';
 }
 // Résultat du calcul : durée, chiffres, étapes
+/** @type {(G: Reseau, R: Trajet, S: import('./etapes.js').Resume, src: number[], dst: number[], dep: number, lvl: number, ski: boolean, opt: import('./calcul.js').OptionsTrajet) => any} */
 function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
+  /** @type {(s: Etape) => any} */
   const ico = s => {
     if (s.kind === 'l') return html`<span class="ic2 bg-head">${s.up ? '↑' : '↓'}</span>`;
     if (s.kind === 'bus') return brut('<span class="bg-bus ic2">Bus</span>');
@@ -149,14 +159,17 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
 // numéro du dernier calcul lancé : un calcul plus ancien qui finit après lui n'écrit plus à l'écran
 let seqCalcul = 0;
 // variante affichée (à skis, ou avec navette) et ce qui la rend valable : un recalcul automatique la garde
+/** @type {{ cle: string, opt: Variante | null }} */
 let variante = { cle: '', opt: null };
 const cleVariante = () => [$('#rFrom').value, $('#rTo').value, REGLAGES.nobus, REGLAGES.mode].join('|');
 // renvoie true si un trajet est affiché (sinon, dernierTrajet est encore celui d'avant)
+/** @type {(opt?: Variante) => Promise<boolean | undefined>} */
 export async function calculerTrajet(opt) {
   const seq = ++seqCalcul;
   const ski = !!(opt && opt.ski === true),
     // « Voir ce trajet » de la carte de secours (remontées fermées) : navettes et train permis cette fois
     bus = !ski && !!(opt && opt.bus === true),
+    /** @type {import('./calcul.js').OptionsTrajet} */
     optCalcul = ski ? { noBus: true } : bus ? { noBus: false } : {};
   variante = { cle: cleVariante(), opt: ski ? { ski } : bus ? { bus } : null };
   const out = $('#rOut');
@@ -216,7 +229,7 @@ ecouter('trajet-change', () => {
 // carte de secours (js/ouvertures/trajet-ouvertures.js) : trajet avec navette ou train, ou écran SOS
 // Résultat du trajet : clic sur les variantes (posé une fois par initialiserResultat(), appelée par js/main.js)
 export function initialiserResultat() {
-  $('#rOut').addEventListener('click', e => {
+  $('#rOut').addEventListener('click', (/** @type {any} */ e) => {
     const b = e.target.closest('[data-ouvtr]');
     if (!b) return;
     if (b.dataset.ouvtr === 'bus') calculerTrajet({ bus: true });

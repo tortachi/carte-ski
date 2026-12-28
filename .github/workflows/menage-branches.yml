@@ -1,0 +1,52 @@
+# Supprime les branches dont tout le contenu est déjà dans main. À lancer à la main : onglet Actions ›
+# « Ménage des branches » › Run workflow. Sans cocher « Supprimer », la liste est seulement affichée.
+#
+# Jamais touchées : main, etat (lue par l'appli), les branches d'une pull request ouverte, et celles qui ont
+# encore des commits absents de main. Le résumé garde le numéro de commit de chaque branche supprimée : pour en
+# refaire une, « git push origin NUMERO:refs/heads/NOM ».
+name: Ménage des branches
+on:
+  workflow_dispatch:
+    inputs:
+      supprimer:
+        description: Supprimer (sinon, afficher seulement la liste)
+        type: boolean
+        default: false
+permissions:
+  contents: write
+  pull-requests: read
+concurrency: menage-branches
+jobs:
+  menage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Branches déjà fusionnées
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUPPRIMER: ${{ inputs.supprimer }}
+        run: |
+          set -euo pipefail
+          gh pr list --state open --limit 200 --json headRefName --jq '.[].headRefName' > ouvertes.txt
+          printf 'main\netat\n' >> ouvertes.txt
+          n=0
+          {
+            [ "$SUPPRIMER" = true ] && echo '### Branches supprimées' || echo '### Branches à supprimer (rien n’a été fait)'
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+          while read -r sha branche; do
+            grep -qxF -- "$branche" ouvertes.txt && continue
+            # « lease » : la suppression est refusée si quelqu'un a poussé sur la branche entre-temps
+            if [ "$SUPPRIMER" = true ] &&
+              ! git push --force-with-lease="refs/heads/$branche:$sha" origin ":refs/heads/$branche"; then
+              echo "::warning::$branche n'a pas été supprimée"
+              continue
+            fi
+            echo "- \`$branche\` ($sha)" >> "$GITHUB_STEP_SUMMARY"
+            n=$((n + 1))
+          done < <(git for-each-ref --merged=origin/main --format='%(objectname) %(refname:lstrip=3)' refs/remotes/origin | grep -v ' HEAD$')
+          echo "$n branche(s)." | tee -a "$GITHUB_STEP_SUMMARY"

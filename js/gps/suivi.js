@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * GPS : position sur la carte, enregistrement de la trace du jour (par lots), écran allumé.
  */
@@ -44,9 +45,11 @@ import {
 export const AIDE_GPS = EST_IOS
   ? "Réglages › Confidentialité et sécurité › Service de localisation › Sites web Safari : « Lorsque l'app est active »"
   : 'les réglages du navigateur, rubrique Autorisations du site › Position';
-export let suiviGps = null,
-  ENREGISTREMENT = false,
-  verrouEcran = null,
+/** @type {number | null} */
+export let suiviGps = null;
+/** @type {any} */
+export let verrouEcran = null;
+export let ENREGISTREMENT = false,
   premiereFix = true,
   GPS_REFUSE = false,
   GPS_QUALITE = qualifierPositionGps(null, Date.now()),
@@ -69,9 +72,11 @@ export function dessinerPosition() {
   if (VUE_3D && VUE_3D.me) VUE_3D.me(MA_POSITION.x, MA_POSITION.y);
 }
 // GPS en précision maximale, ou allégé à l'immobilité (carte ouverte, sans enregistrement ni guidage)
+/** @type {[number, number] | null} */
+let dernierPointFixe = null;
 let precisionAllegee = false,
-  dernierPointFixe = null,
   dernierDeplacement = 0;
+/** @type {(e: GeolocationPositionError) => void} */
 function erreurGps(e) {
   if (e.code === 1) {
     GPS_REFUSE = true;
@@ -94,6 +99,7 @@ function erreurGps(e) {
   signaler('position');
 }
 // (re)lance la surveillance : précise, ou allégée (une position plus ancienne est acceptée)
+/** @type {(precise: boolean) => void} */
 function regler(precise) {
   if (suiviGps !== null) navigator.geolocation.clearWatch(suiviGps);
   suiviGps = navigator.geolocation.watchPosition(nouvellePosition, erreurGps, {
@@ -112,6 +118,7 @@ export function gpsPourSecours() {
   if (precisionAllegee) regler(true);
 }
 // après deux minutes sans bouger de plus de 15 m : allégée ; au premier déplacement : précise
+/** @type {(x: number, y: number) => void} */
 function suivreMouvement(x, y) {
   const now = Date.now(),
     immobile = !!dernierPointFixe && Math.hypot(x - dernierPointFixe[0], y - dernierPointFixe[1]) <= 15;
@@ -147,6 +154,7 @@ export function arreterGps() {
   changerMA_POSITION(null);
   dessinerPosition();
 }
+/** @type {(pos: GeolocationPosition) => void} */
 function nouvellePosition(pos) {
   GPS_REFUSE = false;
   const c = pos.coords;
@@ -238,6 +246,7 @@ export function majBoutonsTrace() {
   m.textContent = ENREGISTREMENT ? '■ Arrêter la trace' : '● Trace';
   m.setAttribute('aria-pressed', String(ENREGISTREMENT));
 }
+/** @type {(resumed?: boolean) => Promise<void>} */
 export async function demarrerEnregistrement(resumed) {
   demarrerGps();
   ENREGISTREMENT = true;
@@ -311,8 +320,11 @@ ecouter('ecran', pv => {
 });
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+/** @type {(v: boolean) => void} */
 export const changerENREGISTREMENT = v => (ENREGISTREMENT = v);
+/** @type {(v: number | null) => void} */
 export const changerSuiviGps = v => (suiviGps = v);
+/** @type {(v: boolean) => void} */
 export const changerGPS_REFUSE = v => (GPS_REFUSE = v);
 // toucher le point bleu de la carte ouvre la fiche « Ma position »
 ecouter('fiche', id => id === 'me' && ficheMaPosition());

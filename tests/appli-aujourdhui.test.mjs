@@ -191,20 +191,58 @@ test('Séjour : une seule rangée de chiffres, suivi GPS masqué hors enregistre
   assert.deepEqual(r, { tuiles: 4 });
 });
 
-test('Prêt à partir : affiché la semaine avant le séjour seulement', async () => {
+test('Prêt à partir : dès maintenant l’essentiel, tout la dernière semaine, rien pendant le séjour', async () => {
   const vu = async date => {
     const { page: p, errors: errs } = await openApp(browser, server.url, { date });
     const r = await p.evaluate(() => {
       afficherEcran('vToday');
-      return { liste: !!$('#tdReady'), install: /Installer la carte/.test($('#tdTop').textContent) };
+      return {
+        liste: !!$('#tdReady'),
+        ouverte: !!$('#tdReady') && $('#tdReady').open !== false,
+        lignes: [...document.querySelectorAll('#tdReady .rdy')].map(li => li.id || 'info'),
+        install: /Installer la carte/.test($('#tdTop').textContent)
+      };
     });
     assert.deepEqual(errs, []);
     await p.close();
     return r;
   };
-  assert.deepEqual(await vu('2027-03-15T19:00:00+01:00'), { liste: true, install: false }); // J-5 : la ligne remplace la carte « Installer »
-  assert.equal((await vu('2027-03-05T19:00:00+01:00')).liste, false); // J-15
+  // J-5 : la ligne remplace la carte « Installer »
+  assert.deepEqual(await vu('2027-03-15T19:00:00+01:00'), {
+    liste: true,
+    ouverte: true,
+    lignes: ['rdyInst', 'rdyOff', 'rdyGps', 'rdyWx', 'rdyBk', 'info'],
+    install: false
+  });
+  // des semaines avant : météo et sauvegarde n'auraient pas de sens
+  assert.deepEqual(await vu('2026-12-28T19:00:00+01:00'), {
+    liste: true,
+    ouverte: true,
+    lignes: ['rdyInst', 'rdyOff', 'rdyGps'],
+    install: false
+  });
   assert.equal((await vu('2027-03-22T10:30:00+01:00')).liste, false); // pendant le séjour
+});
+
+test('Prêt à partir : des semaines avant, la carte se replie et reste comme on la laisse', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url, { date: '2026-12-28T19:00:00+01:00' });
+  const r = await p.evaluate(async () => {
+    localStorage.setItem('tvi3.instOk', 'true');
+    localStorage.setItem('tvi3.gpsOk', '1');
+    afficherEcran('vToday');
+    const etat = () => ({ ouverte: $('#tdReady').open, texte: $('#rdyN').textContent });
+    await new Promise(ok => setTimeout(ok, 500));
+    const avant = etat();
+    $('#tdReady').open = false;
+    afficherAujourdhui();
+    await new Promise(ok => setTimeout(ok, 500));
+    return { avant, apres: etat() };
+  });
+  assert.match(r.avant.texte, /^\d sur 3 prêts\.$|^Tout est prêt\.$/);
+  assert.equal(r.avant.ouverte, r.avant.texte !== 'Tout est prêt.');
+  assert.equal(r.apres.ouverte, false); // refermée à la main : un nouvel affichage ne la rouvre pas
+  assert.deepEqual(errs, []);
+  await p.close();
 });
 
 test('mode essai : l’appli se croit au jour choisi, puis tout redevient comme avant', async () => {

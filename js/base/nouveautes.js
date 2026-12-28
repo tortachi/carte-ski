@@ -18,6 +18,12 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-28',
+    points: [
+      'Aujourd’hui : « Prêt à partir ? » s’affiche dès maintenant, pour installer l’appli, télécharger la carte et tester le GPS avant le départ.'
+    ]
+  },
+  {
     jour: '2026-12-24',
     points: [
       'SOS : le numéro des secours des pistes de Val d’Isère est ajouté, à côté de celui de Tignes.',

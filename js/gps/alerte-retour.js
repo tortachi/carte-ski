@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Alerte de retour : prévient quand il est temps de rentrer (son, vibration, bandeau).
  */
@@ -13,8 +14,10 @@ import { dernierDepart, niveauRetour, noeudsDuLieu, reseauOuNul } from '../traje
 import { changerDepart, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
 import { suiviGps } from './suivi.js';
 /* ================= Alerte retour automatique ================= */
-let derniereVerifRetour = 0,
-  alertesDonnees = {};
+let derniereVerifRetour = 0;
+/** @type {Record<string, 1>} */
+const alertesDonnees = {};
+/** @type {(force?: boolean) => Promise<void>} */
 export async function verifierRetour(force) {
   if (!GPS_DISPONIBLE) return;
   const now = minutesMaintenant();
@@ -44,6 +47,7 @@ export async function verifierRetour(force) {
     return;
   }
   derniereVerifRetour = Date.now();
+  /** @type {(texte: string, classe: string) => void} */
   const afficher = (texte, classe) => {
     p.textContent = texte;
     p.className = 'retpill ' + classe;
@@ -68,6 +72,7 @@ export async function verifierRetour(force) {
   const { texte, classe, reste, limite } = pastilleRetour(D, now, age);
   afficher(texte, classe);
   // une seule alerte même si l'appli est ouverte tard (à 10 min, les seuils 30 et 15 min sont passés tous les deux)
+  /** @type {(th: number) => string} */
   const cleAlerte = th => [aujourdhui(), limite, th].join('|'),
     due = [30, 15].filter(th => reste !== null && reste <= th && !alertesDonnees[cleAlerte(th)]);
   if (due.length) {
@@ -78,6 +83,7 @@ export async function verifierRetour(force) {
 /* Alerte qui reste à l'écran jusqu'à « Compris » (un message de 3 s passe inaperçu sur les pistes),
  * avec un bip et une vibration quand le téléphone le permet. Limite d'une page web : l'appli doit être
  * ouverte, GPS allumé. iPhone : pas de vibration, et le bip se tait si le téléphone est en silencieux. */
+/** @type {(left: number, txt: string) => void} */
 export function alerteRetour(left, txt) {
   $('#retAT').textContent = `Plus que ${left} min pour repartir vers la maison`;
   $('#retAS').textContent = txt;
@@ -88,6 +94,7 @@ export function alerteRetour(left, txt) {
   bip();
 }
 // le son n'est permis qu'après un geste de l'utilisateur : on prépare l'audio au premier appui
+/** @type {AudioContext | null} */
 let AUDIO = null;
 document.addEventListener(
   'pointerdown',
@@ -131,6 +138,7 @@ ecouter('gps-arret', () => {
 });
 // Formulaire « Aller à… » rempli pour rentrer. Position perdue ou trop imprécise : le trajet part de la dernière
 // position précise connue, au lieu d'attendre le GPS (aussi pour « Créer le trajet retour », aujourdhui/ecran.js).
+/** @type {(depart: number) => void} */
 export function preparerRetour(depart) {
   const age = DERNIERE_PRECISE && agePosition(DERNIERE_PRECISE, Date.now()),
     perdue = !positionFiable(MA_POSITION) && age && !age.perimee && DERNIERE_PRECISE,

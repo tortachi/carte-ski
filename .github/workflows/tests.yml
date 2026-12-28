@@ -111,3 +111,10 @@ jobs:
     steps:
       - id: deploiement
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  # Le site publié marche-t-il vraiment ? Sinon, un ticket est ouvert (voir surveillance.yml)
+  surveillance:
+    needs: publication
+    uses: ./.github/workflows/surveillance.yml
+    permissions:
+      contents: read
+      issues: write

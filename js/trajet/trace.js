@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Trajet sur la carte : ligne orange, flèches, bandeau et liste des étapes.
  */
@@ -10,10 +11,33 @@ import { afficherEcran } from '../ecrans/navigation.js';
 import { REGLAGES, VUE_3D } from '../etat.js';
 import { masquerSoleil } from '../meteo/soleil-neige.js';
 import { traceNavette } from './navettes.js';
+/** @typedef {import('./etapes.js').Etape} Etape */
+/** @typedef {import('./etapes.js').Resume} Resume */
+/** @typedef {import('./etapes.js').Reseau} Reseau */
+/** @typedef {import('./etapes.js').Trajet} Trajet */
+/** Tracé continu [x0, y0, x1, y1…] ; bus : navette ou train, dessiné en pointillés. @typedef {number[] & { bus?: boolean }} Segment */
+/** Pastille posée sur la carte. @typedef {{ x: number, y: number, t: string, c?: string, tc?: string }} Marque */
+/** Étape affichée : celle d'un trajet, ou celle d'un planning (heure h, précision sub). @typedef {Partial<Etape> & { h?: string, sub?: string }} EtapeVue */
+/**
+ * Trajet affiché sur la carte, avec son bandeau.
+ * @typedef {object} VueTrajet
+ * @property {string} title
+ * @property {string} [sub]
+ * @property {Segment[]} segs
+ * @property {EtapeVue[]} steps
+ * @property {boolean} [num] étapes numérotées, sur la carte et dans la liste
+ * @property {Marque[]} [marks]
+ */
+/**
+ * Dernier trajet calculé : réseau, résultat, résumé, arrivée, niveau maximal, à skis seulement.
+ * @typedef {{ G: Reseau, R: Trajet, S: Resume, dst: number[], maxr: number, ski?: boolean }} TrajetCalcule
+ */
+/** @type {(L: { G: Reseau, R: Trajet }) => Segment[]} */
 export function coordonneesTrajet(L) {
   const { G, R } = L;
+  /** @type {Segment[]} */
   const segs = [];
-  /** @type {any} */
+  /** @type {Segment} */
   let cur = [];
   for (const j of R.path) {
     const a = G.fr[j],
@@ -34,7 +58,9 @@ export function coordonneesTrajet(L) {
   if (cur.length) segs.push(cur);
   return segs;
 }
+/** @type {{ segs: Segment[], marks: Marque[] } | null} */
 export let TRAJET = null;
+/** @type {(segs: Segment[], marks?: Marque[]) => void} */
 export function dessinerTrajet(segs, marks) {
   TRAJET = { segs, marks: marks || [] };
   const d = cheminSvg(segs.filter(s => !s.bus)),
@@ -94,7 +120,9 @@ function dessinerFleches() {
   g.innerHTML = html`${h}`;
   ajusterIcones();
 }
+/** @type {VueTrajet | null} */
 export let VUE_TRAJET = null;
+/** @type {(s: EtapeVue) => number} */
 const distanceEtape = s => {
   const p = s.pts || [];
   let L = 0;
@@ -102,6 +130,7 @@ const distanceEtape = s => {
   return L * 10;
 };
 // [couleur, texte, classe de couleur] de la pastille d'une étape
+/** @type {(s: EtapeVue) => string[]} */
 const iconeEtape = s => {
   if (s.kind === 'l') return ['var(--head)', s.up ? '↑' : '↓', 'bg-head'];
   if (s.kind === 'bus') return ['#6d8b74', 'Bus', 'bg-bus'];
@@ -111,14 +140,17 @@ const iconeEtape = s => {
   return [CSS_COULEUR[s.c] || '#888', '', CSS_COULEUR[s.c] ? 'k-' + s.c : 'k-x'];
 };
 // petite ligne sous le nom d'une étape : couleur et longueur d'une piste, longueur d'une remontée, ou précision
+/** @type {(s: EtapeVue, kmv: number) => any} */
 const detailEtape = (s, kmv) => {
   if (s.kind === 'p' && s.c) return html`<small>${NOM_COULEUR[s.c]}${kmv ? ' · ' + distanceTexte(kmv) : ''}</small>`;
   if (s.kind === 'l' && kmv) return html`<small>${distanceTexte(kmv)}</small>`;
   if (s.sub) return html`<small>${s.sub}</small>`;
   return '';
 };
+/** @type {(o: VueTrajet) => void} */
 export function afficherTrajet(o) {
   VUE_TRAJET = o;
+  /** @type {Marque[]} */
   const marks = [...(o.marks || [])];
   if (o.num) {
     o.steps.forEach((s, i) => {
@@ -185,9 +217,13 @@ export function effacerTrajet() {
 }
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+/** @type {(v: typeof TRAJET) => void} */
 export const changerTRAJET = v => (TRAJET = v);
+/** @type {(v: typeof VUE_TRAJET) => void} */
 export const changerVUE_TRAJET = v => (VUE_TRAJET = v);
+/** @type {TrajetCalcule | null} */
 export let dernierTrajet = null;
+/** @type {(v: typeof dernierTrajet) => void} */
 export const changerDernierTrajet = v => (dernierTrajet = v);
 ecouter('carte-bougee', dessinerFleches);
 // Trajet sur la carte : bandeau des étapes (posé une fois par initialiserTrace(), appelée par js/main.js)
@@ -199,7 +235,7 @@ export function initialiserTrace() {
     // juste sous le bandeau, dont la hauteur dépend du texte et de la largeur de l'écran (mesurée après « Masquer », plus large)
     $('#rSteps').style.top = b.offsetTop + b.offsetHeight + 6 + 'px';
   };
-  $('#rSteps').addEventListener('click', e => {
+  $('#rSteps').addEventListener('click', (/** @type {any} */ e) => {
     const li = e.target.closest('[data-st]');
     if (!li || !VUE_TRAJET) return;
     const s = VUE_TRAJET.steps[+li.dataset.st];

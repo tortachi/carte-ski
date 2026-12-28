@@ -190,9 +190,28 @@ test('types : js/base et js/logique sans erreur de type (TypeScript, jsconfig.js
   assert.equal(sortie, '');
 });
 
-test('types : chaque fichier de js/base et js/logique commence par // @ts-check', () => {
+// GPS et trajets : en plus, aucune valeur sans type connu. Une position, une étape ou un réseau sans type (« any »)
+// laisserait passer une faute de frappe sur leurs propriétés, là où une erreur se paie sur les pistes.
+test('types : js/gps et js/trajet sans valeur de type inconnu (noImplicitAny)', () => {
+  const tsc = join(ROOT, 'node_modules/typescript/bin/tsc');
+  let sortie = '';
+  try {
+    execFileSync(process.execPath, [tsc, '-p', join(ROOT, 'jsconfig.json'), '--noImplicitAny'], {
+      encoding: 'utf8',
+      maxBuffer: 1e8
+    });
+  } catch (e) {
+    sortie = e.stdout || String(e);
+  }
+  assert.deepEqual(
+    sortie.split('\n').filter(l => /^js\/(gps|trajet)\//.test(l)),
+    []
+  );
+});
+
+test('types : js/base, js/logique, js/gps et js/trajet commencent par // @ts-check', () => {
   const sans = files
-    .filter(f => /^js\/(base|logique)\//.test(f))
+    .filter(f => /^js\/(base|logique|gps|trajet)\//.test(f))
     .filter(f => !readFileSync(join(ROOT, f), 'utf8').startsWith('// @ts-check'));
   assert.deepEqual(sans, []);
 });
