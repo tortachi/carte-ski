@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Rendez-vous à deux : lieu et heure, lien à partager.
  */
@@ -32,6 +33,8 @@ import { positionFiable } from '../logique/gps.js';
 import { changerDepart, choisirLieuDepuis, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
 /* ================= Rendez-vous à deux ================= */
+/** Rendez-vous : lieu (id, nom, position sur la carte), heure « 12:30 » et jour AAAA-MM-JJ. @typedef {{ id: string, n: string, x: number, y: number, t: string, d: string }} RendezVous */
+/** @type {(r: any) => boolean} */
 const rendezVousValide = r =>
   !!r &&
   typeof r.id === 'string' &&
@@ -40,19 +43,23 @@ const rendezVousValide = r =>
   estHeure(r.t) &&
   estJour(r.d) &&
   typeof r.n === 'string';
-export let RENDEZ_VOUS = lire('tvi3.rdv', null),
-  rendezVousEnAttente = null;
+/** @type {RendezVous | null} */
+export let RENDEZ_VOUS = lire('tvi3.rdv', null);
+/** Lieu choisi, avant l'heure. @type {{ id: string, x: number, y: number } | null} */
+export let rendezVousEnAttente = null;
 if (!rendezVousValide(RENDEZ_VOUS)) RENDEZ_VOUS = null;
 export const rendezVousAVenir = () =>
   RENDEZ_VOUS &&
   (RENDEZ_VOUS.d > aujourdhui() ||
     (RENDEZ_VOUS.d === aujourdhui() && enMinutes(RENDEZ_VOUS.t) + 60 > minutesMaintenant()));
+/** @type {(d: string) => string} */
 export const nomDuJour = d =>
   d === aujourdhui()
     ? "aujourd'hui"
     : d === demain()
       ? 'demain'
       : new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+/** @type {(id: string) => void} */
 export function ouvrirRendezVous(id) {
   const it = id === 'me' ? MA_POSITION && { n: 'Ma position', x: MA_POSITION.x, y: MA_POSITION.y } : trouverElement(id);
   if (!it) return;
@@ -72,10 +79,12 @@ function choixHeureRendezVous() {
   $('#rdvWhen').hidden = !on;
   $('#rdvGo').textContent = on ? 'Enregistrer et envoyer' : 'Envoyer le lieu';
 }
+/** @type {(r: RendezVous) => string} */
 function lienRendezVous(r) {
   const [lo, la] = deprojeter(r.x, r.y);
   return `${location.origin}${location.pathname}?pt=${la.toFixed(5)},${lo.toFixed(5)}&n=${encodeURIComponent(r.n)}&rdv=${r.t}&d=${r.d}`;
 }
+/** @type {(r: RendezVous) => Promise<void>} */
 async function partagerRendezVous(r) {
   const text = `Rendez-vous ${nomDuJour(r.d)} à ${r.t.replace(':', 'h')} : ${r.n}`,
     url = lienRendezVous(r);
@@ -123,6 +132,7 @@ export function lireRendezVousRecu() {
     ecrire('tvi3.rdv', RENDEZ_VOUS);
   } catch (e) {}
 }
+/** @type {RendezVous | null} */
 export let rendezVousRecu = null; // rendez-vous reçu par lien, en attente de confirmation
 export function demanderRendezVous() {
   if (!rendezVousRecu) return;
@@ -153,7 +163,7 @@ export async function calculerRendezVous() {
     o.innerHTML = brut('<p><b>Vous y êtes.</b></p>');
     return;
   }
-  const ok = m => {
+  const ok = (/** @type {number} */ m) => {
     const R = dijkstra(G, src, dst, m, REGLAGES.lvl);
     return R && m + R.t / 60 <= T;
   };
@@ -198,6 +208,7 @@ export function carteRendezVous() {
     <button class="rdvx" data-tact="rdvdel" aria-label="Supprimer le rendez-vous">✕</button>
   </div>`;
 }
+/** @type {(a: string) => void} */
 export function actionRendezVous(a) {
   if (!RENDEZ_VOUS) return;
   if (a === 'rdvsh') partagerRendezVous(RENDEZ_VOUS);
@@ -230,7 +241,7 @@ export function initialiserRendezVous() {
     choixHeureRendezVous();
     if ($('#rdvOn').checked) $('#rdvT').focus();
   };
-  $('#fRdv').addEventListener('submit', e => {
+  $('#fRdv').addEventListener('submit', (/** @type {Event} */ e) => {
     e.preventDefault();
     if (!rendezVousEnAttente) return;
     if (!$('#rdvOn').checked) {

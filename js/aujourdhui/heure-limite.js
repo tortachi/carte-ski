@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * « Rentrer à la maison » : l'heure limite pour rentrer depuis la dernière position connue, un seul bouton
  * pour créer le trajet retour, et la dernière descente idéale quand il est l'heure.
@@ -22,8 +23,10 @@ export const textePerimee = () =>
   `Votre dernière position date d'il y a ${dureeTexte(agePosition(positionConnue(), Date.now()).minutes * 60)} : trop ancienne pour calculer le retour.`;
 // la carte montre un calcul sans position actuelle : la première position reçue la refait
 let attendPosition = true;
+/** @typedef {NonNullable<ReturnType<typeof dernierDepart>>} HeureLimite */
 
 // « Partir avant 16:05 » : A = âge de la position utilisée, écrit quand elle n'est plus fraîche
+/** @type {(D: HeureLimite, A: ReturnType<typeof agePosition>) => string} */
 function heureLimiteHTML(D, A) {
   if (D.free)
     return html`<div class="res">
@@ -64,6 +67,7 @@ function heureLimiteHTML(D, A) {
   return html`${h}`;
 }
 // seule : carte à part (le matin, entre « Itinéraire » et la météo) ; sinon bloc dans la carte « Itinéraire »
+/** @type {(seule?: boolean) => string} */
 export function carteHeureLimite(seule) {
   const home = (VILLAGES.find(v => v[0] === REGLAGES.home) || VILLAGES[0])[1],
     m = minutesMaintenant(),
@@ -139,6 +143,7 @@ export async function calculerHeureLimite() {
   o.innerHTML = html`${heureLimiteHTML(D, A)}${A.vieille ? html`<div class="warn">Position relevée <b>il y a ${dureeTexte(A.minutes * 60)}</b>. Si vous avez bougé depuis, cette heure n'est plus bonne.</div>` : ''}`;
 }
 // L'essentiel du retour dans le titre de la carte « Rentrer à la maison », lisible même repliée
+/** @type {(D: HeureLimite | null) => void} */
 function resumeRetourMaison(D) {
   const el = $('#tdHomeSum');
   if (!el) return;

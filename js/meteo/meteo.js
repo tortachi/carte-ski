@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Météo Open-Meteo à trois altitudes : téléchargement, cache, valeurs heure par heure, alertes.
  */
@@ -7,18 +8,23 @@ import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui, demain, minutesMaintenant } from '../base/temps.js';
 
 /* ================= Météo (Open-Meteo, version installée) ================= */
+/** @type {[nom: string, lat: number, lon: number, alt: number][]} */
 export const POINTS_METEO = [
   ['Village · 1850 m', 45.4486, 6.979, 1850],
   ['Bellevarde · 2830 m', 45.4452, 6.9511, 2827],
   ['Grande Motte · 3450 m', 45.4136, 6.8746, 3456]
 ];
+/** Valeurs heure par heure demandées à Open-Meteo. @typedef {'temperature_2m'|'wind_speed_10m'|'wind_gusts_10m'|'cloud_cover'|'visibility'|'freezing_level_height'|'snowfall'|'weather_code'} ValeurMeteo */
+/** Prévision d'une altitude : heures et valeurs dans le même ordre ; _ix : rang de chaque heure, calculé une fois. @typedef {Record<ValeurMeteo, (number | null)[]> & { time: string[], _ix?: Map<string, number> }} HeuresMeteo */
+/** t : heure du téléchargement (ms) ; d : une prévision par point de POINTS_METEO. @typedef {{ t: number, d: HeuresMeteo[] }} Meteo */
+/** @type {(w: any) => boolean} */
 const meteoValide = w =>
   !!w &&
   isFinite(w.t) &&
   Array.isArray(w.d) &&
   w.d.length === 3 &&
   w.d.every(
-    h =>
+    (/** @type {any} */ h) =>
       h &&
       Array.isArray(h.time) &&
       [
@@ -32,8 +38,9 @@ const meteoValide = w =>
         'weather_code'
       ].every(k2 => Array.isArray(h[k2]))
   );
-export let METEO = null,
-  meteoEnCours = false,
+/** Dernière prévision reçue ou gardée. @type {Meteo | null} */
+export let METEO = null;
+export let meteoEnCours = false,
   echecMeteo = ''; // pourquoi le dernier téléchargement a échoué ('' : pas d'échec)
 // météo gardée de la dernière fois : relue au démarrage, une fois le stockage ouvert (js/demarrage.js)
 export function chargerMeteo() {
@@ -42,6 +49,7 @@ export function chargerMeteo() {
 }
 chargerMeteo();
 // Codes météo libelleTemps d'Open-Meteo : chaque libellé vaut pour les codes jusqu'à « max » (tableau trié)
+/** @type {[max: number, libelle: string][]} */
 const LIBELLES_TEMPS = [
   [0, 'Grand soleil'],
   [1, 'Peu nuageux'],
@@ -54,23 +62,27 @@ const LIBELLES_TEMPS = [
   [82, 'Averses'],
   [86, 'Averses de neige']
 ];
+/** @type {(c: number | null | undefined) => string} */
 export const libelleTemps = c => {
   if (c === null || c === undefined) return '';
   const l = LIBELLES_TEMPS.find(([max]) => c <= max);
   return l ? l[1] : 'Orage';
 };
 // Couverture nuageuse (%) en mots : mots[0] sous 25 %, mots[1] sous 55 %, mots[2] sous 85 %, sinon mots[3]
+/** @type {<T>(c: number, mots: T[]) => T} */
 export const ciel = (c, mots) => {
   if (c < 25) return mots[0];
   if (c < 55) return mots[1];
   return c < 85 ? mots[2] : mots[3];
 };
 // version courte de la bande heure par heure (seuils historiques : soleil < 25 %, nuages < 70 %)
+/** @type {(c: number | null) => string} */
 const cielCourt = c => {
   if (c === null) return '—';
   if (c < 25) return 'soleil';
   return c < 70 ? 'nuages' : 'couvert';
 };
+/** manual : demandé par le bouton (un échec est alors annoncé). @type {(manual?: boolean) => Promise<void>} */
 export async function telechargerMeteo(manual) {
   if (!EN_LIGNE_HTTPS || meteoEnCours) return;
   meteoEnCours = true;
@@ -82,7 +94,7 @@ export async function telechargerMeteo(manual) {
   try {
     // les trois altitudes en une seule requête : Open-Meteo accepte des listes de coordonnées et renvoie un
     // tableau de prévisions, dans le même ordre
-    const col = n => POINTS_METEO.map(p => p[n]).join(',');
+    const col = (/** @type {1 | 2 | 3} */ n) => POINTS_METEO.map(p => p[n]).join(',');
     const r = await fetch(
       `https://api.open-meteo.com/v1/forecast?latitude=${col(1)}&longitude=${col(2)}&elevation=${col(3)}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility,freezing_level_height,snowfall,weather_code&timezone=Europe%2FParis&forecast_days=7`,
       { signal: ab.signal }
@@ -109,10 +121,12 @@ export async function telechargerMeteo(manual) {
   afficherMeteo();
 }
 // bouton « Actualiser » de la carte Météo (absent quand la carte n'est pas affichée)
+/** @type {(t: string) => void} */
 const texteBoutonMeteo = t => {
   const b = $('#wxR');
   if (b) b.textContent = t;
 };
+/** Rang de cette heure dans la prévision, ou -1. @type {(h: HeuresMeteo, day: string, hour: number) => number} */
 const indexMeteo = (h, day, hour) => {
   if (!h._ix) {
     h._ix = new Map();
@@ -121,6 +135,7 @@ const indexMeteo = (h, day, hour) => {
   const i = h._ix.get(day + 'T' + String(hour).padStart(2, '0') + ':00');
   return i === undefined ? -1 : i;
 };
+/** Valeur au point i de POINTS_METEO, m minutes après minuit ; null si elle manque. @type {(i: number, v: ValeurMeteo, m: number, day?: string) => number | null} */
 export function valeurMeteo(i, v, m, day) {
   if (!METEO) return null;
   const h = METEO.d[i];

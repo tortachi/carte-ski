@@ -73,7 +73,11 @@ export function joursSejour() {
 /** @type {(d: string) => MeteoJour | null} */
 function meteoDuJour(d) {
   if (!METEO) return null;
-  const v = (/** @type {number} */ i, /** @type {string} */ k, /** @type {number} */ h) => valeurMeteo(i, k, h * 60, d);
+  const v = (
+    /** @type {number} */ i,
+    /** @type {import('../meteo/meteo.js').ValeurMeteo} */ k,
+    /** @type {number} */ h
+  ) => valeurMeteo(i, k, h * 60, d);
   if (v(1, 'temperature_2m', 12) === null) return null;
   const H = [9, 10, 11, 12, 13, 14, 15, 16],
     avg = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0) / a.length;

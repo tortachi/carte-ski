@@ -1,3 +1,4 @@
+// @ts-check
 /* ================= Mise à jour de l'appli (service worker, sw.js) =================
  * Une nouvelle version se télécharge en entier en arrière-plan puis attend (« waiting ») : si le réseau coupe,
  * la carte hors ligne reste intacte. Elle ne prend la main qu'à un moment sûr, choisi ici :
@@ -15,10 +16,12 @@ const SERVICE_WORKER = EN_LIGNE_HTTPS && 'serviceWorker' in navigator ? navigato
 // version qui gère la page : quand elle est remplacée par une autre, la page se recharge. Au tout premier
 // lancement, il n'y en a pas encore : cette première prise en main ne recharge pas (rien à remplacer).
 let swControleur = SERVICE_WORKER && SERVICE_WORKER.controller,
-  swEnregistrement = null,
   rechargementEnCours = false;
+/** @type {ServiceWorkerRegistration | null} */
+let swEnregistrement = null;
 // un rechargement ferait perdre le guidage, ou quitter l'écran SOS pendant l'appel aux secours
 const momentSensible = () => GUIDAGE || ENREGISTREMENT || $('#vSos').classList.contains('on');
+/** force : même pendant un guidage ou sur l'écran SOS (bouton « Version »). @type {(force?: boolean) => boolean} */
 function appliquerMiseAJour(force) {
   const w = swEnregistrement && swEnregistrement.waiting;
   if (!w || !SERVICE_WORKER.controller || (!force && momentSensible())) return false;
@@ -51,6 +54,7 @@ if (SERVICE_WORKER) {
  * le pourcentage, puis confirme que la carte marche hors ligne. Une mise à jour, elle, reste discrète. */
 const premierLancement = SERVICE_WORKER && !SERVICE_WORKER.controller;
 // progression du téléchargement : une ligne dans l'en-tête (pas de message flottant par-dessus l'appli)
+/** @type {(fait: number, total: number) => void} */
 function bandeauTelechargement(fait, total) {
   const el = $('#hstat');
   if (!el) return;
@@ -92,10 +96,14 @@ export function enregistrerServiceWorker() {
     });
 }
 // attend la fin du téléchargement d'une nouvelle version : le service worker en attente, ou null si elle a échoué
+/** @type {(reg: ServiceWorkerRegistration) => Promise<ServiceWorker | null>} */
 export const versionInstallee = reg => {
   if (reg.waiting) return Promise.resolve(reg.waiting);
+  /** @type {(w: ServiceWorker | null) => void} */
   let res;
+  /** @type {Promise<ServiceWorker | null>} */
   const done = new Promise(r => (res = r));
+  /** @type {(w: ServiceWorker | null) => void} */
   const watch = w =>
     w &&
     w.addEventListener('statechange', () => {
@@ -111,6 +119,7 @@ export const versionInstallee = reg => {
 };
 
 /* Bouton discret « Version … » en bas de Séjour */
+/** @type {(t: string) => string | null} */
 const versionDe = t => {
   const m = /ski-([0-9a-f]{10})/.exec(t || '');
   return m ? m[1] : null;
@@ -144,7 +153,7 @@ let versionOccupee = false;
 export async function chercherMiseAJour() {
   if (versionOccupee) return;
   const b = $('#verB'),
-    lab = t => {
+    lab = (/** @type {string} */ t) => {
       b.firstChild.textContent = t + ' ';
     };
   if (!SERVICE_WORKER) {
@@ -154,7 +163,7 @@ export async function chercherMiseAJour() {
   versionOccupee = true;
   b.classList.add('busy');
   lab('Recherche…');
-  const done = msg => {
+  const done = (/** @type {string} */ msg = '') => {
     versionOccupee = false;
     b.classList.remove('busy');
     lab('Version');
