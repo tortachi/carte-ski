@@ -23,7 +23,7 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Écran Aujourd'hui                            | `js/aujourdhui/ecran.js`, `cartes.js`                             |
 | Aller à… : formulaire, calcul, résultat      | `js/trajet/lieux.js`, `calcul.js`, `resultat.js`                  |
 | Dijkstra, réseau, soleil (sans page)         | `js/logique/`                                                     |
-| Chercher, Séjour, SOS, navigation            | `js/ecrans/`                                                      |
+| Chercher, Séjour, SOS, navigation            | `js/ecrans/` (mots cherchés : `mots-cles.js`)                      |
 | Fiche, calques, déplacement de la carte      | `js/carte/`                                                       |
 | Remontées fermées, vent                      | `js/ouvertures/`, `js/logique/ouvertures.js`, `tools/etat/`       |
 | Styles                                       | un fichier par partie dans `css/` (voir ci-dessous)               |

@@ -166,6 +166,8 @@ export function installerCalques(V) {
       com: 'vil',
       dab: 'vil',
       dae: 'vil',
+      stat: 'vil',
+      util: 'vil',
       park: 'park'
     },
     pf = o => (o.t === 'resto' ? (o.vil ? 'rvil' : 'resto') : FILTRE_3D[o.t] || null),

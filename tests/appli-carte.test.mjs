@@ -407,6 +407,49 @@ test('Chercher : mots dans le désordre, pluriel, synonymes ; le lieu choisi est
   await p.close();
 });
 
+test('Chercher : les mots d’urgence mènent à SOS, les autres pages et services se trouvent', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const chercher = mot =>
+    p.evaluate(m => {
+      afficherEcran('vList');
+      $('#q').value = m;
+      $('#q').dispatchEvent(new Event('input'));
+      return [...document.querySelectorAll('#list .item b')].map(b => b.textContent);
+    }, mot);
+  for (const mot of ['sos', 'urgence', 'avalanche', 'accident', 'secours', '112'])
+    assert.equal((await chercher(mot))[0], 'SOS et numéros d’urgence', mot);
+  assert.ok((await chercher('sos')).includes('SOS Pizza'));
+  await p.click('[data-info=vSos]');
+  assert.ok(await p.isVisible('#vSos a[href="tel:112"]'));
+  for (const [mot, id, visible] of [
+    ['météo', 'vToday', '#tdTop'],
+    ['réglages', 'sReg', '#sHome'],
+    ['sauvegarde', 'sBk', '#bkExp'],
+    ['mode essai', 'sSim', '#simGo'],
+    ['nouveautés', 'sNouv', '#nouvListe'],
+    ['traces', 'sJours', '#carnet']
+  ]) {
+    await chercher(mot);
+    await p.click(`[data-info=${id}]`);
+    assert.ok(await p.isVisible(visible), mot);
+  }
+  for (const [mot, nom] of [
+    ['boulangerie', 'Chevallot Val d’Isère centre'],
+    ['parking', 'Parking du Rosset'],
+    ['piscine', 'Le Lagon'],
+    ['office de tourisme', 'Maison de Tignes Le Lac'],
+    ['laverie', 'Laverie du Portillo']
+  ])
+    assert.ok((await chercher(mot)).includes(nom), mot);
+  assert.ok(!(await chercher('supermarché')).includes('Carmeline'), 'une boulangerie n’est pas un supermarché');
+  // en choisissant un départ, seuls des lieux sont proposés
+  await p.evaluate(() => document.querySelector('[data-chercher=from]').click());
+  await p.fill('#q', 'urgence');
+  assert.equal(await p.locator('[data-info]').count(), 0);
+  assert.deepEqual(errs, []);
+  await p.close();
+});
+
 test('santé, location et snowparks : calque, fiche, recherche et le plus proche', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const r = await p.evaluate(async () => {

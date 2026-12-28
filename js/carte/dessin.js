@@ -135,7 +135,7 @@ export function dessinerPoints() {
     if (o.t === 'serv') c += ' z3';
     else if (o.t === 'resto' && o.vil) c = 'poi-rvil z3';
     else if (o.t === 'banc' || o.t === 'abri' || o.t === 'pic') c += ' z3';
-    else if (['pique', 'sante', 'loc', 'com', 'dab', 'dae'].includes(o.t)) c += ' z3';
+    else if (['pique', 'sante', 'loc', 'com', 'dab', 'dae', 'stat', 'util'].includes(o.t)) c += ' z3';
     return groupePoint(o, c);
   })}${mesPoints.map(o => groupePoint(o, 'poi-mine'))}`;
   ajusterIcones();
