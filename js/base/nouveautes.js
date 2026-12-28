@@ -29,6 +29,7 @@ export const NOUVEAUTES = [
       'Chercher : « navette », « urgence », « météo » ou « sauvegarde » mènent à la bonne page de l’appli.',
       'Restaurants d’altitude : prix indicatif et bouton « Menu et prix » pour cinq d’entre eux ; Gigi laisse la place au Refuge de Solaise.',
       'Carte : le lieu choisi est entouré en orange.',
+      'Trace GPS : « Écran noir » économise la batterie et ignore les appuis dans la poche. Maintenez le bouton pour rallumer.',
       'Batterie : le suivi GPS, la trace, le guidage et l’alerte de retour demandent moins de travail au téléphone.'
     ]
   },

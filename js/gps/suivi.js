@@ -250,6 +250,7 @@ export function majBoutonsTrace() {
   const m = $('#trkMap');
   m.textContent = ENREGISTREMENT ? '■ Arrêter la trace' : '● Trace';
   m.setAttribute('aria-pressed', String(ENREGISTREMENT));
+  $('#noirBtn').hidden = !ENREGISTREMENT; // écran noir : gps/ecran-noir.js
 }
 /** @type {(resumed?: boolean) => Promise<void>} */
 export async function demarrerEnregistrement(resumed) {
@@ -264,7 +265,7 @@ export async function demarrerEnregistrement(resumed) {
       ? "Enregistrement GPS repris après la réouverture de l'appli"
       : REGLAGES.eco
         ? "Enregistrement démarré en économie de batterie : gardez l'écran allumé"
-        : "Enregistrement démarré : gardez l'écran allumé"
+        : "Enregistrement démarré : gardez l'écran allumé, ou touchez « Écran noir »"
   );
   signaler('trace-en-cours');
 }

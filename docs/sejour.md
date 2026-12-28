@@ -85,7 +85,9 @@ Les données restent sur le téléphone : pensez à l'export (Séjour › Sauveg
 
 ## Bon à savoir
 
-- Suivi GPS : l'écran doit rester allumé (limite de Safari sur iPhone). Prévoir une batterie externe.
+- Suivi GPS : l'écran doit rester allumé (limite de Safari sur iPhone). Le bouton **Écran noir**, affiché
+  pendant la trace, économise la batterie (surtout sur un écran OLED) et ignore les appuis dans la poche. Prévoir
+  quand même une batterie externe.
 - Météo : Open-Meteo, actualisée quand vous avez du réseau ; sinon la dernière prévision reste affichée.
 - Appli personnelle et non officielle. Mentions (sécurité, confidentialité, hébergeur) : Séjour › À propos.
 - Aperçu des liens partagés : `icons/og.jpg` (1200×630) et balises `og:` de `index.html`.

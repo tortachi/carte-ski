@@ -1,0 +1,86 @@
+// @ts-check
+/*
+ * Écran noir pendant l'enregistrement : l'écran doit rester allumé pour que le GPS suive la trace (limite d'une page
+ * web), mais un pixel noir ne consomme presque rien sur un écran OLED. Les appuis dans la poche ne font rien : il faut
+ * maintenir le bouton. L'alerte de retour, ou l'arrêt du GPS, rallume l'écran tout seul.
+ */
+import { ecouter } from '../base/evenements.js';
+import { $, dureeTexte, heureTexte } from '../base/outils.js';
+import { minutesMaintenant } from '../base/temps.js';
+import { DERNIERE_POSITION } from '../etat.js';
+import { ENREGISTREMENT } from './suivi.js';
+
+const MAINTIEN = 1500; // durée de l'appui qui rallume (ms) ; même durée que l'animation de css/ecran-noir.css
+const GPS_MUET = 120e3; // sans position depuis plus de 2 minutes : c'est écrit sur l'écran noir
+/** @type {ReturnType<typeof setInterval> | undefined} */
+let minuterieHeure;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let minuterieAppui;
+let couleurBarre = ''; // couleur de la barre du téléphone avant l'écran noir
+
+const ouvert = () => $('#noir').classList.contains('on');
+/** N'écrit que ce qui change. @type {(id: string, t: string) => void} */
+const ecrireTexte = (id, t) => {
+  if ($(id).textContent !== t) $(id).textContent = t;
+};
+function actualiser() {
+  const age = DERNIERE_POSITION ? Date.now() - DERNIERE_POSITION.t : Infinity,
+    retour = $('#retPill');
+  ecrireTexte('#noirHeure', heureTexte(minutesMaintenant()));
+  ecrireTexte(
+    '#noirEtat',
+    age <= GPS_MUET
+      ? 'Trace en cours'
+      : age === Infinity
+        ? '⚠ En attente du GPS'
+        : `⚠ Pas de GPS depuis ${dureeTexte(age / 1000)}`
+  );
+  ecrireTexte('#noirRetour', retour.hidden ? '' : retour.textContent);
+}
+function relacher() {
+  clearTimeout(minuterieAppui);
+  $('#noirX').classList.remove('appui');
+}
+export function ouvrirEcranNoir() {
+  if (!ENREGISTREMENT) return;
+  actualiser();
+  $('#noir').classList.add('on');
+}
+export const fermerEcranNoir = () => $('#noir').classList.remove('on');
+
+// Ouvert ou fermé par n'importe quel chemin (bouton, Échap, geste « retour ») : minuterie et barre du haut suivent
+/** @type {(on: boolean) => void} */
+function suivreOuverture(on) {
+  relacher();
+  clearInterval(minuterieHeure);
+  const barre = document.querySelector('meta[name="theme-color"]');
+  if (on) {
+    minuterieHeure = setInterval(actualiser, 10e3);
+    couleurBarre = barre.getAttribute('content');
+    barre.setAttribute('content', '#000000');
+  } else barre.setAttribute('content', couleurBarre);
+}
+ecouter('alerte-retour', fermerEcranNoir);
+ecouter('gps-arret', fermerEcranNoir);
+// Écran noir : boutons (posés une fois par initialiserEcranNoir(), appelée par js/main.js)
+export function initialiserEcranNoir() {
+  const x = $('#noirX');
+  $('#noirBtn').onclick = ouvrirEcranNoir;
+  x.addEventListener('pointerdown', () => {
+    relacher();
+    x.classList.add('appui');
+    minuterieAppui = setTimeout(fermerEcranNoir, MAINTIEN);
+  });
+  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) x.addEventListener(e, relacher);
+  // clavier ou lecteur d'écran : pas d'appui maintenu possible, et pas d'appui involontaire à craindre
+  x.addEventListener('click', (/** @type {MouseEvent} */ e) => e.detail === 0 && fermerEcranNoir());
+  // appui long : ni menu ni sélection de texte
+  $('#noir').addEventListener('contextmenu', (/** @type {Event} */ e) => e.preventDefault());
+  let avant = false;
+  new MutationObserver(() => {
+    if (avant !== ouvert()) suivreOuverture((avant = !avant));
+  }).observe($('#noir'), {
+    attributes: true,
+    attributeFilter: ['class']
+  });
+}
