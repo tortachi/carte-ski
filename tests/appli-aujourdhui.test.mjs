@@ -208,7 +208,7 @@ test('Prêt à partir : dès maintenant l’essentiel, tout la dernière semaine
     return r;
   };
   // J-5 : la ligne remplace la carte « Installer »
-  assert.deepEqual(await vu('2027-03-15T19:00:00+01:00'), {
+  assert.deepEqual(await vu('2027-03-10T19:00:00+01:00'), {
     liste: true,
     ouverte: true,
     lignes: ['rdyInst', 'rdyOff', 'rdyGps', 'rdyWx', 'rdyBk', 'info'],
@@ -222,6 +222,42 @@ test('Prêt à partir : dès maintenant l’essentiel, tout la dernière semaine
     install: false
   });
   assert.equal((await vu('2027-03-22T10:30:00+01:00')).liste, false); // pendant le séjour
+});
+
+test('sans dates choisies : l’appli les demande, puis s’en sert', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url, { sejour: null });
+  const r = await p.evaluate(() => {
+    afficherEcran('vToday');
+    return {
+      bouton: !!$('#tdDates'),
+      pret: [...document.querySelectorAll('#tdReady .rdy')].map(li => li.id),
+      retour: $('#tdItin').open,
+      compte: /J-|Jour \d/.test($('#tdTop').textContent)
+    };
+  });
+  assert.deepEqual(r, { bouton: true, pret: ['rdyInst', 'rdyOff', 'rdyGps'], retour: true, compte: false });
+  await p.click('#tdDates');
+  await p.waitForFunction(() => $('#sReg > details').open && $('#vMe').classList.contains('on'));
+  assert.equal(await p.evaluate(() => !!$('#planOut .vide')), true, 'planning : dates demandées');
+  // une seule date saisie : elle reste en place, sans erreur, en attendant l'autre
+  await p.fill('#sFrom', '2027-03-21');
+  await p.locator('#sFrom').dispatchEvent('change');
+  assert.deepEqual(await p.evaluate(() => [$('#sFrom').value, SEJOUR.aSaisir]), ['2027-03-21', true]);
+  await p.fill('#sTo', '2027-03-24');
+  await p.locator('#sTo').dispatchEvent('change');
+  const s = await p.evaluate(() => {
+    afficherEcran('vToday');
+    return [
+      SEJOUR.aSaisir,
+      $('#tdTop').textContent,
+      !!$('#tdDates'),
+      document.querySelectorAll('#planOut .plan').length
+    ];
+  });
+  assert.deepEqual([s[0], s[2], s[3]], [false, false, 4]);
+  assert.match(s[1], /Jour 2 sur 4/);
+  assert.deepEqual(errs, []);
+  await p.close();
 });
 
 test('Prêt à partir : des semaines avant, la carte se replie et reste comme on la laisse', async () => {

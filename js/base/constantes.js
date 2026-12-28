@@ -71,7 +71,10 @@ export const TYPES_POINTS = {
   pic: ['#7a8792', '▲', 'Sommet'],
   photo: ['#c2185b', 'Ph', 'Spot photo'],
   rdv: ['#0e4a5c', 'RV', 'Rendez-vous'],
-  serv: ['#0e4a5c', 'i', 'Services']
+  serv: ['#0e4a5c', 'i', 'Services'],
+  sante: ['#c62828', '+', 'Santé'],
+  loc: ['#5d4037', 'L', 'Location de skis'],
+  park: ['#b34700', 'SP', 'Snowpark']
 };
 // Types de cuisine d'OpenStreetMap (en anglais) ; un type absent d'ici s'affiche tel quel
 /** @type {Record<string, string>} */
@@ -210,14 +213,7 @@ export const POINTS_AJOUTES = [
     'Point photo officiel : déclenchez-le avec votre forfait.'
   ],
   ['x6', 'Aiguille Percée', 'photo', 6.89018, 45.48352, 'Le rocher troué, à voir de près selon le plan officiel.'],
-  [
-    'x17',
-    'Snowpark (télésiège des Merles)',
-    'info',
-    6.87608,
-    45.45977,
-    "Snowpark de Tignes en haut du télésiège des Merles. Phototrap juste avant l'arrivée."
-  ]
+  ['x17', 'Arrivée télésiège des Merles', 'photo', 6.87608, 45.45977, "Phototrap juste avant l'arrivée du télésiège."]
 ];
 export const NOM_NIVEAU = ['', 'bleu', 'rouge', 'noir'];
 // Rectangle de la carte (x, y, largeur, hauteur) que couvrent le fond et ses bords fondus : 10 unités de plus que l'image

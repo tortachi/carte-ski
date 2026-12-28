@@ -148,6 +148,8 @@ export async function pret(page) {
 // L'heure est donnée avec son fuseau (+01:00 = heure d'hiver à Paris) pour que les tests donnent le même
 // résultat sur n'importe quel ordinateur ; timezoneId simule le fuseau réglé sur le téléphone.
 // Renvoie la page et la liste des erreurs JavaScript rencontrées (y compris les blocages de la CSP).
+// L'appli n'a pas de dates par défaut : les tests choisissent ce séjour inventé (sejour: null = aucune date choisie)
+export const SEJOUR_FICTIF = { from: '2027-03-15', to: '2027-03-28' };
 export async function openApp(
   browser,
   url,
@@ -155,7 +157,8 @@ export async function openApp(
     date = '2027-03-22T10:30:00+01:00',
     viewport = { width: 390, height: 800 },
     timezoneId = 'Europe/Paris',
-    serviceWorkers = 'allow'
+    serviceWorkers = 'allow',
+    sejour = SEJOUR_FICTIF
   } = {}
 ) {
   // serviceWorkers: 'block' pour un test qui sert lui-même des requêtes (page.route) : sous WebKit, Playwright ne
@@ -171,6 +174,11 @@ export async function openApp(
   });
   await page.addInitScript(gardeHTML);
   await page.addInitScript(exposer, MODULES);
+  if (sejour)
+    await page.addInitScript(s => {
+      const r = JSON.parse(localStorage.getItem('tvi3.set') || '{}');
+      if (!r.from) localStorage.setItem('tvi3.set', JSON.stringify({ ...r, ...s }));
+    }, sejour);
   // sur tout le contexte, pas seulement la page : les requêtes du service worker (tuiles IGN) sont coupées aussi.
   // Avant, elles partaient vers le vrai serveur de l'IGN ; quand il tardait, la mise à jour de l'appli attendait
   // la fin de la requête et le test « nouvelle version » échouait au hasard.

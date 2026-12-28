@@ -20,8 +20,9 @@ ajoutés à la main, jusqu'à 1,6 km.
 
 À faire une fois par saison, dans cet ordre :
 
-1. **`js/base/saison.js`** : changer `nom` (ex. « 2027-28 »), `sejour` (premier et dernier jour de ski) et
-   `calquesSoleil` (milieu du séjour). Puis `npm run soleil` pour refaire les calques d'ombre.
+1. **`js/base/saison.js`** : changer `nom` (ex. « 2027-28 »). `sejour` reste à `null` : le dépôt est public, chacun
+   saisit ses dates dans l'appli. Pour skier à une autre période que mars, changer `calquesSoleil`, puis lancer
+   `npm run soleil` pour refaire les calques d'ombre.
 2. **Horaires** : `ouverture`, `departMax`, `liaisons`, `fermeture` et `fermetures` (heure de fermeture par
    remontée) et `fermeturesPietons` (dernier accès des piétons, s'il est plus tôt), d'après le bulletin officiel. Noter la date du bulletin dans le commentaire, comme
    aujourd'hui (« page officielle du 23 décembre 2026 »).
@@ -87,6 +88,21 @@ sécurisé, jamais damé) et **hors-piste** (`h`, tracé OSM « freeride » seul
 `data.json`, les tracés freeride d'OSM sont notés `h` ; ils deviennent `f` au démarrage s'ils sont dans
 `PLAN_NATURIDE`. Le calcul de trajet ne passe jamais par le hors-piste.
 
+## Santé, location de skis et snowparks
+
+Points de `data.json` de type `sante`, `loc` et `park` (`sb` = genre affiché), relevés dans OpenStreetMap le
+28 décembre 2026 et choisis un par un :
+
+- **santé** : les six lieux et leur position sont confirmés par les sites des offices de tourisme. L'horaire OSM de la
+  Pharmacie du Lac, différent de celui de l'office, n'est pas repris ;
+- **location** : seulement des magasins nommés, dans les villages (« Precision Ski Palafour », placé en pleine
+  montagne dans OSM, est écarté) ;
+- **snowparks** : seulement ceux que les stations annoncent. Sont écartés le half-pipe de Val Claret, les « P'tit
+  Cross », et « Pitots » et « Pavot », qui sont des pistes.
+
+Dans les calques, santé et location vont ensemble (`vil`) et n'apparaissent qu'en zoomant ; les snowparks ont le leur
+(`park`).
+
 ## Veille OpenStreetMap
 
 `npm run veille-osm` compare les pistes et remontées d'OSM avec la photo prise à la veille précédente
@@ -120,7 +136,7 @@ npm run soleil                 # refait sun/oHHMM.png et le champ « sun » des 
 npm run soleil -- --verifier   # compare seulement avec les fichiers actuels
 ```
 
-Calcul pour le jour `calquesSoleil` de `js/base/saison.js` (milieu du séjour) : voir
+Calcul pour le jour `calquesSoleil` de `js/base/saison.js` (fin mars) : voir
 [comprendre-le-code.md](comprendre-le-code.md#soleil-jslogiquesoleiljs). Après les avoir refaits, publier une
 nouvelle archive des fonds (ci-dessous), puis `npm run sw` et `npm test`.
 

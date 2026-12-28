@@ -230,7 +230,7 @@ test('Chercher : l’icône de chaque raccourci « le plus proche » est au-dess
     });
   });
   await p.close();
-  assert.equal(ecarts.length, 4);
+  assert.equal(ecarts.length, 6);
   for (const e of ecarts) assert.deepEqual(e, { dessus: true, centre: true });
 });
 

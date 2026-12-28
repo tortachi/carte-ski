@@ -31,6 +31,11 @@ test('data.json : pistes, remontées et points bien formés', () => {
     ids.add(o.id);
     assert.ok(Number.isFinite(o.x) && Number.isFinite(o.y), `position abîmée : ${o.id}`);
   }
+  for (const t of ['sante', 'loc', 'park']) {
+    const L = D.pois.filter(o => o.t === t);
+    assert.ok(L.length >= 4, `points « ${t} » manquants`);
+    for (const o of L) assert.ok(o.n && o.sb, `nom ou genre manquant : ${o.id}`);
+  }
 });
 
 test('data.json : les anciens identifiants pointent vers des pistes existantes', () => {
@@ -93,7 +98,7 @@ test('saison : horaires valides', () => {
   }
   for (const h of [S.ouverture, S.departMax, S.liaisons, S.fermeture, S.navettes])
     assert.match(h, /^([01]\d|2[0-3]):[0-5]\d$/);
-  assert.ok(S.sejour.du <= S.sejour.au, 'le séjour finit avant de commencer');
+  assert.equal(S.sejour, null, 'dépôt public : chacun saisit ses dates dans l’appli');
   for (const sens of [S.trainViolet.versVal, S.trainViolet.versTignes]) {
     const m = sens.map(C.enMinutes);
     assert.ok(

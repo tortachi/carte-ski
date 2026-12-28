@@ -14,6 +14,7 @@ import { $, carteSvg, choisir, estHeure, estJour, nomSur, objet, tableau } from 
 import { corrigerAvecPlan, VILLAGES } from './base/plan-officiel.js';
 import { SAISON } from './base/saison.js';
 import { ecrire, lire } from './base/stockage.js';
+import { ajouterJours, aujourdhui } from './base/temps.js';
 import { positionFiable } from './logique/gps.js';
 /* ================= État ================= */
 /** Piste ou remontée de data.json, avec tout ce qui sert à la dessiner. @typedef {Record<string, any>} Element */
@@ -56,15 +57,22 @@ export let HEURE_SOLEIL = null,
   imageSoleil3d = null;
 export let faites, favoris, mesPoints, filtres, fondCarte, REGLAGES;
 // Séjour (dates affichées dans « Aujourd'hui », « Mon séjour » et le planning) et mise en page grand écran
-export const SEJOUR = { from: SAISON.sejour.du, to: SAISON.sejour.au };
+// Sans dates choisies sur ce téléphone (ni dans js/base/saison.js), aSaisir est vrai : les sept jours à partir
+// d'aujourd'hui servent en attendant, et l'appli demande les dates (Aujourd'hui, Séjour › Planning)
+export const SEJOUR = { from: '', to: '', aSaisir: true };
 export function changerSejour() {
-  SEJOUR.from = REGLAGES.from || SAISON.sejour.du;
-  SEJOUR.to = REGLAGES.to || SAISON.sejour.au;
+  const { du, au } = SAISON.sejour || { du: '', au: '' };
+  SEJOUR.from = REGLAGES.from || du || aujourdhui();
+  SEJOUR.to = REGLAGES.to || au || ajouterJours(SEJOUR.from, 6);
+  SEJOUR.aSaisir = !(REGLAGES.from || du);
   const day = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric' }),
     dayMonth = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
     sameMonth = SEJOUR.from.slice(0, 7) === SEJOUR.to.slice(0, 7);
   const el = $('#stayLbl');
-  if (el) el.textContent = `Du ${sameMonth ? day(SEJOUR.from) : dayMonth(SEJOUR.from)} au ${dayMonth(SEJOUR.to)}.`;
+  if (!el) return;
+  el.textContent = SEJOUR.aSaisir
+    ? 'Dates à choisir dans les réglages, plus bas.'
+    : `Du ${sameMonth ? day(SEJOUR.from) : dayMonth(SEJOUR.from)} au ${dayMonth(SEJOUR.to)}.`;
 }
 export const GRAND_ECRAN = matchMedia('(min-width:900px) and (min-height:560px)'),
   PANNEAUX = ['vToday', 'vMe'];
@@ -119,7 +127,9 @@ export function remplirEtat(D) {
       pique: 1,
       vue: 1,
       mine: 1,
-      serv: 1
+      serv: 1,
+      vil: 1,
+      park: 1
     },
     objet(lire('tvi3.filt', {}))
   );

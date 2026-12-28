@@ -20,7 +20,10 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-28',
     points: [
-      'Aujourd’hui : « Prêt à partir ? » s’affiche dès maintenant, pour installer l’appli, télécharger la carte et tester le GPS avant le départ.'
+      'Aujourd’hui : « Prêt à partir ? » s’affiche dès maintenant, pour installer l’appli, télécharger la carte et tester le GPS avant le départ.',
+      'Carte : pharmacies, médecins, locations de skis et snowparks, avec leurs calques.',
+      '« Le plus proche » et SOS indiquent aussi la pharmacie ou le médecin le plus proche.',
+      'Séjour : chacun choisit ses dates, gardées seulement sur son téléphone. Si l’appli vous les demande, saisissez-les une fois.'
     ]
   },
   {

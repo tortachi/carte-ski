@@ -358,3 +358,32 @@ test('plan schématique : + et − pendant le premier chargement, sans erreur', 
   await p.close();
   assert.deepEqual(errors, []);
 });
+
+test('santé, location et snowparks : calque, fiche, recherche, le plus proche et SOS', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const r = await p.evaluate(async () => {
+    const pharma = POINTS.find(o => o.n === 'Pharmacie du Lac');
+    afficherEcran('vMap');
+    ecrireFiche(pharma.id);
+    const fiche = $('#sheetBody').textContent;
+    const vu = () => getComputedStyle(document.querySelector('#gPoi .poi-park')).display;
+    const avant = vu();
+    $('#chO [data-f="park"]').click();
+    const apres = vu();
+    $('#chO [data-f="park"]').click();
+    afficherEcran('vList');
+    $('#q').value = 'pharmacie';
+    afficherListe();
+    const liste = $('#list').textContent;
+    changerCategorieProche('sante');
+    await afficherPlusProches();
+    return { fiche, avant, apres, liste, proches: document.querySelectorAll('#nearOut .item').length };
+  });
+  assert.match(r.fiche, /Pharmacie.*112/s);
+  assert.notEqual(r.avant, 'none');
+  assert.equal(r.apres, 'none', 'calque « Snowparks » masqué');
+  assert.match(r.liste, /Santé \(3\).*Pharmacie du Solaise/s);
+  assert.ok(r.proches > 0, 'au moins un lieu de soins accessible');
+  assert.deepEqual(errs, []);
+  await p.close();
+});

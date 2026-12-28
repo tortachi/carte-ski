@@ -151,6 +151,12 @@ function meteoCourte(w) {
 export function afficherPlanning() {
   const o = $('#planOut');
   if (!o) return;
+  if (SEJOUR.aSaisir) {
+    o.innerHTML = brut(
+      '<div class="vide"><b>Choisissez d’abord vos dates</b><p>Le planning propose un secteur par jour, selon la météo.</p><button class="btn" data-tact="readyset">Choisir mes dates</button></div>'
+    );
+    return;
+  }
   const P = preparerPlanning(),
     t = aujourdhui();
   const carte = ([d, { S, w, manual }]) => {
