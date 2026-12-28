@@ -157,10 +157,11 @@ export function installerCalques(V) {
       c: 'pk'
     }))
   ];
-  const pf = o =>
-    o.t === 'resto' ? (o.vil ? 'rvil' : 'resto') : o.t === 'photo' || o.t === 'info' || o.t === 'vue' ? 'vue' : null;
+  const FILTRE_3D = { photo: 'vue', info: 'vue', vue: 'vue', sante: 'vil', loc: 'vil', park: 'park' },
+    pf = o => (o.t === 'resto' ? (o.vil ? 'rvil' : 'resto') : FILTRE_3D[o.t] || null),
+    auVillage = o => Number(!!o.vil || pf(o) === 'vil');
   POINTS.filter(o => o.n && pf(o))
-    .sort((a, b) => (a.vil ? 1 : 0) - (b.vil ? 1 : 0))
+    .sort((a, b) => auVillage(a) - auVillage(b))
     .forEach(o => {
       const [c, t] = TYPES_POINTS[o.t] || TYPES_POINTS.vue;
       LB.push({ n: o.n, x: o.x, z: o.y, c: 'poi3', f: pf(o), col: o.vil ? '#b48cff' : c, ic: t, id: o.id });

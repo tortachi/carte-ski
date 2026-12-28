@@ -90,6 +90,10 @@ export async function afficherSos() {
     .map(o => ({ o, d: Math.hypot(o.x - pos.x, o.y - pos.y) * 10 }))
     .sort((a, b) => a.d - b.d);
   const ps = secs[0];
+  // en bas des pistes : pharmacie ou médecin le plus proche
+  const soin = POINTS.filter(o => o.t === 'sante')
+    .map(o => ({ o, d: Math.hypot(o.x - pos.x, o.y - pos.y) * 10 }))
+    .sort((a, b) => a.d - b.d)[0];
   // position ancienne (GPS qui ne capte plus, sous un abri, en forêt…) : on le dit, aux secours aussi
   const old = perdue || estAncienne(pos),
     releve = () => {
@@ -113,7 +117,7 @@ export async function afficherSos() {
       >
     </p>
     <p>
-      ${z === null ? '' : html`Altitude ≈ <b>${z} m</b><br />`}${horsDomaine ? html`Vous êtes <b>hors du domaine Tignes – Val d'Isère</b> : appelez le 112.` : html`Piste : <b>${pz}</b>${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${distanceTexte(nl.d)}` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${distanceTexte(ps.d)}` : ''}`}
+      ${z === null ? '' : html`Altitude ≈ <b>${z} m</b><br />`}${horsDomaine ? html`Vous êtes <b>hors du domaine Tignes – Val d'Isère</b> : appelez le 112.` : html`Piste : <b>${pz}</b>${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${distanceTexte(nl.d)}` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${distanceTexte(ps.d)}` : ''}${soin ? html`<br />Au village, soins les plus proches : <b>${soin.o.n}</b> à ${distanceTexte(soin.d)}` : ''}`}
     </p>
     ${qualiteGpsFaible ? html`<div class="warn">Position GPS imprécise. ${horsDomaine ? 'Décrivez aussi le lieu.' : 'Donnez aussi le nom de la piste et le numéro de la balise.'}</div>` : ''}
     <div class="row">

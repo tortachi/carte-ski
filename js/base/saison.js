@@ -10,9 +10,11 @@ export const SAISON = {
   // Le dépôt est public : n'y mettez pas votre propre logement, réglez-le dans l'appli sur votre téléphone.
   // null = chacun choisit sa maison (La Daille par défaut).
   maison: null,
-  // Dates du séjour proposées par défaut (premier et dernier jour de ski)
-  sejour: { du: '2027-03-20', au: '2027-03-27' },
-  // Jour pour lequel sont calculés les calques d'ombre (sun/) : le milieu du séjour. Après l'avoir changé,
+  // Dates proposées par défaut, premier et dernier jour de ski : { du: 'AAAA-MM-JJ', au: 'AAAA-MM-JJ' }.
+  // null = chacun saisit les siennes dans l'appli. Le dépôt est public : n'y mettez pas vos vraies dates.
+  /** @type {{ du: string, au: string } | null} */
+  sejour: null,
+  // Jour pour lequel sont calculés les calques d'ombre (sun/) : fin mars, proche de l'équinoxe. Après l'avoir changé,
   // refaire les calques avec « npm run soleil » (l'ombre d'une montagne change avec la hauteur du soleil).
   calquesSoleil: '2027-03-23',
   // Ouverture des remontées : avant cette heure, le calcul de trajet attend l'ouverture

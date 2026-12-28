@@ -135,7 +135,7 @@ export function dessinerPoints() {
     if (o.t === 'serv') c += ' z3';
     else if (o.t === 'resto' && o.vil) c = 'poi-rvil z3';
     else if (o.t === 'banc' || o.t === 'abri' || o.t === 'pic') c += ' z3';
-    else if (o.t === 'pique') c += ' z3';
+    else if (o.t === 'pique' || o.t === 'sante' || o.t === 'loc') c += ' z3';
     return groupePoint(o, c);
   })}${mesPoints.map(o => groupePoint(o, 'poi-mine'))}`;
   ajusterIcones();
@@ -148,7 +148,13 @@ export function dessinerFaites() {
 // Carte vue de loin : une icône qui cacherait un nom de village ou une icône déjà gardée attend qu'on zoome. Les
 // restaurants passent d'abord ; vos points perso sont toujours montrés.
 const ZOOM_SERRE = 3.2;
-const FILTRE_ICONE = { 'poi-resto': 'resto', 'poi-vue': 'vue', 'poi-photo': 'vue', 'poi-info': 'vue' };
+const FILTRE_ICONE = {
+  'poi-resto': 'resto',
+  'poi-vue': 'vue',
+  'poi-photo': 'vue',
+  'poi-info': 'vue',
+  'poi-park': 'park'
+};
 function desserrerIcones(m, noms) {
   const gardees = [];
   const icones = [...document.querySelectorAll('#gPoi .poi:not(.z3):not(.poi-mine)')].map(el => {

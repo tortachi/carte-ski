@@ -29,7 +29,7 @@ test('réglages : les dates du séjour se changent et sont gardées', async () =
     label: document.getElementById('stayLbl').textContent,
     days: joursSejour().length
   }));
-  assert.deepEqual(r.stay, { from: '2027-02-27', to: '2027-03-06' });
+  assert.deepEqual(r.stay, { from: '2027-02-27', to: '2027-03-06', aSaisir: false });
   assert.equal(r.saved.from, '2027-02-27');
   assert.equal(r.label, 'Du 27 février au 6 mars.');
   assert.equal(r.days, 8);

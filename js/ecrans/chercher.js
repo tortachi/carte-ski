@@ -182,6 +182,22 @@ export function afficherListe() {
       `Restaurants (${rs.length})`,
       rs.map(o => orow(o, o.vil ? 'Restaurant du village' : "Restaurant d'altitude"))
     );
+  // pharmacies, locations, snowparks : trouvés par leur nom ou leur genre (« pharmacie », « location »)
+  for (const [t, titre] of [
+    ['sante', 'Santé'],
+    ['loc', 'Location de skis'],
+    ['park', 'Snowparks']
+  ]) {
+    const os = POINTS.filter(o => o.t === t && (m(o.n) || m(o.sb) || m(titre))).sort((a, b) =>
+      a.n.localeCompare(b.n, 'fr')
+    );
+    if (!filtre && os.length)
+      ajouter(
+        t,
+        `${titre} (${os.length})`,
+        os.map(o => orow(o, o.sb))
+      );
+  }
   $('#list').innerHTML = h.length ? html`${h}` : listeVide($('#q').value.trim(), filtre);
   $('#listN').classList.toggle('vh', !total); // rien trouvé : le cadre le dit déjà à l'écran
   $('#listN').textContent = q || filtre ? `${total || 'Aucun'} résultat${total > 1 ? 's' : ''}` : '';

@@ -93,7 +93,7 @@ function afficherEssai() {
   $('#simGo').textContent = DECALAGE_ESSAI ? "Changer l'heure de l'essai" : "Lancer l'essai";
   const d2 = ajouterJours(SEJOUR.from, 1);
   const Q = [
-    [ajouterJours(SEJOUR.from, -3), 600, 'Trois jours avant'],
+    ...(SEJOUR.aSaisir ? [] : [[ajouterJours(SEJOUR.from, -3), 600, 'Trois jours avant']]),
     [d2, 510, '2e jour · 8 h 30'],
     [d2, 750, '2e jour · 12 h 30'],
     [d2, 960, '2e jour · 16 h'],
@@ -111,7 +111,7 @@ function afficherEssai() {
 let minuterieEssai = 0; // texte du bouton « Essai » rafraîchi ; arrêtée avec l'essai
 export function preparerEssai() {
   // garde-fou : le vrai séjour a commencé, l'essai s'arrête tout seul
-  if (DECALAGE_ESSAI && jourDe(Date.now()) >= SEJOUR.from) {
+  if (DECALAGE_ESSAI && !SEJOUR.aSaisir && jourDe(Date.now()) >= SEJOUR.from) {
     arreterEssai(true);
     return true;
   }

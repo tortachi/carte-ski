@@ -105,7 +105,7 @@ export function afficherAujourdhui() {
     // hors séjour, rien (« Prêt à partir ? », dépliée tant qu'il reste à faire, suffit) ; l'après-midi, le retour à la maison ;
     // le soir, la météo de demain ; sinon la journée prévue, ou à défaut « Aller à… ».
     const t = aujourdhui(),
-      out = t < SEJOUR.from || t > SEJOUR.to,
+      out = SEJOUR.aSaisir || t < SEJOUR.from || t > SEJOUR.to,
       first = out ? null : { eve: 'tdWx' }[slot] || 'tdItin';
     $('#tdItin').open = first === 'tdItin';
     if (first === 'tdWx' && $('#tdWx')) $('#tdWx').open = true;

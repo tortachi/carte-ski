@@ -20,9 +20,9 @@ const JOURS_AVANT_PRET = 7;
 const estInstallee = () =>
   /** @type {any} */ (navigator).standalone || matchMedia('(display-mode: standalone)').matches;
 export const pretAAfficher = () => {
-  return EN_LIGNE_HTTPS && ecartJours(aujourdhui(), SEJOUR.from) >= 1;
+  return EN_LIGNE_HTTPS && (SEJOUR.aSaisir || ecartJours(aujourdhui(), SEJOUR.from) >= 1);
 };
-const derniereSemaine = () => ecartJours(aujourdhui(), SEJOUR.from) <= JOURS_AVANT_PRET;
+const derniereSemaine = () => !SEJOUR.aSaisir && ecartJours(aujourdhui(), SEJOUR.from) <= JOURS_AVANT_PRET;
 // dépliée à la première ouverture de l'écran, repliée une fois si tout est prêt ; ensuite, l'utilisateur décide
 let dejaDepliee = false,
   dejaRepliee = false;

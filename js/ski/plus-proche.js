@@ -39,7 +39,9 @@ const CATEGORIES_PROCHES = [
   ['wc', 'Toilettes', o => o.t === 'serv' && o.sv.includes('wc')],
   ['manger', 'Manger', o => o.t === 'resto'],
   ['hs', 'Salle hors-sac', o => o.t === 'serv' && o.sv.includes('hs')],
-  ['sec', 'Poste de secours', o => o.t === 'serv' && o.sv.includes('sec')]
+  ['sec', 'Poste de secours', o => o.t === 'serv' && o.sv.includes('sec')],
+  ['sante', 'Pharmacie, médecin', o => o.t === 'sante'],
+  ['loc', 'Location de skis', o => o.t === 'loc']
 ];
 export let categorieProche = null;
 export async function afficherPlusProches() {

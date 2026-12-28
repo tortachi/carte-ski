@@ -5,7 +5,7 @@
 #   aux tests tant que vendor/three.js n'est pas refait (npm run vendor) ; vérifier alors la vue 3D avant de
 #   fusionner (voir tools/vendor.mjs).
 # Les tests tournent automatiquement sur chaque proposition : fusionner seulement s'ils sont verts.
-# Gel du séjour (voir docs/sejour.md) : le 13 mars, retirer le « # » devant les deux lignes
+# Gel du séjour (voir docs/sejour.md) : une semaine avant le départ, retirer le « # » devant les deux lignes
 # « open-pull-requests-limit: 0 » ci-dessous (plus aucune proposition), puis le remettre au retour.
 # Les mises à jour de sécurité de Dependabot (si activées dans Settings) ne sont pas concernées.
 version: 2

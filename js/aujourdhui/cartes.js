@@ -50,6 +50,12 @@ export function enteteJour() {
   const before = ecartJours(t, SEJOUR.from),
     day = ecartJours(SEJOUR.from, t) + 1,
     len = ecartJours(SEJOUR.from, SEJOUR.to) + 1;
+  if (SEJOUR.aSaisir)
+    return html`<h2 class="tdh">${lbl}</h2>
+      <p class="lead">
+        Quand venez-vous ? Vos dates donnent le planning et le compte à rebours. Elles restent sur ce téléphone.
+      </p>
+      <button class="btn mb10" id="tdDates" data-tact="readyset">Choisir mes dates</button>`;
   let sub;
   if (before > 1)
     sub = `J-${before} avant le séjour. La veille du départ, ouvrez la carte une fois en wifi pour la dernière version.`;

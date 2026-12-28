@@ -2,11 +2,11 @@
 
 ## Chaque nouvelle saison
 
-1. Revoir `js/base/saison.js` : dates du séjour, ouverture, fermetures, navettes, horaires du train violet.
-   Le dépôt est public : n'y mettez pas votre logement (`maison: null`), réglez-le dans l'appli sur votre
+1. Revoir `js/base/saison.js` : ouverture, fermetures, navettes, horaires du train violet.
+   Le dépôt est public : n'y mettez ni votre logement (`maison: null`) ni vos dates (`sejour: null`), réglez-les dans l'appli sur votre
    téléphone. `fermetures` donne l'heure de chaque remontée (et `fermeturesPietons` le dernier accès à pied),
    relevée sur la page officielle des ouvertures du 23 décembre 2026 et inchangée au 28 décembre. Avant le séjour, la comparer au bulletin du moment : au printemps, les remontées peuvent fermer plus tard : chacun peut alors les décaler dans Séjour › Réglages (« Fermetures plus tardives »), sans toucher au code.
-2. Si le séjour change de période, changer `calquesSoleil` (milieu du séjour) dans le même fichier, puis
+2. Pour des séjours à une autre période que mars, changer `calquesSoleil` dans le même fichier, puis
    refaire les calques d'ombre (voir [donnees.md](donnees.md#calques-de-soleil)).
 3. Revoir les textes d'horaires de l'onglet Séjour (« Infos pratiques ») dans `index.html`.
 4. Vérifier les corrections du plan officiel dans `js/base/plan-officiel.js` avec le nouveau plan des pistes.
@@ -15,12 +15,12 @@
    l'automatisation « État des remontées » liste les noms inconnus (nouvelle remontée, nom changé).
 6. `npm run sw` puis `npm test`.
 
-Les dates du séjour et les heures de fermeture ne sont que des valeurs par défaut : chacun peut les
-changer sur son téléphone dans Séjour › Réglages.
+Chacun saisit ses dates sur son téléphone (Séjour › Réglages, ou le bouton de l'écran Aujourd'hui tant qu'elles
+manquent). Les heures de fermeture ne sont que des valeurs par défaut, modifiables au même endroit.
 
 ## Version du séjour (gel avant le départ)
 
-- **Gel le 13 mars 2027** : après cette date, plus de nouveauté sur `main`, seulement des corrections de bugs.
+- **Gel une semaine avant le départ** : après ce jour, plus de nouveauté sur `main`, seulement des corrections de bugs.
 - **Le jour du gel, couper Dependabot** (le robot qui propose chaque mois de nouvelles versions des outils) : dans
   `.github/dependabot.yml`, retirer le `#` devant les deux lignes `open-pull-requests-limit: 0`, et fermer ses
   propositions encore ouvertes. Sinon, une mise à jour de three.js fusionnée par habitude pourrait casser la 3D

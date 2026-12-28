@@ -66,9 +66,13 @@ export function afficherSejour() {
   $('#sLink').value = REGLAGES.link;
   $('#sClose').value = REGLAGES.close;
   $('#sTard').value = String(REGLAGES.tard);
-  $('#sFrom').value = SEJOUR.from;
-  $('#sTo').value = SEJOUR.to;
+  afficherDates();
 }
+// vides tant que les dates ne sont pas choisies
+const afficherDates = () => {
+  $('#sFrom').value = SEJOUR.aSaisir ? '' : SEJOUR.from;
+  $('#sTo').value = SEJOUR.aSaisir ? '' : SEJOUR.to;
+};
 const enregistrerReglages = () => {
   ecrire('tvi3.set', REGLAGES);
   remplirLieux();
@@ -78,9 +82,10 @@ const enregistrerReglages = () => {
 const saisieSejour = () => {
   const a = $('#sFrom').value,
     b = $('#sTo').value;
+  // premier choix : on attend la seconde date sans effacer la première
+  if (SEJOUR.aSaisir && (!a || !b)) return;
   if (!estJour(a) || !estJour(b) || b < a) {
-    $('#sFrom').value = SEJOUR.from;
-    $('#sTo').value = SEJOUR.to;
+    afficherDates();
     avertir('Le dernier jour doit suivre le premier');
     return;
   }

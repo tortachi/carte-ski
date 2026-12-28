@@ -27,6 +27,8 @@ const FILTRES_AUTRES = [
   ['pique', 'Pique-nique'],
   ['vue', 'Points de vue'],
   ['serv', 'WC, secours, infos'],
+  ['vil', 'Santé, location de skis'],
+  ['park', 'Snowparks'],
   ['mine', 'Mes points']
 ];
 export function afficherCalques() {
