@@ -443,14 +443,18 @@ test('santé, location et snowparks : calque, fiche, recherche et le plus proche
 
 test('SOS : un défibrillateur connu est indiqué seulement tout près', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
-  const texte = decalage =>
-    p.evaluate(d => {
+  const texte = async decalage => {
+    await p.evaluate(d => {
       const o = POINTS.find(x => x.t === 'dae' && x.n === 'Tignespace');
       changerMA_POSITION({ x: o.x + d, y: o.y, acc: 8, t: Date.now(), lat: 45.468, lon: 6.904 });
       afficherEcran('vMap');
+      $('#sosPos').textContent = '';
       afficherEcran('vSos');
-      return $('#sosPos').textContent;
     }, decalage);
+    // le relief (altitude) se charge avant l'affichage de la position
+    await p.waitForSelector('#sosPos a[href^="sms:"]');
+    return p.textContent('#sosPos');
+  };
   assert.match(await texte(5), /Défibrillateur connu : Tignespace à 50 m/);
   assert.doesNotMatch(await texte(250), /Défibrillateur/);
   assert.deepEqual(errs, []);
