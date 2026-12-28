@@ -359,14 +359,19 @@ test('plan schématique : + et − pendant le premier chargement, sans erreur', 
   assert.deepEqual(errors, []);
 });
 
-test('santé, location et snowparks : calque, fiche, recherche, le plus proche et SOS', async () => {
+test('santé, location et snowparks : calque, fiche, recherche et le plus proche', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const r = await p.evaluate(async () => {
     const pharma = POINTS.find(o => o.n === 'Pharmacie du Lac');
     afficherEcran('vMap');
     ecrireFiche(pharma.id);
     const fiche = $('#sheetBody').textContent;
-    const vu = () => getComputedStyle(document.querySelector('#gPoi .poi-park')).display;
+    // vue de loin, une icône trop serrée est masquée (« serre ») selon l'écran : seul le calque est vérifié ici
+    const vu = () => {
+      const el = document.querySelector('#gPoi .poi-park');
+      el.classList.remove('serre');
+      return getComputedStyle(el).display;
+    };
     const avant = vu();
     $('#chO [data-f="park"]').click();
     const apres = vu();
