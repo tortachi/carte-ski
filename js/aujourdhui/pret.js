@@ -1,5 +1,5 @@
 /*
- * « Prêt à partir ? » : la liste de la semaine avant le séjour.
+ * « Prêt à partir ? » : ce qui se prépare à la maison, avant le séjour.
  */
 import { $, brut, EN_LIGNE_HTTPS, EST_IOS, html } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
@@ -12,15 +12,20 @@ import { joursAvecTrace } from '../gps/traces.js';
 import { METEO } from '../meteo/meteo.js';
 import { texteFraicheur } from '../resume/fraicheur.js';
 import { ecartJours } from './cartes.js';
-/* ================= Prêt à partir ? (la semaine avant le séjour) =================
- * Ce qui doit être fait à la maison, en wifi : sur les pistes le réseau manque souvent. */
+/* ================= Prêt à partir ? =================
+ * Ce qui doit être fait à la maison, en wifi : sur les pistes le réseau manque souvent. Deux temps : dès maintenant,
+ * ce qui se fait une fois pour toutes (appli, carte, GPS), dans une carte qui se replie une fois tout prêt ; la
+ * dernière semaine, la météo et la sauvegarde en plus, qui ne valent que si elles sont récentes. */
 const JOURS_AVANT_PRET = 7;
 const estInstallee = () =>
   /** @type {any} */ (navigator).standalone || matchMedia('(display-mode: standalone)').matches;
 export const pretAAfficher = () => {
-  const b = ecartJours(aujourdhui(), SEJOUR.from);
-  return EN_LIGNE_HTTPS && b >= 1 && b <= JOURS_AVANT_PRET;
+  return EN_LIGNE_HTTPS && ecartJours(aujourdhui(), SEJOUR.from) >= 1;
 };
+const derniereSemaine = () => ecartJours(aujourdhui(), SEJOUR.from) <= JOURS_AVANT_PRET;
+// dépliée à la première ouverture de l'écran, repliée une fois si tout est prêt ; ensuite, l'utilisateur décide
+let dejaDepliee = false,
+  dejaRepliee = false;
 const lignePret = (id, ok, t, sub, btn) =>
   html`<li class="rdy ${ok === null ? 'wait' : ok ? 'ok' : 'ko'}" id="${id}">
     <span class="rdyi" aria-hidden="true">${ok === null ? '…' : ok ? '✓' : '!'}</span>
@@ -71,7 +76,9 @@ export function cartePret() {
       'Position GPS autorisée',
       'Vérification…',
       brut('<button class="btn ghost" data-tact="readygps">Tester le GPS</button>')
-    ),
+    )
+  ];
+  const recentes = [
     lignePret(
       'rdyWx',
       wxOk,
@@ -97,13 +104,29 @@ export function cartePret() {
       </div>
     </li>`
   ];
+  if (!derniereSemaine()) {
+    const ouvert = !dejaDepliee;
+    dejaDepliee = true;
+    return html`<details class="card tdsec" id="tdReady" ${ouvert ? brut('open') : ''}>
+      <summary>
+        <h3>Prêt à partir ? <span class="small" id="rdyN"></span></h3>
+      </summary>
+      <p class="small mt0">
+        À faire une fois, à la maison et en wifi : sur les pistes, le réseau manque souvent. La météo et la sauvegarde
+        s'ajouteront ici la semaine du départ.
+      </p>
+      <ul class="rdyl">
+        ${rows}
+      </ul>
+    </details>`;
+  }
   return html`<div class="card" id="tdReady">
     <h3>Prêt à partir ?</h3>
     <p class="small mt0">
       À faire cette semaine, à la maison et en wifi : sur les pistes, le réseau manque souvent. <span id="rdyN"></span>
     </p>
     <ul class="rdyl">
-      ${rows}
+      ${rows}${recentes}
     </ul>
   </div>`;
 }
@@ -150,6 +173,11 @@ export async function verifierPret() {
   const L = [...document.querySelectorAll('#tdReady .rdy:not(.info)')],
     n = L.filter(li => li.classList.contains('ok')).length;
   $('#rdyN').textContent = n === L.length ? 'Tout est prêt.' : `${n} sur ${L.length} prêts.`;
+  const carte = $('#tdReady');
+  if (n === L.length && !dejaRepliee && carte.tagName === 'DETAILS') {
+    dejaRepliee = true;
+    carte.open = false;
+  }
 }
 export function pretGps(b) {
   b.disabled = true;

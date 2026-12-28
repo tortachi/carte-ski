@@ -102,7 +102,7 @@ export function afficherAujourdhui() {
   if (premierAffichageJour) {
     premierAffichageJour = false;
     // À l'ouverture, la carte utile à ce moment est dépliée (les autres restent à un toucher) :
-    // hors séjour, rien (« Prêt à partir ? » et le planning suffisent) ; l'après-midi, le retour à la maison ;
+    // hors séjour, rien (« Prêt à partir ? », dépliée tant qu'il reste à faire, suffit) ; l'après-midi, le retour à la maison ;
     // le soir, la météo de demain ; sinon la journée prévue, ou à défaut « Aller à… ».
     const t = aujourdhui(),
       out = t < SEJOUR.from || t > SEJOUR.to,

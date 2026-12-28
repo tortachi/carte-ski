@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Navettes et train violet : arrêts, tracés, et raison pour laquelle aucun trajet n'existe (raisonSansTrajet).
  */
@@ -6,6 +7,16 @@ import { REGLAGES, remonteeParNom } from '../etat.js';
 import { dijkstra } from './calcul.js';
 const NIVEAU_PLURIEL = ['', 'bleues', 'rouges', 'noires'],
   NIVEAU_SINGULIER = ['', 'bleue', 'rouge', 'noire'];
+/** @typedef {import('../logique/reseau.js').Reseau} Reseau */
+/** Tracés des navettes, clé « départ-arrivée » ; via : arrêts traversés. @typedef {{ geo: Map<string, number[]>, via: Map<string, number[]> }} Navettes */
+/**
+ * @param {Reseau} G
+ * @param {number[]} src
+ * @param {number[]} dst
+ * @param {number} t heure de départ, en minutes
+ * @param {number} maxr niveau
+ * @param {boolean} [demain]
+ */
 export function raisonSansTrajet(G, src, dst, t, maxr, demain = false) {
   if (t > OUVERTURE && dijkstra(G, src, dst, OUVERTURE, maxr, { demain }))
     return "n'est plus accessible à cette heure : remontées fermées";
@@ -34,6 +45,7 @@ const ARRETS = [
 ];
 // Tracé des navettes et du train violet le long des routes (relevé sur le plan IGN), en unités de la carte.
 // Chaque ligne relie deux arrêts (remontées du bas) ; le sens inverse est déduit.
+/** @type {[depart: string, arrivee: string, trace: number[]][]} */
 const TRACES_NAVETTES = [
   [
     'TCD8 des Brévières',
@@ -91,14 +103,16 @@ const TRACES_NAVETTES = [
 ];
 // Liaisons directes du réseau qui passent par un autre arrêt : [départ, arrivée, arrêt intermédiaire]
 const NAVETTES_PAR = [['Daille', 'Fornet', 'Olympique']];
+/** @type {(G: Reseau) => Navettes} */
 export function reseauNavettes(G) {
   if (G.bg) return G.bg;
-  const nd = n => {
+  const nd = (/** @type {string} */ n) => {
       const i = remonteeParNom(n);
       return i >= 0 && G.lift[i] ? G.lift[i][0] : -1;
     },
     geo = new Map(),
     via = new Map();
+  /** @type {(u: number, v: number, P: number[], w?: number[]) => void} */
   const put = (u, v, P, w) => {
     const R = [];
     for (let i = P.length - 2; i >= 0; i -= 2) R.push(P[i], P[i + 1]);
@@ -127,9 +141,11 @@ export function reseauNavettes(G) {
   return (G.bg = { geo, via });
 }
 // Points du trajet d'une navette ou du train entre deux arrêts (ligne droite si le tracé manque)
+/** @type {(G: Reseau, a: number, b: number) => number[]} */
 export const traceNavette = (G, a, b) =>
   reseauNavettes(G).geo.get(a + '-' + b) || [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]];
 // Chaque liaison une fois (sens inverse exclu) : tracé et nœuds des deux arrêts, pour le calque « Transports »
+/** @type {(G: Reseau) => { pts: number[], u: number, v: number }[]} */
 export function lignesNavettes(G) {
   const { geo } = reseauNavettes(G),
     lignes = [];
@@ -140,6 +156,7 @@ export function lignesNavettes(G) {
   return lignes;
 }
 // Arrêts du réseau de navettes : nœud, position sur la carte, nom de l'arrêt (ARRETS)
+/** @type {(G: Reseau) => { n: number, x: number, y: number, nom: string }[]} */
 export function arretsNavettes(G) {
   const arrets = [];
   for (const [l] of ARRETS) {
@@ -151,9 +168,11 @@ export function arretsNavettes(G) {
   return arrets;
 }
 // Nom d'un arrêt à partir de son nœud (vide si ce n'est pas un arrêt)
+/** @type {(G: Reseau, n: number) => string} */
 export function libelleArret(G, n) {
   return arretsNavettes(G).find(a => a.n === n)?.nom || '';
 }
+/** @type {(G: Reseau, n: number) => string} */
 export function nomArret(G, n) {
   for (const [l, v] of ARRETS) {
     const i = remonteeParNom(l);

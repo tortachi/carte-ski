@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Traces GPS enregistrées : statistiques, pistes reconnues, affichage sur la carte, export GPX.
  */
@@ -22,6 +23,8 @@ import {
   majBoutonsTrace,
   oublierTrace
 } from './suivi.js';
+/** @typedef {import('./trace-stockage.js').PointTrace} PointTrace */
+/** @param {PointTrace[]} pts */
 export async function statsTrace(pts) {
   await altitudes();
   let dist = 0,
@@ -57,6 +60,7 @@ export async function statsTrace(pts) {
   }
   return { dist, desc, asc, vmax, dur: pts.length ? pts[pts.length - 1][0] - pts[0][0] : 0 };
 }
+/** @type {(day: string) => Promise<any>} */
 async function reconnaitrePistes(day) {
   const all = lireTrace(day);
   if (all.length < 10) return 0;
@@ -64,7 +68,8 @@ async function reconnaitrePistes(day) {
     await altitudes();
   } catch (e) {}
   const pts = all.filter(
-    (p, i) => !ALTITUDES || i === 0 || altitudeEn(p[1], p[2]) <= altitudeEn(all[i - 1][1], all[i - 1][2]) + 1
+    (/** @type {PointTrace} */ p, /** @type {number} */ i) =>
+      !ALTITUDES || i === 0 || altitudeEn(p[1], p[2]) <= altitudeEn(all[i - 1][1], all[i - 1][2]) + 1
   );
   const cell = new Set();
   pts.forEach(p => {
@@ -77,7 +82,7 @@ async function reconnaitrePistes(day) {
     if (!p.n || faites.has(p.id)) return;
     let tot = 0,
       hit = 0;
-    p.s.forEach(s => {
+    p.s.forEach((/** @type {number[]} */ s) => {
       for (let i = 2; i < s.length; i += 2) {
         const L = Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]);
         const m = Math.max(1, Math.round(L / 3));
@@ -119,9 +124,11 @@ export async function afficherTraces() {
   if (!GPS_DISPONIBLE) return;
   afficherTraceEnCours();
 }
+/** @type {(d: string, quiet?: boolean) => void} */
 export function montrerTrace(d, quiet) {
   const a = lireTrace(d);
   if (!a.length) return;
+  /** @type {number[]} */
   const seg = [];
   a.forEach(p => seg.push(p[1], p[2]));
   $('#gTrk').innerHTML = html`<path class="trk" d="${cheminSvg([seg])}" />`;
@@ -140,6 +147,7 @@ export function montrerTrace(d, quiet) {
     cadrer(x0, y0, x1, y1);
   }
 }
+/** @type {(d: string) => Promise<void>} */
 export async function exporterGpx(d) {
   await altitudes();
   const a = lireTrace(d);

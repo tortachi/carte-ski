@@ -37,6 +37,7 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Vue 3D (relief, calques, toucher)            | `js/vue3d/`                                                       |
 | Résumé, image partagée, fraîcheur            | `js/resume/`                                                      |
 | Démarrage de l'appli                         | `js/demarrage.js`, `js/main.js` (liste des modules)               |
+| Contrôle du site en ligne, ticket de panne   | `tools/controle-site.mjs`, `tools/surveillance.mjs`               |
 
 Styles : `base` (couleurs, en-tête), `carte`, `vue3d`, `ecrans` (cartes, formulaires, listes), `panneaux` (fiche, calques,
 onglets, fenêtres, mode gants, grand écran), `utilitaires`, `schema`, `ouvertures`, `etats` (squelettes, erreurs, vide,
@@ -57,7 +58,8 @@ Pendant le travail, lancer seulement les tests concernés ; tout lancer une fois
 
 - Français partout : noms, commentaires, messages. 400 lignes au plus par fichier de `js/`, aucun cycle d'imports ;
   `js/logique` sans accès à la page ; `js/base` sans accès à la page sauf `outils.js` (sélecteur, messages),
-  `stockage.js` (localStorage) et `erreurs.js` (erreurs globales) ; les deux avec `// @ts-check`.
+  `stockage.js` (localStorage) et `erreurs.js` (erreurs globales) ; les deux avec `// @ts-check`, comme `js/gps` et
+  `js/trajet`, où tout paramètre doit en plus avoir un type JSDoc.
 - HTML par le gabarit `` html`…` `` ; ni `style="…"`, ni `onclick="…"`, ni site externe hors CSP (`index.html`).
 - Zones tactiles de 44 px, contraste AA en clair et en sombre, échec affiché sur place avec `afficherErreur`.
 - Nouveau fichier de `js/` : l'ajouter dans `js/main.js`. Changement visible : une ligne dans `js/base/nouveautes.js`.

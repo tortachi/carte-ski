@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Résumé d'un trajet calculé : liste des étapes (pistes, remontées, navettes) avec durées et distances.
  */
@@ -6,8 +7,32 @@ import { heureTexte } from '../base/outils.js';
 import { PISTES, REGLAGES, REMONTEES } from '../etat.js';
 import { VITESSES } from '../logique/itineraire.js';
 import { nomArret, reseauNavettes, traceNavette } from './navettes.js';
+/**
+ * Étape d'un trajet, telle qu'affichée dans la liste et suivie par le guidage.
+ * @typedef {object} Etape
+ * @property {string} kind « p » piste, « l » remontée, « bus » navette ou train, « w » sentier à pied ;
+ *   dans un planning, aussi « R » restaurant et « H » maison
+ * @property {string} ref deux étapes de suite de même référence n'en font qu'une
+ * @property {string} lab texte affiché
+ * @property {number} sec durée, en secondes
+ * @property {number} L longueur, en mètres
+ * @property {import('../logique/itineraire.js').Piste['c'] | null} c couleur de la piste
+ * @property {string | null} id identifiant dans data.json (piste ou remontée)
+ * @property {boolean} up remontée prise à la montée
+ * @property {number} t type d'arête du réseau (js/logique/reseau.js)
+ * @property {string[]} via arrêts de navette traversés
+ * @property {number[]} pts tracé [x0, y0, x1, y1…]
+ */
+/** Étapes et totaux : mètres à skis, dénivelé descendu, nombre de remontées. @typedef {{ steps: Etape[], ski: number, desc: number, lifts: number }} Resume */
+/** @typedef {import('../logique/reseau.js').Reseau} Reseau */
+/** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
+/**
+ * @param {Reseau} G
+ * @param {Trajet} R
+ * @returns {Resume}
+ */
 export function resumerTrajet(G, R) {
-  /** @type {any} */
+  /** @type {Etape[]} */
   const st = [];
   let ski = 0,
     desc = 0,
@@ -24,6 +49,7 @@ export function resumerTrajet(G, R) {
       ref,
       lab,
       sec,
+      /** @type {string[]} */
       via = [];
     if (t === 0 || t === 5) {
       const p = PISTES[r];
@@ -33,7 +59,6 @@ export function resumerTrajet(G, R) {
       sec = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       ski += L;
       desc += Math.max(0, G.Z[a] - G.Z[b]);
-      st.c = p.c;
     } else if (t === 1 || t === 3) {
       const l = REMONTEES[r];
       kind = 'l';
@@ -49,7 +74,9 @@ export function resumerTrajet(G, R) {
         B = nomArret(G, b);
       lab = `Navette gratuite${A && B ? ' ' + A + ' → ' + B : ''}`;
       sec = r * 60;
-      via = (reseauNavettes(G).via.get(a + '-' + b) || []).map(n => nomArret(G, n)).filter(Boolean);
+      via = (reseauNavettes(G).via.get(a + '-' + b) || [])
+        .map((/** @type {number} */ n) => nomArret(G, n))
+        .filter(Boolean);
     } else if (t === 7) {
       kind = 'w';
       ref = 'w' + j;
@@ -105,6 +132,7 @@ export function resumerTrajet(G, R) {
       });
   }
   // fusionner les petits tronçons de piste sans nom dans le précédent de même couleur
+  /** @type {Etape[]} */
   const out = [];
   for (const s of st) {
     const l = out[out.length - 1];

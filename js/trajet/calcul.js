@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Calcul de trajet côté appli : chargement du réseau (graph.json), et appels aux calculs de js/logique/
  * avec les données de l'appli (pistes, remontées, réglages). Heure limite pour rentrer (dernierDepart).
@@ -18,8 +19,14 @@ import {
   reparerReseau
 } from '../logique/reseau.js';
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
-export let RESEAU = null,
-  chargementReseau = null;
+/** @typedef {import('../logique/reseau.js').Reseau} Reseau */
+/** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
+/** Options de plusCourtChemin, plus demain : sans les fermetures du jour. @typedef {{ full?: boolean, noBus?: boolean, noTrain?: boolean, vent?: any, demain?: boolean }} OptionsTrajet */
+/** @type {Reseau | null} */
+export let RESEAU = null;
+/** @type {Promise<Reseau> | null} */
+let chargementReseau = null;
+/** @type {() => Promise<Reseau>} */
 export function reseau() {
   if (RESEAU) return Promise.resolve(RESEAU);
   if (!chargementReseau)
@@ -35,8 +42,13 @@ export function reseau() {
       });
   return chargementReseau;
 }
-export const reseauOuNul = () => reseau().catch(() => null);
+/** @type {() => Promise<Reseau | null>} */
+export const reseauOuNul = () => reseau().catch(() => /** @type {null} */ (null));
 // Points d'où un retour à la maison existe à ce niveau (remontées et navettes comprises, sans tenir compte des horaires)
+/**
+ * @param {Reseau} G
+ * @param {number} lvl
+ */
 export function noeudsRetour(G, lvl, demain = false) {
   G.ret = G.ret || {};
   const kk = [lvl, REGLAGES.home, !!REGLAGES.nobus, REGLAGES.mode || 'ski', demain, signatureOuvertures()].join('|');
@@ -48,12 +60,14 @@ export function noeudsRetour(G, lvl, demain = false) {
   return (G.ret[kk] ||= retourPossible(G, donnees(demain), lvl, noeudsDuLieu(G, 'home:')));
 }
 // Niveau minimal pour rentrer depuis un point (4 = impossible même en noir)
+/** @type {(G: Reseau, n: number, demain?: boolean) => number} */
 export const niveauRetour = (G, n, demain) => {
   for (const l of [1, 2, 3]) if (noeudsRetour(G, l, demain)[n]) return l;
   return 4;
 };
 export const boutonLocaliser = (cls = 'btn ghost') =>
   EST_IOS ? html`<a class="ibtn jcenter nodeco ${cls}" href="findmy://">Où est l'autre ? (Localiser)</a>` : '';
+/** @type {(zone: any, relancer: () => void) => any} */
 export const reseauAbsent = (zone, relancer) =>
   afficherErreur(
     zone,
@@ -66,6 +80,7 @@ export const reseauAbsent = (zone, relancer) =>
 // train (par défaut, le réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet.
 // ouv : ouvertures réelles et signalements (js/ouvertures/), null sans information ; pour un trajet de demain
 // (opt.demain), pas les fermetures de ce soir
+/** @type {(demain?: boolean) => import('../logique/itineraire.js').Donnees} */
 const donnees = demain => ({
   pistes: PISTES,
   remontees: REMONTEES,
@@ -73,18 +88,23 @@ const donnees = demain => ({
   ouv: demain ? masqueDemain() : masqueOuvertures()
 });
 // Le soir, un départ plus tôt que l'heure actuelle est pour le lendemain matin
+/** @type {(dep: number) => boolean} */
 export const departDemain = dep => dep < minutesMaintenant() - 15 && minutesMaintenant() > DEPART_MAX;
+/** @type {(G: Reseau, src: number[], dst: number[] | null, dep: number, maxr: number, opt?: OptionsTrajet) => Trajet | null} */
 export const dijkstra = (G, src, dst, dep, maxr, opt) =>
   plusCourtChemin(G, donnees(opt && opt.demain), src, dst, dep, maxr, opt);
 // le même calcul sans tenir compte des ouvertures : pour dire « évite Tovière (fermée) · +12 min »
+/** @type {typeof dijkstra} */
 export const dijkstraSansOuvertures = (G, src, dst, dep, maxr, opt) =>
   plusCourtChemin(G, { ...donnees(), ouv: null }, src, dst, dep, maxr, opt);
 // Les heures limites ne dépendent que du lieu, du niveau et des réglages : gardées en mémoire, l'alerte de
 // retour (une fois par minute pendant le suivi GPS) ne refait pas ses ~20 calculs tant qu'on ne bouge pas.
+/** @type {{ G: Reseau | null, m: Map<string, (number | null)[]> }} */
 export const departsMemo = { G: null, m: new Map() };
 // Avec un risque de vent fort (js/ouvertures/etat-ouvertures.js, scenarioVent), deux heures de plus :
 // skiVent et busVent, les mêmes heures si les remontées exposées ferment avec le vent (null : pas plus tôt
 // que l’heure normale ; -1 : plus de retour possible dans ce scénario).
+/** @type {(G: Reseau, src: number[], dst: number[], lvl: number) => (import('../logique/retour.js').HeuresLimites & { busVent: number | null }) | null} */
 export function dernierDepart(G, src, dst, lvl) {
   // H0 : plus rien ne roule (remontées, navettes, train). Un trajet qui existe encore à cette heure-là se fait donc
   // à skis seulement. Avant, « fermeture + 150 min » : avec une fermeture réglée à 16:30 ou plus tôt, les navettes
@@ -109,6 +129,7 @@ export function dernierDepart(G, src, dst, lvl) {
   departsMemo.G = G;
   let ab = departsMemo.m.get(kk);
   // a : sans le train violet (selon le réglage pour les navettes) ; b : plan B, navettes et train permis
+  /** @type {(opt: OptionsTrajet) => number | null} */
   const f = opt => {
     let lo = OUVERTURE,
       hi = H0;
@@ -143,6 +164,12 @@ export function dernierDepart(G, src, dst, lvl) {
   };
 }
 // depart : le trajet part de ce lieu (pas de remontée à pied au départ, voir noeudsDepart)
+/**
+ * @param {Reseau} G
+ * @param {string} v valeur d'une liste De / À : « v:… », « gps: », « xy:… »
+ * @param {boolean} [depart]
+ * @returns {number[]}
+ */
 export function noeudsDuLieu(G, v, depart = false) {
   const proches = depart ? noeudsDepart : noeudsProches;
   if (!v) return [];

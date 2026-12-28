@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Guidage GPS pas à pas le long d'un trajet.
  */
@@ -19,13 +20,19 @@ import { demarrerGps, garderEcranAllume, liberEcran } from './suivi.js';
 // Position actuelle utilisable : reçue il y a moins de 2 minutes, et assez précise pour savoir sur quelle piste on est
 const AGE_MAX = 120e3;
 const positionSure = () => positionFiable(MA_POSITION) && !(Date.now() - MA_POSITION.t > AGE_MAX);
+/** @typedef {import('../trajet/etapes.js').Etape} Etape */
+/** @type {ReturnType<typeof setInterval> | 0} */
 let minuterieGuidage = 0;
+/** @type {(steps: Etape[], opt?: import('../etat.js').OptionsGuidage) => void} */
 export function demarrerGuidage(steps, opt) {
   if (!GPS_DISPONIBLE) return;
   demarrerGps();
-  const P = [],
-    cum = [],
-    sIdx = [];
+  /** @type {number[]} */
+  const P = [];
+  /** @type {number[]} */
+  const cum = [];
+  /** @type {number[]} */
+  const sIdx = [];
   let L = 0;
   steps.forEach((st, i) => {
     for (let j = 0; j < st.pts.length; j += 2) {
@@ -64,6 +71,7 @@ export function arreterGuidage() {
   $('#guide').classList.remove('on', 'off');
 }
 // Nouveau trajet depuis la position actuelle vers la même arrivée ; true s'il a été trouvé et lancé
+/** @type {(g: import('../etat.js').Guidage) => Promise<boolean>} */
 async function recalculerGuidage(g) {
   if (!g.opt.dst || g.busy) return false;
   g.busy = true;
@@ -93,6 +101,7 @@ async function recalculerGuidage(g) {
   avertir('Nouveau trajet calculé');
   return true;
 }
+/** @type {(s: Etape) => string} */
 const consigne = s => {
   if (s.kind === 'l') return (s.up ? 'Prenez ↑ ' : 'Descendez en ') + s.lab.replace(/^descente en /i, '');
   if (s.kind === 'bus') return s.lab;
@@ -100,6 +109,7 @@ const consigne = s => {
   return 'Skiez ' + s.lab;
 };
 // GPS perdu ou trop imprécis : la dernière consigne reste, mais la bande passe au rouge et dit de quand elle date
+/** @type {(g: import('../etat.js').Guidage) => void} */
 function guidageSansPosition(g) {
   if (g.endT) return; // déjà arrivé
   if (!g.vu) {
@@ -119,7 +129,7 @@ export async function suivreGuidage() {
   const P = g.P,
     n = P.length / 2;
   // distance au SEGMENT i→i+1 du tracé (et non à ses points : une remontée de 1,5 km n'a que deux points)
-  const D = i => {
+  const D = (/** @type {number} */ i) => {
       const ax = P[2 * i],
         ay = P[2 * i + 1];
       if (i >= n - 1) return Math.hypot(ax - MA_POSITION.x, ay - MA_POSITION.y);

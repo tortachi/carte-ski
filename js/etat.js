@@ -16,18 +16,44 @@ import { SAISON } from './base/saison.js';
 import { ecrire, lire } from './base/stockage.js';
 import { positionFiable } from './logique/gps.js';
 /* ================= État ================= */
-export let PISTES = [],
-  REMONTEES = [],
-  POINTS = [],
-  ANCIENNES = {},
-  parId = {};
+/** Piste ou remontée de data.json, avec tout ce qui sert à la dessiner. @typedef {Record<string, any>} Element */
+/** @type {(import('./logique/itineraire.js').Piste & Element)[]} */
+export let PISTES = [];
+/** @type {(import('./logique/itineraire.js').Remontee & Element)[]} */
+export let REMONTEES = [];
+/** @type {Record<string, Element>} */
+export let parId = {};
+export let POINTS = [],
+  ANCIENNES = {};
+/** Position GPS sur la carte : acc = précision en mètres, t = heure de la mesure (ms). @typedef {{ x: number, y: number, lat?: number, lon?: number, acc?: number | null, t: number }} Position */
+/** Trajet à refaire si l'on s'en écarte : arrivée, niveau, à skis seulement, heure d'arrivée prévue (minutes). @typedef {{ dst?: number[], maxr?: number, ski?: boolean, eta?: number }} OptionsGuidage */
+/**
+ * Guidage en cours (js/gps/guidage.js).
+ * @typedef {object} Guidage
+ * @property {import('./trajet/etapes.js').Etape[]} steps
+ * @property {number[]} P points du trajet [x0, y0, x1, y1…]
+ * @property {number[]} cum distance depuis le départ de chaque point, en mètres
+ * @property {number[]} sIdx étape de chaque point
+ * @property {number} i point où l'on est rendu
+ * @property {number} off positions de suite hors du trajet
+ * @property {OptionsGuidage} opt
+ * @property {number} total durée totale, en secondes
+ * @property {boolean} [busy] nouveau trajet en cours de calcul
+ * @property {number} [vu] heure de la dernière position utilisable (ms)
+ * @property {ReturnType<typeof setTimeout>} [endT] arrivé : arrêt programmé
+ */
+/** @type {Position | null} */
+export let MA_POSITION = null;
+/** @type {Position | null} */
+export let DERNIERE_POSITION = null;
+/** @type {Position | null} */
+export let DERNIERE_PRECISE = null;
+/** @type {Guidage | null} */
+export let GUIDAGE = null;
+/** @type {Record<string, string>} */
+export let FAITES_LE = {};
 export let HEURE_SOLEIL = null,
-  imageSoleil3d = null,
-  MA_POSITION = null,
-  DERNIERE_POSITION = null,
-  DERNIERE_PRECISE = null,
-  GUIDAGE = null,
-  FAITES_LE = {};
+  imageSoleil3d = null;
 export let faites, favoris, mesPoints, filtres, fondCarte, REGLAGES;
 // Séjour (dates affichées dans « Aujourd'hui », « Mon séjour » et le planning) et mise en page grand écran
 export const SEJOUR = { from: SAISON.sejour.du, to: SAISON.sejour.au };
@@ -179,13 +205,16 @@ export const enregistrerChoix = () => {
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
 export const changerFAITES_LE = v => (FAITES_LE = v);
+/** @type {(v: Guidage | null) => void} */
 export const changerGUIDAGE = v => (GUIDAGE = v);
+/** @type {(v: Position | null) => void} */
 export const changerMA_POSITION = v => {
   if (v) DERNIERE_POSITION = v;
   if (positionFiable(v)) DERNIERE_PRECISE = v;
   return (MA_POSITION = v);
 };
 // position d'avant un rechargement de la page (gps/suivi.js)
+/** @type {(v: Position) => void} */
 export const reprendrePosition = v => {
   if (!DERNIERE_POSITION) DERNIERE_POSITION = v;
   if (!DERNIERE_PRECISE && positionFiable(v)) DERNIERE_PRECISE = v;

@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Partage d'un point par lien (rendez-vous, position).
  */
@@ -10,6 +11,7 @@ import { deprojeter } from '../carte/relief.js';
 import { enregistrerChoix, mesPoints, RENDEZ_VOUS_RECU } from '../etat.js';
 import { validerPositionGps } from '../logique/gps.js';
 /* ================= Partage d'un point ================= */
+/** @type {(n: string, x: number, y: number) => Promise<void>} */
 export async function partagerPoint(n, x, y) {
   const [lo, la] = deprojeter(x, y);
   const ll = la.toFixed(5) + ',' + lo.toFixed(5);
@@ -47,7 +49,7 @@ export function lirePointPartage() {
       return;
     }
     const id = 'sh' + Math.round(la * 1e5) + '_' + Math.round(lo * 1e5);
-    if (!mesPoints.some(m => m.id === id)) {
+    if (!mesPoints.some((/** @type {{ id: string }} */ m) => m.id === id)) {
       mesPoints.push({ id, n, t: 'rdv', x, y, own: 1, ts: 'reçu le ' + new Date().toLocaleDateString('fr-FR') });
       enregistrerChoix();
       signaler('mes-points');

@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Trace du jour : stockage par lots (trace complète et file d'attente dans le téléphone), points ajoutés
  * à chaque position GPS, effacement. Le suivi (position, guidage) est dans suivi.js.
@@ -9,9 +10,13 @@ import { ecrire, ecrireSuivi, lire, supprimer, surGrosErreur } from '../base/sto
 import { aujourdhui, secondesDe } from '../base/temps.js';
 import { REGLAGES } from '../etat.js';
 
+/** Point enregistré : secondes depuis minuit, x, y, et la précision en mètres si elle est connue. @typedef {number[]} PointTrace */
+/** @type {PointTrace | null} */
 let dernierPoint = null;
+/** @type {() => void} */
 export const reinitialiserDernierPoint = () => (dernierPoint = null);
 
+/** @type {(d: string) => string} */
 const cleTrace = d => 'tvi3.trk.' + d;
 /* Trace du jour en cours d'enregistrement : gardée en mémoire et écrite dans le stockage par lots
  * (au plus toutes les 30 s, et dès que l'appli passe en arrière-plan ou s'arrête). Réécrire toute la
@@ -19,9 +24,11 @@ const cleTrace = d => 'tvi3.trk.' + d;
 // Deux écritures : la file tvi3.trkq.AAAA-MM-JJ = { k, a } (k = points déjà dans la trace complète, a = les suivants),
 // petite, écrite toutes les 15 s dans localStorage (synchrone : elle part même si la page se ferme) ; la trace
 // complète tvi3.trk.AAAA-MM-JJ, qui pèse plus lourd, n'est réécrite entière que toutes les 5 min.
+/** @type {(d: string) => string} */
 const cleFile = d => 'tvi3.trkq.' + d;
-let traceEnMemoire = null, // { d: jour, a: points, k: points déjà dans la trace complète }
-  traceAEcrire = false,
+/** d : jour ; a : points ; k : points déjà dans la trace complète. @type {{ d: string, a: PointTrace[], k: number } | null} */
+let traceEnMemoire = null;
+let traceAEcrire = false,
   derniereEcritureTrace = 0,
   derniereConsolidation = 0;
 const ECRITURE_TRACE = 15000; // au pire 15 s de points perdus si iOS ferme l'appli brutalement
@@ -80,12 +87,14 @@ export function ecrireFileTrace() {
   return true;
 }
 // efface tout ce qui reste de la trace d'un jour (complète et file d'attente)
+/** @type {(d: string) => void} */
 export function supprimerTrace(d) {
   oublierTrace(d);
   supprimer(cleTrace(d));
   supprimer(cleFile(d));
 }
 // remet une trace supprimée par erreur, avec les points enregistrés depuis
+/** @type {(d: string, points: PointTrace[]) => void} */
 export function remettreTrace(d, points) {
   const vus = new Set(points.map(p => p[0])),
     tous = [...points, ...lireTrace(d).filter(p => !vus.has(p[0]))].sort((a, b) => a[0] - b[0]);
@@ -93,6 +102,7 @@ export function remettreTrace(d, points) {
   if (!ecrire(cleTrace(d), tous)) memPleine();
 }
 // oublie la trace en mémoire (après suppression, import ou « Tout effacer ») : relue depuis le stockage
+/** @type {(d?: string) => void} */
 export function oublierTrace(d) {
   if (traceEnMemoire && (!d || traceEnMemoire.d === d)) {
     traceEnMemoire = null;
@@ -104,7 +114,9 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', ecrireFileTrace);
 // trace complète + file d'attente, telles qu'elles sont enregistrées (sans la copie en mémoire)
+/** @type {(d: string) => { a: PointTrace[], k: number }} */
 function lireStockee(d) {
+  /** @type {(s: unknown) => PointTrace[]} */
   const valides = s =>
     tableau(s).filter(p => Array.isArray(p) && p.length >= 3 && p.every(v => typeof v === 'number' && isFinite(v)));
   const base = valides(lire(cleTrace(d), []));
@@ -114,8 +126,11 @@ function lireStockee(d) {
   const k = Math.min(f.k, base.length);
   return { a: base.slice(0, k).concat(valides(f.a)), k };
 }
+/** @type {(d: string) => PointTrace[]} */
 export const lireTraceStockee = d => lireStockee(d).a;
+/** @type {(d: string) => PointTrace[]} */
 export const lireTrace = d => (traceEnMemoire && traceEnMemoire.d === d ? traceEnMemoire.a.slice() : lireStockee(d).a);
+/** @type {(pos: GeolocationPosition) => void} */
 export function ajouterPoint(pos) {
   const c = pos.coords;
   if (c.accuracy > 40) return;
