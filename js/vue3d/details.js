@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Vue 3D — Zoom : tuiles IGN plus détaillées plaquées sur le relief autour du centre de la vue.
  * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
@@ -31,6 +32,7 @@ import {
 } from '../carte/relief.js';
 import { REGLAGES, VUE_3D } from '../etat.js';
 import { fond3d } from './commun.js';
+/** @type {(V: import('./commun.js').Morceaux) => void} */
 export function installerDetails(V) {
   const { H, R, T, cam, ctl, draw3, img, layers, phone, sc, size } = V;
   Object.assign(V, { detail, moving });
@@ -54,18 +56,23 @@ export function installerDetails(V) {
       }
     g.putImageData(id, 0, 0);
   }
+  /** @type {Map<string, Promise<HTMLImageElement | null>>} */
   const DT = new Map(); // tuiles déjà chargées (fournies avec l'appli et en ligne)
   V.dDead = false;
+  /** Tuile, de (a, b) à (c, d) sur la carte ; p : son image en chargement, im : reçue, w : prise en ligne. @typedef {{ a: number, b: number, c: number, d: number, p: Promise<HTMLImageElement | null>, im?: HTMLImageElement | null, w?: number }} Tuile */
+  /** @type {(i: number, j: number) => Promise<HTMLImageElement | null> | undefined} */
   const dTile = (i, j) => {
     const kk = fond3d + i + '_' + j;
     if (!DT.has(kk))
       DT.set(
         kk,
-        chargerImage(`fond/${fond3d}_h${i}_${j}.webp`).catch(() => null)
+        chargerImage(`fond/${fond3d}_h${i}_${j}.webp`).catch(() => /** @type {null} */ (null))
       );
     return DT.get(kk);
   };
+  /** @type {(x0: number, z0: number, x1: number, z1: number) => Tuile[]} */
   const hiTiles = (x0, z0, x1, z1) => {
+    /** @type {Tuile[]} */
     const need = [];
     for (let i = 0; i < NB_TUILES_DETAIL_X; i++)
       for (let j = 0; j < NB_TUILES_DETAIL_Y; j++) {
@@ -76,6 +83,7 @@ export function installerDetails(V) {
     return need;
   };
   const WZ = 17;
+  /** @type {(L: 'plan' | 'ortho', x: number, y: number) => Promise<HTMLImageElement | null> | undefined} */
   const wTile = (L, x, y) => {
     const kk = L + WZ + '/' + x + '/' + y;
     if (!DT.has(kk))
@@ -94,13 +102,15 @@ export function installerDetails(V) {
       );
     return DT.get(kk);
   };
+  /** @type {(x0: number, z0: number, x1: number, z1: number) => Tuile[]} */
   const wTiles = (x0, z0, x1, z1) => {
     const L = fond3d === 'ortho' ? 'ortho' : 'plan',
       tx0 = lonVersTuile(x0 / METRES_PAR_LON + 6.85, WZ),
       tx1 = lonVersTuile(x1 / METRES_PAR_LON + 6.85, WZ),
       ty0 = latVersTuile(45.53 - z0 / METRES_PAR_LAT, WZ),
-      ty1 = latVersTuile(45.53 - z1 / METRES_PAR_LAT, WZ),
-      need = [];
+      ty1 = latVersTuile(45.53 - z1 / METRES_PAR_LAT, WZ);
+    /** @type {Tuile[]} */
+    const need = [];
     if ((tx1 - tx0 + 1) * (ty1 - ty0 + 1) > 100) return need;
     for (let x = tx0; x <= tx1; x++)
       for (let y = ty0; y <= ty1; y++) {
@@ -112,6 +122,7 @@ export function installerDetails(V) {
   };
   // o : DS côté (unités de carte, 10 m), DPX taille de l'image, maxD distance de caméra au-delà de laquelle
   // la zone disparaît, off décalage de profondeur (devant la zone précédente), src tuiles à dessiner, ok() permise
+  /** @type {(o: { DS: number, DPX: number, maxD: number, off: number, lw: number, ok: () => boolean, src: (x0: number, z0: number, x1: number, z1: number) => Tuile[] }) => any} */
   function makePatch(o) {
     const { DS, DPX } = o,
       DNX = Math.round(DS / cellX),
@@ -137,8 +148,9 @@ export function installerDetails(V) {
     dmesh.visible = false;
     dmesh.renderOrder = o.off;
     sc.add(dmesh);
-    let DC = null,
-      dBusy = false,
+    /** Centre de la zone affichée. @type {{ x: number, z: number } | null} */
+    let DC = null;
+    let dBusy = false,
       dWant = false;
     const hide = () => {
       if (dmesh.visible) {
@@ -147,7 +159,7 @@ export function installerDetails(V) {
       }
     };
     // f = true : redessiner même sans déplacement (itinéraire, sélection, fond ou calque soleil changés)
-    function detail(f) {
+    function detail(f = false) {
       const t = V.FLY ? V.FLY.g : ctl.target;
       if (!o.ok() || cam.position.distanceTo(t) > o.maxD) return hide();
       // en vue inclinée, on regarde surtout le premier plan : la zone avance vers la caméra
@@ -160,6 +172,7 @@ export function installerDetails(V) {
       dWant = true;
       if (!dBusy) dBuild(c.x, c.z);
     }
+    /** @type {(x: number, z: number) => Promise<void>} */
     async function dBuild(x, z) {
       dBusy = true;
       dWant = false;
@@ -249,7 +262,7 @@ export function installerDetails(V) {
       lw: 0.45,
       // pas pendant le survol (trop de chargements) ni en mode économie
       ok: () => EN_LIGNE_HTTPS && !V.FLY && !(REGLAGES && REGLAGES.eco),
-      src: (x0, z0, x1, z1) => {
+      src: (/** @type {number} */ x0, /** @type {number} */ z0, /** @type {number} */ x1, /** @type {number} */ z1) => {
         const w = wTiles(x0, z0, x1, z1),
           keep = new Set(w.map(t => t.p));
         // n'en garder en mémoire que les tuiles en ligne de la zone actuelle
@@ -257,7 +270,7 @@ export function installerDetails(V) {
         return [...hiTiles(x0, z0, x1, z1), ...w];
       }
     });
-  function detail(f) {
+  function detail(f = false) {
     P1.detail(f);
     P2.detail(f);
   }
@@ -266,11 +279,13 @@ export function installerDetails(V) {
     PR_LO = Math.min(devicePixelRatio, 1.25);
   V.prT = 0;
   let dT = 0;
+  /** @type {(v: number) => void} */
   function setPR(v) {
     if (R.getPixelRatio() === v) return;
     R.setPixelRatio(v);
     size();
   }
+  /** @type {(on: boolean) => void} */
   function moving(on) {
     clearTimeout(V.prT);
     if (on) setPR(PR_LO);

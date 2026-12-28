@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Point d'entrée : charge les modules de l'appli, de la couche de base jusqu'au démarrage.
  * Chaque module importe lui-même ce dont il a besoin ; cette liste fixe seulement l'ordre de chargement et

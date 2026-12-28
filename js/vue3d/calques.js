@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Vue 3D — Ce qui est dessiné sur le relief : fond IGN, pistes, remontées, étiquettes.
  * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
@@ -14,6 +15,7 @@ import { pistesFermees } from '../carte/etat-pistes.js';
 import { couleurNeige, neigeDe } from '../meteo/soleil-neige.js';
 import { TRAJET } from '../trajet/trace.js';
 import { fond3d, SOMMETS_3D, survolPossible } from './commun.js';
+/** @type {(V: import('./commun.js').Morceaux) => void} */
 export function installerCalques(V) {
   const { T, TH, TW, cx, hAt, img, sc, sunLight, tex } = V;
   Object.assign(V, { layers, paint });
@@ -34,6 +36,7 @@ export function installerCalques(V) {
   sc.add(lg);
   // épaisseur des traits en unités de carte (les mêmes sur le fond général et sur la zone détaillée)
   const SW0 = 4096 / 2400 / (4096 / (X_EST - X_OUEST));
+  /** @type {Record<string, string>} */
   const COL = {
     v: '#169b48',
     b: '#1f6fd1',
@@ -44,14 +47,15 @@ export function installerCalques(V) {
     pied: '#c2307a',
     fond: '#0b7285'
   };
-  // dessine pistes, sélection, calque soleil et itinéraire sur une toile : V = { c, x0, z0, sx, sz } où
+  // dessine pistes, sélection, calque soleil et itinéraire sur une toile : toile = { c, x0, z0, sx, sz } où
   // sx, sz = pixels par unité de carte et (x0, z0) le coin haut-gauche ; f = facteur d'épaisseur
-  function layers(V, f) {
-    const cx = V.c,
-      px = x => (x - V.x0) * V.sx,
-      pz = z => (z - V.z0) * V.sz,
-      sw = SW0 * V.sx * f;
-    const stroke = segs => {
+  /** @type {(toile: { c: CanvasRenderingContext2D, x0: number, z0: number, sx: number, sz: number }, f: number) => void} */
+  function layers(toile, f) {
+    const cx = toile.c,
+      px = (/** @type {number} */ x) => (x - toile.x0) * toile.sx,
+      pz = (/** @type {number} */ z) => (z - toile.z0) * toile.sz,
+      sw = SW0 * toile.sx * f;
+    const stroke = (/** @type {number[][]} */ segs) => {
       cx.beginPath();
       segs.forEach(s => {
         cx.moveTo(px(s[0]), pz(s[1]));
@@ -112,7 +116,7 @@ export function installerCalques(V) {
     }
     if (HEURE_SOLEIL !== null && imageSoleil3d && imageSoleil3d.complete) {
       cx.globalAlpha = 1;
-      cx.drawImage(imageSoleil3d, px(X_OUEST), pz(Z_NORD), (X_EST - X_OUEST) * V.sx, (Z_SUD - Z_NORD) * V.sz);
+      cx.drawImage(imageSoleil3d, px(X_OUEST), pz(Z_NORD), (X_EST - X_OUEST) * toile.sx, (Z_SUD - Z_NORD) * toile.sz);
     }
     if (rt) {
       const segs = TRAJET.segs;
@@ -138,12 +142,12 @@ export function installerCalques(V) {
     $('#fly3d').hidden = !survolPossible();
     lg.visible = !!filtres.l;
     // remontée touchée en orange, les autres en gris si une sélection est en cours, sinon selon le fond
-    const liftColor = id => {
+    const liftColor = (/** @type {string} */ id) => {
       if (V.SEL && V.SEL.id === id) return 0xff8a00;
       if (hl && !on.has(id)) return 0xbbbbbb;
       return fond3d === 'ortho' ? 0xffffff : 0x222222;
     };
-    lg.children.forEach(o => o.material.color.set(liftColor(o.userData.id)));
+    lg.children.forEach((/** @type {any} */ o) => o.material.color.set(liftColor(o.userData.id)));
     V.draw3();
   }
   /** @type {any[]} */
@@ -157,21 +161,23 @@ export function installerCalques(V) {
       c: 'pk'
     }))
   ];
+  /** @typedef {import('../etat.js').Element} Element */
+  /** @type {Record<string, string>} */
   const FILTRE_3D = {
-      photo: 'vue',
-      info: 'vue',
-      vue: 'vue',
-      sante: 'vil',
-      loc: 'vil',
-      com: 'vil',
-      dab: 'vil',
-      dae: 'vil',
-      stat: 'vil',
-      util: 'vil',
-      park: 'park'
-    },
-    pf = o => (o.t === 'resto' ? (o.vil ? 'rvil' : 'resto') : FILTRE_3D[o.t] || null),
-    auVillage = o => Number(!!o.vil || pf(o) === 'vil');
+    photo: 'vue',
+    info: 'vue',
+    vue: 'vue',
+    sante: 'vil',
+    loc: 'vil',
+    com: 'vil',
+    dab: 'vil',
+    dae: 'vil',
+    stat: 'vil',
+    util: 'vil',
+    park: 'park'
+  };
+  const pf = (/** @type {Element} */ o) => (o.t === 'resto' ? (o.vil ? 'rvil' : 'resto') : FILTRE_3D[o.t] || null),
+    auVillage = (/** @type {Element} */ o) => Number(!!o.vil || pf(o) === 'vil');
   POINTS.filter(o => o.n && pf(o))
     .sort((a, b) => auVillage(a) - auVillage(b))
     .forEach(o => {
@@ -187,7 +193,7 @@ export function installerCalques(V) {
       l.el.style.background = l.col;
       l.el.textContent = l.ic;
       l.el.title = l.n;
-      l.el.onclick = ev => {
+      l.el.onclick = (/** @type {Event} */ ev) => {
         ev.stopPropagation();
         LB.forEach(o => {
           if (o !== l && o.el.classList.contains('open')) {

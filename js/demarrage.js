@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Démarrage : lecture de data.json et du stockage, puis demarrer() remplit l'état et dessine chaque écran.
  * Lancé en dernier (js/main.js) : tous les modules sont chargés.
@@ -37,6 +38,7 @@ const demarrageLent = setTimeout(() => {
     })
   );
 }, 8000);
+/** code : erreur dans le code, et non réseau. @type {(code?: unknown) => void} */
 function echecDemarrage(code) {
   clearTimeout(demarrageLent);
   const l = $('#loading');
@@ -54,6 +56,7 @@ function echecDemarrage(code) {
     );
 }
 // Démarrage de l'appli, une fois data.json lu : état rempli, puis chaque écran dessiné
+/** D : contenu de data.json. @type {(D: any) => void} */
 export function demarrer(D) {
   clearTimeout(demarrageLent);
   remplirEtat(D);

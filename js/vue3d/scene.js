@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Vue 3D — Scène 3D : moteur de rendu, ciel, relief, lumière du soleil, altitude d'un point (hAt).
  * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
@@ -19,13 +20,15 @@ import {
 import { HEURE_SOLEIL } from '../etat.js';
 import { positionSoleil } from '../logique/soleil.js';
 import { CLE_QUALITE_3D } from './commun.js';
+/** @type {(V: import('./commun.js').Morceaux) => void} */
 export function installerScene(V) {
   const { H, T } = V;
   Object.assign(V, { sunLight });
   const cv = $('#c3d');
   // tous les écouteurs de la 3D sont retirés d'un coup à la fermeture (ac.abort())
   const ac = new AbortController(),
-    on = (el, ev, f) => el.addEventListener(ev, f, { signal: ac.signal });
+    on = (/** @type {EventTarget} */ el, /** @type {string} */ ev, /** @type {(e: any) => void} */ f) =>
+      el.addEventListener(ev, f, { signal: ac.signal });
   const R = new T.WebGLRenderer({ canvas: cv, antialias: true });
   R.setPixelRatio(Math.min(devicePixelRatio, 2));
   // Couleurs comme avec three.js 0.128 (pour lequel les teintes du relief ont été réglées) : sans gestion des
@@ -86,6 +89,6 @@ export function installerScene(V) {
     sun.position.set(Math.sin(a) * Math.cos(h), Math.sin(h), -Math.cos(a) * Math.cos(h));
   }
   sunLight();
-  const hAt = (x, z) => (interpoler(H, x, z) / 100) * EXAGERATION;
+  const hAt = (/** @type {number} */ x, /** @type {number} */ z) => (interpoler(H, x, z) / 100) * EXAGERATION;
   Object.assign(V, { R, TH, TW, ac, cam, cv, cx, hAt, on, phone, sc, tc, tex });
 }

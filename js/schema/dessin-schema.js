@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Plan schématique : fabrication du dessin SVG (fond peint en image, pistes lissées, remontées en traits droits,
  * étiquettes). La projection et le choix des étiquettes sont dans js/logique/schema.js ; l'ouverture, le zoom
@@ -11,14 +12,16 @@ import { altitudeEn } from '../carte/relief.js';
 import { PISTES, POINTS, REMONTEES } from '../etat.js';
 import { cheminLisse, projeterSchema, simplifier } from '../logique/schema.js';
 
-const P = (x, y, z = altitudeEn(x, y)) => projeterSchema(x, y, z);
-const f1 = v => +v.toFixed(1);
+const P = (/** @type {number} */ x, /** @type {number} */ y, z = altitudeEn(x, y)) => projeterSchema(x, y, z);
+const f1 = (/** @type {number} */ v) => +v.toFixed(1);
 // étiquette en pastille : texte posé en (x, y), à taille fixe à l'écran (mise à l'échelle par vue-schema.js)
+/** @type {(x: number, y: number, t: string, cls: string, id?: string) => string} */
 const pastille = (x, y, t, cls, id) =>
   html`<g class="se ${cls}" data-x="${f1(x)}" data-y="${f1(y)}" ${id ? html`data-id="${id}"` : ''}
     ><rect /><text text-anchor="middle" dy=".35em">${t}</text></g
   >`;
 // nom d'un sommet et son altitude, sans cadre (texte sombre, halo blanc)
+/** @type {(x: number, y: number, n: string, e: number | string) => string} */
 const sommet = (x, y, n, e) =>
   html`<g class="se sk-pic" data-x="${f1(x)}" data-y="${f1(y)}"
     ><rect /><text text-anchor="middle" dy=".35em">${n} · ${e} m</text></g
@@ -32,8 +35,9 @@ export function dessinerSchema(svg, fond = null) {
   const tous = [],
     chemins = [],
     pistes = [],
-    lifts = [],
-    etiquettes = [];
+    lifts = [];
+  /** Pastille et priorité. @type {{ html: string, pr: number }[]} */
+  const etiquettes = [];
   // une seule étiquette par nom et couleur : sur le plus long tronçon
   const meilleur = new Map();
   for (const p of PISTES) {
@@ -42,7 +46,7 @@ export function dessinerSchema(svg, fond = null) {
     if (!meilleur.has(k) || meilleur.get(k).L < p.L) meilleur.set(k, p);
   }
   for (const p of [...PISTES].sort((a, b) => ORDRE_COULEURS[a.c] - ORDRE_COULEURS[b.c])) {
-    const traits = p.s.map(s => {
+    const traits = p.s.map((/** @type {number[]} */ s) => {
       const pts = [];
       for (let i = 0; i < s.length; i += 2) pts.push(P(s[i], s[i + 1]));
       tous.push(...pts);
@@ -55,7 +59,7 @@ export function dessinerSchema(svg, fond = null) {
       /></g>`
     );
     if (p.n && meilleur.get(p.n + '|' + p.c) === p) {
-      const s = p.s.reduce((a, b) => (b.length > a.length ? b : a)),
+      const s = p.s.reduce((/** @type {number[]} */ a, /** @type {number[]} */ b) => (b.length > a.length ? b : a)),
         m = Math.floor(s.length / 4) * 2,
         [x, y] = P(s[m], s[m + 1]);
       etiquettes.push({ html: pastille(x, y, p.n, 'sk-' + p.c, p.id), pr: 100 + Math.min(60, p.L / 50) });
@@ -155,7 +159,7 @@ export function dessinerSchema(svg, fond = null) {
     r.setAttribute('height', String(h));
     r.setAttribute('rx', '8');
     return {
-      el: g,
+      el: /** @type {SVGGElement} */ (g),
       x: +(/** @type {any} */ (g).dataset.x),
       y: +(/** @type {any} */ (g).dataset.y),
       l,
