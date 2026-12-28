@@ -108,6 +108,21 @@ Points de `data.json` de type `sante`, `com`, `dab`, `dae`, `loc` et `park` (`sb
 Dans les calques, santé, commerces et location vont ensemble (`vil`) et n'apparaissent qu'en zoomant ; les snowparks ont le leur
 (`park`).
 
+## Prix des restaurants d'altitude
+
+Niveaux de `PRIX_RESTOS`, d'après les plats des cartes publiées par les restaurants, lues le 28 décembre 2026. Ni Google, ni
+TripAdvisor : leurs conditions limitent la réutilisation.
+
+| Restaurant           | Plats       | Carte                                                                    |
+| -------------------- | ----------- | ------------------------------------------------------------------------ |
+| Le Signal            | 24 à 32 €   | brasserie, fichier de janvier 2025 (étage : 36 à 48 €)                    |
+| Edelweiss            | 28 à 46 €   | edelweissgroupvaldisere.com, sans date                                   |
+| La Fruitière         | 35 à 48 €   | lafoliedouce.com, novembre 2026 (La Petite Cuisine, self : 27 à 29 €)     |
+| Le Refuge de Solaise | 29 à 53 €   | lerefuge-valdisere.com, novembre 2026                                    |
+| Le Panoramic         | 48 à 88 €   | maison-bouvier.com, hiver 2026-27                                        |
+
+Sans carte publiée : L'Alpage, Les Marmottes, Le Palet. « Gigi » n'est plus cité par le Refuge de Solaise, où il se trouvait.
+
 ## Veille OpenStreetMap
 
 `npm run veille-osm` compare les pistes et remontées d'OSM avec la photo prise à la veille précédente

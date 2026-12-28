@@ -149,15 +149,16 @@ export const URL_ETAT_REMONTEES = 'https://raw.githubusercontent.com/tortachi/ca
 /* Prix des restaurants d'altitude, pour un plat : 1 = moins de 20 €, 2 = 20 à 30 €, 3 = 30 à 45 €,
  * 4 = plus de 45 €. Clé : nom du restaurant en minuscules, sans accents (voir cle). À remplir seulement
  * avec une information vérifiée (carte du restaurant, ticket) : null = non renseigné, rien n'est affiché.
- * L'appli l'affiche comme indicatif. */
+ * L'appli l'affiche comme indicatif. Niveaux déduits du prix médian des plats sur les cartes publiées par les
+ * restaurants, lues le 28 décembre 2026 : voir docs/donnees.md. */
 export const PRIX_RESTOS = {
-  edelweiss: null,
-  'le signal': null,
+  edelweiss: 3,
+  'le signal': 2, // brasserie ; le restaurant de l'étage est au niveau 3
   "l'alpage": null,
   "gigi val d'isere": null,
-  'le panoramic': null,
-  'folie douce / la fruitiere': null,
-  'le refuge de solaise': null,
+  'le panoramic': 4,
+  'folie douce / la fruitiere': 3, // La Fruitière
+  'le refuge de solaise': 3,
   'les marmottes': null,
   'le palet': null
 };

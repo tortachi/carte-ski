@@ -27,6 +27,7 @@ export const NOUVEAUTES = [
       'Chercher : « médecin », « resto », « toilettes », « télésiège » ou « piste noire » donnent maintenant un résultat, même avec une faute de frappe.',
       'Carte et recherche : magasins d’alimentation, distributeurs de billets et quelques défibrillateurs des villages.',
       'Chercher : « navette » mène aux horaires des navettes et du train violet.',
+      'Restaurants d’altitude : prix indicatif d’un plat pour cinq d’entre eux, d’après leur carte.',
       'Carte : le lieu choisi est entouré en orange.'
     ]
   },
