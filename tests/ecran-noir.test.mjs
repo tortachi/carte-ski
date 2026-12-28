@@ -119,3 +119,29 @@ test('écran noir : l’alerte de retour et le refus du GPS rallument l’écran
   await p.close();
   assert.deepEqual(errors, []);
 });
+
+test('écran noir : SOS s’ouvre directement, par un appui maintenu seulement', async () => {
+  const { p, errors } = await enTrace();
+  await p.click('#trkMap');
+  for (const [width, height] of [
+    [320, 568],
+    [667, 375]
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => afficherEcran('vMap'));
+    await p.click('#noirBtn');
+    const [x, y] = await centre(p, '#noirSos');
+    const b = await p.locator('#noirSos').boundingBox();
+    assert.ok(b.y + b.height <= height, 'bouton entier à l’écran');
+    await p.mouse.click(x, y);
+    assert.equal(await noir(p), true);
+    await p.mouse.move(x, y);
+    await p.mouse.down();
+    await eteint(p);
+    await p.mouse.up();
+    assert.equal(await p.isVisible('#vSos'), true);
+    assert.equal(await p.evaluate(() => ENREGISTREMENT), true); // la trace continue
+  }
+  await p.close();
+  assert.deepEqual(errors, []);
+});

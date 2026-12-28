@@ -7,10 +7,11 @@
 .noir #noirHeure{margin:0;font:700 56px/1 "Barlow Condensed",sans-serif}
 .noir p{margin:0;font-size:16px}
 .noir button{position:relative;overflow:hidden;margin-top:36px;min-height:88px;width:min(300px,100%);border:2px solid #6a6a6a;border-radius:24px;background:#000;color:#a6a6a6;font-size:18px;font-weight:600;touch-action:none}
+.noir #noirSos{margin-top:8px;min-height:64px;border-color:#a33a32;color:#e2574c}
 /* la barre se remplit pendant l'appui : 1,5 s, comme MAINTIEN dans js/gps/ecran-noir.js */
 .noir button::before{content:"";position:absolute;inset:0;background:#3a3a3a;transform:scaleX(0);transform-origin:left}
 .noir button.appui::before{transform:none;transition:transform 1.5s linear}
 .noir button span{position:relative}
 /* dessous, plus rien n'est dessiné */
 body:has(#noir.on) :is(#contenu,#tabs){visibility:hidden}
-@media (max-height:520px){.pill.noirbtn{left:calc(var(--bordg) + 62px);bottom:76px}.noir button{margin-top:8px;min-height:72px}}
+@media (max-height:520px){.pill.noirbtn{left:calc(var(--bordg) + 62px);bottom:76px}.dlg.noir>div{gap:6px;padding-block:8px}.noir button{margin-top:4px;min-height:64px}.noir #noirSos{margin-top:4px;min-height:52px}}

@@ -2,11 +2,12 @@
 /*
  * Écran noir pendant l'enregistrement : l'écran doit rester allumé pour que le GPS suive la trace (limite d'une page
  * web), mais un pixel noir ne consomme presque rien sur un écran OLED. Les appuis dans la poche ne font rien : il faut
- * maintenir le bouton. L'alerte de retour, ou l'arrêt du GPS, rallume l'écran tout seul.
+ * maintenir le bouton (ou SOS). L'alerte de retour, ou l'arrêt du GPS, rallume l'écran tout seul.
  */
 import { ecouter } from '../base/evenements.js';
 import { $, dureeTexte, heureTexte } from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
+import { afficherEcran } from '../ecrans/navigation.js';
 import { DERNIERE_POSITION } from '../etat.js';
 import { ENREGISTREMENT } from './suivi.js';
 
@@ -39,7 +40,7 @@ function actualiser() {
 }
 function relacher() {
   clearTimeout(minuterieAppui);
-  $('#noirX').classList.remove('appui');
+  for (const b of $('#noir').querySelectorAll('.appui')) b.classList.remove('appui');
 }
 export function ouvrirEcranNoir() {
   if (!ENREGISTREMENT) return;
@@ -60,20 +61,29 @@ function suivreOuverture(on) {
     barre.setAttribute('content', '#000000');
   } else barre.setAttribute('content', couleurBarre);
 }
+// Bouton de l'écran noir : agit seulement après un appui maintenu
+/** @type {(b: HTMLElement, action: () => void) => void} */
+function maintenir(b, action) {
+  b.addEventListener('pointerdown', () => {
+    relacher();
+    b.classList.add('appui');
+    minuterieAppui = setTimeout(action, MAINTIEN);
+  });
+  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(e, relacher);
+  // clavier ou lecteur d'écran : pas d'appui maintenu possible, et pas d'appui involontaire à craindre
+  b.addEventListener('click', (/** @type {MouseEvent} */ e) => e.detail === 0 && action());
+}
 ecouter('alerte-retour', fermerEcranNoir);
 ecouter('gps-arret', fermerEcranNoir);
 // Écran noir : boutons (posés une fois par initialiserEcranNoir(), appelée par js/main.js)
 export function initialiserEcranNoir() {
   const x = $('#noirX');
   $('#noirBtn').onclick = ouvrirEcranNoir;
-  x.addEventListener('pointerdown', () => {
-    relacher();
-    x.classList.add('appui');
-    minuterieAppui = setTimeout(fermerEcranNoir, MAINTIEN);
+  maintenir(x, fermerEcranNoir);
+  maintenir($('#noirSos'), () => {
+    fermerEcranNoir();
+    afficherEcran('vSos');
   });
-  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) x.addEventListener(e, relacher);
-  // clavier ou lecteur d'écran : pas d'appui maintenu possible, et pas d'appui involontaire à craindre
-  x.addEventListener('click', (/** @type {MouseEvent} */ e) => e.detail === 0 && fermerEcranNoir());
   // appui long : ni menu ni sélection de texte
   $('#noir').addEventListener('contextmenu', (/** @type {Event} */ e) => e.preventDefault());
   let avant = false;
