@@ -59,8 +59,8 @@ Pendant le travail, lancer seulement les tests concernés ; tout lancer une fois
 - Français partout : noms, commentaires, messages. 400 lignes au plus par fichier de `js/`, aucun cycle d'imports ;
   `js/logique` sans accès à la page ; `js/base` sans accès à la page sauf `outils.js` (sélecteur, messages),
   `stockage.js` (localStorage) et `erreurs.js` (erreurs globales).
-- `// @ts-check` et un type JSDoc à tout paramètre dans `js/base`, `js/logique`, `js/donnees`, `js/gps`, `js/trajet`,
-  `js/ouvertures`, `js/ski`, `js/appli`, `js/aujourdhui` et `js/meteo`.
+- `// @ts-check` et un type JSDoc à tout paramètre partout dans `js/`, sauf `js/vue3d`, `js/schema`, `js/resume`,
+  `js/demarrage.js` et `js/main.js`.
 - HTML par le gabarit `` html`…` `` ; ni `style="…"`, ni `onclick="…"`, ni site externe hors CSP (`index.html`).
 - Zones tactiles de 44 px, contraste AA en clair et en sombre, échec affiché sur place avec `afficherErreur`.
 - Nouveau fichier de `js/` : l'ajouter dans `js/main.js`. Changement visible : une ligne dans `js/base/nouveautes.js`.

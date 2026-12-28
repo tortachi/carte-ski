@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Fonds de carte : images IGN fournies avec l'appli (plan et photo), tuiles IGN en direct quand on zoome.
  * Téléchargement hors ligne : hors-ligne.js.
@@ -26,6 +27,7 @@ import {
 /* fond IGN */
 export const detailsCharges = new Set();
 let detailsFaits = false;
+/** @type {(f: string, lo0: number, lo1: number, la0: number, la1: number) => string} */
 const imageFond = (f, lo0, lo1, la0, la1) => {
   const [x0, y0] = projeter(lo0, la1),
     [x1, y1] = projeter(lo1, la0);
@@ -43,6 +45,7 @@ function bordsFondus() {
   const [x, y, l, h] = CADRE_FOND,
     e = 100; // largeur du fondu, en unités de carte
   // le dégradé va du bord (x1, y1) vers l'intérieur (x2, y2)
+  /** @type {(id: string, degrade: [number, number, number, number], bx: number, by: number, bl: number, bh: number) => string} */
   const bord = (id, [a, b, c, d], bx, by, bl, bh) =>
     html`<linearGradient id="${id}" x1="${a}" y1="${b}" x2="${c}" y2="${d}"
         ><stop class="bord0" offset=".12" /><stop class="bord1" offset=".3" /><stop class="bord2" offset=".65" /><stop
@@ -190,7 +193,7 @@ function tuilesIgn() {
     if (h.length) g.insertAdjacentHTML('beforeend', html`${h}`);
   }
   [gp, gc].forEach(g =>
-    g.querySelectorAll('image').forEach(im => {
+    g.querySelectorAll('image').forEach((/** @type {SVGImageElement} */ im) => {
       if (!want.has(im.dataset.k)) {
         tuilesIgnPosees.delete(im.dataset.k);
         im.remove();

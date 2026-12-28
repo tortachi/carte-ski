@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Écran SOS : position à donner aux secours, piste et remontée les plus proches.
  */
@@ -13,6 +14,7 @@ import { quandEcran } from './navigation.js';
 const DAE_PRES = 500; // mètres : au-delà, aller chercher un défibrillateur ferait perdre trop de temps
 const AGE_ANCIEN = 2; // minutes : au-delà, l'âge de la position est écrit, à l'écran et dans le SMS
 const LOIN = 3000; // mètres de la piste la plus proche
+/** v : degrés ; p, n : lettre si positif, si négatif. @type {(v: number, p: string, n: string) => string} */
 const degresMinutes = (v, p, n) => {
   const a = Math.abs(v),
     d = Math.floor(a),
@@ -21,16 +23,23 @@ const degresMinutes = (v, p, n) => {
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″ ${v >= 0 ? p : n}`;
 };
 let positionPerdue = true, // ce que montre l'écran : dernière position connue (ou aucune), ou position actuelle
-  positionAffichee = null,
-  ancienneAffichee = false, // l'âge de la position est écrit à l'écran et dans le SMS
-  ecrireAge = null; // le remet à jour sans toucher aux boutons
+  ancienneAffichee = false; // l'âge de la position est écrit à l'écran et dans le SMS
+/** @typedef {import('../etat.js').Position} Position */
+/** @type {Position | null} */
+let positionAffichee = null;
+/** Remet l'âge à jour sans toucher aux boutons. @type {(() => void) | null} */
+let ecrireAge = null;
+/** @type {(p: Position) => number} */
 const minutesDepuis = p => Math.floor((Date.now() - p.t) / 60000);
+/** @type {(p: Position) => boolean} */
 const estAncienne = p => !MA_POSITION || minutesDepuis(p) >= AGE_ANCIEN;
 // Position reçue nettement meilleure que celle affichée (deux fois plus précise), ou assez loin d'elle pour qu'elle soit
 // fausse. Au démarrage, le GPS donne souvent un premier point à des centaines de mètres : il partait dans le SMS.
 const PRECISION_SUFFISANTE = 15, // mètres
   DEPLACEMENT = 100;
+/** @type {(p: Position) => number} */
 const rayon = p => (Number.isFinite(p.acc) ? p.acc : Infinity);
+/** @type {(p: Position | null) => boolean} */
 function positionMeilleure(p) {
   const a = positionAffichee;
   if (!p || !a) return !!p;
@@ -88,7 +97,7 @@ export async function afficherSos() {
     relief = ALTITUDES && pos.x > X_OUEST && pos.x < X_EST && pos.y > Z_NORD && pos.y < Z_SUD;
   const z = relief ? Math.round(altitudeEn(pos.x, pos.y)) : null;
   const precision = pos.acc === null || !Number.isFinite(pos.acc) ? 'précision inconnue' : `±${Math.round(pos.acc)} m`;
-  const proche = garder =>
+  const proche = (/** @type {(o: import('../etat.js').Element) => boolean} */ garder) =>
     POINTS.filter(garder)
       .map(o => ({ o, d: Math.hypot(o.x - pos.x, o.y - pos.y) * 10 }))
       .sort((a, b) => a.d - b.d)[0];

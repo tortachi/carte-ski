@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Fenêtre « Calques » : ce qui est affiché sur la carte.
  */
@@ -8,6 +9,7 @@ import { desencombrer } from './dessin.js';
 import { dessinerFond } from './fonds.js';
 import { fermerFiche } from './panneau.js';
 /* ================= Calques ================= */
+/** @type {[calque: string, nom: string][]} */
 const FILTRES_PISTES = [
   ['v', 'Vertes'],
   ['b', 'Bleues'],
@@ -16,6 +18,7 @@ const FILTRES_PISTES = [
   ['f', 'Naturides'],
   ['h', 'Hors-piste']
 ];
+/** @type {[calque: string, nom: string][]} */
 const FILTRES_AUTRES = [
   ['pied', 'Itinéraires piétons'],
   ['fond', 'Ski de fond'],
@@ -32,12 +35,14 @@ const FILTRES_AUTRES = [
   ['mine', 'Mes points']
 ];
 export function afficherCalques() {
+  /** @type {(a: [string, string][]) => string} */
   const ch = a =>
     html`${a.map(([f, n]) => html`<button class="chip" data-f="${f}" aria-pressed="${!!filtres[f]}"><i class="k-${f}"></i>${n}</button>`)}`;
   $('#chP').innerHTML = ch(FILTRES_PISTES);
   $('#chO').innerHTML = ch(FILTRES_AUTRES);
   [...FILTRES_PISTES, ...FILTRES_AUTRES].forEach(([f]) => carteSvg.classList.toggle('hide-' + f, !filtres[f]));
-  const lbl = a => (a.some(([f]) => !filtres[f]) ? 'tout afficher' : 'tout masquer');
+  const lbl = (/** @type {[string, string][]} */ a) =>
+    a.some(([f]) => !filtres[f]) ? 'tout afficher' : 'tout masquer';
   document
     .querySelectorAll('#lay [data-grp]')
     .forEach(b => (b.textContent = lbl(/** @type {any} */ (b).dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES)));
@@ -56,7 +61,7 @@ export function initialiserCalques() {
     $('#lay').classList.remove('on');
     $('#layBtn').focus();
   };
-  $('#lay').addEventListener('click', e => {
+  $('#lay').addEventListener('click', (/** @type {any} */ e) => {
     const a = e.target.closest('[data-grp]');
     if (a) {
       const L = a.dataset.grp === 'P' ? FILTRES_PISTES : FILTRES_AUTRES;

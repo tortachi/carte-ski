@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Écran « Chercher » : liste des pistes, remontées et points. Sert aussi à choisir par son nom le départ ou
  * l'arrivée d'un trajet (loupe à côté de « De » et « À », voir choixLieu).
@@ -16,14 +17,17 @@ import { afficherEcran, ouvrirDepuisCarte, retourCarte } from './navigation.js';
 /* ================= Chercher ================= */
 const ORDRE_PISTES = ['n', 'r', 'f', 'h', 'b', 'v'];
 const ORDRE_REMONTEES = ['Téléphérique', 'Funiculaire', 'Télécabine', 'Télésiège', 'Téléski'];
+/** @typedef {import('../etat.js').Element} Element */
+/** @type {(l: Element) => boolean} */
 const remonteeListee = l => l.t !== 'Tapis' && !l.hide;
+/** @type {(t: string) => string} */
 const pluriel = t => (t === 'Fil neige' ? 'Fils neige' : t + 's');
 // menu « Afficher » : tout, une couleur de piste, ou un type de remontée (« p:r », « l:Télésiège »…)
 function remplirMenuAfficher() {
   const sel = $('#kind'),
     v = sel.value,
-    nb = (n, a) => `${n} (${a.length})`,
-    opt = (val, txt) => html`<option value="${val}">${txt}</option>`,
+    nb = (/** @type {string} */ n, /** @type {unknown[]} */ a) => `${n} (${a.length})`,
+    opt = (/** @type {string} */ val, /** @type {string} */ txt) => html`<option value="${val}">${txt}</option>`,
     ls = REMONTEES.filter(remonteeListee),
     types = [...ORDRE_REMONTEES, ...new Set(ls.map(l => l.t).filter(t => !ORDRE_REMONTEES.includes(t)))];
   sel.innerHTML = html`${opt('', 'Tout')}
@@ -55,9 +59,11 @@ function remplirMenuAfficher() {
   sel.value = v;
 }
 // null, ou 'from' / 'to' quand on choisit le départ ou l'arrivée d'un trajet
+/** @type {'from' | 'to' | null} */
 let choixLieu = null;
 // Groupes dépliés à la main. Sans recherche ni filtre, tout est replié : une dizaine de lignes au lieu de 250.
 const deplies = new Set();
+/** @type {(id: string, titre: string, lignes: string[], ouvert: boolean) => string} */
 function groupe(id, titre, lignes, ouvert) {
   return html`<details class="grp" data-g="${id}" ${ouvert || deplies.has(id) ? 'open' : ''}>
     <summary><h3>${titre}</h3></summary>
@@ -65,6 +71,7 @@ function groupe(id, titre, lignes, ouvert) {
   </details>`;
 }
 // Rien trouvé : dire pourquoi (filtre actif ou nom inconnu) et proposer la sortie
+/** @type {(q: string, filtre: boolean) => string} */
 function listeVide(q, filtre) {
   const nom = $('#kind').selectedOptions[0].text.replace(/ \(\d+\)$/, '');
   return html`<div class="vide">
@@ -78,11 +85,14 @@ function listeVide(q, filtre) {
     </div>
   </div>`;
 }
+/** @type {(p: Element) => string} */
 const genrePiste = p => `${SYNONYMES.piste} ${NOM_COULEUR[p.c]} ${SYNONYMES[p.c] || ''}`;
-const genreServices = o => o.sv.map(s => `${NOM_SERVICE[s]} ${SYNONYMES[s] || ''}`).join(' ');
+/** @type {(o: Element) => string} */
+const genreServices = o => o.sv.map((/** @type {string} */ s) => `${NOM_SERVICE[s]} ${SYNONYMES[s] || ''}`).join(' ');
 let listeARefaire = false; // demandée pendant que l'écran Chercher est caché : faite à son ouverture
 export const afficherListe = () => dessinerListe(false);
 // tolerant : seconde passe, quand rien ne correspond exactement, qui accepte les fautes de frappe
+/** @type {(tolerant: boolean) => void} */
 function dessinerListe(tolerant) {
   listeARefaire = !$('#vList').classList.contains('on');
   if (listeARefaire) return;
@@ -95,7 +105,7 @@ function dessinerListe(tolerant) {
     voirPistes = k !== 'l',
     voirRemontees = k !== 'p',
     filtre = !!k;
-  const prow = p =>
+  const prow = (/** @type {Element} */ p) =>
     html`<div class="item">
       <button type="button" class="nm" data-act="show" data-id="${p.id}">
         <b><span class="k-${p.c} dot"></span>${p.n}</b
@@ -121,14 +131,17 @@ function dessinerListe(tolerant) {
         ✓
       </button>
     </div>`;
-  const orow = (x, sub) =>
+  const orow = (/** @type {Element} */ x, /** @type {string} */ sub) =>
     html`<div class="item">
       <button type="button" class="nm" data-act="show" data-id="${x.id}"><b>${x.n}</b><small>${sub}</small></button
       >${!x.own && html`<button class="tg f" aria-label="Favori : ${x.n}" aria-pressed="${favoris.has(x.id)}" data-act="fav" data-id="${x.id}">${favoris.has(x.id) ? '★' : '☆'}</button>`}
     </div>`;
+  /** @type {(a: Element, b: Element) => number} */
   const srt = so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => b[so] - a[so];
+  /** @type {string[]} */
   const h = [];
   let total = 0;
+  /** @type {(id: string, titre: string, lignes: string[], ouvert?: boolean) => void} */
   const ajouter = (id, titre, lignes, ouvert = !!q || filtre) => {
     total += lignes.length;
     h.push(groupe(id, titre, lignes, ouvert));
@@ -211,7 +224,7 @@ function dessinerListe(tolerant) {
     ajouter(
       'serv',
       `Toilettes, secours, infos (${ss.length})`,
-      ss.map(o => orow(o, o.sv.map(s => NOM_SERVICE[s]).join(' · ')))
+      ss.map(o => orow(o, o.sv.map((/** @type {string} */ s) => NOM_SERVICE[s]).join(' · ')))
     );
   // pharmacies, magasins, snowparks… : trouvés par leur nom ou leur genre (« pharmacie », « location »)
   for (const [t, titre] of [
@@ -257,9 +270,10 @@ function revenirAuTrajet() {
   ouvrirItineraire();
   $(w === 'from' ? '#rFrom' : '#rTo').focus({ preventScroll: true });
 }
+/** @type {(w: 'from' | 'to' | null) => void} */
 function preparerEcran(w) {
   choixLieu = w;
-  $('#srchT').textContent = { from: 'Choisir le départ', to: "Choisir l'arrivée" }[w] || 'Chercher';
+  $('#srchT').textContent = w ? { from: 'Choisir le départ', to: "Choisir l'arrivée" }[w] : 'Chercher';
   $('#srchBack').textContent = w ? '← Retour' : '← Carte';
   $('#vList').classList.toggle('choix', !!w);
   if (w) $('#q').value = $('#kind').value = '';
@@ -272,7 +286,7 @@ ecouter('liste', afficherListe);
 // Recherche : champs, liste et boutons, posés une fois par initialiserChercher() (appelée par js/main.js)
 export function initialiserChercher() {
   $('#q').addEventListener('input', actualiser);
-  $('#list').addEventListener('click', e => {
+  $('#list').addEventListener('click', (/** @type {any} */ e) => {
     const s = e.target.closest('summary');
     if (s) {
       const d = s.parentElement;
@@ -327,7 +341,7 @@ export function initialiserChercher() {
     });
   $('#kind').addEventListener('change', marquer);
   ecouter('ecran', pv => pv === 'vList' && marquer());
-  $('#puces').addEventListener('click', e => {
+  $('#puces').addEventListener('click', (/** @type {any} */ e) => {
     const b = /** @type {any} */ (e.target).closest('[data-kind]');
     if (!b) return;
     if (!$('#kind').options.length) return;

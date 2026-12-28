@@ -42,7 +42,7 @@ function montrerBoutons() {
 
 async function calculer() {
   const n = ++seq;
-  const G = actif ? await reseau().catch(() => null) : null;
+  const G = actif ? await reseau().catch(() => /** @type {null} */ (null)) : null;
   if (n !== seq) return;
   pistesFermees = new Set();
   if (G) {

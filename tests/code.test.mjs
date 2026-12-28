@@ -190,9 +190,9 @@ test('types : js/base et js/logique sans erreur de type (TypeScript, jsconfig.js
   assert.equal(sortie, '');
 });
 
-// Calcul, données, GPS, trajets, ouvertures, ski, météo, Aujourd’hui et mise à jour : aucune valeur sans type connu. Une position, une étape ou un réseau sans type (« any »)
+// Tout js/ sauf la 3D, le plan schématique, le résumé et le démarrage : aucune valeur sans type connu. Une position, une étape ou un réseau sans type (« any »)
 // laisserait passer une faute de frappe sur leurs propriétés, là où une erreur se paie sur les pistes.
-test('types : calcul, données, GPS, trajet, ouvertures, ski, météo, Aujourd’hui et mise à jour sans valeur de type inconnu (noImplicitAny)', () => {
+test('types : tout sauf 3D, plan schématique, résumé et démarrage, sans valeur de type inconnu (noImplicitAny)', () => {
   const tsc = join(ROOT, 'node_modules/typescript/bin/tsc');
   let sortie = '';
   try {
@@ -206,14 +206,18 @@ test('types : calcul, données, GPS, trajet, ouvertures, ski, météo, Aujourd�
   assert.deepEqual(
     sortie
       .split('\n')
-      .filter(l => /^js\/(base|logique|donnees|gps|trajet|ouvertures|ski|appli|aujourdhui|meteo)\//.test(l)),
+      .filter(l =>
+        /^js\/(etat\.js|(base|logique|donnees|gps|trajet|ouvertures|ski|appli|aujourdhui|meteo|carte|ecrans)\/)/.test(l)
+      ),
     []
   );
 });
 
 test('types : ces mêmes dossiers commencent par // @ts-check', () => {
   const sans = files
-    .filter(f => /^js\/(base|logique|donnees|gps|trajet|ouvertures|ski|appli|aujourdhui|meteo)\//.test(f))
+    .filter(f =>
+      /^js\/(etat\.js|(base|logique|donnees|gps|trajet|ouvertures|ski|appli|aujourdhui|meteo|carte|ecrans)\/)/.test(f)
+    )
     .filter(f => !readFileSync(join(ROOT, f), 'utf8').startsWith('// @ts-check'));
   assert.deepEqual(sans, []);
 });

@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Toucher la carte 2D : ouvrir une fiche, choisir le départ ou l'arrivée d'un trajet, ajouter un point perso.
  */
@@ -7,9 +8,12 @@ import { enregistrerChoix, GRAND_ECRAN, mesPoints } from '../etat.js';
 import { versCarte, versSvg } from './deplacement.js';
 import { fermerFiche, ouvrirFiche } from './panneau.js';
 
-export let modeAjout = false,
-  pointEnAttente = null,
-  modeChoix = null;
+export let modeAjout = false;
+/** @type {{ x: number, y: number } | null} */
+export let pointEnAttente = null;
+/** Lieu à choisir en touchant la carte : départ ou arrivée. @type {'from' | 'to' | null} */
+export let modeChoix = null;
+/** @type {(e: PointerEvent) => { x: number, y: number }} */
 function pointCarte(e) {
   const s = versSvg(e.clientX, e.clientY),
     p = versCarte(s.x, s.y);
@@ -37,6 +41,7 @@ ecouter('carte-touchee', (e, cible) => {
   if (g) ouvrirFiche(g.dataset.id);
   else fermerFiche();
 });
+/** @type {(v: boolean) => void} */
 const changerModeAjout = v => {
   modeAjout = v;
   $('#addBtn').setAttribute('aria-pressed', v);
@@ -44,6 +49,7 @@ const changerModeAjout = v => {
 };
 
 // modifiée depuis d'autres fichiers (un import ne peut pas être réaffecté)
+/** @type {(v: 'from' | 'to' | null) => void} */
 export const changerModeChoix = v => (modeChoix = v);
 // en quittant la carte (téléphone) : fin du choix d'un lieu
 ecouter('ecran', (pv, v) => {
@@ -57,7 +63,7 @@ export function initialiserToucherCarte() {
     changerModeAjout(!modeAjout);
     fermerFiche();
   };
-  $('#fAdd').addEventListener('submit', e => {
+  $('#fAdd').addEventListener('submit', (/** @type {any} */ e) => {
     e.preventDefault();
     const n = nomSur($('#pName').value, 40, '');
     if (!n || !pointEnAttente) return;

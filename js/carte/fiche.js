@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Fiche détail (en bas de l'écran) d'une piste, d'une remontée ou d'un point, et ses boutons.
  */
@@ -56,6 +57,8 @@ import { dessinerFaites } from './dessin.js';
 import { centreDe } from './geometrie.js';
 import { fermerFiche, montrerPanneau, surligner } from './panneau.js';
 /* ================= Fiche détail ================= */
+/** @typedef {import('../etat.js').Element} Element */
+/** @type {(id: string) => string} */
 function boutonFavori(id) {
   return html`<button class="btn ghost" data-act="fav" data-id="${id}">
     ${favoris.has(id) ? '★ Favori' : '☆ Favori'}
@@ -63,6 +66,7 @@ function boutonFavori(id) {
 }
 // Même disposition pour toutes les fiches : « Y aller », puis les 2 actions propres à l'élément,
 // le reste (favori d'une piste, partir d'ici, envoyer) sous « Plus… »
+/** @type {(id: string, main: string[]) => string} */
 function boutonsFiche(id, main) {
   const vis = main.slice(0, 2),
     more = [
@@ -77,7 +81,9 @@ function boutonsFiche(id, main) {
       <div class="row">${more}</div>
     </details>`;
 }
+/** @type {(p: Element) => string} */
 function profilSvg(p) {
+  /** @type {number[]} */
   const z = p.pr;
   if (!z || z.length < 2) return '';
   const mx = Math.max(...z),
@@ -85,8 +91,8 @@ function profilSvg(p) {
     W = 300,
     H = 58,
     pad = 4;
-  const sx = i => pad + (i * (W - 2 * pad)) / (z.length - 1),
-    sy = v => pad + ((mx - v) / (mx - mn || 1)) * (H - 2 * pad);
+  const sx = (/** @type {number} */ i) => pad + (i * (W - 2 * pad)) / (z.length - 1),
+    sy = (/** @type {number} */ v) => pad + ((mx - v) / (mx - mn || 1)) * (H - 2 * pad);
   const pts = z.map((v, i) => sx(i).toFixed(1) + ',' + sy(v).toFixed(1)).join(' ');
   return html`<svg
       class="prof"
@@ -111,11 +117,13 @@ function profilSvg(p) {
     <p class="small">Profil sur le relief IGN${p.s.length > 1 && ' · plus long tronçon, ' + distanceTexte(p.pL)}</p>`;
 }
 // la même heure que dans le calcul de trajet
+/** @type {(l: import('../logique/itineraire.js').Remontee & Element) => string} */
 function fermetureRemontee(l) {
   const r = etatRemontee(l.id);
   return heureTexte(heureFermeture(l, REGLAGES, r && r.fin ? enMinutes(r.fin) : -1));
 }
 /* Fiche détail : une fonction par sorte d'élément (piste, remontée, point), chacune renvoie son HTML */
+/** @type {(it: Element, id: string) => string} */
 function fichePiste(it, id) {
   const nt = NOTES_PISTES[cle(it.n)],
     sec = SECURITE[it.c],
@@ -140,6 +148,7 @@ function fichePiste(it, id) {
     ${profilSvg(it)}${note}${ligneNeige(it)}${boutonsFiche(id, acts)}`;
 }
 // Itinéraire piéton ou piste de ski de fond (js/base/chemins.js)
+/** @type {(it: import('../base/chemins.js').Chemin & Element, id: string) => string} */
 function ficheChemin(it, id) {
   return html`<h3><span class="badge k-${it.t}">${NOM_CHEMIN[it.t]}</span>${it.n}</h3>
     <div class="meta">${distanceTexte(longueurChemin(it))} tracés · tracé OpenStreetMap</div>
@@ -148,12 +157,14 @@ function ficheChemin(it, id) {
     ${boutonsFiche(id, [boutonFavori(id)])}`;
 }
 // Piétons et ski de fond, d'après les listes de Tignes et de Val d'Isère (ACCES_REMONTEES) ; absente : interdite
+/** @type {(it: Element) => string} */
 function accesRemontee(it) {
   if (!it.acc) return 'Piéton : non · Ski de fond : non';
-  const oui = b => (b ? 'oui' : 'non'),
+  const oui = (/** @type {boolean} */ b) => (b ? 'oui' : 'non'),
     finPietons = FERMETURES_PIETONS.get(it.id); // seulement si elle est plus tôt que pour les skieurs
   return `Piéton : ${oui(it.acc.pieton)}${it.acc.pieton && it.acc.note ? ' (' + it.acc.note + ')' : ''}${it.acc.pieton && finPietons ? ', jusqu’à ' + heureTexte(finPietons) : ''} · Ski de fond : ${oui(it.acc.fond)}`;
 }
+/** @type {(it: import('../logique/itineraire.js').Remontee & Element, id: string) => string} */
 function ficheRemontee(it, id) {
   const tr = it.L / it.v / 60;
   const warns = [
@@ -164,7 +175,7 @@ function ficheRemontee(it, id) {
   const serv =
     it.sv &&
     html`<p class="note">
-      ${it.sv.t && html`<b>Au sommet</b> : ${it.sv.t.map(c => NOM_SERVICE[c]).join(', ')}<br />`}${it.sv.b && html`<b>Au départ</b> : ${it.sv.b.map(c => NOM_SERVICE[c]).join(', ')}`}
+      ${it.sv.t && html`<b>Au sommet</b> : ${it.sv.t.map((/** @type {string} */ c) => NOM_SERVICE[c]).join(', ')}<br />`}${it.sv.b && html`<b>Au départ</b> : ${it.sv.b.map((/** @type {string} */ c) => NOM_SERVICE[c]).join(', ')}`}
     </p>`;
   // retour vers la maison depuis le sommet : calculé après l'affichage de la fiche
   reseauOuNul().then(G => {
@@ -195,6 +206,7 @@ function ficheRemontee(it, id) {
     ${boutonsFiche(id, [boutonFavori(id)])}`;
 }
 // Horaires : texte lisible, puis ouvert ou fermé en ce moment quand le texte est compris
+/** @type {(it: Element) => string} */
 function horairesFiche(it) {
   if (!it.op) return it.t === 'resto' ? 'Horaires non renseignés' : '';
   const e = etatHoraires(it.op, dateStation());
@@ -202,9 +214,10 @@ function horairesFiche(it) {
   return 'Horaires : ' + horaireTexte(it.op) + (e.ouvert ? ` · ouvert jusqu’à ${e.ferme}` : ' · fermé en ce moment');
 }
 // Appeler, site web, avis : de vrais boutons, assez grands pour des gants
+/** @type {(it: Element & { n: string, x: number, y: number }) => string} */
 function liensPoint(it) {
   const tel = it.ph && it.ph.split(/[;,]/)[0].trim(),
-    lien = (href, texte) =>
+    lien = (/** @type {string} */ href, /** @type {string} */ texte) =>
       html`<a class="ibtn jcenter nodeco btn ghost" href="${href}" target="_blank" rel="noopener">${texte}</a>`,
     L = [
       tel &&
@@ -217,6 +230,7 @@ function liensPoint(it) {
     ].filter(Boolean);
   return L.length ? html`<div class="row mt8">${L}</div>` : '';
 }
+/** @type {(it: Element & { n: string, x: number, y: number }, id: string) => string} */
 function fichePoint(it, id) {
   const pt = TYPES_POINTS[it.t] ? it.t : 'vue',
     tn = TYPES_POINTS[pt][2];
@@ -234,7 +248,7 @@ function fichePoint(it, id) {
   return html`<h3><span class="badge pt-${pt}">${tn}</span>${it.n || tn}</h3>
     ${info && html`<div class="meta">${info}</div>`}${it.nt && html`<p class="note">${it.nt}</p>`}${liensPoint(it)}${
       it.sv &&
-      html`<p class="note">${it.sv.map(c => NOM_SERVICE[c]).join(' · ')}</p>
+      html`<p class="note">${it.sv.map((/** @type {string} */ c) => NOM_SERVICE[c]).join(' · ')}</p>
         <p class="small">D'après le plan officiel 2026-27.</p>`
     }${it.t === 'pique' && !it.own && html`<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>`}
     ${it.t === 'sante' && html`<p class="note">Horaires à vérifier avant de vous déplacer. En cas d’urgence, appelez le 112.</p>`}
@@ -244,13 +258,15 @@ function fichePoint(it, id) {
     ${it.t === 'resto' ? blocNoteResto(id) : ''}
     ${boutonsFiche(id, [it.own ? html`<button class="btn ghost" data-act="del" data-id="${id}">Supprimer</button>` : boutonFavori(id)])}`;
 }
+/** @type {(id: string) => void} */
 export function ecrireFiche(id) {
   const it = trouverElement(id);
   if (!it) return;
   $('#lay').classList.remove('on');
   surligner(id);
-  const fiche = { p: fichePiste, l: ficheRemontee, c: ficheChemin }[it.k] || fichePoint,
-    h = fiche(it, id);
+  /** @type {Record<string, (it: any, id: string) => string>} */
+  const fiches = { p: fichePiste, l: ficheRemontee, c: ficheChemin };
+  const h = (fiches[it.k] || fichePoint)(/** @type {any} */ (it), id);
   // « Plus… » reste ouvert quand la fiche se redessine (favori, journée…)
   const more = $('#sheet').classList.contains('on') && $('#sheet').dataset.id === id && $('#sheetBody .plus[open]');
   $('#sheetBody').innerHTML = h;

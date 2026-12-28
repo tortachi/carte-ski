@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Boussole de la carte : tourne la carte selon la direction où regarde le téléphone (capteurs d'orientation),
  * ou remet le nord en haut. L'aiguille du bouton pointe toujours le nord à l'écran. Un tour de deux doigts sur la
@@ -17,11 +18,13 @@ let actif = false,
   attente = 0;
 
 // cap du haut du téléphone, en degrés depuis le nord (sens horaire), ou null si le capteur ne le donne pas
+/** @type {(e: any) => number | null} */
 function capDe(e) {
   if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) return e.webkitCompassHeading;
   if (e.absolute && typeof e.alpha === 'number') return (360 - e.alpha + 360) % 360;
   return null;
 }
+/** @type {(e: Event) => void} */
 function surOrientation(e) {
   const cap = capDe(e);
   if (cap === null) return;
@@ -43,6 +46,7 @@ function miseAJour() {
   bouton.setAttribute('aria-pressed', String(actif));
   aiguille.setAttribute('transform', `rotate(${rotation.toFixed(1)} 12 12)`);
 }
+/** @type {(remettreNord?: boolean) => void} */
 function arreter(remettreNord) {
   actif = false;
   window.removeEventListener('deviceorientation', surOrientation);

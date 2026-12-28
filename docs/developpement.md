@@ -151,7 +151,7 @@ chaque matin et ne prévient qu'en cas de problème.
 
 ### Types (TypeScript)
 
-`npm run types` vérifie tout `js/` (`jsconfig.json`) : 0 erreur. `js/base`, `js/logique`, `js/donnees`, `js/gps`, `js/trajet`, `js/ouvertures`, `js/ski`, `js/appli`, `js/aujourdhui` et `js/meteo` commencent par `// @ts-check`, et le test `code` y refuse toute valeur de type inconnu (`noImplicitAny`) : position, étape de trajet, réseau et guidage ont un type nommé (`js/etat.js`, `js/trajet/etapes.js`, `js/trajet/trace.js`). `vendor/three.js` (fichier généré par `tools/vendor.mjs`) porte `// @ts-nocheck` : ses types ne sont pas vérifiés. Pour les éléments du DOM, un cast `/** @type {any} */` ne se met que sur l'expression, pas sur ce qui suit ; une liste de nœuds se type entière (`/** @type {NodeListOf<any>} */`).
+`npm run types` vérifie tout `js/` (`jsconfig.json`) : 0 erreur. Tous les fichiers, sauf ceux de `js/vue3d`, `js/schema`, `js/resume`, `js/demarrage.js` et `js/main.js`, commencent par `// @ts-check`, et le test `code` y refuse toute valeur de type inconnu (`noImplicitAny`) : position, étape de trajet, réseau et guidage ont un type nommé (`js/etat.js`, `js/trajet/etapes.js`, `js/trajet/trace.js`). `vendor/three.js` (fichier généré par `tools/vendor.mjs`) porte `// @ts-nocheck` : ses types ne sont pas vérifiés. Pour les éléments du DOM, un cast `/** @type {any} */` ne se met que sur l'expression, pas sur ce qui suit ; une liste de nœuds se type entière (`/** @type {NodeListOf<any>} */`).
 
 ## Dépendances
 

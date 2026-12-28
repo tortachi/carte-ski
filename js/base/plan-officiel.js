@@ -53,6 +53,7 @@ export const PLAN_DEBUTANTS = {
 };
 /** @type {Record<string, string[]>} */
 export const PLAN_DERNIERES = { val: ['toviere', 'fresse', 'tufs'], tig: ['borsat', 'tommeuses'] };
+/** @type {Record<string, string>} */
 export const NOM_SERVICE = {
   wc: 'Toilettes',
   hs: 'Salle hors-sac',
@@ -109,6 +110,7 @@ export const PLAN_JONCTIONS = [
   ['vallon', 'b', 'bot', ['l', 'fornet', 'top']],
   ['lac/parc a moutons', 'b', 'bot', ['l', 'solaise', 'top']]
 ];
+/** @type {Record<string, string>} */
 export const NOM_SECTEUR = { val: "Val d'Isère", tig: 'Tignes' };
 /* Accès des piétons et du ski de fond aux remontées, hiver 2026-27. Clé : nom de la remontée (cle) ; valeur :
    [ski de fond permis, piéton permis, précision, piétons en montée seulement]. « Accès libre » : sans forfait.

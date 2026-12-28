@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Onglets et navigation entre les écrans (afficherEcran). Les écrans s'abonnent avec quandEcran(id, f).
  */
@@ -7,11 +8,13 @@ import { fermerFiche } from '../carte/panneau.js';
 import { changerPANNEAU, GRAND_ECRAN, PANNEAU, PANNEAUX, PISTES } from '../etat.js';
 /* ================= Onglets ================= */
 // f() sera appelée chaque fois que l'écran id apparaît (une fois les données du domaine chargées)
+/** @type {(id: string, f: () => void) => void} */
 export function quandEcran(id, f) {
   ecouter('ecran', pv => {
     if (pv === id && PISTES.length) f();
   });
 }
+/** @type {(v: string) => void} */
 export function afficherEcran(v) {
   const wide = GRAND_ECRAN.matches;
   if (PANNEAUX.includes(v)) changerPANNEAU(v);
@@ -33,10 +36,12 @@ export function afficherEcran(v) {
   }
 }
 // écran ouvert par un bouton qui disparaît avec la carte : le focus va sur son titre, puis revient au bouton
+/** cible : sélecteur ou élément qui reçoit le focus. @type {(v: string, cible?: any) => void} */
 export const ouvrirDepuisCarte = (v, cible) => {
   afficherEcran(v);
   $(cible || `#${v} h2`).focus({ preventScroll: true });
 };
+/** @type {(bouton: string) => void} */
 export const retourCarte = bouton => {
   afficherEcran('vMap');
   $(bouton).focus({ preventScroll: true });
@@ -55,10 +60,10 @@ export function initialiserNavigation() {
     faireDefilerVers($('#tdItin'), true);
   };
   // un outil choisi dans le panneau Calques : le panneau se ferme pour laisser voir la carte
-  $('#outils').addEventListener('click', e => {
+  $('#outils').addEventListener('click', (/** @type {any} */ e) => {
     if (/** @type {any} */ (e.target).closest('#addBtn, #bSch')) $('#lay').classList.remove('on');
   });
-  $('#skip').onclick = e => {
+  $('#skip').onclick = (/** @type {any} */ e) => {
     e.preventDefault(); // pas de « #contenu » dans l'adresse : le bouton retour est géré par js/donnees/retour.js
     $('#contenu').focus();
   };
