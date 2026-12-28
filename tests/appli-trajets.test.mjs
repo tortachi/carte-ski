@@ -234,20 +234,20 @@ test('alerte de retour : heures limites gardées en mémoire par lieu et réglag
       src = noeudsProches(G, 1003, 906),
       dst = noeudsDuLieu(G, 'v:lac');
     departsMemo.m.clear();
-    const t0 = performance.now(),
-      a = dernierDepart(G, src, dst, 3),
-      t1 = performance.now(),
+    const a = dernierDepart(G, src, dst, 3),
+      garde = [...departsMemo.m.values()][0],
       b = dernierDepart(G, src, dst, 3),
-      t2 = performance.now();
+      // un second calcul aurait remplacé l'objet gardé ; sans chronomètre, le résultat ne dépend pas de la machine
+      reutilise = [...departsMemo.m.values()][0] === garde;
     const n1 = departsMemo.m.size;
     const pace = REGLAGES.pace;
     REGLAGES.pace = pace === 1 ? 1.2 : 1;
     dernierDepart(G, src, dst, 3);
     REGLAGES.pace = pace;
     const n2 = departsMemo.m.size;
-    return { same: JSON.stringify(a) === JSON.stringify(b), n1, n2, plusVite: t2 - t1 < (t1 - t0) / 3 };
+    return { same: JSON.stringify(a) === JSON.stringify(b), n1, n2, reutilise };
   });
-  assert.deepEqual(r, { same: true, n1: 1, n2: 2, plusVite: true });
+  assert.deepEqual(r, { same: true, n1: 1, n2: 2, reutilise: true });
 });
 
 test('heure limite : recalculée quand le mode change (ski, à pied)', async () => {
