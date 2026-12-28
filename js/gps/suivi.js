@@ -267,7 +267,7 @@ export async function demarrerEnregistrement(resumed) {
         ? "Enregistrement démarré en économie de batterie : gardez l'écran allumé"
         : "Enregistrement démarré : gardez l'écran allumé, ou touchez « Écran noir »"
   );
-  signaler('trace-en-cours');
+  signaler('trace-en-cours', !!resumed);
 }
 // au démarrage : reprend l'enregistrement du jour s'il n'avait pas été arrêté
 export function reprendreEnregistrement() {
