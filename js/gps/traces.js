@@ -112,8 +112,24 @@ async function reconnaitrePistes(day) {
 }
 async function afficherTraceEnCours() {
   if (!ENREGISTREMENT) return;
-  await altitudes();
-  montrerTrace(aujourdhui(), true);
+  dessinerTrace(aujourdhui(), lireTrace(aujourdhui()));
+}
+// Trace dessinée par morceaux de 200 points (le dernier point d'un morceau commence le suivant). Pendant
+// l'enregistrement, seul le dernier morceau change : tout redessiner coûtait de plus en plus cher au fil de la journée.
+const MORCEAU = 200;
+/** @type {(d: string, a: PointTrace[], entiere?: boolean) => void} */
+function dessinerTrace(d, a, entiere) {
+  if (!a.length) return;
+  const g = $('#gTrk'),
+    garde = !entiere && g.dataset.jour === d && Number(g.dataset.points) <= a.length;
+  if (!garde) g.innerHTML = '';
+  g.dataset.jour = d;
+  g.dataset.points = String(a.length);
+  for (let i = Math.max(0, g.childElementCount - 1); !i || i * MORCEAU < a.length - 1; i++) {
+    const chemin = cheminSvg([a.slice(i * MORCEAU, (i + 1) * MORCEAU + 1).flatMap(p => [p[1], p[2]])]);
+    if (g.children[i]) g.children[i].setAttribute('d', chemin);
+    else g.insertAdjacentHTML('beforeend', html`<path class="trk" d="${chemin}" />`);
+  }
 }
 export function joursAvecTrace() {
   const out = [];
@@ -124,28 +140,23 @@ export async function afficherTraces() {
   if (!GPS_DISPONIBLE) return;
   afficherTraceEnCours();
 }
-/** @type {(d: string, quiet?: boolean) => void} */
-export function montrerTrace(d, quiet) {
+/** @type {(d: string) => void} */
+export function montrerTrace(d) {
   const a = lireTrace(d);
   if (!a.length) return;
-  /** @type {number[]} */
-  const seg = [];
-  a.forEach(p => seg.push(p[1], p[2]));
-  $('#gTrk').innerHTML = html`<path class="trk" d="${cheminSvg([seg])}" />`;
-  if (!quiet) {
-    afficherEcran('vMap');
-    let x0 = 1e9,
-      y0 = 1e9,
-      x1 = -1e9,
-      y1 = -1e9;
-    a.forEach(p => {
-      x0 = Math.min(x0, p[1]);
-      x1 = Math.max(x1, p[1]);
-      y0 = Math.min(y0, p[2]);
-      y1 = Math.max(y1, p[2]);
-    });
-    cadrer(x0, y0, x1, y1);
-  }
+  dessinerTrace(d, a, true);
+  afficherEcran('vMap');
+  let x0 = 1e9,
+    y0 = 1e9,
+    x1 = -1e9,
+    y1 = -1e9;
+  a.forEach(p => {
+    x0 = Math.min(x0, p[1]);
+    x1 = Math.max(x1, p[1]);
+    y0 = Math.min(y0, p[2]);
+    y1 = Math.max(y1, p[2]);
+  });
+  cadrer(x0, y0, x1, y1);
 }
 /** @type {(d: string) => Promise<void>} */
 export async function exporterGpx(d) {

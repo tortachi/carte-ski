@@ -6,7 +6,7 @@ import { CSS_COULEUR, NOM_COULEUR } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
 import { $, avertir, distanceTexte, GPS_DISPONIBLE, heureTexte } from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
-import { carteBougee, centrerSur, zoom } from '../carte/deplacement.js';
+import { carteBougee, suivreSurCarte } from '../carte/deplacement.js';
 import { changerGUIDAGE, GUIDAGE, MA_POSITION, REGLAGES } from '../etat.js';
 import { positionFiable } from '../logique/gps.js';
 import { noeudsDepart } from '../logique/reseau.js';
@@ -235,7 +235,7 @@ export async function suivreGuidage() {
   const nx = g.steps[si + 1];
   $('#gNext').textContent = nx ? 'Ensuite : ' + consigne(nx) : 'Ensuite : arrivée';
   if ($('#vMap').classList.contains('on') && Date.now() - carteBougee > 15000)
-    centrerSur(MA_POSITION.x, MA_POSITION.y, Math.max(zoom, 5));
+    suivreSurCarte(MA_POSITION.x, MA_POSITION.y);
 }
 ecouter('position', () => GUIDAGE && suivreGuidage());
 /* Une remontée du trajet ferme pendant le guidage (état reçu ou signalé) : bande rouge « Tovière fermée ·

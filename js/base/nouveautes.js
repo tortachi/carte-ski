@@ -28,7 +28,8 @@ export const NOUVEAUTES = [
       'Carte et recherche : magasins, boulangeries, distributeurs de billets, parkings, piscines, laveries et quelques défibrillateurs des villages.',
       'Chercher : « navette », « urgence », « météo » ou « sauvegarde » mènent à la bonne page de l’appli.',
       'Restaurants d’altitude : prix indicatif et bouton « Menu et prix » pour cinq d’entre eux ; Gigi laisse la place au Refuge de Solaise.',
-      'Carte : le lieu choisi est entouré en orange.'
+      'Carte : le lieu choisi est entouré en orange.',
+      'Batterie : le suivi GPS, la trace, le guidage et l’alerte de retour demandent moins de travail au téléphone.'
     ]
   },
   {
