@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * « Prêt à partir ? » : ce qui se prépare à la maison, avant le séjour.
  */
@@ -26,6 +27,7 @@ const derniereSemaine = () => !SEJOUR.aSaisir && ecartJours(aujourdhui(), SEJOUR
 // dépliée à la première ouverture de l'écran, repliée une fois si tout est prêt ; ensuite, l'utilisateur décide
 let dejaDepliee = false,
   dejaRepliee = false;
+/** ok : fait, à faire, ou null pendant la vérification. @type {(id: string, ok: boolean | null, t: string, sub: string, btn: string) => string} */
 const lignePret = (id, ok, t, sub, btn) =>
   html`<li class="rdy ${ok === null ? 'wait' : ok ? 'ok' : 'ko'}" id="${id}">
     <span class="rdyi" aria-hidden="true">${ok === null ? '…' : ok ? '✓' : '!'}</span>
@@ -35,6 +37,7 @@ const lignePret = (id, ok, t, sub, btn) =>
     </div>
   </li>`;
 // état de la sauvegarde dans « Prêt à partir ? »
+/** t : heure de la dernière sauvegarde (ms), 0 si aucune. @type {(has: boolean, bkOk: boolean, t: number) => string} */
 function texteSauvegarde(has, bkOk, t) {
   if (!has) return "Rien à sauvegarder pour l'instant.";
   if (bkOk) return 'Faite cette semaine.';
@@ -133,7 +136,12 @@ export function cartePret() {
 // la carte hors ligne et le GPS se vérifient en différé (lecture du cache, question au navigateur)
 export async function verifierPret() {
   if (!$('#tdReady')) return;
-  const set = (id, ok, sub, btn) => {
+  const set = (
+    /** @type {string} */ id,
+    /** @type {boolean} */ ok,
+    /** @type {string} */ sub,
+    /** @type {string} */ btn
+  ) => {
     const li = document.getElementById(id);
     if (!li) return;
     const tit = li.querySelector('b').textContent;
@@ -179,6 +187,7 @@ export async function verifierPret() {
     carte.open = false;
   }
 }
+/** @type {(b: HTMLButtonElement) => void} */
 export function pretGps(b) {
   b.disabled = true;
   b.textContent = 'Recherche…';

@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Soleil et neige : ensoleillement des pistes (calques sun/), état probable de la neige de printemps,
  * curseur d'heure de la carte.
@@ -11,6 +12,10 @@ import { changerHEURE_SOLEIL, changerImageSoleil3d, HEURE_SOLEIL, imageSoleil3d,
 import { positionSoleil } from '../logique/soleil.js';
 import { valeurMeteo } from './meteo.js';
 /* ================= Soleil & neige ================= */
+/** @typedef {import('../etat.js').Element} Element */
+/** @typedef {'poudre'|'humide'|'nonregel'|'lourde'|'froide'|'regel'|'dure'|'decaille'|'moquette'} EtatNeige */
+/** Neige probable : état, et note de 1 (mauvaise) à 3 (bonne). @typedef {{ k: EtatNeige, s: number }} Neige */
+/** Part de soleil, de 0 à 1, sur la piste p à m minutes. @type {(p: Element, m: number) => number} */
 const soleilSur = (p, m) => {
   const i = (m - 480) / 30;
   if (i < 0 || i > 20 || !p.sun) return 0;
@@ -19,14 +24,17 @@ const soleilSur = (p, m) => {
     f = i - a;
   return (+p.sun[a] * (1 - f) + +p.sun[b] * f) / 9;
 };
+/** @type {(m: number) => number} */
 const nuagesA = m => {
   const v = valeurMeteo(1, 'cloud_cover', m);
   return v === null ? 0.15 : v / 100;
 };
+/** @type {(m: number) => number | null} */
 const isotherme = m => {
   const v = valeurMeteo(1, 'freezing_level_height', m);
   return v === null ? null : v;
 };
+/** @type {(p: Element, m: number) => Neige} */
 export function neigeDe(p, m) {
   if (!isFinite(m)) m = 1440;
   m = Math.min(m, 1440);
@@ -54,6 +62,7 @@ export function neigeDe(p, m) {
   if (S < rot) return { k: 'moquette', s: 3 };
   return { k: 'lourde', s: 1 };
 }
+/** @type {Record<EtatNeige, string>} */
 const NOM_NEIGE = {
   poudre: 'Poudreuse',
   humide: 'Fraîche humide',
@@ -65,9 +74,13 @@ const NOM_NEIGE = {
   decaille: 'Ça décaille',
   moquette: 'Moquette idéale'
 };
+/** @type {(o: Neige) => string} */
 export const couleurNeige = o => (o.s >= 3 ? '#2ecc71' : o.s >= 2 ? '#f1c40f' : '#e74c3c');
+/** @type {(o: Neige) => string} */
 const classeNeige = o => (o.s >= 3 ? 'sw-ok' : o.s >= 2 ? 'sw-mid' : 'sw-bad');
+/** @type {(o: Neige) => string} */
 export const etiquetteNeige = o => html`<span class="snow ${classeNeige(o)}">${NOM_NEIGE[o.k]}</span>`;
+/** @type {(p: Element) => string} */
 export function ligneNeige(p) {
   if (!p.sun) return '';
   const m = Math.min(Math.max(minutesMaintenant(), 540), 1020);
@@ -80,6 +93,7 @@ export function ligneNeige(p) {
     ${s > 0.5 ? 'au soleil' : "à l'ombre"}${first >= 0 ? html` · soleil de ${heureTexte(480 + first * 30)} à ${heureTexte(480 + last * 30)}` : " · à l'ombre presque toute la journée"}
   </p>`;
 }
+/** m : minutes depuis minuit. @type {(m: number) => void} */
 export function afficherSoleil(m) {
   m = Math.round((Math.min(Math.max(m, 480), 1080) - 480) / 30) * 30 + 480;
   changerHEURE_SOLEIL(m);
@@ -102,7 +116,7 @@ export function afficherSoleil(m) {
   $('#sunbar').classList.add('on');
   $('#sunB').setAttribute('aria-pressed', 'true');
   $('#banner').classList.remove('on');
-  calqueCarte.querySelectorAll('.piste').forEach(g => {
+  calqueCarte.querySelectorAll('.piste').forEach((/** @type {any} */ g) => {
     const p = parId[g.dataset.id];
     const c = g.querySelector('.case');
     if (p && p.n && p.sun) {
@@ -128,7 +142,7 @@ export function masquerSoleil() {
   carteSvg.classList.remove('sunmode');
   $('#sunbar').classList.remove('on');
   $('#sunB').setAttribute('aria-pressed', 'false');
-  calqueCarte.querySelectorAll('.piste .case').forEach(c => {
+  calqueCarte.querySelectorAll('.piste .case').forEach((/** @type {any} */ c) => {
     c.style.stroke = '';
     c.style.strokeWidth = '';
   });
@@ -155,6 +169,6 @@ export function initialiserSoleilNeige() {
     // la nuit, rien à voir : entre 9 h et 17 h, l'heure la plus proche de maintenant
     afficherSoleil(Math.min(Math.max(minutesMaintenant(), 540), 1020));
   };
-  $('#sunR').addEventListener('input', e => afficherSoleil(480 + 30 * +e.target.value));
+  $('#sunR').addEventListener('input', (/** @type {any} */ e) => afficherSoleil(480 + 30 * +e.target.value));
   $('#sunX').onclick = fermer;
 }

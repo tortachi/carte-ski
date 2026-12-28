@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Installation sur l'écran d'accueil et pastille « Hors ligne ».
  */

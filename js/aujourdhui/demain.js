@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Météo et conseils pour demain.
  */
@@ -9,7 +10,8 @@ import { ciel, libelleTemps, METEO, valeurMeteo } from '../meteo/meteo.js';
 export function meteoDemainHTML() {
   if (!METEO) return '';
   const d = demain(),
-    v = (k, h) => valeurMeteo(1, k, h * 60, d);
+    v = (/** @type {import('../meteo/meteo.js').ValeurMeteo} */ k, /** @type {number} */ h) =>
+      valeurMeteo(1, k, h * 60, d);
   if (v('temperature_2m', 9) === null) return '';
   let sn = 0,
     night = 0;

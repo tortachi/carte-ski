@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Écran « Aujourd'hui » : ordre des cartes selon l'heure, boutons.
  */
@@ -107,7 +108,7 @@ export function afficherAujourdhui() {
     // Dates pas encore choisies : comme pendant le séjour, l'heure limite de retour reste visible.
     const t = aujourdhui(),
       out = t < SEJOUR.from || t > SEJOUR.to,
-      first = out ? null : { eve: 'tdWx' }[slot] || 'tdItin';
+      first = out ? null : slot === 'eve' ? 'tdWx' : 'tdItin';
     $('#tdItin').open = first === 'tdItin';
     if (first === 'tdWx' && $('#tdWx')) $('#tdWx').open = true;
   }
@@ -230,7 +231,7 @@ document.addEventListener('keydown', e => {
 export function preparerAujourdhui() {
   if (preparerEssai()) return;
   appliquerGants();
-  $('#nearTabs').onclick = e => {
+  $('#nearTabs').onclick = (/** @type {any} */ e) => {
     const b = e.target.closest('button[data-c]');
     if (!b) return;
     changerCategorieProche(categorieProche === b.dataset.c ? null : b.dataset.c);

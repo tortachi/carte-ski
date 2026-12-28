@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Écran « Aujourd'hui » : en-tête, météo, meilleures pistes, heure limite pour rentrer.
  */
@@ -22,12 +23,14 @@ import { meteoDemainHTML } from './demain.js';
  * idée du jour, rendez-vous à deux, demain, « Prêt à partir ? », installation, badge hors ligne.
  */
 /* ================= Aujourd'hui + grand écran ================= */
+/** @type {(x: number, y: number) => void} */
 export function centrerAuDessusFiche(x, y) {
   centrerSur(x, y);
   if (!GRAND_ECRAN.matches) {
     deplacerEcran(0, -carteSvg.clientHeight * 0.24 * unite());
   }
 }
+/** t : titre, b : contenu, fold : carte repliable. @type {(t: string, b: string, id?: string, fold?: boolean) => string} */
 export const carteJour = (t, b, id, fold) =>
   fold
     ? html`<details class="card tdsec" ${id ? html` id="${id}"` : ''}>
@@ -38,6 +41,7 @@ export const carteJour = (t, b, id, fold) =>
         <h3>${t}</h3>
         ${b}
       </div>`;
+/** Jours de a à b (AAAA-MM-JJ), négatif si b est avant. @type {(a: string, b: string) => number} */
 export const ecartJours = (a, b) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / 864e5);
 export function enteteJour() {
   const t = aujourdhui();
@@ -66,6 +70,7 @@ export function enteteJour() {
     <p class="lead">${sub}</p>`;
 }
 // Carte Météo unique : maintenant aux 3 altitudes, heure par heure (dépliable), demain ; le soir, demain d'abord
+/** @type {(fold?: boolean) => string} */
 export function carteMeteoJour(fold) {
   if (!EN_LIGNE_HTTPS) return '';
   const btn = brut('<button class="mh36 btn ghost" id="wxR" data-tact="wx">Actualiser</button>');
@@ -146,6 +151,7 @@ export function carteMeteoJour(fold) {
   );
 }
 // Un bloc de la carte « Itinéraire » : sous-titre et contenu, sans repli
+/** @type {(t: string, b: string, id: string) => string} */
 export const bloc = (t, b, id) =>
   html`<div class="itb" id="${id}">
     <h4 class="sub">${t}</h4>

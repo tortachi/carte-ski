@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Nouveautés : liste de Séjour › Nouveautés, et annonce unique après une mise à jour.
  * Le contenu est dans js/base/nouveautes.js. Chaque téléphone retient la date de la dernière nouveauté vue
@@ -10,6 +11,7 @@ import { ecrire, lire } from '../base/stockage.js';
 
 const CLE_NOUVEAUTES = 'tvi3.nouv';
 
+/** @type {(jour: string) => string} */
 const dateTexte = jour =>
   new Date(jour + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
