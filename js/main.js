@@ -80,6 +80,7 @@ import './aujourdhui/cartes.js';
 import { initialiserRendezVous } from './aujourdhui/rendez-vous.js';
 import './aujourdhui/pret.js';
 import './aujourdhui/installation.js';
+import './ecrans/mots-cles.js';
 import { initialiserChercher } from './ecrans/chercher.js';
 import { initialiserCarnet } from './ecrans/carnet.js';
 import { initialiserReglages } from './ecrans/reglages.js';

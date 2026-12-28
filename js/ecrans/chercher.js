@@ -11,6 +11,7 @@ import { faites, favoris, mesPoints, PISTES, POINTS, REMONTEES } from '../etat.j
 import { preparerRecherche } from '../logique/recherche.js';
 import { choisirLieuDepuis, choisirValeur } from '../trajet/lieux.js';
 import { ouvrirItineraire } from './itineraire.js';
+import { PAGES, SYNONYMES } from './mots-cles.js';
 import { afficherEcran, ouvrirDepuisCarte, retourCarte } from './navigation.js';
 /* ================= Chercher ================= */
 const ORDRE_PISTES = ['n', 'r', 'f', 'h', 'b', 'v'];
@@ -77,33 +78,7 @@ function listeVide(q, filtre) {
     </div>
   </div>`;
 }
-// autres mots pour chercher les lieux, par genre
-const SYNONYMES = {
-  Pharmacie: 'santé médicament',
-  'Centre médical': 'santé médecin docteur',
-  'Cabinet médical': 'santé médecin docteur',
-  resto: 'restaurant resto manger repas',
-  loc: 'location magasin loueur',
-  park: 'snowpark freestyle',
-  com: 'supermarché supérette courses épicerie magasin',
-  dab: 'banque argent retrait dab',
-  dae: 'dae coeur',
-  wc: 'wc',
-  hs: 'pique-nique',
-  pied: 'balade promenade marche',
-  remontee: 'remontée mécanique',
-  piste: 'piste'
-};
-// pages de Séjour qu'on peut chercher : [partie, titre, contenu, autres mots]
-const INFOS = [
-  [
-    'sInfos',
-    'Navettes et train violet',
-    'Horaires, dans Séjour › Infos pratiques',
-    'bus car arrêt transport horaire gratuit'
-  ]
-];
-const genrePiste = p => `${SYNONYMES.piste} ${NOM_COULEUR[p.c]}`;
+const genrePiste = p => `${SYNONYMES.piste} ${NOM_COULEUR[p.c]} ${SYNONYMES[p.c] || ''}`;
 const genreServices = o => o.sv.map(s => `${NOM_SERVICE[s]} ${SYNONYMES[s] || ''}`).join(' ');
 let listeARefaire = false; // demandée pendant que l'écran Chercher est caché : faite à son ouverture
 export const afficherListe = () => dessinerListe(false);
@@ -171,11 +146,12 @@ function dessinerListe(tolerant) {
       ),
       true
     );
-  const is = q && !choixLieu && !filtre ? INFOS.filter(x => m(x[1], x[3])) : [];
+  // pages de l'appli : à partir de trois lettres, pour ne pas gêner la recherche d'une piste
+  const is = q.length > 2 && !choixLieu && !filtre ? PAGES.filter(x => m(x[1], x[3])) : [];
   if (is.length)
     ajouter(
       'infos',
-      `Infos pratiques (${is.length})`,
+      `Dans l’appli (${is.length})`,
       is.map(
         x =>
           html`<div class="item">
@@ -242,6 +218,8 @@ function dessinerListe(tolerant) {
     ['loc', 'Location de skis'],
     ['park', 'Snowparks'],
     ['com', 'Alimentation'],
+    ['util', 'Services des villages'],
+    ['stat', 'Parkings'],
     ['dab', 'Distributeurs de billets'],
     ['dae', 'Défibrillateurs']
   ]) {
@@ -311,9 +289,11 @@ export function initialiserChercher() {
     }
     const info = e.target.closest('[data-info]');
     if (info) {
+      const id = info.dataset.info;
+      if (id.startsWith('v')) return ouvrirDepuisCarte(id, id === 'vSos' ? '' : '#contenu');
       afficherEcran('vMe');
-      const partie = $('#' + info.dataset.info);
-      partie.querySelector('details').open = true;
+      const partie = $('#' + id);
+      (partie.matches('details') ? partie : partie.querySelector('details')).open = true;
       partie.scrollIntoView();
       partie.querySelector('summary').focus({ preventScroll: true });
       return;

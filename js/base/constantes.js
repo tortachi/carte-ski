@@ -63,7 +63,7 @@ export const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 3, h: 4 };
 export const rangPiste = p => (p.nat ? 3 : RANG_COULEUR[p.c]);
 export const TYPES_POINTS = {
   resto: ['#8a3ffc', 'R', 'Restaurant'],
-  pique: ['#2e7d32', 'P', 'Pique-nique'],
+  pique: ['#2e7d32', 'PN', 'Pique-nique'],
   banc: ['#6d8b74', 'B', 'Banc'],
   abri: ['#6d8b74', 'A', 'Abri'],
   vue: ['#0e8a7e', 'V', 'Point de vue'],
@@ -77,6 +77,8 @@ export const TYPES_POINTS = {
   park: ['#b34700', 'SP', 'Snowpark'],
   com: ['#00695c', 'C', 'Alimentation'],
   dab: ['#37474f', '€', 'Billets'],
+  stat: ['#1a56b0', 'P', 'Parking'],
+  util: ['#455a64', 'i', 'Service'],
   // le caractère invisible \uFE0E garde un cœur blanc au lieu de l'emoji rouge
   dae: ['#1b7a3d', '♥\uFE0E', 'Défibrillateur']
 };
