@@ -23,7 +23,9 @@ export const NOUVEAUTES = [
       'Aujourd’hui : « Prêt à partir ? » s’affiche dès maintenant, pour installer l’appli, télécharger la carte et tester le GPS avant le départ.',
       'Carte : pharmacies, médecins, locations de skis et snowparks, avec leurs calques.',
       '« Le plus proche » et SOS indiquent aussi la pharmacie ou le médecin le plus proche.',
-      'Séjour : chacun choisit ses dates, gardées seulement sur son téléphone. Si l’appli vous les demande, saisissez-les une fois.'
+      'Séjour : chacun choisit ses dates, gardées seulement sur son téléphone. Si l’appli vous les demande, saisissez-les une fois.',
+      'Chercher : « médecin », « pharmacies » ou « pharmacie val » donnent maintenant un résultat.',
+      'Carte : le lieu choisi est entouré en orange.'
     ]
   },
   {

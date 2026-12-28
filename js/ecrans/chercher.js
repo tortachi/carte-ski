@@ -76,13 +76,33 @@ function listeVide(q, filtre) {
     </div>
   </div>`;
 }
+// Mots de la recherche, trouvés dans n'importe quel ordre : « pharmacie val », « pharmacies », et l'apostrophe
+// courbe que tape l'iPhone (« val d’isère »)
+const motsDe = texte =>
+  texte
+    .split(/[\s'’-]+/)
+    .filter(Boolean)
+    .map(w => (w.length > 4 ? w.replace(/s$/, '') : w));
+// autres mots pour chercher les lieux, par genre
+const SYNONYMES = {
+  Pharmacie: 'santé médicament',
+  'Centre médical': 'santé médecin docteur',
+  'Cabinet médical': 'santé médecin docteur',
+  resto: 'restaurant',
+  loc: 'location magasin loueur',
+  park: 'snowpark freestyle'
+};
 let listeARefaire = false; // demandée pendant que l'écran Chercher est caché : faite à son ouverture
 export function afficherListe() {
   listeARefaire = !$('#vList').classList.contains('on');
   if (listeARefaire) return;
   if (!$('#kind').options.length) remplirMenuAfficher();
   const q = cle($('#q').value || '');
-  const m = s => cle(s || '').includes(q);
+  const mots = motsDe(q),
+    m = (...textes) => {
+      const t = cle(textes.filter(Boolean).join(' '));
+      return t.includes(q) || (mots.length > 0 && mots.every(w => t.includes(w)));
+    };
   const so = $('#sort').value;
   // filtre du menu « Afficher » : k = '' (tout), 'p' (pistes d'une couleur) ou 'l' (remontées) ; v = couleur ou type
   const [k, v] = ($('#kind').value || '').split(':'),
@@ -168,14 +188,16 @@ export function afficherListe() {
       `${k === 'l' && v ? pluriel(v) : 'Remontées'} (${ls.length})`,
       ls.map(l => orow(l, l.t + ' · +' + (l.top - l.bot) + ' m · ' + distanceTexte(l.L)))
     );
-  const cs = CHEMINS.filter(c => m(c.n) || m(NOM_CHEMIN[c.t]));
+  const cs = CHEMINS.filter(c => m(c.n, NOM_CHEMIN[c.t]));
   if (!filtre && cs.length)
     ajouter(
       'c',
       `À pied et ski de fond (${cs.length})`,
       cs.map(c => orow(c, NOM_CHEMIN[c.t] + ' · ' + distanceTexte(longueurChemin(c))))
     );
-  const rs = POINTS.filter(o => o.t === 'resto' && o.n && m(o.n)).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
+  const rs = POINTS.filter(o => o.t === 'resto' && o.n && m(o.n, SYNONYMES.resto)).sort((a, b) =>
+    a.n.localeCompare(b.n, 'fr')
+  );
   if (!filtre && rs.length)
     ajouter(
       'resto',
@@ -188,7 +210,7 @@ export function afficherListe() {
     ['loc', 'Location de skis'],
     ['park', 'Snowparks']
   ]) {
-    const os = POINTS.filter(o => o.t === t && (m(o.n) || m(o.sb) || m(titre))).sort((a, b) =>
+    const os = POINTS.filter(o => o.t === t && m(o.n, o.sb, SYNONYMES[o.sb], SYNONYMES[t])).sort((a, b) =>
       a.n.localeCompare(b.n, 'fr')
     );
     if (!filtre && os.length)

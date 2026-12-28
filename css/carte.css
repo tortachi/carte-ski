@@ -71,6 +71,7 @@ main{flex:1;position:relative;overflow:hidden}
 .hl .piste,.hl .lift,.hl .chemin{opacity:.15}
 .hl .piste.on,.hl .lift.on{opacity:1}
 .hl .poi{display:none}
+.poi.sel{display:inline!important}.poi.sel circle{stroke:var(--acc);stroke-width:5}
 .sel .case{stroke:var(--acc)!important;stroke-width:11!important}
 .sel .lf{stroke:var(--acc)!important;stroke-width:4!important}
 .poi{cursor:pointer}
