@@ -235,7 +235,7 @@ function fichePoint(it, id) {
       html`<p class="note">${it.sv.map(c => NOM_SERVICE[c]).join(' · ')}</p>
         <p class="small">D'après le plan officiel 2026-27.</p>`
     }${it.t === 'pique' && !it.own && html`<p class="note">Table ou aire de pique-nique référencée dans OpenStreetMap.</p>`}
-    ${it.t === 'sante' && html`<p class="note">Horaires à vérifier par téléphone ou sur place. En cas d’urgence, appelez le 112.</p>`}
+    ${it.t === 'sante' && html`<p class="note">Horaires à vérifier avant de vous déplacer. En cas d’urgence, appelez le 112.</p>`}
     ${it.t === 'park' && html`<p class="small">Position OpenStreetMap ; ouverture selon la neige, à vérifier sur place.</p>`}
     ${it.t === 'resto' ? blocNoteResto(id) : ''}
     ${boutonsFiche(id, [it.own ? html`<button class="btn ghost" data-act="del" data-id="${id}">Supprimer</button>` : boutonFavori(id)])}`;

@@ -231,10 +231,11 @@ test('sans dates choisies : l’appli les demande, puis s’en sert', async () =
     return {
       bouton: !!$('#tdDates'),
       pret: [...document.querySelectorAll('#tdReady .rdy')].map(li => li.id),
+      retour: $('#tdItin').open,
       compte: /J-|Jour \d/.test($('#tdTop').textContent)
     };
   });
-  assert.deepEqual(r, { bouton: true, pret: ['rdyInst', 'rdyOff', 'rdyGps'], compte: false });
+  assert.deepEqual(r, { bouton: true, pret: ['rdyInst', 'rdyOff', 'rdyGps'], retour: true, compte: false });
   await p.click('#tdDates');
   await p.waitForFunction(() => $('#sReg > details').open && $('#vMe').classList.contains('on'));
   assert.equal(await p.evaluate(() => !!$('#planOut .vide')), true, 'planning : dates demandées');

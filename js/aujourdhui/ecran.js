@@ -104,8 +104,9 @@ export function afficherAujourdhui() {
     // À l'ouverture, la carte utile à ce moment est dépliée (les autres restent à un toucher) :
     // hors séjour, rien (« Prêt à partir ? », dépliée tant qu'il reste à faire, suffit) ; l'après-midi, le retour à la maison ;
     // le soir, la météo de demain ; sinon la journée prévue, ou à défaut « Aller à… ».
+    // Dates pas encore choisies : comme pendant le séjour, l'heure limite de retour reste visible.
     const t = aujourdhui(),
-      out = SEJOUR.aSaisir || t < SEJOUR.from || t > SEJOUR.to,
+      out = t < SEJOUR.from || t > SEJOUR.to,
       first = out ? null : { eve: 'tdWx' }[slot] || 'tdItin';
     $('#tdItin').open = first === 'tdItin';
     if (first === 'tdWx' && $('#tdWx')) $('#tdWx').open = true;
