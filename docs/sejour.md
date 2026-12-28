@@ -92,6 +92,6 @@ Les données restent sur le téléphone : pensez à l'export (Séjour › Sauveg
 
 ## À faire
 
-- Prix des restaurants d'altitude : il manque L'Alpage, Les Marmottes, Le Palet et Gigi dans `PRIX_RESTOS`
+- Prix des restaurants d'altitude : il manque L'Alpage, Les Marmottes et Le Palet dans `PRIX_RESTOS`
   (`js/base/constantes.js`, 1 à 4, d'après la carte du restaurant ou un ticket). Tant qu'un prix vaut `null`, rien n'est
   affiché ; le lien « Voir les avis » marche déjà.

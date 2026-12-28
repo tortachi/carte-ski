@@ -12,10 +12,12 @@ export function installerPanorama(V) {
   Object.assign(V, { pano, panoOff, panoSet });
   // ----- panorama « Quel est ce sommet ? »
   V.PANO = null;
-  const FAR = [
+  /** @type {[string, number, number, number][]} */
+  const lointains = [
     ['Mont Blanc', 6.8652, 45.8326, 4808],
     ['Grande Casse', 6.8274, 45.4047, 3855]
-  ].map(([n, lo, la, e]) => {
+  ];
+  const FAR = lointains.map(([n, lo, la, e]) => {
     const [x, y] = projeter(lo, la);
     return { n, x, y, e, far: 1 };
   });

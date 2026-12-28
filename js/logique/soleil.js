@@ -58,6 +58,7 @@ export function ombres({ alt, largeur: W, hauteur: N, pasX, pasY }, azimut, haut
   const vx = Math.sin(a) / pasX,
     vy = -Math.cos(a) / pasY,
     montee = Math.tan(h);
+  /** @type {(x: number, y: number) => number} */
   const sol = (x, y) => {
     // altitude entre les centres des cases (interpolation bilinéaire)
     const x0 = Math.min(W - 2, x | 0),

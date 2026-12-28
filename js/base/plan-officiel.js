@@ -8,12 +8,14 @@ import { cle } from './outils.js';
    Corrections des tracés OpenStreetMap d'après le plan officiel Tignes – Val d'Isère, et éléments de sa légende. */
 // Noms du plan officiel, par identifiant de piste : OpenStreetMap leur en donne un autre, ou aucun. L'identifiant ne
 // change pas : les pistes déjà cochées dans le carnet le restent.
+/** @type {Record<string, string>} */
 export const PLAN_NOMS = {
   'p:route des ruines': 'Myrtilles',
   'p:acces merles': 'Bergerie',
   'u:195': 'Buis'
 };
 // « Signal » n'y est pas : il y en a deux, la bleue du Palet et la noire du Fornet, justes dans data.json.
+/** @type {Record<string, string>} */
 export const PLAN_COULEUR = {
   'combe folle': 'n',
   cugnai: 'r',
@@ -44,10 +46,12 @@ export const PLAN_CACHEES = new Set(['rosolin i', 'rosolin ii', 'termignon 1', '
 export const PLAN_PINCES_FIXES = new Set(['aiguille percee', 'datcha', 'grand huit', 'grand pre']);
 const VITESSE_PINCES_FIXES = 2.3; // m/s, comme les autres télésièges fixes de data.json
 export const PLAN_DIFFICILES = new Set(['signal 1', 'signal 2', '3000', 'tkd1 chardonnet']);
+/** @type {Record<string, string[]>} */
 export const PLAN_DEBUTANTS = {
   val: ['fornet', 'solaise', 'olympique', 'funival'],
   tig: ['toviere', 'tcd10 des boisses']
 };
+/** @type {Record<string, string[]>} */
 export const PLAN_DERNIERES = { val: ['toviere', 'fresse', 'tufs'], tig: ['borsat', 'tommeuses'] };
 export const NOM_SERVICE = {
   wc: 'Toilettes',
@@ -95,6 +99,7 @@ export const SERVICES = [
   ['tcd10 des boisses', 'b', 'sk info']
 ];
 // [piste, couleur, bout de la piste (haut/bas), cible : piste voisine ou gare (sommet ou départ d'une remontée)]
+/** @type {[string, string, string, [string, string, string]][]} */
 export const PLAN_JONCTIONS = [
   ['violettes', 'b', 'top', ['p', 'creux', 'b']],
   ['arollay', 'b', 'top', ['l', 'laisinant', 'top']],
@@ -113,6 +118,7 @@ export const NOM_SECTEUR = { val: "Val d'Isère", tig: 'Tignes' };
    - Val d'Isère : pas de tableau ; la page « Balades à pied » de valdisere.com cite les remontées ouvertes aux
      piétons (forfait piéton) et, pour le ski de fond, la télécabine de Solaise (lac de l'Ouillette). Les
      autres remontées de Val d'Isère sont tenues pour interdites aux piétons et au ski de fond. */
+/** @type {Record<string, (string | number)[]>} */
 export const ACCES_REMONTEES = {
   'perce-neige': [1, 1, 'déconseillé aux moins de 2 ans'],
   'grande motte': [0, 1, 'interdit aux moins de 2 ans'],
@@ -167,6 +173,7 @@ export const SENTIERS_PIETONS = [
 ];
 /** Façons de se déplacer : seul le ski emprunte les pistes ; les autres ne prennent que les remontées permises. */
 // corrige pistes, remontées et points (data.json) d'après le plan officiel ; appelé par remplirEtat (js/etat.js)
+/** @type {(PI: Record<string, any>[], LI: Record<string, any>[], PO: Record<string, any>[]) => void} */
 export function corrigerAvecPlan(PI, LI, PO) {
   PI.forEach(p => {
     if (PLAN_NOMS[p.id]) p.n = PLAN_NOMS[p.id];

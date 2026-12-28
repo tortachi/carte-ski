@@ -63,9 +63,13 @@ const MAX_REMONTEES = 400,
   // un fichier daté de plus de 10 minutes dans le futur est faux (ou l'horloge du téléphone l'est)
   AVANCE_MAX = 10 * 60e3;
 
+/** @type {(o: unknown) => boolean} */
 const estObjet = o => !!o && typeof o === 'object' && !Array.isArray(o);
+/** @type {(s: unknown, n: number) => boolean} */
 const texteCourt = (s, n) => typeof s === 'string' && s.length > 0 && s.length <= n;
-const dateIso = s => texteCourt(s, 40) && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(s);
+/** @type {(s: unknown) => boolean} */
+const dateIso = s =>
+  texteCourt(s, 40) && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(String(s));
 
 /**
  * Vérifie le fichier publié et en refait une copie propre (seuls les champs connus, aux formats attendus).

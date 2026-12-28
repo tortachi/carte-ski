@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Mode essai : faire comme si on était pendant le séjour.
  */
@@ -25,7 +26,7 @@ import { ENREGISTREMENT } from '../gps/suivi.js';
  * (sauf traces GPS, météo et journal des erreurs) ; à l'arrêt, on la remet : rien de l'essai ne reste. */
 const CLE_ESSAI = 'tvi3.sim',
   CLE_ESSAI_SAUVEGARDE = 'tvi3.simBk',
-  horsEssai = k2 =>
+  horsEssai = (/** @type {string} */ k2) =>
     k2.startsWith('tvi3.trk.') ||
     k2.startsWith('tvi3.trkq.') ||
     ['tvi3.wx', 'tvi3.ouv', 'tvi3.err', 'tvi3.rec', CLE_ESSAI, CLE_ESSAI_SAUVEGARDE].includes(k2);
@@ -35,6 +36,7 @@ function clesEssai() {
   return ks;
 }
 // d = « AAAA-MM-JJ », m = minutes depuis minuit, heure de la station
+/** @type {(d: string, m: number) => void} */
 export function demarrerEssai(d, m) {
   if (!estJour(d) || !Number.isFinite(m)) return;
   if (ENREGISTREMENT) {
@@ -43,6 +45,7 @@ export function demarrerEssai(d, m) {
   }
   // la copie n'est faite qu'au premier lancement : changer de jour pendant l'essai garde l'état d'avant l'essai
   if (!DECALAGE_ESSAI) {
+    /** @type {Record<string, string | null>} */
     const bk = {};
     clesEssai().forEach(k2 => (bk[k2] = lireBrut(k2)));
     if (!ecrire(CLE_ESSAI_SAUVEGARDE, bk)) {
@@ -54,6 +57,7 @@ export function demarrerEssai(d, m) {
   ecrire('tvi3.todaySeen', '');
   location.reload();
 }
+/** @type {(quiet?: boolean) => void} */
 export function arreterEssai(quiet) {
   clearInterval(minuterieEssai);
   const bk = objet(lire(CLE_ESSAI_SAUVEGARDE, null));
@@ -123,7 +127,7 @@ export function preparerEssai() {
       30000
     );
   }
-  $('#simQuick').onclick = e => {
+  $('#simQuick').onclick = (/** @type {any} */ e) => {
     const b = e.target.closest('[data-simd]');
     if (b) demarrerEssai(b.dataset.simd, +b.dataset.simm);
   };

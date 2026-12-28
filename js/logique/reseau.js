@@ -75,7 +75,7 @@ export function reparerReseau(g, PI, LI) {
     have = new Set();
   for (let i = 0; i < E.length; i += 5) have.add(E[i] * N + E[i + 1]);
   const cell = new Map(),
-    ck = (x, y) => Math.floor(x) + ',' + Math.floor(y);
+    ck = (/** @type {number} */ x, /** @type {number} */ y) => Math.floor(x) + ',' + Math.floor(y);
   for (let u = 0; u < N; u++) {
     const kk = ck(X[2 * u], X[2 * u + 1]);
     if (!cell.has(kk)) cell.set(kk, []);
@@ -100,6 +100,7 @@ export function reparerReseau(g, PI, LI) {
       }
   }
   // Jonctions visibles sur le plan officiel 2026-27 mais absentes des tracés OSM (haut d'une piste ↔ piste ou gare voisine)
+  /** @type {(ty: number, ref: number) => number[]} */
   const nodesOf = (ty, ref) => {
     const S = new Set();
     for (let i = 0; i < E.length; i += 5)
@@ -109,12 +110,15 @@ export function reparerReseau(g, PI, LI) {
       }
     return [...S];
   };
+  /** @type {(n: string, c: string) => number[]} */
   const pis = (n, c) => PI.flatMap((p, i) => (p.n && cle(p.n) === n && p.c === c ? [i] : []));
+  /** @type {(n: string, e: string) => number[]} */
   const lEnd = (n, e) => {
     const i = LI.findIndex(l => cle(l.n) === n);
     for (let j = 0; j < E.length; j += 5) if (E[j + 2] === 1 && E[j + 3] === i) return [e === 'top' ? E[j + 1] : E[j]];
     return [];
   };
+  /** @type {(ids: number[], e: string) => number} */
   const endOf = (ids, e) => {
     let b = -1;
     ids.forEach(i =>
@@ -124,6 +128,7 @@ export function reparerReseau(g, PI, LI) {
     );
     return b;
   };
+  /** @type {(u: number, cands: number[]) => number} */
   const link = (u, cands) => {
     let b = -1,
       bd = 1e9;
@@ -201,6 +206,7 @@ export function compacterReseau(g) {
   }
   const fr = new Int32Array(M);
   for (let u = 0; u < N; u++) for (let j = cnt[u]; j < cnt[u + 1]; j++) fr[j] = u;
+  /** @type {[number, number][]} */
   const lift = [];
   for (let j = 0; j < M; j++) if (ty[j] === 1) lift[rf[j]] = [fr[j], to[j]];
   return { N, X: g.n, Z: g.z, off: cnt, to, ty, rf, ln, fr, lift, stitched: g.stitched, joins: g.joins };
@@ -211,7 +217,7 @@ const BOUT_MIN = 10; // nœuds
 /** @type {(G: Reseau) => number[]} nœuds reliés au reste du réseau (tous, si le réseau entier est tout petit) */
 function noeudsRelies(G) {
   const chef = Array.from({ length: G.N }, (_, i) => i),
-    tete = i => {
+    tete = (/** @type {number} */ i) => {
       while (chef[i] !== i) i = chef[i] = chef[chef[i]];
       return i;
     };
@@ -245,11 +251,12 @@ function grilleDe(G, relie) {
   }
   const nx = Math.floor((x1 - x0) / TAILLE_CASE) + 1,
     ny = Math.floor((y1 - y0) / TAILLE_CASE) + 1,
-    cells = Array.from({ length: nx * ny }, () => []);
+    cells = Array.from({ length: nx * ny }, () => /** @type {number[]} */ ([]));
   for (const i of relie ? noeudsRelies(G) : Array(G.N).keys())
     cells[Math.floor((G.X[2 * i + 1] - y0) / TAILLE_CASE) * nx + Math.floor((G.X[2 * i] - x0) / TAILLE_CASE)].push(i);
   return (G[cleGrille] = { x0, y0, nx, ny, cells });
 }
+/** @type {(g: Grille, v: number, v0: number, n: number) => number} */
 const caseDe = (g, v, v0, n) => Math.min(n - 1, Math.max(0, Math.floor((v - v0) / TAILLE_CASE)));
 // Nœud le plus proche (à égalité, le plus petit numéro, comme un parcours complet)
 /**
@@ -262,6 +269,7 @@ export const noeudProche = (G, x, y, relie = false) => {
     cy = caseDe(g, y, g.y0, g.ny);
   let b = -1,
     bd = Infinity;
+  /** @type {(i: number, j: number) => void} */
   const look = (i, j) => {
     if (i < 0 || j < 0 || i >= g.nx || j >= g.ny) return;
     for (const n of g.cells[j * g.nx + i]) {

@@ -1,3 +1,4 @@
+// @ts-check
 /* ================= Sauvegarde : exporter / importer ses données ================= */
 import { signaler } from '../base/evenements.js';
 import { $, avertir, html, objet, tableau } from '../base/outils.js';
@@ -38,13 +39,16 @@ export function clesSauvegarde() {
 }
 // Texte à sauvegarder pour une clé. Une trace GPS prend aussi les derniers points encore dans sa file d'attente (iOS a
 // fermé l'appli avant qu'ils la rejoignent) : sans eux, la sauvegarde perdait jusqu'à 5 minutes de la journée.
+/** @type {(k2: string) => string | null} */
 function contenuASauver(k2) {
   const jour = k2.startsWith('tvi3.trk.') ? k2.slice(9) : '';
   return jour && lireBrut('tvi3.trkq.' + jour) !== null ? JSON.stringify(lireTraceStockee(jour)) : lireBrut(k2);
 }
+/** @type {(data: Record<string, string>) => string} */
 function resumeSauvegarde(data) {
-  const J = k2 => lireJson(data[k2]);
-  const n = v => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
+  const J = (/** @type {string} */ k2) => lireJson(data[k2]);
+  const n = (/** @type {any} */ v) =>
+    Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0;
   const days = Object.keys(data).filter(k2 => k2.startsWith('tvi3.trk.')).length;
   return (
     [
@@ -61,6 +65,7 @@ function resumeSauvegarde(data) {
 }
 // Le fichier de sauvegarde de ce téléphone, prêt à être téléchargé ou partagé
 function fichierSauvegarde() {
+  /** @type {Record<string, string>} */
   const data = {};
   clesSauvegarde().forEach(k2 => {
     try {
@@ -74,8 +79,9 @@ function fichierSauvegarde() {
   return { data, blob, name, f: new File([blob], name, { type: 'application/json' }) };
 }
 // partage possible avec un fichier (feuille de partage du téléphone)
+/** @type {(f: File) => boolean} */
 const peutPartager = f => !!(navigator.canShare && navigator.canShare({ files: [f] }));
-export async function exporterSauvegarde(_btn) {
+export async function exporterSauvegarde() {
   ecrireTrace(); // la trace GPS du jour, même les derniers points pas encore écrits
   const { data, blob, name, f } = fichierSauvegarde();
   try {
@@ -118,7 +124,9 @@ function sauvegardeFaite() {
   ecrire('tvi3.bkT', Date.now());
   signaler('aujourdhui');
 }
+/** @type {Record<string, string> | null} */
 export let sauvegardeEnAttente = null;
+/** @type {(file?: File) => Promise<void>} */
 export async function choisirSauvegarde(file) {
   if (!file) return;
   if (file.size > 8e6) {
@@ -136,6 +144,7 @@ export async function choisirSauvegarde(file) {
     avertir("Ce fichier n'est pas une sauvegarde de la carte");
     return;
   }
+  /** @type {Record<string, string>} */
   const data = {};
   for (const [k2, v] of Object.entries(o.data))
     if (typeof k2 === 'string' && /^tvi3\.[\w.-]+$/.test(k2) && !CLES_NON_SAUVEGARDEES.has(k2) && typeof v === 'string')
@@ -153,20 +162,24 @@ export async function choisirSauvegarde(file) {
 // Les traces GPS s'écrivent en différé, et la page peut se fermer à tout instant : une trace est remplacée sur place,
 // jamais effacée puis réécrite. Les effacements (traces absentes du fichier, files d'attente) viennent en dernier, une
 // fois l'import réussi et enregistré.
+/** @type {(mode: 'merge' | 'replace') => Promise<void>} */
 export async function appliquerSauvegarde(mode) {
   const data = sauvegardeEnAttente;
   if (!data) return;
   const J = lireJson;
   const cur = lireBrut;
+  /** @type {(k2: string, v: unknown) => boolean} */
   const put = (k2, v) => ecrireBrut(k2, typeof v === 'string' ? v : JSON.stringify(v));
   ecrireTrace(); // trace GPS en cours : écrite maintenant, pour qu'elle soit fusionnée avec celle du fichier
   // copie de l'état actuel : si la mémoire sature pendant l'import, on remet tout comme avant
+  /** @type {Record<string, string>} */
   const snap = {};
   clesSauvegarde().forEach(k2 => {
     const c = contenuASauver(k2);
     if (c !== null) snap[k2] = c;
   });
   let ok = true;
+  /** @type {string[]} */
   const aEffacer = [];
   if (mode === 'replace') {
     clesSauvegarde().forEach(k2 => {
@@ -225,10 +238,10 @@ export async function appliquerSauvegarde(mode) {
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
 // Sauvegarde : boutons de Séjour, posés une fois par initialiserSauvegarde() (appelée par js/main.js)
 export function initialiserSauvegarde() {
-  $('#bkExp').onclick = e => exporterSauvegarde(e.currentTarget);
+  $('#bkExp').onclick = () => exporterSauvegarde();
   $('#bkShare').onclick = () => partagerSauvegarde();
   $('#bkImp').onclick = () => $('#bkFile').click();
-  $('#bkFile').onchange = e => {
+  $('#bkFile').onchange = (/** @type {any} */ e) => {
     choisirSauvegarde(e.target.files[0]);
     e.target.value = '';
   };

@@ -82,7 +82,7 @@ export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.t
 function remonteePermise(l, mode, t) {
   if (l.hide) return false;
   if (!mode || mode === 'ski') return !(t === 3 && l.descP);
-  return !!(l.acc && l.acc[mode] && !(t === 3 && mode === 'pieton' && l.acc.montee));
+  return !!(l.acc && l.acc[/** @type {'fond' | 'pieton'} */ (mode)] && !(t === 3 && mode === 'pieton' && l.acc.montee));
 }
 // Heure de fermeture d'une remontée, en minutes : celle des réglages (liaisons ou autres), ou plus tôt si la station
 // l'a publiée : finPubliee (état du jour, -1 sans information), à défaut l'heure de la saison (js/base/saison.js).
@@ -120,7 +120,9 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
     dist = new Float64Array(N).fill(Infinity),
     pe = new Int32Array(N).fill(-1),
     T = new Set(dst);
+  /** @type {[number, number][]} tas : durée, nœud */
   const h = [];
+  /** @type {(d: number, u: number) => void} */
   const push = (d, u) => {
     h.push([d, u]);
     let i = h.length - 1;
@@ -133,7 +135,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
   };
   const pop = () => {
     const t = h[0],
-      l = h.pop();
+      l = /** @type {[number, number]} */ (h.pop());
     if (h.length) {
       h[0] = l;
       let i = 0;

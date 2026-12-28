@@ -9,6 +9,7 @@ export const CLE_ERREURS = 'tvi3.err';
 export let dernierAvisErreur = 0,
   erreurEnCours = false,
   erreurAffichee = () => {}; // remplacé par l'affichage du journal (js/donnees/journal.js), via surErreurNotee
+/** @type {(f: () => void) => void} */
 export const surErreurNotee = f => (erreurAffichee = f);
 // Rangement des erreurs par domaine, pour savoir où chercher. Aucune position GPS n'est jamais notée.
 export const CATEGORIES = [
@@ -22,8 +23,10 @@ export const CATEGORIES = [
   'autre'
 ];
 let versionNotee = ''; // numéro de version de l'appli, posé par js/appli/mise-a-jour.js (pour savoir quelle version a planté)
+/** @type {(v: unknown) => string} */
 export const direVersion = v => (versionNotee = couper(String(v || ''), 20));
 // Catégorie déduite du fichier où l'erreur est tombée (chemin du script).
+/** @type {(fichier: unknown) => string} */
 export function categorieDuFichier(fichier) {
   const f = String(fichier || '');
   if (/sw\.js|sw-body/.test(f)) return 'service worker';

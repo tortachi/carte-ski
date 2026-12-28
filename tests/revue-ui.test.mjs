@@ -106,7 +106,7 @@ test('plan schématique : boutons lisibles en clair et en sombre', async () => {
 test('fiche restaurant : appeler, site et avis sont des boutons, cuisine en français', async () => {
   const { page: p, errors } = await ouvrir();
   const r = await p.evaluate(() => {
-    const o = POINTS.find(o => o.t === 'resto' && o.n);
+    const o = POINTS.find(o => o.n === 'Edelweiss');
     Object.assign(trouverElement(o.id), {
       ph: '+33 (0)4 79 06 00 00; +33 6 00 00 00 00',
       cu: 'french;tex-mex;chicken',
@@ -124,7 +124,7 @@ test('fiche restaurant : appeler, site et avis sont des boutons, cuisine en fran
     };
   });
   await p.close();
-  assert.deepEqual(r.liens, ['Appeler le +33 (0)4 79 06 00 00', 'Site web', 'Avis (Google Maps)']);
+  assert.deepEqual(r.liens, ['Appeler le +33 (0)4 79 06 00 00', 'Site web', 'Menu et prix', 'Avis (Google Maps)']);
   assert.equal(r.tel, 'tel:+33479060000');
   assert.equal(r.petits, 0);
   assert.match(r.texte, /Cuisine : française, tex-mex, poulet/);

@@ -17,14 +17,18 @@ const MONTEE_A_PIED = 20;
  * @returns {Set<number>} indices des pistes supposées ouvertes
  */
 export function pistesSupposees(G, idsRemontees, minutes, h) {
+  /** @type {(i: number) => boolean} */
   const remonteeOuverte = i => {
     if (h.masquees?.has(idsRemontees[i])) return false;
     const fin = h.fermetures.get(idsRemontees[i]) ?? h.fermeture;
     return minutes >= h.ouverture && minutes < fin;
   };
   const atteint = new Uint8Array(G.N),
+    /** @type {number[]} */
     file = [],
+    /** @type {Set<number>} */
     ouvertes = new Set();
+  /** @type {(n: number) => void} */
   const atteindre = n => {
     if (!atteint[n]) {
       atteint[n] = 1;

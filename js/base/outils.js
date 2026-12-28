@@ -40,6 +40,7 @@ export const echapper = s =>
  * Le résultat s'affecte directement : el.innerHTML = html`…`. Oublier echapper() n'est plus possible ; l'erreur
  * inverse (gabarit écrit en chaîne simple) se voit tout de suite : le HTML s'affiche en texte. */
 class SafeHTML {
+  /** @param {string} s */
   constructor(s) {
     this.s = s;
   }
@@ -49,6 +50,7 @@ class SafeHTML {
 }
 /** @type {(s: unknown) => string} */
 export const brut = s => /** @type {any} */ (new SafeHTML(String(s ?? '')));
+/** @type {(v: unknown) => string} */
 const morceauHtml = v => {
   if (v instanceof SafeHTML) return v.s;
   if (Array.isArray(v)) return v.map(morceauHtml).join('');
@@ -58,11 +60,11 @@ const morceauHtml = v => {
 /** @type {(str: TemplateStringsArray, ...vals: unknown[]) => string} */
 export const html = (str, ...vals) =>
   /** @type {any} */ (new SafeHTML(str.reduce((a, s, i) => a + morceauHtml(vals[i - 1]) + s)));
-// clé de recherche : sans accents, en minuscules (« Tovière » → « toviere »)
-/** @type {(s: unknown) => string} */
 // deux rectangles [x0, y0, x1, y1] se recouvrent-ils ? (étiquettes qui ne doivent pas se marcher dessus)
 /** @type {(a: number[], b: number[]) => boolean} */
 export const chevauche = (a, b) => !(a[2] < b[0] || a[0] > b[2] || a[3] < b[1] || a[1] > b[3]);
+// clé de recherche : sans accents, en minuscules (« Tovière » → « toviere »)
+/** @type {(s: unknown) => string} */
 export const cle = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 /** « HH:MM » valide ? @type {(t: unknown) => boolean} */
 export const estHeure = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
@@ -92,6 +94,7 @@ export const couper = (s, n) => [...String(s ?? '')].slice(0, n).join('');
  * à la place de « … » ; espaces regroupés, longueur limitée, valeur par défaut si rien ne reste.
  * L'échappement HTML reste fait à l'affichage (gabarit html`…`) : ceci n'en dispense pas. */
 // caractères de contrôle, invisibles et de sens inversé (retirés des noms)
+/** @type {(u: number) => boolean} */
 const invisible = u =>
   u < 0x20 ||
   (u >= 0x7f && u <= 0x9f) ||

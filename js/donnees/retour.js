@@ -1,3 +1,4 @@
+// @ts-check
 /* ================= Bouton ou geste « retour » =================
  * L'appli n'a qu'une page : sans cela, « retour » sur Android quitte la carte au lieu de fermer
  * la fiche ouverte. Une entrée d'historique « garde » est remise après chaque retour intercepté. */

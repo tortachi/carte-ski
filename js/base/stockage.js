@@ -7,23 +7,29 @@
  * aussitôt vers IndexedDB. Le reste de l'appli ne voit pas la différence : lire/ecrire, lireBrut/ecrireBrut,
  * supprimer et cles marchent pour les deux. Sans IndexedDB (navigateur ancien, mode privé), tout reste dans
  * localStorage, comme avant. */
+/** @type {(k: string) => boolean} */
 const GROS = k => k.startsWith('tvi3.trk.') || k === 'tvi3.wx' || k === 'tvi3.ouv';
+/** @type {Map<string, string>} */
 const gros = new Map(); // clé → texte JSON (copie en mémoire de IndexedDB)
+/** @type {IDBDatabase | null} */
 let idb = null; // base IndexedDB ouverte, ou null
 // base fermée par le navigateur (mémoire, autre onglet) : les grosses données restent en mémoire le temps de
 // se reconnecter, puis ce qui a changé est réécrit (voir reouvrir)
 let enCoupure = false;
+/** @type {(k: string) => boolean} */
 const enIdb = k => GROS(k) && (idb !== null || enCoupure);
 // une écriture IndexedDB refusée (mémoire du téléphone pleine) : prévenu par surGrosErreur
 let grosErreur = () => {};
 /** @type {(f: () => void) => void} */
 export const surGrosErreur = f => (grosErreur = f);
+/** Réponse d'une requête IndexedDB. @type {<R>(r: IDBRequest<R>) => Promise<R>} */
 const attendre = r =>
   new Promise((res, rej) => {
     r.onsuccess = () => res(r.result);
     r.onerror = () => rej(r.error);
   });
 const lsCles = () => {
+  /** @type {string[]} */
   const out = [];
   try {
     for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i));
@@ -42,6 +48,7 @@ export const ecrituresFinies = (delai = 4000) =>
 /** Clé enregistrée en différé (IndexedDB) ? Sinon l'écriture est immédiate. @type {(k: string) => boolean} */
 export const estDifferee = k => enIdb(k);
 // une connexion fermée lève une exception immédiate (pas un échec différé) : elle devient une promesse rejetée
+/** @type {(k: string, s: string | null) => Promise<unknown>} */
 const idbEcrire = (k, s) => {
   try {
     const tx = idb.transaction('kv', 'readwrite');
@@ -68,11 +75,16 @@ async function ouvrirBase() {
   base.onversionchange = () => connexionPerdue(base);
   return base;
 }
+/** @type {(base: IDBDatabase) => Promise<{ ks: string[], vs: string[] }>} */
 const lireToutIdb = async base => {
   const st = base.transaction('kv').objectStore('kv');
-  const [ks, vs] = await Promise.all([attendre(st.getAllKeys()), attendre(st.getAll())]);
+  const [ks, vs] = await Promise.all([
+    attendre(/** @type {IDBRequest<any[]>} */ (st.getAllKeys())),
+    attendre(st.getAll())
+  ]);
   return { ks, vs };
 };
+/** @type {(base: IDBDatabase) => void} */
 function connexionPerdue(base) {
   if (idb !== base) return;
   try {
@@ -84,6 +96,7 @@ function connexionPerdue(base) {
 }
 // Après une coupure, ce qui est en mémoire est plus récent que la base : on réécrit ce qui diffère, et on retire
 // ce qui a été supprimé entre-temps. Cinq essais au plus, espacés ; sinon les données restent en mémoire.
+/** @type {(essai: number) => Promise<void>} */
 async function reouvrir(essai) {
   if (idb) return;
   try {
@@ -106,9 +119,10 @@ async function reouvrir(essai) {
 }
 // Trace présente aux deux endroits (IndexedDB muet la dernière fois : la suite est allée dans localStorage) : tous les
 // points, une fois chacun, avec la file d'attente, qui ne vaut que pour la trace de localStorage.
+/** @type {(k: string, v: string | null) => { cleFile: string, s: string }} */
 function reunirTraces(k, v) {
   const cleFile = k.replace('tvi3.trk.', 'tvi3.trkq.'),
-    points = s => (Array.isArray(s) ? s.filter(p => Array.isArray(p)) : []),
+    points = (/** @type {any} */ s) => (Array.isArray(s) ? s.filter(p => Array.isArray(p)) : []),
     m = new Map();
   for (const p of [...points(lireJson(gros.get(k))), ...points(lireJson(v)), ...points(lire(cleFile, {}).a)])
     if (!m.has(p[0])) m.set(p[0], p);
@@ -121,7 +135,9 @@ export async function ouvrirStockage() {
   if (idb || typeof indexedDB === 'undefined') return true;
   try {
     const lecture = ouvrirBase().then(async base => ({ base, ...(await lireToutIdb(base)) }));
-    const lu = await Promise.race([lecture, new Promise(r => setTimeout(() => r(null), DELAI_IDB))]);
+    /** @type {Promise<null>} */
+    const tropTard = new Promise(r => setTimeout(() => r(null), DELAI_IDB));
+    const lu = await Promise.race([lecture, tropTard]);
     if (!lu) {
       // réponse tardive : ignorée, ce lancement utilise localStorage (réuni au prochain)
       lecture.then(l => l.base.close()).catch(() => {});

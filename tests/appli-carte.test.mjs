@@ -251,6 +251,36 @@ test('restaurants : lien vers les avis, et prix indicatif seulement s’il est r
   assert.match(r.prix, /Prix indicatif : €€ · 20 à 30 €/);
 });
 
+test('Gigi remplacé par le Refuge de Solaise : favori et note suivent, le menu s’ouvre chez le restaurant', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  await p.evaluate(() => {
+    localStorage.setItem('tvi3.fav', '["o:765"]');
+    localStorage.setItem('tvi3.notesRestos', '{"o:765":"Belle terrasse"}');
+  });
+  await p.reload();
+  await pret(p);
+  const r = await p.evaluate(() => {
+    ecrireFiche('x12');
+    const lien = [...document.querySelectorAll('#sheetBody a')].find(a => a.textContent === 'Menu et prix');
+    return {
+      favoris: [...favoris],
+      note: $('#sheetBody textarea').value,
+      lien: new URL(lien.href).hostname,
+      gigi: POINTS.some(o => /gigi/i.test(o.n || '')),
+      inconnus: Object.keys(CARTES_RESTOS).filter(k => !(k in PRIX_RESTOS))
+    };
+  });
+  assert.deepEqual(r, {
+    favoris: ['x12'],
+    note: 'Belle terrasse',
+    lien: 'www.lerefuge-valdisere.com',
+    gigi: false,
+    inconnus: []
+  });
+  assert.deepEqual(errs, []);
+  await p.close();
+});
+
 test('restaurants : horaires lisibles dans la fiche, et notes personnelles enregistrées au départ de la zone', async () => {
   const r = await page.evaluate(() => {
     const o = POINTS.find(x => x.n === 'La Terrachu');
@@ -442,10 +472,17 @@ test('Chercher : les mots d’urgence mènent à SOS, les autres pages et servic
   ])
     assert.ok((await chercher(mot)).includes(nom), mot);
   assert.ok(!(await chercher('supermarché')).includes('Carmeline'), 'une boulangerie n’est pas un supermarché');
-  // en choisissant un départ, seuls des lieux sont proposés
+  // en choisissant un départ, seuls des lieux et SOS sont proposés ; un filtre actif ne cache pas SOS
   await p.evaluate(() => document.querySelector('[data-chercher=from]').click());
-  await p.fill('#q', 'urgence');
+  await p.fill('#q', 'réglages');
   assert.equal(await p.locator('[data-info]').count(), 0);
+  await p.fill('#q', 'urgence');
+  await p.click('[data-info=vSos]');
+  assert.ok(await p.isVisible('#vSos a[href="tel:112"]'));
+  await p.evaluate(() => document.querySelector('#srchBtn').click());
+  await p.click('#puces [data-kind="p:v"]');
+  await p.fill('#q', 'urgent');
+  assert.equal(await p.locator('[data-info=vSos]').count(), 1);
   assert.deepEqual(errs, []);
   await p.close();
 });
