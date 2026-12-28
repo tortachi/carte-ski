@@ -157,7 +157,17 @@ export function installerCalques(V) {
       c: 'pk'
     }))
   ];
-  const FILTRE_3D = { photo: 'vue', info: 'vue', vue: 'vue', sante: 'vil', loc: 'vil', park: 'park' },
+  const FILTRE_3D = {
+      photo: 'vue',
+      info: 'vue',
+      vue: 'vue',
+      sante: 'vil',
+      loc: 'vil',
+      com: 'vil',
+      dab: 'vil',
+      dae: 'vil',
+      park: 'park'
+    },
     pf = o => (o.t === 'resto' ? (o.vil ? 'rvil' : 'resto') : FILTRE_3D[o.t] || null),
     auVillage = o => Number(!!o.vil || pf(o) === 'vil');
   POINTS.filter(o => o.n && pf(o))

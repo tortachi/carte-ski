@@ -18,6 +18,7 @@
  *  'mes-points'          → un point perso ajouté ou retiré : carte, listes de lieux, Séjour
  *  'fiche' (id)          → ouvre la fiche d'une piste, d'une remontée, d'un point ou de « Ma position »
  *  'carte-bougee'        → après un zoom ou un déplacement : étiquettes, fond, flèches du trajet
+ *  'carte-touchee' (événement, élément touché) → fiche, lieu choisi ou point ajouté (carte/toucher-carte.js)
  *  'lieu-choisi' (De/À, x, y) → point touché sur la carte pour un trajet (trajet/lieux.js)
  *  'trajet'              → calculer le trajet (trajet/resultat.js)
  *  'calculer-trajet'     → ouvrir la partie Trajet de l'écran Aujourd'hui, puis calculer (ecrans/itineraire.js)

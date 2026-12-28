@@ -371,12 +371,27 @@ test('Chercher : mots dans le désordre, pluriel, synonymes ; le lieu choisi est
   assert.deepEqual(await chercher('val pharmacie'), ['Pharmacie du Val Claret']);
   assert.ok((await chercher('médecin')).includes('Médival'));
   assert.ok((await chercher('snowpark val d’isère')).includes('Snowpark de Val d’Isère'));
-  for (const mot of ['resto', 'télésiège', 'toilettes', 'wc', 'secours', 'pique nique', 'funiculaire'])
+  for (const mot of [
+    'resto',
+    'télésiège',
+    'toilettes',
+    'wc',
+    'secours',
+    'pique nique',
+    'funiculaire',
+    'supermarché',
+    'distributeur'
+  ])
     assert.ok((await chercher(mot)).length > 0, mot);
   assert.ok((await chercher('piste noire')).includes('Sache'));
   assert.ok((await chercher('tomeuse')).includes('Tommeuses'));
   assert.match(await p.textContent('#listN'), /^Rien d’exact, mais \d+ noms? proches?$/);
   assert.deepEqual(await chercher('zzzz'), []);
+  assert.ok((await chercher('défibrillateur')).includes('Tignespace'));
+  assert.deepEqual(await chercher('navette'), ['Navettes et train violet']);
+  await p.click('[data-info=sInfos]');
+  assert.ok(await p.isVisible('#train-versVal'));
+  await p.evaluate(() => afficherEcran('vList'));
   await chercher('pharmacie du lac');
   await p.locator('#list .item .nm').first().click();
   const r = await p.evaluate(() => {
@@ -422,6 +437,22 @@ test('santé, location et snowparks : calque, fiche, recherche et le plus proche
   assert.equal(r.apres, 'none', 'calque « Snowparks » masqué');
   assert.match(r.liste, /Santé \(3\).*Pharmacie du Solaise/s);
   assert.ok(r.proches > 0, 'au moins un lieu de soins accessible');
+  assert.deepEqual(errs, []);
+  await p.close();
+});
+
+test('SOS : un défibrillateur connu est indiqué seulement tout près', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const texte = decalage =>
+    p.evaluate(d => {
+      const o = POINTS.find(x => x.t === 'dae' && x.n === 'Tignespace');
+      changerMA_POSITION({ x: o.x + d, y: o.y, acc: 8, t: Date.now(), lat: 45.468, lon: 6.904 });
+      afficherEcran('vMap');
+      afficherEcran('vSos');
+      return $('#sosPos').textContent;
+    }, decalage);
+  assert.match(await texte(5), /Défibrillateur connu : Tignespace à 50 m/);
+  assert.doesNotMatch(await texte(250), /Défibrillateur/);
   assert.deepEqual(errs, []);
   await p.close();
 });

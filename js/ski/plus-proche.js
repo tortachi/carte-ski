@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * « Le plus proche » : restaurant, toilettes, remontée… autour de soi.
  */
@@ -26,15 +27,12 @@ import {
   trouverElement
 } from '../etat.js';
 import { noeudsDepart, noeudsProches } from '../logique/reseau.js';
-import { dijkstra, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
+import { durees, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
 import { calculerTrajet } from '../trajet/resultat.js';
 import { montrerTrajet } from '../trajet/trace.js';
-/*
- * Le plus proche, dernière descente idéale, planning des 7 jours, mode gants,
- * mise à jour forcée, puis démarrage de l'appli (chargement de data.json et demarrer()).
- */
 /* ================= Le plus proche ================= */
+/** @type {[string, string, (o: import('../etat.js').Element) => boolean][]} */
 const CATEGORIES_PROCHES = [
   ['wc', 'Toilettes', o => o.t === 'serv' && o.sv.includes('wc')],
   ['manger', 'Manger', o => o.t === 'resto'],
@@ -43,6 +41,7 @@ const CATEGORIES_PROCHES = [
   ['sante', 'Pharmacie, médecin', o => o.t === 'sante'],
   ['loc', 'Location de skis', o => o.t === 'loc']
 ];
+/** @type {string | null} */
 export let categorieProche = null;
 export async function afficherPlusProches() {
   const o = $('#nearOut');
@@ -68,10 +67,10 @@ export async function afficherPlusProches() {
       })();
   const src = noeudsDepart(G, from.x, from.y),
     now = minutesMaintenant(),
-    tree = dijkstra(G, src, [], now, REGLAGES.lvl, { full: true });
+    tree = durees(G, src, now, REGLAGES.lvl);
   if (categorieProche !== cat0) return;
   const test = CATEGORIES_PROCHES.find(c => c[0] === categorieProche)[2];
-  const L = POINTS.filter(/** @type {any} */ (test))
+  const L = POINTS.filter(test)
     .map(p => {
       let best = Infinity;
       noeudsProches(G, p.x, p.y).forEach(n => {
@@ -117,6 +116,7 @@ function centreDeLaVue() {
     return [CARTE_X + CARTE_LARGEUR / 2, CARTE_Y + CARTE_HAUTEUR / 2];
   }
 }
+/** @param {string} id */
 export function allerAuPlusProche(id) {
   const it = trouverElement(id);
   if (!it) return;
@@ -130,5 +130,6 @@ export function allerAuPlusProche(id) {
 }
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+/** @param {string | null} v */
 export const changerCategorieProche = v => (categorieProche = v);
 quandEcran('vList', () => categorieProche && afficherPlusProches());

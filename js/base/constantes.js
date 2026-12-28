@@ -74,7 +74,11 @@ export const TYPES_POINTS = {
   serv: ['#0e4a5c', 'i', 'Services'],
   sante: ['#c62828', '+', 'Santé'],
   loc: ['#5d4037', 'L', 'Location de skis'],
-  park: ['#b34700', 'SP', 'Snowpark']
+  park: ['#b34700', 'SP', 'Snowpark'],
+  com: ['#00695c', 'C', 'Alimentation'],
+  dab: ['#37474f', '€', 'Billets'],
+  // le caractère invisible \uFE0E garde un cœur blanc au lieu de l'emoji rouge
+  dae: ['#1b7a3d', '♥\uFE0E', 'Défibrillateur']
 };
 // Types de cuisine d'OpenStreetMap (en anglais) ; un type absent d'ici s'affiche tel quel
 /** @type {Record<string, string>} */

@@ -88,19 +88,24 @@ sécurisé, jamais damé) et **hors-piste** (`h`, tracé OSM « freeride » seul
 `data.json`, les tracés freeride d'OSM sont notés `h` ; ils deviennent `f` au démarrage s'ils sont dans
 `PLAN_NATURIDE`. Le calcul de trajet ne passe jamais par le hors-piste.
 
-## Santé, location de skis et snowparks
+## Santé, commerces, location de skis et snowparks
 
-Points de `data.json` de type `sante`, `loc` et `park` (`sb` = genre affiché), relevés dans OpenStreetMap le
+Points de `data.json` de type `sante`, `com`, `dab`, `dae`, `loc` et `park` (`sb` = genre affiché), relevés dans OpenStreetMap le
 28 décembre 2026 et choisis un par un :
 
 - **santé** : les six lieux et leur position sont confirmés par les sites des offices de tourisme. L'horaire OSM de la
   Pharmacie du Lac, différent de celui de l'office, n'est pas repris ;
 - **location** : seulement des magasins nommés, dans les villages (« Precision Ski Palafour », placé en pleine
   montagne dans OSM, est écarté) ;
+- **alimentation** (`com`), **distributeurs** (`dab`) : seulement ceux qui ont une enseigne et ont été vérifiés dans OSM
+  depuis 2023. Leurs horaires, qui changent avec la saison, ne sont pas repris ;
+- **défibrillateurs** (`dae`) : quatre, dont la position correspond au lieu décrit. Écarté : celui du funiculaire de la
+  Grande Motte (n13758950065), décrit « gare départ » mais placé à la gare d'arrivée. La liste est incomplète et l'appli
+  le dit ; SOS n'en indique un qu'à moins de 500 m ;
 - **snowparks** : seulement ceux que les stations annoncent. Sont écartés le half-pipe de Val Claret, les « P'tit
   Cross », et « Pitots » et « Pavot », qui sont des pistes.
 
-Dans les calques, santé et location vont ensemble (`vil`) et n'apparaissent qu'en zoomant ; les snowparks ont le leur
+Dans les calques, santé, commerces et location vont ensemble (`vil`) et n'apparaissent qu'en zoomant ; les snowparks ont le leur
 (`park`).
 
 ## Veille OpenStreetMap

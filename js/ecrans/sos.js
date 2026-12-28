@@ -9,6 +9,8 @@ import { altitudeEn, ALTITUDES, altitudes, deprojeter, X_EST, X_OUEST, Z_NORD, Z
 import { DERNIERE_POSITION, MA_POSITION, POINTS } from '../etat.js';
 import { AIDE_GPS, changerGPS_REFUSE, GPS_REFUSE, gpsPourSecours } from '../gps/suivi.js';
 import { quandEcran } from './navigation.js';
+
+const DAE_PRES = 500; // mètres : au-delà, aller chercher un défibrillateur ferait perdre trop de temps
 const AGE_ANCIEN = 2; // minutes : au-delà, l'âge de la position est écrit, à l'écran et dans le SMS
 const LOIN = 3000; // mètres de la piste la plus proche
 const degresMinutes = (v, p, n) => {
@@ -86,14 +88,16 @@ export async function afficherSos() {
     relief = ALTITUDES && pos.x > X_OUEST && pos.x < X_EST && pos.y > Z_NORD && pos.y < Z_SUD;
   const z = relief ? Math.round(altitudeEn(pos.x, pos.y)) : null;
   const precision = pos.acc === null || !Number.isFinite(pos.acc) ? 'précision inconnue' : `±${Math.round(pos.acc)} m`;
-  const secs = POINTS.filter(o => o.t === 'serv' && o.sv.includes('sec'))
-    .map(o => ({ o, d: Math.hypot(o.x - pos.x, o.y - pos.y) * 10 }))
-    .sort((a, b) => a.d - b.d);
-  const ps = secs[0];
+  const proche = garder =>
+    POINTS.filter(garder)
+      .map(o => ({ o, d: Math.hypot(o.x - pos.x, o.y - pos.y) * 10 }))
+      .sort((a, b) => a.d - b.d)[0];
+  const ps = proche(o => o.t === 'serv' && o.sv.includes('sec'));
   // en bas des pistes : pharmacie ou médecin le plus proche
-  const soin = POINTS.filter(o => o.t === 'sante')
-    .map(o => ({ o, d: Math.hypot(o.x - pos.x, o.y - pos.y) * 10 }))
-    .sort((a, b) => a.d - b.d)[0];
+  const soin = proche(o => o.t === 'sante');
+  // liste incomplète (OpenStreetMap) : seulement s'il est tout près
+  const dae = proche(o => o.t === 'dae'),
+    daePres = dae && dae.d < DAE_PRES ? dae : null;
   // position ancienne (GPS qui ne capte plus, sous un abri, en forêt…) : on le dit, aux secours aussi
   const old = perdue || estAncienne(pos),
     releve = () => {
@@ -117,7 +121,7 @@ export async function afficherSos() {
       >
     </p>
     <p>
-      ${z === null ? '' : html`Altitude ≈ <b>${z} m</b><br />`}${horsDomaine ? html`Vous êtes <b>hors du domaine Tignes – Val d'Isère</b> : appelez le 112.` : html`Piste : <b>${pz}</b>${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${distanceTexte(nl.d)}` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${distanceTexte(ps.d)}` : ''}${soin ? html`<br />Au village, soins les plus proches : <b>${soin.o.n}</b> à ${distanceTexte(soin.d)}` : ''}`}
+      ${z === null ? '' : html`Altitude ≈ <b>${z} m</b><br />`}${horsDomaine ? html`Vous êtes <b>hors du domaine Tignes – Val d'Isère</b> : appelez le 112.` : html`Piste : <b>${pz}</b>${nl.l ? html`<br />Remontée la plus proche : <b>${nl.l.n}</b> à ${distanceTexte(nl.d)}` : ''}${ps ? html`<br />Poste de secours le plus proche : <b>${ps.o.n}</b> à ${distanceTexte(ps.d)}` : ''}${soin ? html`<br />Au village, soins les plus proches : <b>${soin.o.n}</b> à ${distanceTexte(soin.d)}` : ''}${daePres ? html`<br />Défibrillateur connu : <b>${daePres.o.n}</b> à ${distanceTexte(daePres.d)}. ${daePres.o.nt}` : ''}`}
     </p>
     ${qualiteGpsFaible ? html`<div class="warn">Position GPS imprécise. ${horsDomaine ? 'Décrivez aussi le lieu.' : 'Donnez aussi le nom de la piste et le numéro de la balise.'}</div>` : ''}
     <div class="row">

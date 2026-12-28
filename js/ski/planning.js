@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Planning des 7 jours : quel secteur skier chaque jour selon la météo.
  */
@@ -8,8 +9,12 @@ import { ajouterJours, aujourdhui } from '../base/temps.js';
 import { quandEcran } from '../ecrans/navigation.js';
 import { SEJOUR } from '../etat.js';
 import { ciel, METEO, valeurMeteo } from '../meteo/meteo.js';
+/** @typedef {{ id: string, n: string, s: string, hi: number, fo: number, d: string }} Secteur */
+/** Météo d'un jour : rafales (km/h), nuages (%), visibilité (m), neige de la nuit (cm), température, code. @typedef {{ gust: number, cloud: number, vis: number, night: number, t: number, code: number }} MeteoJour */
+/** @typedef {{ S: Secteur, w: MeteoJour | null, manual: boolean }} JourPlanning */
 /* ================= Planning des 7 jours ================= */
 // Secteurs : hauteur (1 = très exposé au vent et au jour blanc), forêt (1 = skiable par mauvais temps), idée de journée associée
+/** @type {Secteur[]} */
 const SECTEURS = [
   {
     id: 'gm',
@@ -41,7 +46,6 @@ const SECTEURS = [
     s: "Val d'Isère",
     hi: 0.5,
     fo: 0.5,
-    it: null,
     d: 'Face, Coupe du Monde, mélèzes de La Daille'
   },
   {
@@ -50,7 +54,6 @@ const SECTEURS = [
     s: "Val d'Isère",
     hi: 0.5,
     fo: 0.6,
-    it: null,
     d: 'plateau de Solaise et forêt du Fornet'
   },
   {
@@ -67,12 +70,13 @@ export function joursSejour() {
   for (let d = SEJOUR.from; d <= SEJOUR.to && out.length < 366; d = ajouterJours(d, 1)) out.push(d);
   return out;
 }
+/** @type {(d: string) => MeteoJour | null} */
 function meteoDuJour(d) {
   if (!METEO) return null;
-  const v = (i, k, h) => valeurMeteo(i, k, h * 60, d);
+  const v = (/** @type {number} */ i, /** @type {string} */ k, /** @type {number} */ h) => valeurMeteo(i, k, h * 60, d);
   if (v(1, 'temperature_2m', 12) === null) return null;
   const H = [9, 10, 11, 12, 13, 14, 15, 16],
-    avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+    avg = (/** @type {number[]} */ a) => a.reduce((x, y) => x + y, 0) / a.length;
   const pd = ajouterJours(d, -1);
   let night = 0;
   for (let h = 0; h < 8; h++) night += v(1, 'snowfall', h) || 0;
@@ -86,6 +90,7 @@ function meteoDuJour(d) {
     code: v(1, 'weather_code', 12)
   };
 }
+/** @type {(S: Secteur, w: MeteoJour | null) => number} */
 function noteSecteur(S, w) {
   if (!w) return 0;
   let s = 0;
@@ -97,6 +102,7 @@ function noteSecteur(S, w) {
   if (w.night >= 10) s += 1 + S.hi;
   return s;
 }
+/** @type {(S: Secteur, w: MeteoJour | null) => string} */
 export function raisonSecteur(S, w) {
   if (!w) return 'Prévision pas encore disponible : proposition provisoire pour varier les secteurs.';
   const r = [];
@@ -112,15 +118,18 @@ export function raisonSecteur(S, w) {
   if (w.night >= 10) r.push(`${Math.round(w.night)} cm de fraîche la nuit`);
   return r.length ? r.join(' · ') : 'temps sans contrainte : on varie les secteurs';
 }
+/** @returns {Record<string, JourPlanning>} */
 export function preparerPlanning() {
   const days = joursSejour(),
-    manual = objet(lire('tvi3.plan', {})),
-    plan = {},
-    used = {};
+    manual = objet(lire('tvi3.plan', {}));
+  /** @type {Record<string, JourPlanning>} */
+  const plan = {};
+  /** @type {Record<string, number>} */
+  const used = {};
   days.forEach(d => {
     if (SECTEURS.some(s => s.id === manual[d])) used[manual[d]] = (used[manual[d]] || 0) + 1;
   });
-  let prev = null;
+  let prev = '';
   days.forEach(d => {
     const w = meteoDuJour(d);
     let S = SECTEURS.find(s => s.id === manual[d]);
@@ -143,6 +152,7 @@ export function preparerPlanning() {
   });
   return plan;
 }
+/** @type {(w: MeteoJour | null) => string} */
 function meteoCourte(w) {
   if (!w) return '';
   const sky = w.vis < 2000 ? 'jour blanc' : ciel(w.cloud, ['grand beau', 'soleil et nuages', 'nuageux', 'couvert']);
@@ -159,6 +169,7 @@ export function afficherPlanning() {
   }
   const P = preparerPlanning(),
     t = aujourdhui();
+  /** @type {(jour: [string, JourPlanning]) => any} */
   const carte = ([d, { S, w, manual }]) => {
     const lbl = new Date(d + 'T12:00').toLocaleDateString('fr-FR', {
       weekday: 'long',

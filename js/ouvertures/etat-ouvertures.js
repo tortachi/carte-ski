@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Ouvertures des remontées dans l'appli : dernier état publié (« tvi3.ouv »), mes signalements du jour
  * (« tvi3.sig »), masque passé au calcul de trajet, et risque de vent du jour. Les calculs sont dans
@@ -23,9 +24,14 @@ import {
 import { masqueExposees, risqueVent } from '../logique/vent.js';
 import { METEO, valeurMeteo } from '../meteo/meteo.js';
 
+/** @typedef {import('../logique/ouvertures.js').EtatPublie} EtatPublie */
+/** @typedef {import('../logique/ouvertures.js').EtatRetenu} EtatRetenu */
+/** @typedef {import('../logique/ouvertures.js').MasqueRemontees} MasqueRemontees */
+
 const CLE_ETAT = 'tvi3.ouv',
   CLE_SIG = 'tvi3.sig';
 const enLigne = () => typeof navigator === 'undefined' || navigator.onLine !== false;
+/** @type {Set<string> | null} */
 let ids = null;
 // identifiants des remontées de data.json (connus une fois data.json lu)
 export const idsRemontees = () => {
@@ -34,9 +40,10 @@ export const idsRemontees = () => {
 };
 
 /* ---------------- Dernier état publié ---------------- */
-// { recu: heure de réception (ms), etat: EtatPublie } ; revalidé à la lecture (stockage modifiable à la main)
-let auto = null,
-  autoLu = false;
+// recu : heure de réception (ms) ; revalidé à la lecture (stockage modifiable à la main)
+/** @type {{ recu: number, etat: EtatPublie } | null} */
+let auto = null;
+let autoLu = false;
 function etatPublie() {
   if (!autoLu && REMONTEES.length) {
     autoLu = true;
@@ -47,6 +54,7 @@ function etatPublie() {
   return auto;
 }
 // Nouvel état reçu et déjà validé. Un état plus ancien que celui qu'on a (cache du réseau) est ignoré.
+/** @type {(etat: EtatPublie) => boolean} */
 export function enregistrerEtatPublie(etat) {
   const avant = etatPublie();
   if (avant && Date.parse(avant.etat.genere) > Date.parse(etat.genere)) return false;
@@ -59,19 +67,22 @@ export function enregistrerEtatPublie(etat) {
 /* ---------------- Mes signalements du jour ---------------- */
 export const signalements = () => lireSignalements(lire(CLE_SIG, null), aujourdhui(), idsRemontees());
 // e : 'f' je la vois fermée, 'o' je la vois ouverte
+/** @type {(id: string, e: 'f' | 'o') => void} */
 export function signalerRemontee(id, e) {
   if (!idsRemontees().has(id) || (e !== 'f' && e !== 'o')) return;
   ecrire(CLE_SIG, ajouterSignalement(signalements(), aujourdhui(), id, e, minutesMaintenant()));
   changement();
 }
+/** @type {(id: string) => void} */
 export function annulerSignalement(id) {
   ecrire(CLE_SIG, retirerSignalement(signalements(), id));
   changement();
 }
 
 /* ---------------- État retenu et masque du calcul de trajet ---------------- */
-let version = 0,
-  memo = { cle: '', retenus: new Map(), masque: null, signature: '' };
+let version = 0;
+/** @type {{ cle: string, retenus: Map<string, EtatRetenu>, masque: MasqueRemontees | null, signature: string }} */
+let memo = { cle: '', retenus: new Map(), masque: null, signature: '' };
 function changement() {
   version++;
   signaler('ouvertures');
@@ -111,6 +122,7 @@ export function masqueDemain() {
 // Change dès que le masque change : à mettre dans les clés des calculs gardés en mémoire
 export const signatureOuvertures = () => calculer().signature;
 // État retenu d'une remontée (fiche, carte) : { e, h, fin, source } ou undefined
+/** @type {(id: string) => EtatRetenu | undefined} */
 export const etatRemontee = id => calculer().retenus.get(id);
 
 // Pour l'en-tête : d'où vient l'état et de quand il date
@@ -128,6 +140,7 @@ export function fraicheurOuvertures() {
 }
 
 /* ---------------- Vent ---------------- */
+/** @type {Uint8Array | null} */
 let exposees = null;
 // Risque de vent du jour (logique/vent.js), d'après les rafales prévues aux sommets (point météo 2)
 export function risqueVentDuJour() {

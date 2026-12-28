@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Téléchargement de l'état des remontées publié sur GitHub (URL_ETAT_REMONTEES) : au démarrage, au retour
  * dans l'appli et sur demande (bouton Actualiser), jamais par minuterie (batterie). Rien n'est envoyé :
@@ -18,12 +19,14 @@ const DELAI = 8000,
 // intervalle minimal entre deux lectures automatiques, en minutes (le fichier change toutes les 20 min)
 const INTERVALLE = 10,
   INTERVALLE_ECO = 30;
-let derniereTentative = 0,
-  enCours = null;
+/** @typedef {'ok'|'ancien'|'invalide'|'reseau'|'ignore'} ResultatLecture */
+let derniereTentative = 0;
+/** @type {Promise<ResultatLecture> | null} */
+let enCours = null;
 
 /**
  * @param {boolean} [force] bouton Actualiser : sans attendre l'intervalle minimal
- * @returns {Promise<'ok'|'ancien'|'invalide'|'reseau'|'ignore'>}
+ * @returns {Promise<ResultatLecture>}
  */
 export function telechargerOuvertures(force = false) {
   if (enCours) return enCours;
@@ -36,6 +39,7 @@ export function telechargerOuvertures(force = false) {
   return enCours;
 }
 
+/** @returns {Promise<ResultatLecture>} */
 async function lire() {
   let texte;
   try {

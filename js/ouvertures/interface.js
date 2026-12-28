@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Ouvertures des remontées à l'écran : pastille de l'en-tête et fenêtre « État des remontées », bloc de la
  * fiche d'une remontée (« Je la vois fermée »), bandeau d'annulation, carte « Liaisons et vent » de l'écran
@@ -23,6 +24,7 @@ import {
 } from './etat-ouvertures.js';
 import { telechargerOuvertures } from './recuperation.js';
 
+/** @type {Record<import('../logique/ouvertures.js').CodeEtat, string>} */
 const LIBELLES_ETAT = {
   o: 'ouverte',
   f: 'fermée',
@@ -32,14 +34,19 @@ const LIBELLES_ETAT = {
   x: 'fermée pour la période',
   '?': 'état inconnu'
 };
+/** @type {Record<string, string>} */
 const NOM_SOURCE = { tignes: 'Tignes', val: "Val d'Isère" };
+/** @type {(id: string) => boolean} */
 export const estFermee = id => {
   const r = etatRemontee(id);
   return !!r && CODES_FERMES.has(r.e);
 };
+/** @type {(l: { n: string }) => boolean} */
 export const estExposee = l => REMONTEES_EXPOSEES.has(cle(l.n));
 // « 10:42 » à l'heure de Paris, d'après une date ISO
+/** @type {(s: string) => string} */
 const heureIso = s => new Date(s).toLocaleTimeString('fr-FR', { timeZone: FUSEAU, hour: '2-digit', minute: '2-digit' });
+/** @type {(m: number) => string} */
 export const ageTexte = m => (m < 60 ? `il y a ${Math.max(1, Math.round(m))} min` : `il y a ${Math.round(m / 60)} h`);
 // texte du vent pour une remontée exposée, ou ''
 export function texteVent() {
@@ -124,6 +131,7 @@ function ouvrirFenetre() {
 }
 
 /* ================= Fiche d'une remontée ================= */
+/** @param {import('../logique/itineraire.js').Remontee} it */
 export function blocOuvertureFiche(it) {
   const r = etatRemontee(it.id),
     ferme = !!r && CODES_FERMES.has(r.e),
@@ -154,6 +162,7 @@ export function blocOuvertureFiche(it) {
 }
 // Bandeau « Signalé. Trajet recalculé. Annuler », aussi pour une trace GPS supprimée (carte/fiche.js) (6 s, 10 s en mode gants : enlever un gant prend du temps)
 let minuterieAnnuler = 0;
+/** @type {(texte: string, defaire: () => void) => void} */
 export function bandeauAnnuler(texte, defaire) {
   const el = $('#ouvUndo');
   $('#ouvUndoT').textContent = texte;
@@ -231,7 +240,7 @@ window.addEventListener('offline', afficherPastille);
 // Remontées fermées : bouton, fenêtre et réglages (posés une fois par initialiserOuvertures(), appelée par js/main.js)
 export function initialiserOuvertures() {
   $('#ouvB').onclick = ouvrirFenetre;
-  $('#dlgOuv').addEventListener('click', async e => {
+  $('#dlgOuv').addEventListener('click', async (/** @type {any} */ e) => {
     if (e.target === $('#dlgOuv') || e.target.closest('#ouvFermer') || e.target.closest('[data-act="show"]'))
       $('#dlgOuv').classList.remove('on');
     if (e.target.closest('#ouvMaj')) {
@@ -243,13 +252,13 @@ export function initialiserOuvertures() {
       if (r === 'reseau' && $('#ouvMaj')) $('#ouvMaj').textContent = 'Réseau trop faible, réessayez';
     }
   });
-  $('#sOuv').onchange = e => {
+  $('#sOuv').onchange = (/** @type {any} */ e) => {
     REGLAGES.ouvLive = e.target.checked;
     ecrire('tvi3.set', REGLAGES);
     if (REGLAGES.ouvLive) telechargerOuvertures(true);
     ouverturesChangees();
   };
-  $('#sVent').onchange = e => {
+  $('#sVent').onchange = (/** @type {any} */ e) => {
     REGLAGES.vent = e.target.checked;
     ecrire('tvi3.set', REGLAGES);
     ouverturesChangees();

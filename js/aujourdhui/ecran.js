@@ -6,7 +6,7 @@ import { ecouter } from '../base/evenements.js';
 import { $, avertir, brut, EN_LIGNE_HTTPS, faireDefilerVers, GPS_DISPONIBLE, html } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui, DECALAGE_ESSAI, minutesMaintenant } from '../base/temps.js';
-import { afficherHorsLigne } from '../carte/fonds.js';
+import { afficherHorsLigne } from '../carte/hors-ligne.js';
 import { fermerFiche } from '../carte/panneau.js';
 import { preparerEssai } from '../donnees/essai.js';
 import { gererRetour } from '../donnees/retour.js';

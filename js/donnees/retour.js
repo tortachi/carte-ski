@@ -2,7 +2,7 @@
  * L'appli n'a qu'une page : sans cela, « retour » sur Android quitte la carte au lieu de fermer
  * la fiche ouverte. Une entrée d'historique « garde » est remise après chaque retour intercepté. */
 import { $ } from '../base/outils.js';
-import { changerModeChoix, modeChoix } from '../carte/deplacement.js';
+import { changerModeChoix, modeChoix } from '../carte/toucher-carte.js';
 import { fermerFiche } from '../carte/panneau.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { GRAND_ECRAN, VUE_3D } from '../etat.js';

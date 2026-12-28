@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Dernière descente idéale avant de rentrer.
  */
@@ -7,11 +8,32 @@ import { afficherEcran } from '../ecrans/navigation.js';
 import { MA_POSITION, REGLAGES, REMONTEES } from '../etat.js';
 import { positionFiable } from '../logique/gps.js';
 import { noeudsDepart } from '../logique/reseau.js';
-import { dijkstra, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
+import { dijkstra, durees, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { afficherTrajet, coordonneesTrajet } from '../trajet/trace.js';
+/** @typedef {import('../logique/reseau.js').Reseau} Reseau */
+/** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
+/** @typedef {import('../trajet/etapes.js').Resume} Resume */
+/** Descente jusqu'à la maison : trajet et totaux. @typedef {{ R: Trajet, S: Resume }} Descente */
+/**
+ * @typedef {object} DerniereDescente
+ * @property {number} sc note (plus elle est haute, plus la descente est belle)
+ * @property {number} i remontée à prendre (indice dans REMONTEES)
+ * @property {number} top son nœud du haut
+ * @property {Descente} D descente depuis ce sommet
+ * @property {number} arrTop arrivée au sommet, en minutes
+ * @property {number} latest départ d'ici au plus tard, en minutes
+ * @property {Reseau} G
+ * @property {Trajet} R1 trajet jusqu'au sommet
+ * @property {Resume} S1
+ */
 /* ================= Dernière descente idéale ================= */
 // Montée par une remontée encore ouverte, puis la plus longue descente À SKIS jusqu'à la maison (sans remontée ni navette).
+/**
+ * @param {Reseau} G
+ * @param {number} top nœud du haut de la remontée
+ * @returns {Descente | null}
+ */
 export function retourSkis(G, top) {
   G.sh = G.sh || {};
   // le rythme change la durée de la descente : il fait partie de la clé (sinon durée de l'ancien rythme)
@@ -26,26 +48,29 @@ export function retourSkis(G, top) {
     });
   return (G.sh[kk] = ok ? { R, S: resumerTrajet(G, R) } : null);
 }
+/** Meilleure descente, 'maison' si l'on y est déjà, null s'il n'y en a plus. @returns {Promise<DerniereDescente | 'maison' | null>} */
 async function meilleureDerniereDescente() {
   const G = await reseauOuNul();
   if (!G || !positionFiable(MA_POSITION)) return null;
   const now = minutesMaintenant(),
     src = noeudsDepart(G, MA_POSITION.x, MA_POSITION.y),
     home = noeudsDuLieu(G, 'home:');
-  if (src.some(s => home.includes(s))) return { atHome: true };
-  const tree = dijkstra(G, src, [], now, REGLAGES.lvl, { full: true });
+  if (src.some(s => home.includes(s))) return 'maison';
+  const tree = durees(G, src, now, REGLAGES.lvl);
+  /** @type {{ sc: number, i: number, top: number, D: Descente, arrTop: number } | null} */
   let best = null;
-  REMONTEES.forEach((l, i) => {
-    if (l.hide || l.t === 'Tapis' || l.t === 'Fil neige' || !G.lift[i]) return;
+  for (const [i, l] of REMONTEES.entries()) {
+    if (l.hide || l.t === 'Tapis' || l.t === 'Fil neige' || !G.lift[i]) continue;
     const top = G.lift[i][1];
-    if (!isFinite(tree[top])) return;
+    if (!isFinite(tree[top])) continue;
     const D = retourSkis(G, top);
-    if (!D) return;
+    if (!D) continue;
     const sc = D.S.ski + D.S.desc * 2;
     if (!best || sc > best.sc) best = { sc, i, top, D, arrTop: now + tree[top] / 60 };
-  });
+  }
   if (!best) return null;
-  const ok = m => !!dijkstra(G, src, [best.top], m, REGLAGES.lvl);
+  const { top } = best,
+    ok = (/** @type {number} */ m) => !!dijkstra(G, src, [top], m, REGLAGES.lvl);
   let lo = now,
     hi = enMinutes(REGLAGES.close) + 5;
   if (!ok(lo)) return null;
@@ -53,12 +78,8 @@ async function meilleureDerniereDescente() {
     const m = (lo + hi) >> 1;
     ok(m) ? (lo = m) : (hi = m);
   }
-  const R1 = dijkstra(G, src, [best.top], now, REGLAGES.lvl);
-  best.R1 = R1;
-  best.S1 = resumerTrajet(G, R1);
-  best.latest = lo;
-  best.G = G;
-  return best;
+  const R1 = dijkstra(G, src, [top], now, REGLAGES.lvl);
+  return { ...best, G, latest: lo, R1, S1: resumerTrajet(G, R1) };
 }
 export async function calculerDerniereDescente() {
   const o = $('#tdLast');
@@ -76,7 +97,7 @@ export async function calculerDerniereDescente() {
     );
     return;
   }
-  if (B.atHome) {
+  if (B === 'maison') {
     o.innerHTML = brut('<p>Vous êtes à la maison.</p>');
     return;
   }
@@ -96,6 +117,7 @@ export async function calculerDerniereDescente() {
     <button class="btn acc w100" data-tact="lastshow">Voir sur la carte</button>`;
   derniereDescenteMemo = B;
 }
+/** @type {DerniereDescente | null} */
 let derniereDescenteMemo = null;
 export function afficherDerniereDescente() {
   const B = derniereDescenteMemo;

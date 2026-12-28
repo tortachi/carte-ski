@@ -18,7 +18,7 @@ import {
   tuileVersLat,
   tuileVersLon,
   urlTuileIgn
-} from '../carte/fonds.js';
+} from '../carte/tuiles.js';
 import {
   chargerImage,
   EXAGERATION,

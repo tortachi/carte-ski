@@ -85,12 +85,24 @@ const SYNONYMES = {
   resto: 'restaurant resto manger repas',
   loc: 'location magasin loueur',
   park: 'snowpark freestyle',
+  com: 'supermarché supérette courses épicerie magasin',
+  dab: 'banque argent retrait dab',
+  dae: 'dae coeur',
   wc: 'wc',
   hs: 'pique-nique',
   pied: 'balade promenade marche',
   remontee: 'remontée mécanique',
   piste: 'piste'
 };
+// pages de Séjour qu'on peut chercher : [partie, titre, contenu, autres mots]
+const INFOS = [
+  [
+    'sInfos',
+    'Navettes et train violet',
+    'Horaires, dans Séjour › Infos pratiques',
+    'bus car arrêt transport horaire gratuit'
+  ]
+];
 const genrePiste = p => `${SYNONYMES.piste} ${NOM_COULEUR[p.c]}`;
 const genreServices = o => o.sv.map(s => `${NOM_SERVICE[s]} ${SYNONYMES[s] || ''}`).join(' ');
 let listeARefaire = false; // demandée pendant que l'écran Chercher est caché : faite à son ouverture
@@ -159,6 +171,18 @@ function dessinerListe(tolerant) {
       ),
       true
     );
+  const is = q && !choixLieu && !filtre ? INFOS.filter(x => m(x[1], x[3])) : [];
+  if (is.length)
+    ajouter(
+      'infos',
+      `Infos pratiques (${is.length})`,
+      is.map(
+        x =>
+          html`<div class="item">
+            <button type="button" class="nm" data-info="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>
+          </div>`
+      )
+    );
   const ms = mesPoints.filter(x => m(x.n));
   if (!filtre && ms.length && (q || choixLieu))
     ajouter(
@@ -212,11 +236,14 @@ function dessinerListe(tolerant) {
       `Toilettes, secours, infos (${ss.length})`,
       ss.map(o => orow(o, o.sv.map(s => NOM_SERVICE[s]).join(' · ')))
     );
-  // pharmacies, locations, snowparks : trouvés par leur nom ou leur genre (« pharmacie », « location »)
+  // pharmacies, magasins, snowparks… : trouvés par leur nom ou leur genre (« pharmacie », « location »)
   for (const [t, titre] of [
     ['sante', 'Santé'],
     ['loc', 'Location de skis'],
-    ['park', 'Snowparks']
+    ['park', 'Snowparks'],
+    ['com', 'Alimentation'],
+    ['dab', 'Distributeurs de billets'],
+    ['dae', 'Défibrillateurs']
   ]) {
     const os = POINTS.filter(o => o.t === t && m(o.n, `${o.sb} ${SYNONYMES[o.sb] || ''} ${SYNONYMES[t] || ''}`)).sort(
       (a, b) => a.n.localeCompare(b.n, 'fr')
@@ -280,6 +307,15 @@ export function initialiserChercher() {
       else $('#q').value = '';
       actualiser();
       $('#q').focus();
+      return;
+    }
+    const info = e.target.closest('[data-info]');
+    if (info) {
+      afficherEcran('vMe');
+      const partie = $('#' + info.dataset.info);
+      partie.querySelector('details').open = true;
+      partie.scrollIntoView();
+      partie.querySelector('summary').focus({ preventScroll: true });
       return;
     }
     const l = choixLieu && e.target.closest('[data-lieu], [data-act="show"]');

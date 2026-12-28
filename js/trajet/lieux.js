@@ -8,7 +8,7 @@ import { $, avertir, brut, GPS_DISPONIBLE, heureTexte, html } from '../base/outi
 import { minutesMaintenant } from '../base/temps.js';
 import { VILLAGES } from '../base/plan-officiel.js';
 import { ecrire, lire } from '../base/stockage.js';
-import { changerModeChoix } from '../carte/deplacement.js';
+import { changerModeChoix } from '../carte/toucher-carte.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { mesPoints, POINTS, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
 // message sous le champ « À » ('' : l'effacer)
@@ -226,6 +226,6 @@ function changerNiveau(l) {
     .forEach(b => b.setAttribute('aria-pressed', String(+(/** @type {any} */ (b).dataset.l) === l)));
   resumerOptions();
 }
-// toucher la carte en mode « choisir un lieu » (voir carte/deplacement.js)
+// toucher la carte en mode « choisir un lieu » (voir carte/toucher-carte.js)
 ecouter('lieu-choisi', choisirSurCarte);
 ecouter('mes-points', remplirLieux);
