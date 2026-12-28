@@ -138,7 +138,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (a === 'bk') {
-    exporterSauvegarde(b);
+    exporterSauvegarde();
     return;
   }
   if (a === 'readyoff') {

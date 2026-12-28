@@ -29,7 +29,9 @@ export let DECALAGE_ESSAI = 0;
 /** heure du téléphone en millisecondes, décalée en mode essai @type {() => number} */
 export const maintenant = () => Date.now() + DECALAGE_ESSAI;
 // { year, month, day, hour, minute, second } à Paris pour l'instant t (millisecondes)
+/** @type {(t?: number) => Record<string, number>} */
 const partiesParis = (t = maintenant()) => {
+  /** @type {Record<string, number>} */
   const o = {};
   for (const p of FORMAT_PARIS.formatToParts(t)) if (p.type !== 'literal') o[p.type] = +p.value;
   return o;
@@ -62,6 +64,7 @@ export const ajouterJours = (d, n) => {
   return t.toISOString().slice(0, 10);
 };
 // décalage de l'heure de Paris sur l'heure universelle à l'instant t (millisecondes : 1 h l'hiver, 2 h l'été)
+/** @type {(t: number) => number} */
 const decalageParis = t => {
   const o = partiesParis(t);
   return Date.UTC(o.year, o.month - 1, o.day, o.hour, o.minute, o.second) - Math.floor(t / 1000) * 1000;

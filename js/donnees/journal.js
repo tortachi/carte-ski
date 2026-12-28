@@ -1,13 +1,16 @@
+// @ts-check
 /* ================= Journal des erreurs (affichage) =================
  * Les erreurs sont enregistrées par noterErreur (js/base/erreurs.js) ; la section n'apparaît que s'il y en a. */
 import { CLE_ERREURS, surErreurNotee } from '../base/erreurs.js';
 import { $, avertir, couper, html, tableau } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { FUSEAU } from '../base/temps.js';
+/** @type {(t: unknown) => string} */
 const dateErreur = t =>
   new Date(+t || 0).toLocaleString('fr-FR', { timeZone: FUSEAU, dateStyle: 'short', timeStyle: 'medium' });
 const toutesErreurs = () => tableau(lire(CLE_ERREURS, [])).filter(e => e && typeof e.m === 'string');
 // Ligne d'une erreur : date · catégorie · version · lieu (les entrées anciennes n'ont pas de catégorie ni de version)
+/** @type {(e: Record<string, any>) => string} */
 const libelleErreur = e =>
   [dateErreur(e.t), e.c, e.v ? 'v. ' + e.v : '', e.n > 1 ? e.n + ' fois' : '', e.w].filter(Boolean).join(' · ');
 function afficherJournal() {

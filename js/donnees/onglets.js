@@ -1,3 +1,4 @@
+// @ts-check
 /* ================= Plusieurs onglets ouverts =================
  * Chaque onglet réécrit toutes les pistes faites, favoris et points : sans resynchronisation,
  * le dernier onglet qui enregistre effacerait ce que l'autre vient d'ajouter. */
@@ -20,7 +21,7 @@ import { remplirLieux } from '../trajet/lieux.js';
 import { CLES_NON_SAUVEGARDEES } from './sauvegarde.js';
 let DONNEES_PERIMEES = false;
 function relireStockage() {
-  const ids = v => tableau(v).filter(i => typeof i === 'string');
+  const ids = (/** @type {unknown} */ v) => tableau(v).filter(i => typeof i === 'string');
   changerFaites(new Set(ids(lire('tvi3.done', []))));
   changerFavoris(new Set(ids(lire('tvi3.fav', []))));
   changerMesPoints(nettoyerPoints(lire('tvi3.pois', [])));

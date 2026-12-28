@@ -19,15 +19,20 @@ const MOIS_FR = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'ao�
  * @property {[number, number][] | 'off'} plages [début, fin] en minutes ; fin <= début = jusqu'au lendemain
  */
 
-/** Plage « Mo-Fr » ou « Dec-Apr,Jun » → ensemble d'index ; null si un élément n'est pas compris. */
+/**
+ * Plage « Mo-Fr » ou « Dec-Apr,Jun » → ensemble d'index ; null si un élément n'est pas compris.
+ * @param {string} spec
+ * @param {Record<string, number>} table
+ * @param {number} n taille du cycle
+ */
 function ensemble(spec, table, n) {
   /** @type {Set<number>} */
   const out = new Set();
   for (const item of spec.split(',')) {
     const [a, b = a] = item.split('-');
     if (!(a in table) || !(b in table)) return null;
-    const fin = table[/** @type {'Mo'} */ (b)];
-    let i = table[/** @type {'Mo'} */ (a)];
+    const fin = table[b];
+    let i = table[a];
     for (let k = 0; k < n; k++) {
       out.add(i);
       if (i === fin) break;
@@ -37,7 +42,7 @@ function ensemble(spec, table, n) {
   return out;
 }
 
-/** « 07:30 » → minutes ; « 24:00 » accepté. null si le format ne correspond pas. */
+/** « 07:30 » → minutes ; « 24:00 » accepté. null si le format ne correspond pas. @type {(t: string) => number | null} */
 function minutes(t) {
   const m = /^(\d{1,2}):(\d{2})$/.exec(t);
   if (!m) return null;
@@ -46,7 +51,7 @@ function minutes(t) {
   return h <= 24 && mn < 60 && h * 60 + mn <= 1440 ? h * 60 + mn : null;
 }
 
-/** Une règle, par exemple « Mo-Fr 12:00-13:30,18:30-21:30 » ; null si elle n'est pas comprise. */
+/** Une règle, par exemple « Mo-Fr 12:00-13:30,18:30-21:30 » ; null si elle n'est pas comprise. @type {(texte: string) => Regle | null} */
 function regle(texte) {
   const mots = texte.trim().split(/\s+/);
   const horaires = /** @type {string} */ (mots.pop());
@@ -90,7 +95,7 @@ export function analyserHoraires(texte) {
   return regles;
 }
 
-/** La dernière règle qui vaut pour ce jour (une règle plus loin dans le texte remplace les précédentes). */
+/** La dernière règle qui vaut pour ce jour (une règle plus loin dans le texte remplace les précédentes). @type {(regles: Regle[], date: Date) => Regle | null} */
 function dernierePour(regles, date) {
   const j = (date.getDay() + 6) % 7,
     m = date.getMonth();
@@ -121,7 +126,7 @@ export function etatHoraires(texte, date) {
   return { ouvert: false };
 }
 
-/** Minutes depuis minuit (éventuellement > 1440) → « 21:30 ». */
+/** Minutes depuis minuit (éventuellement > 1440) → « 21:30 ». @type {(m: number) => string} */
 function heure(m) {
   const x = m % 1440;
   return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
@@ -146,12 +151,12 @@ function suiteFr(set, n, noms) {
   return liste.map(i => noms[i]).join(', ');
 }
 
-/** Jours d'une règle en français : « tous les jours », « lun.–ven. », « lun., sam. ». */
+/** Jours d'une règle en français : « tous les jours », « lun.–ven. », « lun., sam. ». @type {(set: Set<number> | null) => string} */
 function joursFr(set) {
   return !set || set.size === 7 ? 'tous les jours' : suiteFr(set, 7, JOURS_FR);
 }
 
-/** Mois d'une règle en français : rien si toute l'année, sinon « (déc.–avr.) ». */
+/** Mois d'une règle en français : rien si toute l'année, sinon « (déc.–avr.) ». @type {(set: Set<number> | null) => string} */
 function moisFr(set) {
   return !set || set.size === 12 ? '' : ` (${suiteFr(set, 12, MOIS_FR)})`;
 }

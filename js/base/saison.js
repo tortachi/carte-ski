@@ -9,6 +9,7 @@ export const SAISON = {
   // Maison proposée (une seule fois par téléphone, modifiable ensuite dans Séjour › Réglages).
   // Le dépôt est public : n'y mettez pas votre propre logement, réglez-le dans l'appli sur votre téléphone.
   // null = chacun choisit sa maison (La Daille par défaut).
+  /** @type {string | null} */
   maison: null,
   // Dates proposées par défaut, premier et dernier jour de ski : { du: 'AAAA-MM-JJ', au: 'AAAA-MM-JJ' }.
   // null = chacun saisit les siennes dans l'appli. Le dépôt est public : n'y mettez pas vos vraies dates.

@@ -1,8 +1,10 @@
+// @ts-check
 /* ================= Fenêtres : clavier et lecteur d'écran =================
  * À l'ouverture d'une fenêtre (.dlg.on), le focus y entre ; Tab reste dedans ; à la fermeture, il revient
  * sur le bouton qui l'avait ouverte. Les fenêtres s'ouvrent et se ferment en changeant leur classe « on » :
  * on observe donc ce changement plutôt que de modifier chaque bouton. */
 const ouvertePar = new Map();
+/** @type {(d: any) => any[]} */
 const elementsFocalisables = d =>
   [...d.querySelectorAll('button,input,select,textarea,a[href],[tabindex]:not([tabindex="-1"])')].filter(
     x => !x.disabled && x.offsetParent !== null

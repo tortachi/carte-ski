@@ -27,6 +27,7 @@ export const departParDefaut = () => {
 export const CADRE_GEO = [6.84, 7.11, 45.385, 45.535];
 export const METRES_PAR_LON = 7808.063,
   METRES_PAR_LAT = 11114;
+/** @type {(lo: number, la: number) => [number, number]} */
 export const projeter = (lo, la) => [
   +((lo - 6.85) * METRES_PAR_LON).toFixed(1),
   +((45.53 - la) * METRES_PAR_LAT).toFixed(1)
@@ -57,9 +58,11 @@ export const SECURITE = {
   h: 'Hors-piste (tracé OpenStreetMap) : ni balisé, ni sécurisé, ni surveillé. DVA, pelle, sonde, jamais seul, idéalement avec un guide.'
 };
 export const CSS_COULEUR = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: 'var(--nat)', h: 'var(--h)' };
+/** @type {Record<string, number>} */
 export const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 3, h: 4 };
 // niveau exigé pour emprunter une piste : les naturides comptent comme des noires ; le hors-piste (4) n'est jamais
 // proposé par le calcul de trajet (niveau 3 au plus)
+/** @type {(p: { c: string, nat?: unknown }) => number} */
 export const rangPiste = p => (p.nat ? 3 : RANG_COULEUR[p.c]);
 export const TYPES_POINTS = {
   resto: ['#8a3ffc', 'R', 'Restaurant'],
@@ -153,6 +156,7 @@ export const URL_ETAT_REMONTEES = 'https://raw.githubusercontent.com/tortachi/ca
  * avec une information vérifiée (carte du restaurant, ticket) : null = non renseigné, rien n'est affiché.
  * L'appli l'affiche comme indicatif. Niveaux déduits du prix médian des plats sur les cartes publiées par les
  * restaurants, lues le 28 décembre 2026 : voir docs/donnees.md. */
+/** @type {Record<string, 1 | 2 | 3 | 4 | null>} */
 export const PRIX_RESTOS = {
   edelweiss: 3,
   'le signal': 2, // brasserie ; le restaurant de l'étage est au niveau 3
@@ -166,9 +170,11 @@ export const PRIX_RESTOS = {
 };
 export const TEXTE_PRIX = ['', '€ · moins de 20 € le plat', '€€ · 20 à 30 €', '€€€ · 30 à 45 €', '€€€€ · plus de 45 €'];
 // Avis (Google Maps) : recherche par nom et station ; les villages de Tignes sont à l'ouest de x = 740
+/** @type {(o: { n: string, x: number }) => string} */
 export const lienAvis = o =>
   'https://www.google.com/maps/search/?api=1&query=' +
   encodeURIComponent(`${o.n} ${o.x < 740 ? 'Tignes' : "Val d'Isère"} restaurant`);
+/** [identifiant, nom, type, longitude, latitude, note] @type {[string, string, string, number, number, string][]} */
 export const POINTS_AJOUTES = [
   [
     'x2',

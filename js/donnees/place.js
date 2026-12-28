@@ -1,3 +1,4 @@
+// @ts-check
 /* ================= Place prise par les données =================
  * Safari garde environ 5 millions de caractères dans le stockage local (petites données : réglages, pistes
  * faites, points…) ; au-delà, plus rien ne s'enregistre : on prévient dès 80 %. Les traces GPS et la météo
@@ -10,7 +11,7 @@ export function afficherPlace() {
   const o = $('#bkMem');
   if (!o) return;
   const { petites, grosses } = placeOccupee(),
-    mo = n => (n / 1e6).toFixed(1).replace('.', ',') + ' Mo';
+    mo = (/** @type {number} */ n) => (n / 1e6).toFixed(1).replace('.', ',') + ' Mo';
   const pc = Math.min(100, Math.round((petites / PLACE_MAX) * 100)),
     full = pc >= 80;
   o.hidden = false;
