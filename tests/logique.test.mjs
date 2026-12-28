@@ -18,6 +18,7 @@ import {
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../js/logique/itineraire.js';
 import { cheminLisse, etiquettesVisibles, projeterSchema, simplifier } from '../js/logique/schema.js';
 import { qualifierPositionGps, validerPositionGps } from '../js/logique/gps.js';
+import { ecart, preparerRecherche } from '../js/logique/recherche.js';
 import { pastilleRetour, texteSansRetour } from '../js/logique/retour.js';
 
 // données de l'appli, corrigées d'après le plan officiel comme au démarrage (js/etat.js)
@@ -405,4 +406,27 @@ test('fermetures de printemps : le décalage repousse les heures relevées, pas 
   assert.equal(heureFermeture(motte, { ...ST, tard: 45 }, 15 * 60), 15 * 60);
   // le réglage de fermeture reste le maximum
   assert.equal(heureFermeture(motte, { link: '16:00', close: '16:00', tard: 60 }), 16 * 60);
+});
+
+test('recherche : mots dans le désordre, genre, pluriel, petits mots ; fautes seulement si demandé', () => {
+  const m = (texte, nom, genre, tolerant) => preparerRecherche(texte, tolerant)(nom, genre);
+  assert.ok(m('', 'Sache'));
+  assert.ok(m('val pharmacies', 'Pharmacie du Val Claret'));
+  assert.ok(m('pistes noires', 'Sache', 'piste Noire'));
+  assert.ok(m('télésiège de Fresse', 'Fresse', 'Télésiège'));
+  assert.ok(m('val d’isère', "Snowpark de Val d'Isère"));
+  assert.ok(!m('bar', 'Fornet', 'Zone embarquement')); // le genre se lit depuis le début des mots
+  assert.ok(!m('noire', 'Sache', 'piste Rouge'));
+  assert.ok(!m('d', 'Sache'));
+  assert.equal(ecart('tomeuse', 'tommeuse'), 1);
+  for (const [faute, nom] of [
+    ['tomeuse', 'Tommeuses'],
+    ['grande mote', 'Grande Motte'],
+    ['olimpique', 'Olympique'],
+    ['belvarde', 'Face de Bellevarde']
+  ]) {
+    assert.ok(!m(faute, nom), faute);
+    assert.ok(m(faute, nom, '', true), faute);
+  }
+  assert.ok(!m('zzzz', 'Sache', '', true));
 });

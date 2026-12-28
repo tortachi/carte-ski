@@ -1,21 +1,11 @@
 /*
- * Carte 2D : zoom, rotation, déplacement au doigt ou à la souris, taille des étiquettes, toucher la carte, ajout
- * d'un point perso.
+ * Carte 2D : zoom, rotation, déplacement au doigt ou à la souris, taille des étiquettes.
+ * Ce qui se passe quand on touche la carte : toucher-carte.js.
  */
 import { CADRE_GEO, projeter } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
-import { $, calqueCarte, carteSvg, EN_LIGNE_HTTPS, nomSur } from '../base/outils.js';
-import {
-  CARTE_HAUTEUR,
-  CARTE_LARGEUR,
-  CARTE_X,
-  CENTRE_X,
-  CENTRE_Y,
-  enregistrerChoix,
-  GRAND_ECRAN,
-  mesPoints
-} from '../etat.js';
-import { fermerFiche, ouvrirFiche } from './panneau.js';
+import { $, calqueCarte, carteSvg, EN_LIGNE_HTTPS } from '../base/outils.js';
+import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CENTRE_X, CENTRE_Y, GRAND_ECRAN } from '../etat.js';
 /* ================= Zoom, rotation, déplacement, étiquettes ================= */
 // La carte tourne autour du centre de la vue (CENTRE_X, CENTRE_Y) : le centre reste donc fixe à l'écran.
 // Le point de la carte (x, y) est à l'écran en CENTRE + tourner(decal + zoom × (x, y) − CENTRE).
@@ -240,7 +230,7 @@ const relacher = e => {
   doigts.delete(e.pointerId);
   if (doigts.size < 2) pincement = null;
   if (doigts.size === 0) {
-    if (deplacementGeste <= 6 && debutGeste) toucher(e);
+    if (deplacementGeste <= 6 && debutGeste) signaler('carte-touchee', e, cibleAppui);
     debutGeste = null;
   } else {
     const r = [...doigts.values()][0];
@@ -298,76 +288,7 @@ new ResizeObserver(() =>
   })
 ).observe(carteSvg);
 
-export let modeAjout = false,
-  pointEnAttente = null,
-  modeChoix = null;
-function pointCarte(e) {
-  const s = versSvg(e.clientX, e.clientY),
-    p = versCarte(s.x, s.y);
-  return { x: +p.x.toFixed(1), y: +p.y.toFixed(1) };
-}
-export function toucher(e) {
-  if (modeChoix) {
-    const w = pointCarte(e);
-    signaler('lieu-choisi', modeChoix, w.x, w.y);
-    return;
-  }
-  if (modeAjout) {
-    pointEnAttente = pointCarte(e);
-    $('#pName').value = '';
-    $('#dlgAdd').classList.add('on');
-    $('#pName').focus();
-    return;
-  }
-  $('#lay').classList.remove('on');
-  if (cibleAppui && cibleAppui.closest && cibleAppui.closest('#gMe')) {
-    ouvrirFiche('me');
-    return;
-  }
-  const g = cibleAppui && cibleAppui.closest && cibleAppui.closest('[data-id]');
-  if (g) ouvrirFiche(g.dataset.id);
-  else fermerFiche();
-}
-const changerModeAjout = v => {
-  modeAjout = v;
-  $('#addBtn').setAttribute('aria-pressed', v);
-  $('#addBtn').textContent = v ? 'Touchez la carte…' : 'Ajouter un point';
-};
-
-// modifiée depuis d'autres fichiers (un import ne peut pas être réaffecté)
-export const changerModeChoix = v => (modeChoix = v);
-// en quittant la carte (téléphone) : fin du choix d'un lieu ; en y revenant : recadrer
+// en revenant sur la carte : recadrer
 ecouter('ecran', (pv, v) => {
-  const wide = GRAND_ECRAN.matches;
-  if (v !== 'vMap' && !wide) {
-    modeChoix = null;
-    $('#pickhint').classList.remove('on');
-  }
-  if ((v === 'vMap' || wide) && CARTE_X !== undefined) appliquerVue();
+  if ((v === 'vMap' || GRAND_ECRAN.matches) && CARTE_X !== undefined) appliquerVue();
 });
-// Ajout de point et déplacement : boutons et formulaire (posés une fois par initialiserDeplacement(), appelée par js/main.js)
-export function initialiserDeplacement() {
-  $('#addBtn').onclick = () => {
-    changerModeAjout(!modeAjout);
-    fermerFiche();
-  };
-  $('#fAdd').addEventListener('submit', e => {
-    e.preventDefault();
-    const n = nomSur($('#pName').value, 40, '');
-    if (!n || !pointEnAttente) return;
-    mesPoints.push({
-      id: 'm' + Date.now(),
-      n,
-      t: $('#pType').value,
-      x: pointEnAttente.x,
-      y: pointEnAttente.y,
-      own: 1,
-      ts: new Date().toLocaleDateString('fr-FR')
-    });
-    enregistrerChoix();
-    signaler('mes-points');
-    $('#dlgAdd').classList.remove('on');
-    changerModeAjout(false);
-  });
-  $('#pCancel').onclick = () => $('#dlgAdd').classList.remove('on');
-}

@@ -31,7 +31,7 @@ test('data.json : pistes, remontées et points bien formés', () => {
     ids.add(o.id);
     assert.ok(Number.isFinite(o.x) && Number.isFinite(o.y), `position abîmée : ${o.id}`);
   }
-  for (const t of ['sante', 'loc', 'park']) {
+  for (const t of ['sante', 'loc', 'park', 'com', 'dab', 'dae']) {
     const L = D.pois.filter(o => o.t === t);
     assert.ok(L.length >= 4, `points « ${t} » manquants`);
     for (const o of L) assert.ok(o.n && o.sb, `nom ou genre manquant : ${o.id}`);

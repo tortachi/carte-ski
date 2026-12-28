@@ -5,7 +5,7 @@ import { $, brut, EN_LIGNE_HTTPS, EST_IOS, html } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui } from '../base/temps.js';
-import { etatHorsLigne } from '../carte/fonds.js';
+import { etatHorsLigne } from '../carte/hors-ligne.js';
 import { faites, favoris, mesPoints, REGLAGES, SEJOUR } from '../etat.js';
 import { AIDE_GPS } from '../gps/suivi.js';
 import { joursAvecTrace } from '../gps/traces.js';

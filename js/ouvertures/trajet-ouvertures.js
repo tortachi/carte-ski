@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Ouvertures des remontées dans le résultat d'un trajet : remontées vérifiées ou non, fermetures évitées,
  * marques des étapes (💨, ?), et solutions de secours quand plus aucune liaison à skis ne passe.
@@ -9,9 +10,15 @@ import { dijkstra, dijkstraSansOuvertures } from '../trajet/calcul.js';
 import { etatRemontee, fraicheurOuvertures, risqueVentDuJour } from './etat-ouvertures.js';
 import { ageTexte, estExposee, estFermee } from './interface.js';
 
+/** @typedef {import('../logique/reseau.js').Reseau} Reseau */
+/** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
+/** @typedef {import('../trajet/calcul.js').OptionsTrajet} OptionsTrajet */
+
+/** @type {(G: Reseau, R: Trajet) => number[]} */
 const remonteesDuTrajet = (G, R) => [...new Set(R.path.filter(j => G.ty[j] === 1 || G.ty[j] === 3).map(j => G.rf[j]))];
 
 // Ligne sous la durée : « Remontées vérifiées à 10:42 » ou « non vérifiées », et fermetures contournées
+/** @type {(G: Reseau, R: Trajet, src: number[], dst: number[], dep: number, lvl: number, opt?: OptionsTrajet) => any} */
 export function ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt) {
   const ids = remonteesDuTrajet(G, R).map(i => REMONTEES[i].id);
   if (!ids.length) return '';
@@ -45,6 +52,7 @@ export function ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt) {
   return html`${ligne}${evite}`;
 }
 // Marque après le nom d'une remontée dans les étapes : 💨 exposée un jour de vent, ? état inconnu
+/** @param {{ kind: string, id?: string | null }} s */
 export function marqueEtape(s) {
   if (s.kind !== 'l' || !s.id) return '';
   const l = REMONTEES.find(x => x.id === s.id),
@@ -54,6 +62,7 @@ export function marqueEtape(s) {
   return '';
 }
 // Aucun trajet : si des remontées sont fermées, proposer navette, train violet et secours au lieu d'un simple échec
+/** @type {(G: Reseau, src: number[], dst: number[], dep: number, lvl: number) => any} */
 export function secoursSansTrajet(G, src, dst, dep, lvl) {
   if (!REMONTEES.some(l => estFermee(l.id))) return '';
   const R = dijkstra(G, src, dst, dep, lvl, { noBus: false });

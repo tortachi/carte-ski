@@ -27,7 +27,7 @@ const FILTRES_AUTRES = [
   ['pique', 'Pique-nique'],
   ['vue', 'Points de vue'],
   ['serv', 'WC, secours, infos'],
-  ['vil', 'Santé, location de skis'],
+  ['vil', 'Santé, commerces, location'],
   ['park', 'Snowparks'],
   ['mine', 'Mes points']
 ];

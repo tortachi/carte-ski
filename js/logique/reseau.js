@@ -43,6 +43,8 @@ import { PLAN_JONCTIONS, SENTIERS_PIETONS, VILLAGES } from '../base/plan-officie
  * @property {Grille} [gridRelies] la même, sans les bouts reliés à rien (noeudsRelies)
  * @property {{ cnt: Int32Array, ix: Int32Array }} [rin] arêtes entrantes, créées au premier besoin (retourPossible)
  * @property {Object<string, Uint8Array>} [ret] retours possibles déjà calculés (js/trajet/calcul.js)
+ * @property {Record<string, { R: import('./itineraire.js').Trajet, S: import('../trajet/etapes.js').Resume } | null>} [sh] descentes
+ *   jusqu'à la maison déjà calculées (js/ski/derniere-descente.js)
  * @property {string} [retSig] ouvertures pour lesquelles ret a été calculé
  * @property {import('../trajet/navettes.js').Navettes} [bg] tracés des navettes, créés au premier besoin
  */

@@ -6,8 +6,9 @@ import { CHEMINS, longueurChemin, NOM_CHEMIN } from '../base/chemins.js';
 import { NOM_COULEUR, NOM_GROUPE, TYPES_DAMAGE, TYPES_POINTS } from '../base/constantes.js';
 import { ecouter, signaler } from '../base/evenements.js';
 import { $, cle, distanceTexte, html } from '../base/outils.js';
-import { VILLAGES } from '../base/plan-officiel.js';
+import { NOM_SERVICE, VILLAGES } from '../base/plan-officiel.js';
 import { faites, favoris, mesPoints, PISTES, POINTS, REMONTEES } from '../etat.js';
+import { preparerRecherche } from '../logique/recherche.js';
 import { choisirLieuDepuis, choisirValeur } from '../trajet/lieux.js';
 import { ouvrirItineraire } from './itineraire.js';
 import { afficherEcran, ouvrirDepuisCarte, retourCarte } from './navigation.js';
@@ -76,33 +77,43 @@ function listeVide(q, filtre) {
     </div>
   </div>`;
 }
-// Mots de la recherche, trouvés dans n'importe quel ordre : « pharmacie val », « pharmacies », et l'apostrophe
-// courbe que tape l'iPhone (« val d’isère »)
-const motsDe = texte =>
-  texte
-    .split(/[\s'’-]+/)
-    .filter(Boolean)
-    .map(w => (w.length > 4 ? w.replace(/s$/, '') : w));
 // autres mots pour chercher les lieux, par genre
 const SYNONYMES = {
   Pharmacie: 'santé médicament',
   'Centre médical': 'santé médecin docteur',
   'Cabinet médical': 'santé médecin docteur',
-  resto: 'restaurant',
+  resto: 'restaurant resto manger repas',
   loc: 'location magasin loueur',
-  park: 'snowpark freestyle'
+  park: 'snowpark freestyle',
+  com: 'supermarché supérette courses épicerie magasin',
+  dab: 'banque argent retrait dab',
+  dae: 'dae coeur',
+  wc: 'wc',
+  hs: 'pique-nique',
+  pied: 'balade promenade marche',
+  remontee: 'remontée mécanique',
+  piste: 'piste'
 };
+// pages de Séjour qu'on peut chercher : [partie, titre, contenu, autres mots]
+const INFOS = [
+  [
+    'sInfos',
+    'Navettes et train violet',
+    'Horaires, dans Séjour › Infos pratiques',
+    'bus car arrêt transport horaire gratuit'
+  ]
+];
+const genrePiste = p => `${SYNONYMES.piste} ${NOM_COULEUR[p.c]}`;
+const genreServices = o => o.sv.map(s => `${NOM_SERVICE[s]} ${SYNONYMES[s] || ''}`).join(' ');
 let listeARefaire = false; // demandée pendant que l'écran Chercher est caché : faite à son ouverture
-export function afficherListe() {
+export const afficherListe = () => dessinerListe(false);
+// tolerant : seconde passe, quand rien ne correspond exactement, qui accepte les fautes de frappe
+function dessinerListe(tolerant) {
   listeARefaire = !$('#vList').classList.contains('on');
   if (listeARefaire) return;
   if (!$('#kind').options.length) remplirMenuAfficher();
   const q = cle($('#q').value || '');
-  const mots = motsDe(q),
-    m = (...textes) => {
-      const t = cle(textes.filter(Boolean).join(' '));
-      return t.includes(q) || (mots.length > 0 && mots.every(w => t.includes(w)));
-    };
+  const m = preparerRecherche(q, tolerant);
   const so = $('#sort').value;
   // filtre du menu « Afficher » : k = '' (tout), 'p' (pistes d'une couleur) ou 'l' (remontées) ; v = couleur ou type
   const [k, v] = ($('#kind').value || '').split(':'),
@@ -160,6 +171,18 @@ export function afficherListe() {
       ),
       true
     );
+  const is = q && !choixLieu && !filtre ? INFOS.filter(x => m(x[1], x[3])) : [];
+  if (is.length)
+    ajouter(
+      'infos',
+      `Infos pratiques (${is.length})`,
+      is.map(
+        x =>
+          html`<div class="item">
+            <button type="button" class="nm" data-info="${x[0]}"><b>${x[1]}</b><small>${x[2]}</small></button>
+          </div>`
+      )
+    );
   const ms = mesPoints.filter(x => m(x.n));
   if (!filtre && ms.length && (q || choixLieu))
     ajouter(
@@ -169,26 +192,26 @@ export function afficherListe() {
     );
   if (voirPistes && so === 'n') {
     for (const c of k === 'p' ? [v] : ORDRE_PISTES) {
-      const ps = PISTES.filter(p => p.n && p.c === c && m(p.n)).sort(srt);
+      const ps = PISTES.filter(p => p.n && p.c === c && m(p.n, genrePiste(p))).sort(srt);
       if (ps.length)
         ajouter('p:' + c, html`<span class="k-${c} dot"></span>${NOM_GROUPE[c]} (${ps.length})`, ps.map(prow));
     }
   } else if (voirPistes) {
-    const ps = PISTES.filter(p => p.n && m(p.n) && (k !== 'p' || p.c === v))
+    const ps = PISTES.filter(p => p.n && m(p.n, genrePiste(p)) && (k !== 'p' || p.c === v))
       .sort(srt)
       .slice(0, 80);
     if (ps.length) ajouter('tri', 'Pistes par ' + $('#sort').selectedOptions[0].text.toLowerCase(), ps.map(prow), true);
   }
-  const ls = REMONTEES.filter(l => remonteeListee(l) && m(l.n) && (!v || k !== 'l' || l.t === v)).sort((a, b) =>
-    a.n.localeCompare(b.n, 'fr')
-  );
+  const ls = REMONTEES.filter(
+    l => remonteeListee(l) && m(l.n, `${l.t} ${SYNONYMES.remontee}`) && (!v || k !== 'l' || l.t === v)
+  ).sort((a, b) => a.n.localeCompare(b.n, 'fr'));
   if (voirRemontees && ls.length && (q || so === 'n' || k === 'l'))
     ajouter(
       'l',
       `${k === 'l' && v ? pluriel(v) : 'Remontées'} (${ls.length})`,
       ls.map(l => orow(l, l.t + ' · +' + (l.top - l.bot) + ' m · ' + distanceTexte(l.L)))
     );
-  const cs = CHEMINS.filter(c => m(c.n, NOM_CHEMIN[c.t]));
+  const cs = CHEMINS.filter(c => m(c.n, `${NOM_CHEMIN[c.t]} ${SYNONYMES[c.t] || ''}`));
   if (!filtre && cs.length)
     ajouter(
       'c',
@@ -204,14 +227,26 @@ export function afficherListe() {
       `Restaurants (${rs.length})`,
       rs.map(o => orow(o, o.vil ? 'Restaurant du village' : "Restaurant d'altitude"))
     );
-  // pharmacies, locations, snowparks : trouvés par leur nom ou leur genre (« pharmacie », « location »)
+  const ss = POINTS.filter(o => o.t === 'serv' && m(o.n, genreServices(o))).sort((a, b) =>
+    a.n.localeCompare(b.n, 'fr')
+  );
+  if (!filtre && ss.length)
+    ajouter(
+      'serv',
+      `Toilettes, secours, infos (${ss.length})`,
+      ss.map(o => orow(o, o.sv.map(s => NOM_SERVICE[s]).join(' · ')))
+    );
+  // pharmacies, magasins, snowparks… : trouvés par leur nom ou leur genre (« pharmacie », « location »)
   for (const [t, titre] of [
     ['sante', 'Santé'],
     ['loc', 'Location de skis'],
-    ['park', 'Snowparks']
+    ['park', 'Snowparks'],
+    ['com', 'Alimentation'],
+    ['dab', 'Distributeurs de billets'],
+    ['dae', 'Défibrillateurs']
   ]) {
-    const os = POINTS.filter(o => o.t === t && m(o.n, o.sb, SYNONYMES[o.sb], SYNONYMES[t])).sort((a, b) =>
-      a.n.localeCompare(b.n, 'fr')
+    const os = POINTS.filter(o => o.t === t && m(o.n, `${o.sb} ${SYNONYMES[o.sb] || ''} ${SYNONYMES[t] || ''}`)).sort(
+      (a, b) => a.n.localeCompare(b.n, 'fr')
     );
     if (!filtre && os.length)
       ajouter(
@@ -220,9 +255,16 @@ export function afficherListe() {
         os.map(o => orow(o, o.sb))
       );
   }
+  if (!total && q && !filtre && !tolerant) return dessinerListe(true);
   $('#list').innerHTML = h.length ? html`${h}` : listeVide($('#q').value.trim(), filtre);
   $('#listN').classList.toggle('vh', !total); // rien trouvé : le cadre le dit déjà à l'écran
-  $('#listN').textContent = q || filtre ? `${total || 'Aucun'} résultat${total > 1 ? 's' : ''}` : '';
+  const s = total > 1 ? 's' : '';
+  $('#listN').textContent =
+    total && tolerant
+      ? `Rien d’exact, mais ${total} nom${s} proche${s}`
+      : q || filtre
+        ? `${total || 'Aucun'} résultat${s}`
+        : '';
 }
 // « Le plus proche » : seulement sans recherche en cours, et pas quand on choisit un lieu pour un trajet
 const actualiser = () => {
@@ -265,6 +307,15 @@ export function initialiserChercher() {
       else $('#q').value = '';
       actualiser();
       $('#q').focus();
+      return;
+    }
+    const info = e.target.closest('[data-info]');
+    if (info) {
+      afficherEcran('vMe');
+      const partie = $('#' + info.dataset.info);
+      partie.querySelector('details').open = true;
+      partie.scrollIntoView();
+      partie.querySelector('summary').focus({ preventScroll: true });
       return;
     }
     const l = choixLieu && e.target.closest('[data-lieu], [data-act="show"]');

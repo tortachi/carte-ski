@@ -24,7 +24,10 @@ export const NOUVEAUTES = [
       'Carte : pharmacies, médecins, locations de skis et snowparks, avec leurs calques.',
       '« Le plus proche » et SOS indiquent aussi la pharmacie ou le médecin le plus proche.',
       'Séjour : chacun choisit ses dates, gardées seulement sur son téléphone. Si l’appli vous les demande, saisissez-les une fois.',
-      'Chercher : « médecin », « pharmacies » ou « pharmacie val » donnent maintenant un résultat.',
+      'Chercher : « médecin », « resto », « toilettes », « télésiège » ou « piste noire » donnent maintenant un résultat, même avec une faute de frappe.',
+      'Carte et recherche : magasins d’alimentation, distributeurs de billets et quelques défibrillateurs des villages.',
+      'Chercher : « navette » mène aux horaires des navettes et du train violet.',
+      'Restaurants d’altitude : prix indicatif d’un plat pour cinq d’entre eux, d’après leur carte.',
       'Carte : le lieu choisi est entouré en orange.'
     ]
   },

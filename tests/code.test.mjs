@@ -190,9 +190,9 @@ test('types : js/base et js/logique sans erreur de type (TypeScript, jsconfig.js
   assert.equal(sortie, '');
 });
 
-// GPS et trajets : en plus, aucune valeur sans type connu. Une position, une étape ou un réseau sans type (« any »)
+// GPS, trajets, ouvertures et ski : en plus, aucune valeur sans type connu. Une position, une étape ou un réseau sans type (« any »)
 // laisserait passer une faute de frappe sur leurs propriétés, là où une erreur se paie sur les pistes.
-test('types : js/gps et js/trajet sans valeur de type inconnu (noImplicitAny)', () => {
+test('types : js/gps, js/trajet, js/ouvertures et js/ski sans valeur de type inconnu (noImplicitAny)', () => {
   const tsc = join(ROOT, 'node_modules/typescript/bin/tsc');
   let sortie = '';
   try {
@@ -204,14 +204,14 @@ test('types : js/gps et js/trajet sans valeur de type inconnu (noImplicitAny)', 
     sortie = e.stdout || String(e);
   }
   assert.deepEqual(
-    sortie.split('\n').filter(l => /^js\/(gps|trajet)\//.test(l)),
+    sortie.split('\n').filter(l => /^js\/(gps|trajet|ouvertures|ski)\//.test(l)),
     []
   );
 });
 
-test('types : js/base, js/logique, js/gps et js/trajet commencent par // @ts-check', () => {
+test('types : js/base, js/logique, js/gps, js/trajet, js/ouvertures et js/ski commencent par // @ts-check', () => {
   const sans = files
-    .filter(f => /^js\/(base|logique|gps|trajet)\//.test(f))
+    .filter(f => /^js\/(base|logique|gps|trajet|ouvertures|ski)\//.test(f))
     .filter(f => !readFileSync(join(ROOT, f), 'utf8').startsWith('// @ts-check'));
   assert.deepEqual(sans, []);
 });

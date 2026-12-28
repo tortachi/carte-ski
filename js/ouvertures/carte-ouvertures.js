@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Ouvertures des remontées sur la carte 2D et le plan schématique : une remontée fermée reste à sa place
  * (repère) mais en pointillés gris, avec ⛔ au milieu et « ⛔ » après son nom ; une remontée exposée au vent,
