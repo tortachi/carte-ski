@@ -124,7 +124,11 @@ TripAdvisor : leurs conditions limitent la réutilisation.
 | Le Refuge de Solaise | 29 à 53 €   | lerefuge-valdisere.com, novembre 2026                                    |
 | Le Panoramic         | 48 à 88 €   | maison-bouvier.com, hiver 2026-27                                        |
 
-Sans carte publiée : L'Alpage, Les Marmottes, Le Palet. « Gigi » n'est plus cité par le Refuge de Solaise, où il se trouvait.
+Sans carte publiée : L'Alpage, Les Marmottes, Le Palet. « Gigi » (OSM, à 40 m du Refuge de Solaise) est
+retiré : le Refuge ne le cite plus et tient ses restaurants à cet endroit. `old` renvoie ses favoris et ses notes vers le Refuge.
+
+Le bouton « Menu et prix » (`CARTES_RESTOS`) ouvre la carte publiée par le restaurant. Pas de photo ni de copie des menus :
+ce sont des documents protégés, et le dépôt est public.
 
 ## Veille OpenStreetMap
 

@@ -161,12 +161,19 @@ export const PRIX_RESTOS = {
   edelweiss: 3,
   'le signal': 2, // brasserie ; le restaurant de l'étage est au niveau 3
   "l'alpage": null,
-  "gigi val d'isere": null,
   'le panoramic': 4,
   'folie douce / la fruitiere': 3, // La Fruitière
   'le refuge de solaise': 3,
   'les marmottes': null,
   'le palet': null
+};
+/** Carte publiée par le restaurant (lien, jamais une copie : une carte est protégée). @type {Record<string, string>} */
+export const CARTES_RESTOS = {
+  edelweiss: 'https://edelweissgroupvaldisere.com/Edelweiss-menu',
+  'le signal': 'https://lesignalvaldisere.com/menus/brasserie.pdf',
+  'le panoramic': 'https://maison-bouvier.com/assets/cartes/carte-panoramic-hiver-26-27.pdf',
+  'folie douce / la fruitiere': 'https://www.lafoliedouce.com/fr/restaurant-val-isere.html',
+  'le refuge de solaise': 'https://www.lerefuge-valdisere.com/restaurants-bar'
 };
 export const TEXTE_PRIX = ['', '€ · moins de 20 € le plat', '€€ · 20 à 30 €', '€€€ · 30 à 45 €', '€€€€ · plus de 45 €'];
 // Avis (Google Maps) : recherche par nom et station ; les villages de Tignes sont à l'ouest de x = 740

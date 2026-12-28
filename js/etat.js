@@ -24,8 +24,9 @@ export let PISTES = [];
 export let REMONTEES = [];
 /** @type {Record<string, Element>} */
 export let parId = {};
-export let POINTS = [],
-  ANCIENNES = {};
+export let POINTS = [];
+/** Identifiants remplacés : ancien → nouveau. @type {Record<string, string>} */
+export let ANCIENNES = {};
 /** Position GPS sur la carte : acc = précision en mètres, t = heure de la mesure (ms). @typedef {{ x: number, y: number, lat?: number, lon?: number, acc?: number | null, t: number }} Position */
 /** Trajet à refaire si l'on s'en écarte : arrivée, niveau, à skis seulement, heure d'arrivée prévue (minutes). @typedef {{ dst?: number[], maxr?: number, ski?: boolean, eta?: number }} OptionsGuidage */
 /**
@@ -107,7 +108,10 @@ export function remplirEtat(D) {
   faites = Array.isArray(lire('tvi3.done', null))
     ? new Set(ids(lire('tvi3.done', [])))
     : mig(ids(lire('tvi2.done', [])));
-  favoris = Array.isArray(lire('tvi3.fav', null)) ? new Set(ids(lire('tvi3.fav', []))) : mig(ids(lire('tvi2.fav', [])));
+  const renomme = (/** @type {string} */ i) => (parId[i] ? i : ANCIENNES[i] || i);
+  favoris = Array.isArray(lire('tvi3.fav', null))
+    ? new Set(ids(lire('tvi3.fav', [])).map(renomme))
+    : mig(ids(lire('tvi2.fav', [])));
   mesPoints = nettoyerPoints(lire('tvi3.pois', null) ?? lire('tvi2.pois', []));
   filtres = Object.assign(
     {

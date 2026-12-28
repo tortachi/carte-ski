@@ -34,7 +34,7 @@ export const PAGES = [
     'vSos',
     'SOS et numéros d’urgence',
     '112, secours des pistes, ma position, bulletin avalanche',
-    '112 114 15 secours accident blessé blessure pisteur police pompiers samu avalanche hors-piste'
+    '112 114 15 urgent appeler aide secours accident blessé blessure pisteur police pompiers samu avalanche hors-piste'
   ],
   ['vToday', 'Météo du jour', 'Dans Aujourd’hui', 'temps prévisions température vent neige'],
   [

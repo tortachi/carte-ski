@@ -6,6 +6,7 @@
  */
 import { avertir, html, objet } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
+import { ANCIENNES } from '../etat.js';
 
 const LIMITE = 500; // caractères par note
 
@@ -13,7 +14,11 @@ const LIMITE = 500; // caractères par note
 export const lireNotesRestos = () => {
   /** @type {Record<string, string>} */
   const out = {};
-  for (const [id, t] of Object.entries(objet(lire('tvi3.notesRestos', {})))) if (typeof t === 'string') out[id] = t;
+  for (const [id, t] of Object.entries(objet(lire('tvi3.notesRestos', {})))) {
+    if (typeof t !== 'string') continue;
+    const k = ANCIENNES[id] || id; // restaurant remplacé : sa note suit, à la suite de celle du nouveau
+    out[k] = out[k] ? out[k] + '\n' + t : t;
+  }
   return out;
 };
 

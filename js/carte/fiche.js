@@ -13,6 +13,7 @@ import {
   NOTES_PISTES,
   NOTES_REMONTEES,
   SECURITE,
+  CARTES_RESTOS,
   PRIX_RESTOS,
   TEXTE_PRIX,
   TYPES_DAMAGE,
@@ -211,6 +212,7 @@ function liensPoint(it) {
           >Appeler le ${tel}</a
         >`,
       it.we && /^https?:\/\//i.test(it.we) && lien(it.we, 'Site web'),
+      it.t === 'resto' && it.n && CARTES_RESTOS[cle(it.n)] && lien(CARTES_RESTOS[cle(it.n)], 'Menu et prix'),
       it.t === 'resto' && it.n && lien(lienAvis(it), 'Avis (Google Maps)')
     ].filter(Boolean);
   return L.length ? html`<div class="row mt8">${L}</div>` : '';

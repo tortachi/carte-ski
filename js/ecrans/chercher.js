@@ -147,7 +147,8 @@ function dessinerListe(tolerant) {
       true
     );
   // pages de l'appli : à partir de trois lettres, pour ne pas gêner la recherche d'une piste
-  const is = q.length > 2 && !choixLieu && !filtre ? PAGES.filter(x => m(x[1], x[3])) : [];
+  // (SOS reste proposé partout, même en choisissant le départ d'un trajet)
+  const is = q.length > 2 ? PAGES.filter(x => (!choixLieu || x[0] === 'vSos') && m(x[1], x[3])) : [];
   if (is.length)
     ajouter(
       'infos',

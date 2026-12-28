@@ -27,7 +27,7 @@ export const NOUVEAUTES = [
       'Chercher : « médecin », « resto », « toilettes », « télésiège » ou « piste noire » donnent maintenant un résultat, même avec une faute de frappe.',
       'Carte et recherche : magasins, boulangeries, distributeurs de billets, parkings, piscines, laveries et quelques défibrillateurs des villages.',
       'Chercher : « navette », « urgence », « météo » ou « sauvegarde » mènent à la bonne page de l’appli.',
-      'Restaurants d’altitude : prix indicatif d’un plat pour cinq d’entre eux, d’après leur carte.',
+      'Restaurants d’altitude : prix indicatif et bouton « Menu et prix » pour cinq d’entre eux ; Gigi laisse la place au Refuge de Solaise.',
       'Carte : le lieu choisi est entouré en orange.'
     ]
   },

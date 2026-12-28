@@ -39,7 +39,7 @@ test('data.json : pistes, remontées et points bien formés', () => {
 });
 
 test('data.json : les anciens identifiants pointent vers des pistes existantes', () => {
-  const ids = new Set([...D.pistes, ...D.lifts, ...D.pois].map(x => x.id));
+  const ids = new Set([...[...D.pistes, ...D.lifts, ...D.pois].map(x => x.id), ...C.POINTS_AJOUTES.map(p => p[0])]);
   for (const [from, to] of Object.entries(D.old)) assert.ok(ids.has(to), `${from} → ${to} introuvable`);
 });
 
