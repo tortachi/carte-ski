@@ -628,3 +628,124 @@ test('carte : un message ne recouvre ni le bouton SOS ni les boutons ronds', asy
     assert.deepEqual(errs, []);
   }
 });
+
+test('batterie : une position reçue déplace le point sans toucher au reste de la carte', async () => {
+  const { page: p, errors: errs } = await avecGps('2027-03-22T15:20:00+01:00');
+  const r = await p.evaluate(async () => {
+    const taille = $('#gMe .ic').getAttribute('transform'),
+      avant = $('#gMe .ptr').getAttribute('transform'),
+      vus = [];
+    const o = new MutationObserver(l => vus.push(...l));
+    o.observe($('#vp'), { subtree: true, childList: true, attributes: true });
+    capter(8, 0.0002);
+    vus.push(...o.takeRecords());
+    o.disconnect();
+    const ailleurs = vus.filter(m => !m.target.closest('#gMe')).length,
+      recrees = vus.filter(m => m.type === 'childList').length;
+    const deplace = $('#gMe .ptr').getAttribute('transform') !== avant;
+    // la taille suit toujours le zoom
+    centrerSur(MA_POSITION.x, MA_POSITION.y, 9);
+    await new Promise(f => setTimeout(f, 300));
+    const zoome = $('#gMe .ic').getAttribute('transform') !== taille;
+    // signal perdu puis revenu : le point disparaît, puis revient à la bonne taille
+    perdre();
+    const vide = $('#gMe').childElementCount;
+    capter();
+    return {
+      deplace,
+      zoome,
+      vide,
+      ailleurs,
+      recrees,
+      revenu: $('#gMe .ic').getAttribute('transform') === $('#gPoi .ic').getAttribute('transform')
+    };
+  });
+  await p.close();
+  assert.deepEqual(r, { deplace: true, zoome: true, vide: 0, ailleurs: 0, recrees: 0, revenu: true });
+  assert.deepEqual(errs, []);
+});
+
+test('batterie : la trace en cours s’allonge par morceaux, sans trou ni redessin des morceaux finis', async () => {
+  const { page: p, errors: errs } = await avecGps('2027-03-22T15:20:00+01:00');
+  const r = await p.evaluate(async () => {
+    const jour = aujourdhui(),
+      points = n => Array.from({ length: n }, (_, i) => [30000 + i, 5000 + i, 5000 + (i % 7), 6]),
+      attendre = () => new Promise(f => setTimeout(f, 100)),
+      // tous les points dessinés, sans la répétition entre deux morceaux
+      dessines = () =>
+        [...$('#gTrk').children].flatMap((c, i) =>
+          c
+            .getAttribute('d')
+            .slice(1)
+            .split('L')
+            .slice(i ? 1 : 0)
+        );
+    const poser = async n => {
+      oublierTrace(jour);
+      localStorage.setItem('tvi3.trkq.' + jour, JSON.stringify({ k: 0, a: points(n) }));
+      signaler('trace-en-cours');
+      await attendre();
+      return (
+        dessines().join() ===
+        points(n)
+          .map(q => q[1] + ' ' + q[2])
+          .join()
+      );
+    };
+    changerENREGISTREMENT(true);
+    const exacts = [await poser(1), await poser(199), await poser(200), await poser(201), await poser(202)],
+      premier = $('#gTrk').firstElementChild;
+    let changes = 0;
+    new MutationObserver(l => (changes += l.length)).observe(premier, { attributes: true });
+    exacts.push(await poser(650));
+    const garde = premier === $('#gTrk').firstElementChild && changes === 0,
+      morceaux = $('#gTrk').childElementCount;
+    // trace effacée puis remise : redessinée entière
+    $('#gTrk').innerHTML = '';
+    exacts.push(await poser(655));
+    changerENREGISTREMENT(false);
+    return { exacts, garde, morceaux };
+  });
+  await p.close();
+  assert.deepEqual(r, { exacts: Array(7).fill(true), garde: true, morceaux: 4 });
+  assert.deepEqual(errs, []);
+});
+
+test('batterie : le son de l’alerte s’éteint après un appui, et se rallume sans geste pour l’alerte', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  await p.evaluate(() => {
+    window.son = { etat: 'aucun', bips: 0 };
+    const noeud = () => ({
+      connect: n => n,
+      start: () => son.etat === 'running' && son.bips++,
+      stop() {},
+      frequency: {},
+      gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }
+    });
+    window.AudioContext = class {
+      constructor() {
+        son.etat = 'running';
+      }
+      get state() {
+        return son.etat;
+      }
+      currentTime = 0;
+      createOscillator = noeud;
+      createGain = noeud;
+      async suspend() {
+        son.etat = 'suspended';
+      }
+      async resume() {
+        son.etat = 'running';
+      }
+    };
+  });
+  await p.mouse.click(200, 400);
+  assert.equal(await p.evaluate(() => son.etat), 'running');
+  await p.waitForFunction(() => son.etat === 'suspended');
+  await p.evaluate(() => alerteRetour(15, 'Retour : partir avant 15:47'));
+  await p.waitForFunction(() => son.bips === 3);
+  await p.waitForFunction(() => son.etat === 'suspended');
+  await p.close();
+  assert.deepEqual(errs, []);
+});

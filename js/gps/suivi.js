@@ -60,15 +60,20 @@ export function dessinerPosition() {
     g.innerHTML = '';
     return;
   }
-  g.innerHTML = html`<circle
-      class="me0"
-      cx="${MA_POSITION.x}"
-      cy="${MA_POSITION.y}"
-      r="${Math.max(1, MA_POSITION.acc / 10)}"
-    /><g transform="translate(${MA_POSITION.x} ${MA_POSITION.y})" class="ptr"
-      ><g class="ic"><circle class="me1" r="8" /></g
-    ></g>`;
-  ajusterIcones();
+  // le point est créé une fois, puis seulement déplacé : le recréer à chaque position obligeait à régler de nouveau la
+  // taille de toutes les icônes de la carte, toutes les secondes et sur tous les écrans (batterie)
+  if (!g.firstElementChild) {
+    g.innerHTML = html`<circle class="me0" /><g class="ptr"
+        ><g class="ic"><circle class="me1" r="8" /></g
+      ></g>`;
+    ajusterIcones();
+  }
+  const { x, y, acc } = MA_POSITION,
+    [halo, point] = g.children;
+  halo.setAttribute('cx', x);
+  halo.setAttribute('cy', y);
+  halo.setAttribute('r', String(Math.max(1, acc / 10)));
+  point.setAttribute('transform', `translate(${x} ${y})`);
   if (VUE_3D && VUE_3D.me) VUE_3D.me(MA_POSITION.x, MA_POSITION.y);
 }
 // GPS en précision maximale, ou allégé à l'immobilité (carte ouverte, sans enregistrement ni guidage)

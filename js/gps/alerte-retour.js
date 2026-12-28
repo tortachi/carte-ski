@@ -93,23 +93,34 @@ export function alerteRetour(left, txt) {
   } catch (e) {}
   bip();
 }
-// le son n'est permis qu'après un geste de l'utilisateur : on prépare l'audio au premier appui
+// Le son n'est permis qu'après un geste de l'utilisateur : on prépare l'audio au premier appui. Une fois permis, il peut
+// être mis en pause et relancé sans geste : laissé en marche, il usait la batterie toute la journée pour rien.
 /** @type {AudioContext | null} */
 let AUDIO = null;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let minuteriePauseSon;
+function pauseSon() {
+  clearTimeout(minuteriePauseSon);
+  minuteriePauseSon = setTimeout(() => AUDIO && AUDIO.state === 'running' && AUDIO.suspend().catch(() => {}), 3000);
+}
 document.addEventListener(
   'pointerdown',
   () => {
     try {
       if (!AUDIO && (window.AudioContext || /** @type {any} */ (window).webkitAudioContext))
         AUDIO = new (window.AudioContext || /** @type {any} */ (window).webkitAudioContext)();
-      if (AUDIO && AUDIO.state === 'suspended') AUDIO.resume();
+      if (AUDIO && AUDIO.state !== 'running') AUDIO.resume().catch(() => {});
+      pauseSon();
     } catch (e) {}
   },
   { capture: true }
 );
-function bip() {
+async function bip() {
   try {
     if (!AUDIO) return;
+    clearTimeout(minuteriePauseSon);
+    if (AUDIO.state !== 'running') await AUDIO.resume();
+    pauseSon();
     const t = AUDIO.currentTime;
     [0, 0.35, 0.7].forEach(d => {
       const o = AUDIO.createOscillator(),
