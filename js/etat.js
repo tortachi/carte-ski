@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * État global de l'appli :
  * PISTES = pistes, REMONTEES = remontées, POINTS = points (data.json), parId = index par identifiant,
@@ -24,6 +25,7 @@ export let PISTES = [];
 export let REMONTEES = [];
 /** @type {Record<string, Element>} */
 export let parId = {};
+/** Points de data.json : lieu, restaurant, service… @type {Element[]} */
 export let POINTS = [];
 /** Identifiants remplacés : ancien → nouveau. @type {Record<string, string>} */
 export let ANCIENNES = {};
@@ -54,9 +56,23 @@ export let DERNIERE_PRECISE = null;
 export let GUIDAGE = null;
 /** @type {Record<string, string>} */
 export let FAITES_LE = {};
-export let HEURE_SOLEIL = null,
-  imageSoleil3d = null;
-export let faites, favoris, mesPoints, filtres, fondCarte, REGLAGES;
+/** Heure du calque « Soleil et neige », en minutes ; null : calque fermé. @type {number | null} */
+export let HEURE_SOLEIL = null;
+/** @type {HTMLImageElement | null} */
+export let imageSoleil3d = null;
+/** Réglages de ce téléphone. eco : GPS économe ; glove : mode gants ; from, to : dates du séjour ; ouvLive : ouvertures réelles ; vent : alerte vent. @typedef {import('./logique/itineraire.js').Reglages & { home: string, eco?: boolean, glove?: boolean, from?: string, to?: string, ouvLive?: boolean, vent?: boolean }} ReglagesAppli */
+/** Pistes faites (identifiants). @type {Set<string>} */
+export let faites;
+/** @type {Set<string>} */
+export let favoris;
+/** @type {Element[]} */
+export let mesPoints;
+/** Calques affichés (1) ou masqués (0). @type {Record<string, number>} */
+export let filtres;
+/** @type {'plan' | 'ortho'} */
+export let fondCarte;
+/** @type {ReglagesAppli} */
+export let REGLAGES;
 // Séjour (dates affichées dans « Aujourd'hui », « Mon séjour » et le planning) et mise en page grand écran
 // Sans dates choisies sur ce téléphone (ni dans js/base/saison.js), aSaisir est vrai : les sept jours à partir
 // d'aujourd'hui servent en attendant, et l'appli demande les dates (Aujourd'hui, Séjour › Planning)
@@ -66,8 +82,9 @@ export function changerSejour() {
   SEJOUR.from = REGLAGES.from || du || aujourdhui();
   SEJOUR.to = REGLAGES.to || au || ajouterJours(SEJOUR.from, 6);
   SEJOUR.aSaisir = !(REGLAGES.from || du);
-  const day = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric' }),
-    dayMonth = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
+  const day = (/** @type {string} */ d) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric' }),
+    dayMonth = (/** @type {string} */ d) =>
+      new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }),
     sameMonth = SEJOUR.from.slice(0, 7) === SEJOUR.to.slice(0, 7);
   const el = $('#stayLbl');
   if (!el) return;
@@ -78,9 +95,21 @@ export function changerSejour() {
 export const GRAND_ECRAN = matchMedia('(min-width:900px) and (min-height:560px)'),
   PANNEAUX = ['vToday', 'vMe'];
 export let PANNEAU = 'vToday';
-export let CARTE_X, CARTE_Y, CARTE_LARGEUR, CARTE_HAUTEUR, CENTRE_X, CENTRE_Y;
+/** @type {number} */
+export let CARTE_X;
+/** @type {number} */
+export let CARTE_Y;
+/** @type {number} */
+export let CARTE_LARGEUR;
+/** @type {number} */
+export let CARTE_HAUTEUR;
+/** @type {number} */
+export let CENTRE_X;
+/** @type {number} */
+export let CENTRE_Y;
 
 // Remplit l'état à partir de data.json et du stockage (réglages, pistes faites…), migrations comprises
+/** D : contenu de data.json. @type {(D: any) => void} */
 export function remplirEtat(D) {
   PISTES = D.pistes;
   REMONTEES = D.lifts;
@@ -96,7 +125,8 @@ export function remplirEtat(D) {
   POINTS.forEach(o => (parId[o.id] = { ...o, k: 'o' }));
   CHEMINS.forEach(c => (parId[c.id] = { ...c, k: 'c' }));
   // stockage + migration des versions précédentes
-  const mig = ids => {
+  const mig = (/** @type {string[]} */ ids) => {
+    /** @type {Set<string>} */
     const out = new Set();
     (ids || []).forEach(i => {
       if (parId[i]) out.add(i);
@@ -104,7 +134,7 @@ export function remplirEtat(D) {
     });
     return out;
   };
-  const ids = v => tableau(v).filter(i => typeof i === 'string');
+  const ids = (/** @type {unknown} */ v) => tableau(v).filter(i => typeof i === 'string');
   faites = Array.isArray(lire('tvi3.done', null))
     ? new Set(ids(lire('tvi3.done', [])))
     : mig(ids(lire('tvi2.done', [])));
@@ -184,7 +214,7 @@ export function remplirEtat(D) {
     c = -1e9,
     d = -1e9;
   PISTES.forEach(p =>
-    p.s.forEach(s => {
+    p.s.forEach((/** @type {number[]} */ s) => {
       for (let i = 0; i < s.length; i += 2) {
         a = Math.min(a, s[i]);
         c = Math.max(c, s[i]);
@@ -201,11 +231,13 @@ export function remplirEtat(D) {
   CENTRE_Y = CARTE_Y + CARTE_HAUTEUR / 2;
   carteSvg.setAttribute('viewBox', `${CARTE_X} ${CARTE_Y} ${CARTE_LARGEUR} ${CARTE_HAUTEUR}`);
 }
+/** @type {(v: unknown) => Element[]} */
 export const nettoyerPoints = v =>
   tableau(v)
     .filter(m => m && typeof m.id === 'string' && isFinite(m.x) && isFinite(m.y))
     .map(m => ({ ...m, n: nomSur(m.n, 40, 'Point'), t: TYPES_POINTS[m.t] ? m.t : 'rdv', x: +m.x, y: +m.y }));
 // pistes faites, jour par jour : { id: 'AAAA-MM-JJ' } ; une date abîmée (sauvegarde modifiée) est ignorée
+/** @type {() => Record<string, string>} */
 export const lireFaitesLe = () => {
   const m = objet(lire('tvi3.doneAt', {}));
   for (const k2 in m) if (!estJour(m[k2])) delete m[k2];
@@ -218,6 +250,7 @@ export const enregistrerChoix = () => {
 };
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+/** @type {(v: Record<string, string>) => void} */
 export const changerFAITES_LE = v => (FAITES_LE = v);
 /** @type {(v: Guidage | null) => void} */
 export const changerGUIDAGE = v => (GUIDAGE = v);
@@ -233,21 +266,31 @@ export const reprendrePosition = v => {
   if (!DERNIERE_POSITION) DERNIERE_POSITION = v;
   if (!DERNIERE_PRECISE && positionFiable(v)) DERNIERE_PRECISE = v;
 };
+/** @type {(v: string) => void} */
 export const changerPANNEAU = v => (PANNEAU = v);
+/** @type {(v: number | null) => void} */
 export const changerHEURE_SOLEIL = v => (HEURE_SOLEIL = v);
+/** @type {(v: 'plan' | 'ortho') => void} */
 export const changerFondCarte = v => (fondCarte = v);
+/** @type {(v: Set<string>) => void} */
 export const changerFaites = v => (faites = v);
+/** @type {(v: Set<string>) => void} */
 export const changerFavoris = v => (favoris = v);
+/** @type {(v: Element[]) => void} */
 export const changerMesPoints = v => (mesPoints = v);
+/** @type {(v: HTMLImageElement | null) => void} */
 export const changerImageSoleil3d = v => (imageSoleil3d = v);
+/** @type {(n: string) => number} */
 export function remonteeParNom(n) {
   return REMONTEES.findIndex(l => l.n === n);
 }
 // calque (menu « Calques ») d'une piste, d'une remontée ou d'un itinéraire
+/** @type {(it: Element) => string} */
 export function calqueDe(it) {
   if (it.k === 'l') return 'l';
   return it.k === 'c' ? it.t : it.c;
 }
+/** @type {(id: string) => Element | undefined} */
 export const trouverElement = id =>
   parId[id] ||
   (() => {
@@ -255,9 +298,12 @@ export const trouverElement = id =>
     return m && { ...m, k: 'o', own: 1 };
   })();
 // vue 3D ouverte (objet de commande créé par monter3d, js/vue3d/vue-3d.js), ou null
+/** @type {any} */
 export let VUE_3D = null;
+/** @type {(v: any) => void} */
 export const changerVUE_3D = v => (VUE_3D = v);
 // idée de journée proposée en tête de l'écran « Aujourd'hui » (retirée de la liste des idées)
 // vrai quand l'appli a été ouverte par un lien de rendez-vous (voir aujourdhui/rendez-vous.js)
 export let RENDEZ_VOUS_RECU = false;
+/** @type {(v: boolean) => void} */
 export const changerRENDEZ_VOUS_RECU = v => (RENDEZ_VOUS_RECU = v);

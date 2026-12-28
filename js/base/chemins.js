@@ -14,6 +14,7 @@
  * @property {number[][]} s tronçons [x, y, x, y…], en unités de carte (10 m)
  */
 
+/** @type {Record<string, string>} */
 export const NOM_CHEMIN = { pied: 'Itinéraire piéton', fond: 'Ski de fond' };
 
 /** @type {Chemin[]} */

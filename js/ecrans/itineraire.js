@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Partie « Itinéraire » d'Aujourd'hui : l'ouvrir et la montrer ; fermer le bandeau du trajet sur la carte.
  */

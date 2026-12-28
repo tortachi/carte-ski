@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Panneau du bas de l'écran (la « fiche ») : le fermer, le glisser vers le bas, retenir l'élément surligné.
  *
@@ -10,9 +11,11 @@ import { $, calqueCarte } from '../base/outils.js';
 import { VUE_3D } from '../etat.js';
 
 // élément de la carte surligné (classe .sel) pendant que sa fiche est ouverte
+/** @type {any} */
 let elementSurligne = null;
 
 // surligne l'élément d'id donné sur la carte (aucun si id est null)
+/** @type {(id: string | null) => void} */
 export function surligner(id) {
   if (elementSurligne) elementSurligne.classList.remove('sel');
   elementSurligne = id ? calqueCarte.querySelector(`[data-id="${CSS.escape(id)}"]`) : null;
@@ -22,9 +25,11 @@ export function surligner(id) {
   if (elementSurligne.classList.contains('poi')) elementSurligne.parentNode.append(elementSurligne);
 }
 
+/** @type {(id: string) => void} */
 export const ouvrirFiche = id => signaler('fiche', id);
 
 // affiche le panneau, une fois son contenu écrit ; id : ce qu'il montre ('' : un simple point de la carte)
+/** @type {(id: string) => void} */
 export function montrerPanneau(id) {
   $('#sheet').dataset.id = id;
   $('#sheet').classList.add('on');
@@ -41,20 +46,21 @@ export function fermerFiche() {
 
 // glisser vers le bas pour fermer
 {
+  /** @type {number | null} */
   let y0 = null;
   const g = $('#grab'),
     sh = $('#sheet');
-  g.addEventListener('pointerdown', e => {
+  g.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
     y0 = e.clientY;
     g.setPointerCapture(e.pointerId);
     sh.style.transition = 'none';
   });
-  g.addEventListener('pointermove', e => {
+  g.addEventListener('pointermove', (/** @type {PointerEvent} */ e) => {
     if (y0 === null) return;
     const dy = Math.max(0, e.clientY - y0);
     sh.style.transform = `translateY(${dy}px)`;
   });
-  const end = e => {
+  const end = (/** @type {PointerEvent} */ e) => {
     if (y0 === null) return;
     const dy = e.clientY - y0;
     y0 = null;

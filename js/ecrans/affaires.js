@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Mode éco et mode gants.
  */
@@ -38,12 +39,12 @@ export function appliquerGants() {
 }
 // Réglages des gants et de l'économie (posés une fois par initialiserAffaires(), appelée par js/main.js)
 export function initialiserAffaires() {
-  $('#sGlove').onchange = e => {
+  $('#sGlove').onchange = (/** @type {any} */ e) => {
     REGLAGES.glove = e.target.checked;
     ecrire('tvi3.set', REGLAGES);
     appliquerGants();
   };
-  $('#sEco').onchange = e => {
+  $('#sEco').onchange = (/** @type {any} */ e) => {
     REGLAGES.eco = e.target.checked;
     ecrire('tvi3.set', REGLAGES);
     appliquerEconomie();

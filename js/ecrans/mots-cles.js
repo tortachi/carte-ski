@@ -1,8 +1,10 @@
+// @ts-check
 /*
  * Mots de la recherche (js/ecrans/chercher.js) : autres façons de nommer un genre de lieu, et pages de l'appli qu'on
  * peut chercher (« urgence » ouvre SOS, « sauvegarde » ouvre Mes données).
  */
 // autres mots pour chercher les lieux, par genre
+/** @type {Record<string, string>} */
 export const SYNONYMES = {
   Pharmacie: 'santé médicament',
   'Centre médical': 'santé médecin docteur',

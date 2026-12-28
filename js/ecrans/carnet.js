@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Écran « Séjour » : carnet et défis, liste d'affaires, mode éco, et navigation entre les onglets.
  */
@@ -10,11 +11,16 @@ import { lireTrace } from '../gps/suivi.js';
 import { joursAvecTrace, statsTrace } from '../gps/traces.js';
 import { quandEcran } from './navigation.js';
 /* ================= Carnet & défis ================= */
+/** @typedef {import('../etat.js').Element} Element */
+/** Une journée : pistes cochées (u : sans les tronçons de même nom), chiffres de la trace GPS, première et dernière heure (secondes). @typedef {{ p: Element[], u?: Element[], trk: Awaited<ReturnType<typeof statsTrace>> | null, first?: number, last?: number }} Jour */
+/** @type {(p: Element) => 'val' | 'tig'} */
 const secteurDe = p => {
   const [x] = milieuDe(p.s);
   return x > 770 ? 'val' : 'tig';
 };
+/** @type {() => Promise<Record<string, Jour>>} */
 export async function statsDesJours() {
+  /** @type {Record<string, Jour>} */
   const days = {};
   Object.entries(FAITES_LE).forEach(([id, d]) => {
     const p = parId[id];
@@ -42,6 +48,7 @@ export async function afficherCarnet() {
   const days = await statsDesJours();
   const ks = Object.keys(days).sort();
   const tot = { n: 0, dz: 0, km: 0, vmax: 0 };
+  /** @type {{ d: string, dd: number } | null} */
   let best = null;
   const rows = ks
     .map(d => {
@@ -106,8 +113,11 @@ export async function afficherCarnet() {
     `Mon ski à Tignes – Val d'Isère : ${ks.length} jour${ks.length > 1 ? 's' : ''}, ${dp.length} piste${dp.length > 1 ? 's' : ''}, ${(dz / 1000).toFixed(1).replace('.', ',')} km de dénivelé${tot.vmax ? ', record ' + Math.round(tot.vmax) + ' km/h' : ''}. Badges : ${BADGES_OBTENUS.join(', ') || 'aucun'}.`;
   afficherBadges(days);
 }
-export let BADGES_OBTENUS = [],
-  BILAN_SEJOUR = null;
+/** @type {string[]} */
+export let BADGES_OBTENUS = [];
+/** Texte à partager. @type {(() => string) | null} */
+export let BILAN_SEJOUR = null;
+/** @type {(d: string) => boolean} */
 const aUneTrace = d => lireBrut('tvi3.trk.' + d) !== null;
 document.addEventListener('click', e => {
   if (/** @type {any} */ (e.target).closest('#shareOpen')) {
@@ -116,12 +126,13 @@ document.addEventListener('click', e => {
   }
   if (/** @type {any} */ (e.target).closest('#dlgShare button')) $('#dlgShare').classList.remove('on');
 });
+/** @type {(days: Record<string, Jour>) => void} */
 function afficherBadges(days) {
-  const has = n => PISTES.some(p => cle(p.n) === n && faites.has(p.id));
+  const has = (/** @type {string} */ n) => PISTES.some(p => cle(p.n) === n && faites.has(p.id));
   const named = PISTES.filter(p => p.n);
   const dn = named.filter(p => faites.has(p.id));
-  const bl = s => named.filter(p => p.c === 'n' && secteurDe(p) === s);
-  const cnt = a => a.filter(p => faites.has(p.id)).length;
+  const bl = (/** @type {string} */ s) => named.filter(p => p.c === 'n' && secteurDe(p) === s);
+  const cnt = (/** @type {Element[]} */ a) => a.filter(p => faites.has(p.id)).length;
   const dv = Object.values(days);
   const maxD = Math.max(
     0,
@@ -136,6 +147,7 @@ function afficherBadges(days) {
   const both = dv.some(D => D.p.some(p => secteurDe(p) === 'val') && D.p.some(p => secteurDe(p) === 'tig'));
   const early = dv.some(D => D.trk && D.first && D.first < 9 * 3600);
   const late = dv.some(D => D.trk && D.last >= 16.5 * 3600);
+  /** [nom, explication, obtenu ou nombre atteint, nombre à atteindre] @type {[string, string, boolean | number, number?][]} */
   const B = [
     ['La Face', 'Face de Bellevarde, piste olympique', has('face de bellevarde')],
     ['La Sache', 'La plus longue noire du domaine', has('sache')],
@@ -154,12 +166,12 @@ function afficherBadges(days) {
   ];
   BADGES_OBTENUS = [];
   $('#badges').innerHTML = html`${B.map(([n, d, v, max]) => {
-    const ok = max ? v >= max : !!v;
+    const ok = max ? Number(v) >= max : !!v;
     if (ok) BADGES_OBTENUS.push(n);
     return html`<div class="bdg ${ok ? 'ok' : ''}">
       <b>${ok ? '★ ' : ''}${n}</b><small>${d}</small>${
         max
-          ? html`<div class="t"><i data-w="${Math.min(100, (v / max) * 100)}"></i></div>
+          ? html`<div class="t"><i data-w="${Math.min(100, (Number(v) / max) * 100)}"></i></div>
               <small>${v} / ${max}</small>`
           : ''
       }

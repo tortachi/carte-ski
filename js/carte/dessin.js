@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Carte 2D : dessin des pistes, remontées et points dans le SVG, tracés et repères.
  */
@@ -21,6 +22,10 @@ import {
 } from '../etat.js';
 import { ajusterIcones, zoom } from './deplacement.js';
 import { cheminSvg, milieuDe, ORDRE_COULEURS } from './geometrie.js';
+/** @typedef {import('../etat.js').Element} Element */
+/** Nom écrit sur la carte : texte t, classes, priorité pr, zoom minimal mz, décalage dy ; el : son élément SVG. @typedef {{ x: number, y: number, t: string, cls: string, id?: string, pr: number, mz: number, dy: string, big?: number, el?: any }} Etiquette */
+/** Rectangle à l'écran : gauche, haut, droite, bas. @typedef {number[]} Cadre */
+/** @type {Etiquette[]} */
 let ETIQUETTES = [];
 export function dessiner() {
   const ps = [...PISTES].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDRE_COULEURS[a.c] - ORDRE_COULEURS[b.c]);
@@ -111,6 +116,7 @@ function dessousDuFond() {
   const [x, y, l, h] = CADRE_FOND;
   return html`<rect class="dessous" x="${x}" y="${y}" width="${l}" height="${h}" />`;
 }
+/** @type {(o: Element, cls: string) => string} */
 function groupePoint(o, cls) {
   const [c, t] =
     o.t === 'serv'
@@ -148,6 +154,7 @@ export function dessinerFaites() {
 // Carte vue de loin : une icône qui cacherait un nom de village ou une icône déjà gardée attend qu'on zoome. Les
 // restaurants passent d'abord ; vos points perso sont toujours montrés.
 const ZOOM_SERRE = 3.2;
+/** @type {Record<string, string>} */
 const FILTRE_ICONE = {
   'poi-resto': 'resto',
   'poi-vue': 'vue',
@@ -155,7 +162,9 @@ const FILTRE_ICONE = {
   'poi-info': 'vue',
   'poi-park': 'park'
 };
+/** m : passage de la carte à l’écran ; noms : cadres des noms de villages affichés. @type {(m: DOMMatrix, noms: Cadre[]) => void} */
 function desserrerIcones(m, noms) {
+  /** @type {number[][]} */
   const gardees = [];
   const icones = [...document.querySelectorAll('#gPoi .poi:not(.z3):not(.poi-mine)')].map(el => {
     const type = [...el.classList].find(c => FILTRE_ICONE[c]),
@@ -177,9 +186,11 @@ function desserrerIcones(m, noms) {
 export function desencombrer() {
   const m = calqueCarte.getScreenCTM();
   if (!m) return;
+  /** @type {Cadre[]} */
   const noms = []; // noms de villages affichés
   const r = carteSvg.getBoundingClientRect();
   const hl = carteSvg.classList.contains('hl');
+  /** @type {Cadre[]} */
   const placed = [];
   const order = ETIQUETTES.map((l, i) => i).sort((a, b) => ETIQUETTES[b].pr - ETIQUETTES[a].pr);
   for (const i of order) {

@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Écran « Séjour » : réglages (maison, rythme, attente, heures limites, dates), « Tout effacer ».
  */
@@ -15,6 +16,7 @@ import { remplirLieux } from '../trajet/lieux.js';
 import { afficherCarnet } from './carnet.js';
 /* ================= Mon séjour ================= */
 // ce qu'est un favori, en un mot : couleur de la piste, type de remontée, d'itinéraire ou de point
+/** @type {(x: import('../etat.js').Element) => string} */
 function sorteDe(x) {
   if (x.k === 'p') return NOM_COULEUR[x.c];
   if (x.k === 'l') return x.t;
@@ -97,7 +99,7 @@ const saisieSejour = () => {
   afficherPlanning();
 };
 // Infos pratiques : horaires du train violet, ceux du calcul de trajet (js/base/saison.js)
-for (const sens of ['versVal', 'versTignes'])
+for (const sens of /** @type {const} */ (['versVal', 'versTignes']))
   $('#train-' + sens).textContent = SAISON.trainViolet[sens].map(h => h.replace(/^0/, '')).join(', ');
 // Tout effacer : toutes les données du séjour (aussi les anciennes clés tvi2.*, sinon la migration
 // les ferait réapparaître), mais pas les réglages ni l'affichage
@@ -120,25 +122,25 @@ ecouter('mes-points', afficherSejour);
 ecouter('sejour', afficherSejour);
 // Boutons et champs de l'écran Séjour : posés une fois, par initialiserReglages() (appelée par js/main.js)
 export function initialiserReglages() {
-  $('#sHome').onchange = e => {
+  $('#sHome').onchange = (/** @type {any} */ e) => {
     REGLAGES.home = e.target.value;
     enregistrerReglages();
   };
-  $('#sWait').onchange = e => {
+  $('#sWait').onchange = (/** @type {any} */ e) => {
     REGLAGES.wait = choisir(+e.target.value, [1, 3, 6, 10], 6);
     enregistrerReglages();
   };
-  $('#sTard').onchange = e => {
+  $('#sTard').onchange = (/** @type {any} */ e) => {
     REGLAGES.tard = choisir(+e.target.value, [0, 15, 30, 45, 60], 0);
     enregistrerReglages();
   };
-  $('#sLink').onchange = e => {
+  $('#sLink').onchange = (/** @type {any} */ e) => {
     if (estHeure(e.target.value)) {
       REGLAGES.link = e.target.value;
       enregistrerReglages();
     } else e.target.value = REGLAGES.link;
   };
-  $('#sClose').onchange = e => {
+  $('#sClose').onchange = (/** @type {any} */ e) => {
     if (estHeure(e.target.value)) {
       REGLAGES.close = e.target.value;
       enregistrerReglages();
@@ -146,7 +148,7 @@ export function initialiserReglages() {
   };
   $('#sFrom').onchange = saisieSejour;
   $('#sTo').onchange = saisieSejour;
-  $('#sPace').onclick = e => {
+  $('#sPace').onclick = (/** @type {any} */ e) => {
     const b = e.target.closest('[data-p]');
     if (!b) return;
     REGLAGES.pace = +b.dataset.p;
@@ -155,7 +157,7 @@ export function initialiserReglages() {
   };
   $('#reset').onclick = () => $('#dlgReset').classList.add('on');
   $('#rCancel').onclick = () => $('#dlgReset').classList.remove('on');
-  $('#fReset').addEventListener('submit', e => {
+  $('#fReset').addEventListener('submit', (/** @type {any} */ e) => {
     e.preventDefault();
     // la trace GPS gardée en mémoire ne doit pas être réécrite juste avant le rechargement
     changerENREGISTREMENT(false);
@@ -168,7 +170,7 @@ export function initialiserReglages() {
   });
   // <main> ne défile jamais (seuls les panneaux défilent) : un défilement forcé par le navigateur
   // (lien d'ancre, champ qui prend le focus…) laisserait dépasser la fiche du bas et décalerait la carte
-  $('main').addEventListener('scroll', e => {
+  $('main').addEventListener('scroll', (/** @type {any} */ e) => {
     if (e.target === e.currentTarget && (e.target.scrollTop || e.target.scrollLeft))
       e.target.scrollTop = e.target.scrollLeft = 0;
   });

@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * « Carte détaillée hors ligne » (en bas des Calques) : téléchargement des tuiles IGN le long des pistes.
  */
@@ -8,14 +9,15 @@ import { latVersTuile, lonVersTuile, urlTuileIgn } from './tuiles.js';
 
 /* détail hors ligne : plan + courbes au niveau 17 le long des pistes et remontées */
 function tuilesHorsLigne() {
+  /** @type {Set<string>} */
   const S = new Set();
-  const add = (x, y) => {
+  const add = (/** @type {number} */ x, /** @type {number} */ y) => {
     const lo = x / METRES_PAR_LON + 6.85,
       la = 45.53 - y / METRES_PAR_LAT;
     S.add(lonVersTuile(lo, 17) + '/' + latVersTuile(la, 17));
   };
   PISTES.forEach(p =>
-    p.s.forEach(s => {
+    p.s.forEach((/** @type {number[]} */ s) => {
       for (let i = 0; i < s.length; i += 2) add(s[i], s[i + 1]);
     })
   );
@@ -33,6 +35,7 @@ export async function etatHorsLigne() {
   return { have, tot, mo: Math.round(tot * 0.03), ok: have >= tot * 0.95, pc: Math.round((have / tot) * 100) };
 }
 // texte du bouton de la carte détaillée hors ligne
+/** pc : pourcentage reçu, mo : taille totale en Mo. @type {(ok: boolean, have: number, pc: number, mo: number) => string} */
 function texteHorsLigne(ok, have, pc, mo) {
   if (horsLigneEnCours) return 'Téléchargement…';
   if (ok) return 'Mettre à jour';
@@ -83,10 +86,11 @@ export async function telechargerHorsLigne(tiles = tuilesHorsLigne()) {
     if ($('#offRm')) $('#offRm').disabled = true;
     const c = await caches.open('tvi-tiles-pack');
     const have = new Set((await c.keys()).map(r => r.url));
+    /** Adresses à télécharger. @type {string[]} */
     const U = [];
     tiles.forEach(t => {
       const [x, y] = t.split('/');
-      ['plan', 'cont'].forEach(L => {
+      /** @type {const} */ (['plan', 'cont']).forEach(L => {
         const u = urlTuileIgn(L, 17, x, y);
         if (!have.has(u)) U.push(u);
       });

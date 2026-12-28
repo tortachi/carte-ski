@@ -1,8 +1,10 @@
+// @ts-check
 /*
  * Relief du domaine (relief.png : altitude de chaque point d'une grille de LARGEUR_RELIEF × HAUTEUR_RELIEF, codée dans les couleurs
  * rouge et vert), et conversions de coordonnées. Utilisé par la météo, le GPS, le SOS et la vue 3D.
  */
 import { CADRE_GEO, METRES_PAR_LAT, METRES_PAR_LON, projeter } from '../base/constantes.js';
+/** @type {(u: string) => Promise<HTMLImageElement>} */
 export const chargerImage = u =>
   new Promise((ok, ko) => {
     const i = new Image();
@@ -28,15 +30,19 @@ export async function chargerAltitudes() {
   return H;
 }
 // coordonnées de carte → [longitude, latitude]
+/** @type {(x: number, y: number) => [lon: number, lat: number]} */
 export const deprojeter = (x, y) => [x / METRES_PAR_LON + 6.85, 45.53 - y / METRES_PAR_LAT];
+/** a : degrés depuis le nord, négatif si inconnue. @type {(a: number) => string} */
 export const orientationTexte = a =>
   a < 0 ? '—' : ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(a / 45) % 8];
+/** En décimètres, grille de LARGEUR_RELIEF × HAUTEUR_RELIEF. @type {Uint16Array | null} */
 export let ALTITUDES = null;
 export async function altitudes() {
   if (!ALTITUDES) ALTITUDES = await chargerAltitudes();
   return ALTITUDES;
 }
 // Valeur d'une grille de LARGEUR_RELIEF × HAUTEUR_RELIEF au point (x, y) : moyenne pondérée des quatre cases voisines
+/** @type {(grille: ArrayLike<number>, x: number, y: number) => number} */
 export function interpoler(grille, x, y) {
   const c = Math.max(0, Math.min(LARGEUR_RELIEF - 1.001, ((x - X_OUEST) / (X_EST - X_OUEST)) * (LARGEUR_RELIEF - 1))),
     r = Math.max(0, Math.min(HAUTEUR_RELIEF - 1.001, ((y - Z_NORD) / (Z_SUD - Z_NORD)) * (HAUTEUR_RELIEF - 1)));
@@ -48,4 +54,5 @@ export function interpoler(grille, x, y) {
     (grille[i + LARGEUR_RELIEF] * (1 - fc) + grille[i + LARGEUR_RELIEF + 1] * fc) * fr
   );
 }
+/** En mètres. @type {(x: number, y: number) => number} */
 export const altitudeEn = (x, y) => (ALTITUDES ? interpoler(ALTITUDES, x, y) / 10 : 0);

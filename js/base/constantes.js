@@ -32,6 +32,7 @@ export const projeter = (lo, la) => [
   +((lo - 6.85) * METRES_PAR_LON).toFixed(1),
   +((45.53 - la) * METRES_PAR_LAT).toFixed(1)
 ];
+/** @type {[nom: string, x: number, y: number][]} */
 export const VILLAGES_CARTE = [
   ["Val d'Isère", 1003, 906],
   ['La Daille', 890, 765],
@@ -48,15 +49,19 @@ export const VILLAGES_CARTE = [
 //   n noire : balisée, sécurisée et surveillée par les pisteurs ;
 //   f naturide : itinéraire du plan officiel (PLAN_NATURIDE), balisé et en partie sécurisé, jamais damé ;
 //   h hors-piste : tracé OpenStreetMap seulement, ni balisé, ni sécurisé, ni surveillé.
+/** @type {Record<string, string>} */
 export const NOM_COULEUR = { v: 'Verte', b: 'Bleue', r: 'Rouge', n: 'Noire', f: 'Naturide', h: 'Hors-piste' };
 // nom d'un groupe de pistes (listes, calques, filtres)
+/** @type {Record<string, string>} */
 export const NOM_GROUPE = { v: 'Vertes', b: 'Bleues', r: 'Rouges', n: 'Noires', f: 'Naturides', h: 'Hors-piste' };
 // ce que garantit chaque niveau, affiché sur la fiche des pistes noires, naturides et hors-piste
+/** @type {Record<string, string>} */
 export const SECURITE = {
   n: 'Piste noire : balisée, sécurisée et surveillée par les pisteurs.',
   f: 'Naturide du plan officiel : balisée et en partie sécurisée, mais jamais damée. Vérifier son ouverture.',
   h: 'Hors-piste (tracé OpenStreetMap) : ni balisé, ni sécurisé, ni surveillé. DVA, pelle, sonde, jamais seul, idéalement avec un guide.'
 };
+/** @type {Record<string, string>} */
 export const CSS_COULEUR = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: 'var(--nat)', h: 'var(--h)' };
 /** @type {Record<string, number>} */
 export const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 3, h: 4 };
@@ -64,6 +69,7 @@ export const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 3, h: 4 };
 // proposé par le calcul de trajet (niveau 3 au plus)
 /** @type {(p: { c: string, nat?: unknown }) => number} */
 export const rangPiste = p => (p.nat ? 3 : RANG_COULEUR[p.c]);
+/** Type de point : [couleur, lettre, nom]. @type {Record<string, [couleur: string, lettre: string, nom: string]>} */
 export const TYPES_POINTS = {
   resto: ['#8a3ffc', 'R', 'Restaurant'],
   pique: ['#2e7d32', 'PN', 'Pique-nique'],
@@ -114,7 +120,9 @@ export const cuisineTexte = cu =>
     .map(c => CUISINES[c.trim()] || c.trim().replace(/_/g, ' '))
     .filter(Boolean)
     .join(', ');
+/** @type {Record<string, string>} */
 export const TYPES_DAMAGE = { backcountry: 'non damée', mogul: 'bosses', classic: 'damée' };
+/** @type {Record<string, string>} */
 export const NOTES_PISTES = {
   'face de bellevarde': 'Piste de la descente olympique hommes de 1992. Pente maxi annoncée 71 %.',
   'stade olympique':
@@ -132,6 +140,7 @@ export const NOTES_PISTES = {
   leisse: 'Naturide du glacier de la Grande Motte.',
   'johan clarey': 'Noire de Tovière vers Tignes Le Lac, anciennement « Trolles ».'
 };
+/** @type {Record<string, string>} */
 export const NOTES_REMONTEES = {
   borsat: 'Liaison vers Tignes. Restaurant Les Marmottes au départ.',
   toviere: "Liaison Tignes Le Lac ↔ sommet de Tovière, vers Val d'Isère. Point photo au sommet (avec votre forfait).",
