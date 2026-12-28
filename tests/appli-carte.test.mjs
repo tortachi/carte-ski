@@ -371,6 +371,11 @@ test('Chercher : mots dans le désordre, pluriel, synonymes ; le lieu choisi est
   assert.deepEqual(await chercher('val pharmacie'), ['Pharmacie du Val Claret']);
   assert.ok((await chercher('médecin')).includes('Médival'));
   assert.ok((await chercher('snowpark val d’isère')).includes('Snowpark de Val d’Isère'));
+  for (const mot of ['resto', 'télésiège', 'toilettes', 'wc', 'secours', 'pique nique', 'funiculaire'])
+    assert.ok((await chercher(mot)).length > 0, mot);
+  assert.ok((await chercher('piste noire')).includes('Sache'));
+  assert.ok((await chercher('tomeuse')).includes('Tommeuses'));
+  assert.match(await p.textContent('#listN'), /^Rien d’exact, mais \d+ noms? proches?$/);
   assert.deepEqual(await chercher('zzzz'), []);
   await chercher('pharmacie du lac');
   await p.locator('#list .item .nm').first().click();

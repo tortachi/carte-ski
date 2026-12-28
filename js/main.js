@@ -22,6 +22,7 @@ import './logique/soleil.js';
 import './logique/schema.js';
 import './logique/gps.js';
 import './logique/retour.js';
+import './logique/recherche.js';
 import './etat.js';
 import './carte/geometrie.js';
 import './carte/relief.js';
