@@ -88,6 +88,7 @@ export function alerteRetour(left, txt) {
   $('#retAT').textContent = `Plus que ${left} min pour repartir vers la maison`;
   $('#retAS').textContent = txt;
   $('#retAlert').hidden = false;
+  signaler('alerte-retour');
   try {
     navigator.vibrate && navigator.vibrate([300, 150, 300]);
   } catch (e) {}

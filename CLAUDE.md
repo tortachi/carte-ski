@@ -41,7 +41,7 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 
 Styles : `base` (couleurs, en-tête), `carte`, `vue3d`, `ecrans` (cartes, formulaires, listes), `panneaux` (fiche, calques,
 onglets, fenêtres, mode gants, grand écran), `utilitaires`, `schema`, `ouvertures`, `etats` (squelettes, erreurs, vide,
-message, Chercher). Trouver une règle : `grep -rno "\.sheet[^}]*}" css/`. L'ordre des `<link>` dans `index.html` compte.
+message, Chercher), `ecran-noir`. Trouver une règle : `grep -rno "\.sheet[^}]*}" css/`. L'ordre des `<link>` dans `index.html` compte.
 
 ## Commandes
 

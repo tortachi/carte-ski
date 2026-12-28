@@ -1,0 +1,16 @@
+/* Écran noir pendant l'enregistrement (js/gps/ecran-noir.js) : noir pur, le moins de pixels allumés possible */
+.pill.noirbtn{position:absolute;left:calc(var(--bordg) + 74px);bottom:98px;z-index:2;height:52px;padding:0 16px;border-radius:18px;background:#000;color:#fff;border-color:#6b7f8b;box-shadow:var(--shadow-panel)}
+.dlg.noir{z-index:50;background:#000;padding:0;overflow:hidden;color:#8a8a8a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.dlg.noir>div{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;max-width:none;margin:0;border-radius:0;background:#000;text-align:center;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+.dlg.noir>div:focus{outline:none}
+.noir h2{margin:0;font-size:16px;font-weight:600;color:inherit}
+.noir #noirHeure{margin:0;font:700 56px/1 "Barlow Condensed",sans-serif}
+.noir p{margin:0;font-size:16px}
+.noir button{position:relative;overflow:hidden;margin-top:36px;min-height:88px;width:min(300px,100%);border:2px solid #6a6a6a;border-radius:24px;background:#000;color:#a6a6a6;font-size:18px;font-weight:600;touch-action:none}
+/* la barre se remplit pendant l'appui : 1,5 s, comme MAINTIEN dans js/gps/ecran-noir.js */
+.noir button::before{content:"";position:absolute;inset:0;background:#3a3a3a;transform:scaleX(0);transform-origin:left}
+.noir button.appui::before{transform:none;transition:transform 1.5s linear}
+.noir button span{position:relative}
+/* dessous, plus rien n'est dessiné */
+body:has(#noir.on) :is(#contenu,#tabs){visibility:hidden}
+@media (max-height:520px){.pill.noirbtn{left:calc(var(--bordg) + 62px);bottom:76px}.noir button{margin-top:8px;min-height:72px}}
