@@ -13,10 +13,13 @@ import { VUE_3D } from '../etat.js';
 let elementSurligne = null;
 
 // surligne l'élément d'id donné sur la carte (aucun si id est null)
-export function surligner(id, visible = true) {
+export function surligner(id) {
   if (elementSurligne) elementSurligne.classList.remove('sel');
   elementSurligne = id ? calqueCarte.querySelector(`[data-id="${CSS.escape(id)}"]`) : null;
-  if (elementSurligne && visible) elementSurligne.classList.add('sel');
+  if (!elementSurligne) return;
+  elementSurligne.classList.add('sel');
+  // une icône passe devant ses voisines
+  if (elementSurligne.classList.contains('poi')) elementSurligne.parentNode.append(elementSurligne);
 }
 
 export const ouvrirFiche = id => signaler('fiche', id);

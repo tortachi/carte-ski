@@ -244,7 +244,7 @@ export function ecrireFiche(id) {
   const it = trouverElement(id);
   if (!it) return;
   $('#lay').classList.remove('on');
-  surligner(id, it.k !== 'o');
+  surligner(id);
   const fiche = { p: fichePiste, l: ficheRemontee, c: ficheChemin }[it.k] || fichePoint,
     h = fiche(it, id);
   // « Plus… » reste ouvert quand la fiche se redessine (favori, journée…)

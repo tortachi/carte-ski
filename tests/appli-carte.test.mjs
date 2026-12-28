@@ -359,6 +359,34 @@ test('plan schématique : + et − pendant le premier chargement, sans erreur', 
   assert.deepEqual(errors, []);
 });
 
+test('Chercher : mots dans le désordre, pluriel, synonymes ; le lieu choisi est mis en valeur sur la carte', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  await p.click('[data-v=vMap]');
+  await p.click('#srchBtn');
+  const chercher = async mot => {
+    await p.fill('#q', mot);
+    return p.evaluate(() => [...document.querySelectorAll('#list .item .nm b')].map(b => b.textContent.trim()));
+  };
+  assert.equal((await chercher('Pharmacies ')).length, 3);
+  assert.deepEqual(await chercher('val pharmacie'), ['Pharmacie du Val Claret']);
+  assert.ok((await chercher('médecin')).includes('Médival'));
+  assert.ok((await chercher('snowpark val d’isère')).includes('Snowpark de Val d’Isère'));
+  assert.deepEqual(await chercher('zzzz'), []);
+  await chercher('pharmacie du lac');
+  await p.locator('#list .item .nm').first().click();
+  const r = await p.evaluate(() => {
+    const el = document.querySelector('#gPoi .poi.sel');
+    return {
+      nom: trouverElement(el.dataset.id).n,
+      visible: getComputedStyle(el).display,
+      dernier: !el.nextElementSibling
+    };
+  });
+  assert.deepEqual(r, { nom: 'Pharmacie du Lac', visible: 'inline', dernier: true });
+  assert.deepEqual(errs, []);
+  await p.close();
+});
+
 test('santé, location et snowparks : calque, fiche, recherche et le plus proche', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const r = await p.evaluate(async () => {
