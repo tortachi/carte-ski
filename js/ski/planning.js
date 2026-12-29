@@ -110,12 +110,11 @@ function noteSecteur(S, w) {
 export function raisonSecteur(S, w) {
   if (!w) return 'Prévision pas encore disponible : proposition provisoire pour varier les secteurs.';
   const r = [];
-  if (w.gust >= 60)
-    r.push(
-      S.hi >= 0.8
-        ? `vent fort en altitude (rafales ${Math.round(w.gust)} km/h)`
-        : `à l'abri du vent fort (rafales ${Math.round(w.gust)} km/h en haut)`
-    );
+  if (w.gust >= 60) {
+    // aucun secteur n'est « à l'abri » : tous montent au-dessus de 2 500 m
+    const conseil = S.fo >= 0.5 ? 'restez dans le bas, sous les arbres' : 'le haut et les liaisons risquent de fermer';
+    r.push(`vent fort en altitude (rafales ${Math.round(w.gust)} km/h) : ${conseil}`);
+  }
   if (w.cloud >= 85 || w.vis < 2000)
     r.push(S.fo >= 0.6 ? 'jour blanc probable : les arbres donnent du relief' : 'jour blanc probable');
   if (w.cloud < 40 && w.gust < 45) r.push('grand beau et calme : idéal pour monter haut');

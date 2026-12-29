@@ -8,6 +8,7 @@ import { projeter } from '../base/constantes.js';
 import { $ } from '../base/outils.js';
 import { EXAGERATION, orientationTexte, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { POINTS } from '../etat.js';
+import { CAPTEURS } from './commun.js';
 /** @type {(V: import('./commun.js').Morceaux) => void} */
 export function installerPanorama(V) {
   const { LB, T, cam, ctl, cv, draw3, hAt, on } = V;
@@ -110,7 +111,7 @@ export function installerPanorama(V) {
     cam.position.set(860, 980, 2020);
     ctl.update();
     $('#panobar').classList.remove('on');
-    window.removeEventListener('deviceorientation', V.onOri);
+    for (const type of CAPTEURS) window.removeEventListener(type, V.onOri);
     draw3();
   }
   /** Doigt et regard au début du geste. @type {{ x: number, y: number, yaw: number, pit: number } | null} */

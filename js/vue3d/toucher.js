@@ -7,11 +7,14 @@
 import { CHEMINS } from '../base/chemins.js';
 import { NOM_COULEUR } from '../base/constantes.js';
 import { $, avertir, html } from '../base/outils.js';
+import { angleEcran } from '../carte/boussole.js';
 import { pisteLaPlusProche } from '../carte/geometrie.js';
 import { fermerFiche, montrerPanneau, ouvrirFiche } from '../carte/panneau.js';
 import { EXAGERATION, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { filtres, PISTES } from '../etat.js';
+import { regard } from '../logique/boussole.js';
 import { choisirSurCarte } from '../trajet/lieux.js';
+import { CAPTEURS } from './commun.js';
 // boussole de la 3D : un seul écouteur à la fois (la 3D se rouvre, chaque ouverture refait installerToucher)
 /** @type {((e: any) => void) | null} */
 let ecouteOri = null;
@@ -205,15 +208,10 @@ export function installerToucher(V) {
   /** @type {(e: any) => void} */
   function onOri(e) {
     if (!V.PANO) return;
-    const h =
-      e.webkitCompassHeading !== undefined
-        ? e.webkitCompassHeading
-        : e.absolute && e.alpha !== null
-          ? 360 - e.alpha
-          : null;
-    if (h === null) return;
-    V.PANO.yaw = (h * Math.PI) / 180;
-    if (e.beta !== null) V.PANO.pit = Math.max(-0.5, Math.min(0.5, ((e.beta - 90) * Math.PI) / 180));
+    const r = regard(e, angleEcran());
+    if (!r) return;
+    V.PANO.yaw = (r.cap * Math.PI) / 180;
+    if (r.hauteur !== null) V.PANO.pit = Math.max(-0.5, Math.min(0.5, (r.hauteur * Math.PI) / 180));
     panoSet();
   }
   async function compass() {
@@ -228,9 +226,9 @@ export function installerToucher(V) {
           return;
         }
       }
-      if (ecouteOri) window.removeEventListener('deviceorientation', ecouteOri);
+      if (ecouteOri) for (const type of CAPTEURS) window.removeEventListener(type, ecouteOri);
       ecouteOri = onOri;
-      window.addEventListener('deviceorientation', onOri);
+      for (const type of CAPTEURS) window.addEventListener(type, onOri);
       avertir('Tenez le téléphone face aux montagnes');
     } catch (e) {
       avertir('Boussole indisponible : faites glisser pour tourner');

@@ -95,6 +95,8 @@ async function recalculerGuidage(g) {
   }
   if (!R || GUIDAGE !== g) return false;
   const S = resumerTrajet(G, R);
+  // déjà au point du réseau le plus proche de l'arrivée : rien à suivre, on garde le trajet affiché
+  if (!S.steps.length) return false;
   changerDernierTrajet({ G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski });
   dessinerTrajet(coordonneesTrajet(dernierTrajet));
   demarrerGuidage(S.steps, { ...g.opt, eta: minutesMaintenant() + R.t / 60 });

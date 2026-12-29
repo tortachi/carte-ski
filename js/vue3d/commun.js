@@ -19,6 +19,8 @@ export let camera3dGardee = null;
  * Safari recharge la page), CLE_3D_OUVERTE est resté posé : la 3D passe alors en version légère pour de bon. */
 export const CLE_QUALITE_3D = 'tvi3.q3',
   CLE_3D_OUVERTE = 'tvi3.q3run';
+// direction du téléphone : « absolute » sur Android, seul à y donner le nord ; l'autre sur iPhone
+export const CAPTEURS = ['deviceorientation', 'deviceorientationabsolute'];
 /** @type {(t: string) => void} */
 export const message3d = t => {
   const m = $('#msg3d');

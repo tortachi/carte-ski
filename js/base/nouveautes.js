@@ -18,6 +18,16 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-29',
+    points: [
+      'Trace GPS : en mode économie de batterie, les pistes descendues sont maintenant cochées à la fin, comme en mode normal.',
+      'Guidage : près de l’arrivée, sortir du trajet n’affiche plus une distance absurde.',
+      'Boussole : elle est juste aussi quand le téléphone est couché, et marche dans la vue 3D sur Android.',
+      'Carte : les arrêts de navette portent le nom du village, et le train violet affiche ses horaires.',
+      'Conseils du jour : plus justes par grand froid et par vent fort.'
+    ]
+  },
+  {
     jour: '2026-12-28',
     points: [
       'Aujourd’hui : « Prêt à partir ? » s’affiche dès maintenant, pour installer l’appli, télécharger la carte et tester le GPS avant le départ.',

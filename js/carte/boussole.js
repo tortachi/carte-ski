@@ -7,6 +7,7 @@
 import { ecouter } from '../base/evenements.js';
 import { $, avertir } from '../base/outils.js';
 import { rotation, tournerCarte } from './deplacement.js';
+import { capEcran } from '../logique/boussole.js';
 
 const bouton = $('#bBou'),
   aiguille = $('#bBouAig');
@@ -17,16 +18,11 @@ let actif = false,
   recu = false,
   attente = 0;
 
-// cap du haut du téléphone, en degrés depuis le nord (sens horaire), ou null si le capteur ne le donne pas
-/** @type {(e: any) => number | null} */
-function capDe(e) {
-  if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) return e.webkitCompassHeading;
-  if (e.absolute && typeof e.alpha === 'number') return (360 - e.alpha + 360) % 360;
-  return null;
-}
+// rotation de l'écran par rapport au téléphone : 0 droit, 90 ou 270 couché (window.orientation : iPhone avant iOS 16.4)
+export const angleEcran = () => screen.orientation?.angle ?? (Number(window.orientation) || 0);
 /** @type {(e: Event) => void} */
 function surOrientation(e) {
-  const cap = capDe(e);
+  const cap = capEcran(/** @type {any} */ (e), angleEcran());
   if (cap === null) return;
   recu = true;
   // le nord doit rester en haut quand on regarde vers le nord : la carte tourne de −cap
