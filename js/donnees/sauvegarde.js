@@ -129,7 +129,8 @@ export let sauvegardeEnAttente = null;
 /** @type {(file?: File) => Promise<void>} */
 export async function choisirSauvegarde(file) {
   if (!file) return;
-  if (file.size > 8e6) {
+  // deux semaines de traces GPS approchent 9 Mo
+  if (file.size > 40e6) {
     avertir('Fichier trop gros pour une sauvegarde');
     return;
   }

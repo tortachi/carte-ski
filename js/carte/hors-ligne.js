@@ -27,11 +27,18 @@ function tuilesHorsLigne() {
   });
   return [...S];
 }
+/** Adresses des images d'une tuile « x/y » : plan et courbes de niveau. @type {(t: string) => string[]} */
+const adressesTuile = t => {
+  const [x, y] = t.split('/');
+  return [urlTuileIgn('plan', 17, x, y), urlTuileIgn('cont', 17, x, y)];
+};
 // où en est la carte détaillée hors ligne (aussi lu par « Prêt à partir ? » dans Aujourd'hui)
 export async function etatHorsLigne() {
-  const tot = tuilesHorsLigne().length * 2,
-    c = await caches.open('tvi-tiles-pack'),
-    have = (await c.keys()).length;
+  const c = await caches.open('tvi-tiles-pack'),
+    recues = new Set((await c.keys()).map(r => r.url)),
+    voulues = tuilesHorsLigne().flatMap(adressesTuile),
+    tot = voulues.length,
+    have = voulues.filter(u => recues.has(u)).length; // les images d'anciennes pistes ne comptent pas
   return { have, tot, mo: Math.round(tot * 0.03), ok: have >= tot * 0.95, pc: Math.round((have / tot) * 100) };
 }
 // texte du bouton de la carte détaillée hors ligne
@@ -69,12 +76,34 @@ export async function afficherHorsLigne() {
 }
 export let horsLigneEnCours = false;
 export let DELAI_TUILE = 15000; // une tuile qui ne répond pas en 15 s est comptée en échec (réseau qui « pend »)
+const ECHECS_MAX = 12; // échecs de suite : le réseau est perdu, inutile d'attendre 15 s chacune des 1 500 images
+// écran allumé pendant le téléchargement : en veille, l'iPhone le coupe
+/** @type {WakeLockSentinel | null} */
+let verrou = null;
+async function garderAllume() {
+  if (!horsLigneEnCours || (verrou && !verrou.released)) return;
+  try {
+    verrou = await navigator.wakeLock.request('screen');
+    if (!horsLigneEnCours) eteindre(); // fini pendant la demande
+  } catch (e) {} // refusé ou inconnu : le téléchargement continue tant que l'écran reste allumé
+}
+function eteindre() {
+  if (verrou) verrou.release().catch(() => {});
+  verrou = null;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') garderAllume(); // iOS rend le verrou en arrière-plan
+});
 export async function telechargerHorsLigne(tiles = tuilesHorsLigne()) {
   if (horsLigneEnCours) return;
   horsLigneEnCours = true;
+  garderAllume();
   let ok = 0,
     ko = 0,
-    full = false;
+    deSuite = 0,
+    pc = 0,
+    full = false,
+    perdu = false;
   try {
     try {
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
@@ -87,18 +116,23 @@ export async function telechargerHorsLigne(tiles = tuilesHorsLigne()) {
     const c = await caches.open('tvi-tiles-pack');
     const have = new Set((await c.keys()).map(r => r.url));
     /** Adresses à télécharger. @type {string[]} */
-    const U = [];
-    tiles.forEach(t => {
-      const [x, y] = t.split('/');
-      /** @type {const} */ (['plan', 'cont']).forEach(L => {
-        const u = urlTuileIgn(L, 17, x, y);
-        if (!have.has(u)) U.push(u);
-      });
-    });
-    const n = U.length;
-    const p = $('#offP');
+    const U = tiles.flatMap(adressesTuile).filter(u => !have.has(u));
+    const tot = tiles.length * 2,
+      deja = tot - U.length;
+    // l'avancement compte ce qui était déjà reçu ; la partie est relue à chaque fois : elle est redessinée si on
+    // ferme puis rouvre les Calques
+    const avancer = () => {
+      pc = Math.floor(((deja + ok) / (tot || 1)) * 100);
+      const p = $('#offP'),
+        bar = $('#offBar');
+      if (p) p.textContent = `${pc} %${ko ? ` · ${ko} échec${ko > 1 ? 's' : ''}` : ''}`;
+      if (!bar) return;
+      bar.hidden = false;
+      bar.firstChild.style.width = pc + '%';
+    };
+    avancer();
     const job = async () => {
-      while (U.length && !full) {
+      while (U.length && !full && !perdu) {
         const u = U.shift();
         const ab = new AbortController(),
           to = setTimeout(() => ab.abort(), DELAI_TUILE);
@@ -110,19 +144,22 @@ export async function telechargerHorsLigne(tiles = tuilesHorsLigne()) {
           if (r.ok && (r.headers.get('content-type') || '').startsWith('image/')) {
             await c.put(u, r);
             ok++;
-          } else ko++;
+            deSuite = 0;
+          } else {
+            ko++;
+            deSuite++;
+          }
         } catch (e) {
           if (e && e.name === 'QuotaExceededError') full = true;
-          else ko++;
+          else {
+            ko++;
+            deSuite++;
+          }
         } finally {
           clearTimeout(to);
         }
-        if (p) p.textContent = ko ? `${ko} échec${ko > 1 ? 's' : ''}` : '';
-        const bar = $('#offBar');
-        if (bar) {
-          bar.hidden = false;
-          bar.firstChild.style.width = Math.round(((ok + ko) / (n || 1)) * 100) + '%';
-        }
+        if (deSuite >= ECHECS_MAX) perdu = true;
+        avancer();
       }
     };
     await Promise.all([job(), job(), job(), job()]);
@@ -131,14 +168,12 @@ export async function telechargerHorsLigne(tiles = tuilesHorsLigne()) {
   } finally {
     // quoi qu'il arrive, le bouton redevient utilisable (relancer ou effacer)
     horsLigneEnCours = false;
+    eteindre();
   }
-  avertir(
-    full
-      ? 'Mémoire du téléphone pleine : téléchargement arrêté. Libérez de la place puis touchez Reprendre'
-      : ko
-        ? `Terminé avec ${ko} échec${ko > 1 ? 's' : ''} : touchez Reprendre avec un meilleur réseau`
-        : 'Détail hors ligne enregistré'
-  );
+  if (full) avertir('Mémoire du téléphone pleine : téléchargement arrêté. Libérez de la place puis touchez Reprendre');
+  else if (perdu) avertir(`Réseau perdu : arrêté à ${pc} %. Ce qui est reçu est gardé, touchez Reprendre plus tard`);
+  else if (ko) avertir(`Terminé avec ${ko} échec${ko > 1 ? 's' : ''} : touchez Reprendre avec un meilleur réseau`);
+  else avertir('Détail hors ligne enregistré');
   afficherHorsLigne();
 }
 
