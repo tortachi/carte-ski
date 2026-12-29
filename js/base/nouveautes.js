@@ -24,7 +24,9 @@ export const NOUVEAUTES = [
       'Guidage : près de l’arrivée, sortir du trajet n’affiche plus une distance absurde.',
       'Boussole : elle est juste aussi quand le téléphone est couché, et marche dans la vue 3D sur Android.',
       'Carte : les arrêts de navette portent le nom du village, et le train violet affiche ses horaires.',
-      'Conseils du jour : plus justes par grand froid et par vent fort.'
+      'Conseils du jour : plus justes par grand froid et par vent fort.',
+      'Carte hors ligne : l’écran reste allumé pendant le téléchargement, qui affiche son avancée et s’arrête si le réseau est perdu.',
+      'Rendez-vous : un lien déjà passé ne remplace plus celui qui est prévu.'
     ]
   },
   {

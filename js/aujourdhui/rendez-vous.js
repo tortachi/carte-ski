@@ -48,10 +48,9 @@ export let RENDEZ_VOUS = lire('tvi3.rdv', null);
 /** Lieu choisi, avant l'heure. @type {{ id: string, x: number, y: number } | null} */
 export let rendezVousEnAttente = null;
 if (!rendezVousValide(RENDEZ_VOUS)) RENDEZ_VOUS = null;
-export const rendezVousAVenir = () =>
-  RENDEZ_VOUS &&
-  (RENDEZ_VOUS.d > aujourdhui() ||
-    (RENDEZ_VOUS.d === aujourdhui() && enMinutes(RENDEZ_VOUS.t) + 60 > minutesMaintenant()));
+/** @type {(r: RendezVous) => boolean} */
+const aVenir = r => r.d > aujourdhui() || (r.d === aujourdhui() && enMinutes(r.t) + 60 > minutesMaintenant());
+export const rendezVousAVenir = () => RENDEZ_VOUS && aVenir(RENDEZ_VOUS);
 /** @type {(d: string) => string} */
 export const nomDuJour = d =>
   d === aujourdhui()
@@ -122,6 +121,11 @@ export function lireRendezVousRecu() {
       t,
       d
     };
+    // lien retrouvé trop tard : ne rien remplacer, le lieu s'ouvre quand même sur la carte (gps/partage.js)
+    if (!aVenir(r)) {
+      avertir(`Ce rendez-vous est passé : ${r.n}, ${nomDuJour(d)} à ${t}`);
+      return;
+    }
     changerRENDEZ_VOUS_RECU(true);
     // un rendez-vous à venir, différent, existe déjà : on demande avant de l'écraser (voir demanderRendezVous)
     if (rendezVousAVenir() && !(RENDEZ_VOUS.id === r.id && RENDEZ_VOUS.t === r.t && RENDEZ_VOUS.d === r.d)) {
