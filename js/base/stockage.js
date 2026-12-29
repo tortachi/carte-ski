@@ -132,8 +132,9 @@ function reunirTraces(k, v) {
 const DELAI_IDB = 4000;
 /** @returns {Promise<boolean>} false si les grosses données n'ont pas pu être lues à temps */
 export async function ouvrirStockage() {
-  if (idb || typeof indexedDB === 'undefined') return true;
+  if (idb) return true;
   try {
+    if (typeof indexedDB === 'undefined') return true; // dans le try : certains navigateurs refusent même la question
     const lecture = ouvrirBase().then(async base => ({ base, ...(await lireToutIdb(base)) }));
     /** @type {Promise<null>} */
     const tropTard = new Promise(r => setTimeout(() => r(null), DELAI_IDB));
@@ -236,5 +237,13 @@ export const lireJson = (s, d = null) => {
 };
 /** valeur JSON enregistrée sous k, ou d si absente ou illisible @type {(k: string, d?: any) => any} */
 export const lire = (k, d) => lireJson(lireBrut(k), d);
+// une petite donnée (piste faite, favori, réglage) refusée : prévenu par surRefus. Les traces GPS ont leur propre message
+let refus = () => {};
+/** @type {(f: () => void) => void} */
+export const surRefus = f => (refus = f);
 /** @type {(k: string, v: any) => boolean} */
-export const ecrire = (k, v) => ecrireBrut(k, JSON.stringify(v));
+export const ecrire = (k, v) => {
+  const ok = ecrireBrut(k, JSON.stringify(v));
+  if (!ok && !k.startsWith('tvi3.trk')) refus();
+  return ok;
+};

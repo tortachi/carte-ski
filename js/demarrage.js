@@ -8,7 +8,7 @@ import { annoncerNouveautes } from './appli/nouveautes.js';
 import { preparerAujourdhui } from './aujourdhui/ecran.js';
 import { lireRendezVousRecu } from './aujourdhui/rendez-vous.js';
 import { $, afficherErreur, avertir, carteSvg, EN_LIGNE_HTTPS, GPS_DISPONIBLE, html } from './base/outils.js';
-import { ouvrirStockage } from './base/stockage.js';
+import { ouvrirStockage, surRefus } from './base/stockage.js';
 import { afficherCalques } from './carte/calques.js';
 import { centrerSur } from './carte/deplacement.js';
 import { dessiner } from './carte/dessin.js';
@@ -103,6 +103,17 @@ function preparerReste() {
 
 /* ================= Démarrage ================= */
 // Lancé en dernier : tous les modules sont chargés.
+// Rien ne s'enregistre (cookies bloqués, mémoire pleine) : le dire une fois, après le message de l'action en cours
+let refusAnnonce = false;
+surRefus(() => {
+  if (refusAnnonce) return;
+  refusAnnonce = true;
+  setTimeout(
+    () =>
+      avertir('Rien ne s’enregistre : mémoire pleine ou cookies bloqués. Vos choix seront perdus à la fermeture', true),
+    400
+  );
+});
 // data.json et le stockage (IndexedDB : traces GPS, météo) sont lus en même temps
 const lireDonnees = fetch('data.json', { signal: AbortSignal.timeout(20e3) }).then(r => {
   if (!r.ok) throw 0;
