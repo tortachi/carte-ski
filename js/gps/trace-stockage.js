@@ -130,6 +130,8 @@ function lireStockee(d) {
 export const lireTraceStockee = d => lireStockee(d).a;
 /** @type {(d: string) => PointTrace[]} */
 export const lireTrace = d => (traceEnMemoire && traceEnMemoire.d === d ? traceEnMemoire.a.slice() : lireStockee(d).a);
+// mode économie : un point toutes les 10 s au plus. Avec 30 s, aucune piste n'était reconnue à l'arrêt de la trace.
+const INTERVALLE_ECO = 10;
 /** @type {(pos: GeolocationPosition) => void} */
 export function ajouterPoint(pos) {
   const c = pos.coords;
@@ -138,7 +140,7 @@ export function ajouterPoint(pos) {
   const sec = secondesDe(pos.timestamp);
   if (
     dernierPoint &&
-    ((REGLAGES.eco && sec - dernierPoint[0] < 30) ||
+    ((REGLAGES.eco && sec - dernierPoint[0] < INTERVALLE_ECO) ||
       (Math.hypot(x - dernierPoint[1], y - dernierPoint[2]) * 10 < 6 && sec - dernierPoint[0] < 20))
   )
     return;

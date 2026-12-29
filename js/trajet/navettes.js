@@ -31,11 +31,13 @@ export function raisonSansTrajet(G, src, dst, t, maxr, demain = false) {
       return `n'est pas accessible en restant sur les pistes ${NIVEAU_PLURIEL[maxr]} : il faut passer par une ${NIVEAU_SINGULIER[l]} (niveau réglable dans « Aller à… »)`;
   return "n'est pas accessible depuis ce point";
 }
+// arrêts des navettes et du train : remontée voisine, village, repère quand le village a plusieurs arrêts
+/** @type {[remontee: string, village: string, repere?: string][]} */
 const ARRETS = [
-  ['Daille', 'La Daille'],
-  ['Funival', 'La Daille'],
-  ['Olympique', "Val d'Isère"],
-  ['Solaise', "Val d'Isère"],
+  ['Daille', 'La Daille', 'télécabine'],
+  ['Funival', 'La Daille', 'Funival'],
+  ['Olympique', "Val d'Isère", 'Olympique'],
+  ['Solaise', "Val d'Isère", 'Solaise'],
   ['Fornet', 'Le Fornet'],
   ['Tufs', 'Val Claret'],
   ['Tovière', 'Tignes Le Lac'],
@@ -159,11 +161,11 @@ export function lignesNavettes(G) {
 /** @type {(G: Reseau) => { n: number, x: number, y: number, nom: string }[]} */
 export function arretsNavettes(G) {
   const arrets = [];
-  for (const [l] of ARRETS) {
+  for (const [l, village, repere] of ARRETS) {
     const i = remonteeParNom(l);
     if (i < 0 || !G.lift[i]) continue;
     const n = G.lift[i][0];
-    arrets.push({ n, x: G.X[2 * n], y: G.X[2 * n + 1], nom: l });
+    arrets.push({ n, x: G.X[2 * n], y: G.X[2 * n + 1], nom: repere ? `${village} (${repere})` : village });
   }
   return arrets;
 }

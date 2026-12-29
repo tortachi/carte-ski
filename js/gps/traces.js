@@ -60,21 +60,27 @@ export async function statsTrace(pts) {
   }
   return { dist, desc, asc, vmax, dur: pts.length ? pts[pts.length - 1][0] - pts[0][0] : 0 };
 }
+const ECART_COMBLE = 20; // secondes : au-delà, on ne devine pas le chemin suivi
 /** @type {(day: string) => Promise<any>} */
 async function reconnaitrePistes(day) {
   const all = lireTrace(day);
-  if (all.length < 10) return 0;
+  if (all.length < 4) return 0;
   try {
     await altitudes();
   } catch (e) {}
-  const pts = all.filter(
-    (/** @type {PointTrace} */ p, /** @type {number} */ i) =>
-      !ALTITUDES || i === 0 || altitudeEn(p[1], p[2]) <= altitudeEn(all[i - 1][1], all[i - 1][2]) + 1
-  );
+  // cases de 25 m traversées en descendant, avec leurs voisines
   const cell = new Set();
-  pts.forEach(p => {
+  const passer = (/** @type {number} */ x, /** @type {number} */ y) => {
     for (let dx = -1; dx <= 1; dx++)
-      for (let dy = -1; dy <= 1; dy++) cell.add(Math.floor(p[1] / 2.5 + dx) + ',' + Math.floor(p[2] / 2.5 + dy));
+      for (let dy = -1; dy <= 1; dy++) cell.add(Math.floor(x / 2.5 + dx) + ',' + Math.floor(y / 2.5 + dy));
+  };
+  all.forEach((/** @type {PointTrace} */ [t, x, y], /** @type {number} */ i) => {
+    if (!i) return passer(x, y);
+    const [t0, x0, y0] = all[i - 1];
+    if (ALTITUDES && altitudeEn(x, y) > altitudeEn(x0, y0) + 1) return; // remontée
+    // points espacés (mode économie, GPS lent) : on compte aussi le chemin entre les deux
+    const n = t - t0 <= ECART_COMBLE ? Math.max(1, Math.ceil(Math.hypot(x - x0, y - y0) / 2.5)) : 1;
+    for (let k = 1; k <= n; k++) passer(x0 + ((x - x0) * k) / n, y0 + ((y - y0) * k) / n);
   });
   const nms = new Set();
   let n = 0;

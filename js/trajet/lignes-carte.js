@@ -41,14 +41,27 @@ ecouter('fiche', id => {
   montrerPanneau(id);
 });
 
+// le réseau garde le train violet à part (type 6) des navettes (type 4) : js/logique/reseau.js
+/** @type {(u: number, v: number) => boolean} */
+const estTrain = (u, v) => {
+  for (let j = G.off[u]; j < G.off[u + 1]; j++) if (G.to[j] === v && G.ty[j] === 6) return true;
+  return false;
+};
+
 /** @type {(id: string) => any} */
 const ficheLiaison = id => {
-  const [u, v] = id.slice(3).split('-').map(Number);
-  return html`<h3>Navette ou train violet</h3>
+  const [u, v] = id.slice(3).split('-').map(Number),
+    train = estTrain(u, v);
+  return html`<h3>${train ? 'Train violet' : 'Navette gratuite'}</h3>
     <p>${libelleArret(G, u) || 'Arrêt'} ↔ ${libelleArret(G, v) || 'Arrêt'}</p>
-    <p class="small">
-      Navettes gratuites : dernier passage pris en compte à ${SAISON.navettes}. Horaires du train violet : voir Séjour.
-    </p>`;
+    ${
+      train
+        ? html`<p class="small">
+            Gratuit. Départs de Tignes 1800 : ${SAISON.trainViolet.versVal.join(', ')}.<br />Départs de Val d'Isère :
+            ${SAISON.trainViolet.versTignes.join(', ')}.
+          </p>`
+        : html`<p class="small">Dernier passage pris en compte dans les trajets : ${SAISON.navettes}.</p>`
+    }`;
 };
 
 /** @type {(id: string) => any} */
@@ -56,9 +69,9 @@ const ficheArret = id => {
   const n = Number(id.slice(4)),
     liens = lignesNavettes(G).filter(l => l.u === n || l.v === n);
   return html`<h3>${libelleArret(G, n) || 'Arrêt'}</h3>
-    <p class="small">Arrêt de navette gratuite. Lignes :</p>
+    <p class="small">Arrêt gratuit. Liaisons :</p>
     <ul>
-      ${liens.map(l => html`<li>vers ${libelleArret(G, l.u === n ? l.v : l.u) || 'arrêt voisin'}</li>`)}
+      ${liens.map(l => html`<li>${estTrain(l.u, l.v) ? 'Train violet' : 'Navette'} vers ${libelleArret(G, l.u === n ? l.v : l.u) || 'arrêt voisin'}</li>`)}
     </ul>`;
 };
 

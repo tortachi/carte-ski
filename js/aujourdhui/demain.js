@@ -32,7 +32,12 @@ export function meteoDemainHTML() {
       `${Math.round(night)} cm de fraîche cette nuit : premières bennes pour la poudreuse, et les pistes damées seront parfaites.`
     );
   else if (cm < 25 && sn < 2)
-    tips.push('Grand beau : commencez par les versants est, la neige de printemps décaille vers 10 h.');
+    tips.push(
+      // neige dure la nuit, molle au soleil : seulement si l'après-midi est au-dessus de zéro
+      v('temperature_2m', 13) > 0
+        ? 'Grand beau et doux : commencez par les versants est, la neige de printemps décaille vers 10 h.'
+        : 'Grand beau et froid : la neige reste bonne toute la journée, idéal pour monter haut.'
+    );
   if (gm >= 70) tips.push('Vent fort en altitude : le glacier risque de fermer, prévoyez une journée plus basse.');
   if (cm >= 85) tips.push('Jour blanc probable : restez près des arbres (La Daille, Le Fornet, Les Brévières).');
   return html`<div class="mt4 wx">

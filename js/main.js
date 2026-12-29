@@ -20,6 +20,7 @@ import './logique/ouvertures.js';
 import './logique/vent.js';
 import './logique/itineraire.js';
 import './logique/soleil.js';
+import './logique/boussole.js';
 import './logique/schema.js';
 import './logique/gps.js';
 import './logique/retour.js';

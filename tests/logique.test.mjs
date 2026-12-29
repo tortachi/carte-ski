@@ -18,6 +18,7 @@ import {
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../js/logique/itineraire.js';
 import { cheminLisse, etiquettesVisibles, projeterSchema, simplifier } from '../js/logique/schema.js';
 import { qualifierPositionGps, validerPositionGps } from '../js/logique/gps.js';
+import { capEcran, regard } from '../js/logique/boussole.js';
 import { ecart, preparerRecherche } from '../js/logique/recherche.js';
 import { pastilleRetour, texteSansRetour } from '../js/logique/retour.js';
 
@@ -429,4 +430,27 @@ test('recherche : mots dans le désordre, genre, pluriel, petits mots ; fautes s
     assert.ok(m(faute, nom, '', true), faute);
   }
   assert.ok(!m('zzzz', 'Sache', '', true));
+});
+
+test('boussole : cap du haut de l’écran, téléphone droit ou couché', () => {
+  assert.equal(capEcran({ webkitCompassHeading: 350 }, 0), 350, 'iPhone droit');
+  assert.equal(capEcran({ webkitCompassHeading: 350 }, 90), 80, 'iPhone couché');
+  assert.equal(capEcran({ absolute: true, alpha: 90 }, 0), 270, 'Android droit');
+  assert.equal(capEcran({ absolute: true, alpha: 90 }, 270), 180, 'Android couché');
+  assert.equal(capEcran({ absolute: false, alpha: 90 }, 0), null, 'nord inconnu');
+  assert.equal(capEcran({ webkitCompassHeading: -1 }, 0), null, 'capteur pas prêt');
+});
+
+test('boussole du panorama 3D : cap et hauteur du regard, téléphone tenu debout', () => {
+  const rond = r => r && [Math.round(r.cap) % 360, Math.round(r.hauteur) + 0];
+  assert.deepEqual(rond(regard({ absolute: true, alpha: 270, beta: 90, gamma: 0 }, 0)), [90, 0], 'est, horizon');
+  assert.deepEqual(rond(regard({ absolute: true, alpha: 270, beta: 110, gamma: 0 }, 0)), [90, 20], 'est, vers le haut');
+  // couché, haut du téléphone à gauche : le haut pointe vers le nord, on regarde vers l'est
+  assert.deepEqual(rond(regard({ absolute: true, alpha: 0, beta: 0, gamma: -90 }, 90)), [90, 0]);
+  assert.deepEqual(
+    rond(regard({ webkitCompassHeading: 0, alpha: 0, beta: 0, gamma: -90 }, 90)),
+    [90, 0],
+    'iPhone couché'
+  );
+  assert.equal(regard({ absolute: false, alpha: 10, beta: 90, gamma: 0 }, 0), null);
 });
