@@ -88,6 +88,7 @@ Le HTML s'écrit avec le gabarit `` html`…` `` (`js/base/outils.js`) : tout ce
 directement (``el.innerHTML = html`…` ``) ; un tableau de gabarits s'insère tel quel, sans `.join('')`. Pendant
 les tests, toute chaîne brute affectée à `innerHTML` est signalée comme une erreur (`gardeHTML` dans
 `tests/aide.mjs`), et le texte affiché de chaque écran ne doit contenir ni balise ni `&lt;`.
+- Nouveau fichier de tests : appeler `preparer()` (`tests/aide.mjs`) une fois, puis `openApp` ou `ouvrir` dans chaque test.
 
 ### Chargement, vide, erreur
 

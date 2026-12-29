@@ -1,19 +1,10 @@
 // Dans un vrai navigateur (Chromium ou WebKit, voir tests/aide.mjs) : démarrage, journal des erreurs, sécurité, accessibilité, mentions.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, errors, openApp, page, preparer, pret, server } from './aide.mjs';
 import { NOUVEAUTES as NOUVEAUTES_TEST } from '../js/base/nouveautes.js';
 
-let server, browser, page, errors;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-  ({ page, errors } = await openApp(browser, server.url));
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer({ avecPage: true });
 
 test("l'appli démarre sans erreur et affiche la carte", async () => {
   assert.deepEqual(errors, []);

@@ -1,19 +1,11 @@
 // Une journée de ski du début à la fin : départ, descente suivie au GPS, signal perdu, appli rechargée par Safari,
 // arrêt, piste cochée, carnet et export GPX. Vrais boutons ; seuls la puce GPS et l'heure sont simulées.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, openApp, preparer, pret, server } from './aide.mjs';
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer();
 
 const DEBUT = Date.parse('2027-03-22T14:00:00+01:00');
 

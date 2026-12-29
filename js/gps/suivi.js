@@ -48,7 +48,7 @@ export const AIDE_GPS = EST_IOS
 /** @type {number | null} */
 export let suiviGps = null;
 /** @type {any} */
-export let verrouEcran = null;
+let verrouEcran = null;
 export let ENREGISTREMENT = false,
   premiereFix = true,
   GPS_REFUSE = false,

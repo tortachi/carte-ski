@@ -1,19 +1,10 @@
 // Bugs trouvés à la revue générale : SOS imprécis, retour sans GPS, traces perdues ou supprimées, ancien trajet
 // affiché, fiche « Ma position », stockage muet au démarrage. Dans un vrai navigateur.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { ouvrir, preparer, pret } from './aide.mjs';
 
-let srv, browser;
-before(async () => {
-  srv = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  srv?.close();
-});
-const ouvrir = opt => openApp(browser, srv.url, { serviceWorkers: 'block', ...opt });
+preparer();
 // GPS simulé au bas de la télécabine des Boisses : capter(précision, décalage en latitude), perdre()
 async function avecGps(opt) {
   const r = await ouvrir(opt);

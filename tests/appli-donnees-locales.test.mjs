@@ -1,18 +1,9 @@
 // Dans un vrai navigateur (Chromium ou WebKit, voir tests/aide.mjs) : réglages, sauvegarde, stockage sur le téléphone.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, errors, openApp, page, preparer, pret, server } from './aide.mjs';
 
-let server, browser, page, errors;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-  ({ page, errors } = await openApp(browser, server.url));
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer({ avecPage: true });
 
 test('réglages : les dates du séjour se changent et sont gardées', async () => {
   // « Réglages » est replié à l'ouverture : on l'ouvre comme le fait le bouton du haut

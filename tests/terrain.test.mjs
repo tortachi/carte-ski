@@ -1,17 +1,9 @@
 // Comme sur le terrain : un trajet suivi au GPS jusqu'au bout, une journée enregistrée, les navettes touchées.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { browser, openApp, preparer, server } from './aide.mjs';
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer();
 // page dont le GPS ne donne que les positions choisies par le test
 const ouvrir = async () => {
   const r = await openApp(browser, server.url);

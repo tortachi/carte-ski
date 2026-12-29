@@ -1,17 +1,9 @@
 // Dans un vrai navigateur : le journal des erreurs range chaque erreur par catégorie et note la version de l'appli.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { browser, openApp, preparer, server } from './aide.mjs';
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  await server?.close();
-});
+preparer();
 
 test('journal : catégorie déduite du fichier, version notée, position jamais notée', async () => {
   const { page: p } = await openApp(browser, server.url);

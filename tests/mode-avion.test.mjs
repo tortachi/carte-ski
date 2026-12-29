@@ -1,20 +1,12 @@
 // Mode avion, comme sur les pistes : l'appli a été ouverte une fois avec du réseau, puis plus rien ne répond (le serveur
 // est vraiment arrêté). On la ferme, on la rouvre, et tout ce qui sert en montagne doit marcher.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { lancerNavigateur, openApp, pret, ROOT, serve } from './aide.mjs';
+import { ROOT, browser, openApp, preparer, pret, server } from './aide.mjs';
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer();
 
 test('mode avion : l’appli se rouvre, cherche, calcule un trajet et donne la position au SOS', async () => {
   const { page: p, errors } = await openApp(browser, server.url);

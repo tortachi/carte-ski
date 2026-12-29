@@ -34,7 +34,7 @@ import { afficherTrajet, coordonneesTrajet } from '../trajet/trace.js';
  * @param {number} top nœud du haut de la remontée
  * @returns {Descente | null}
  */
-export function retourSkis(G, top) {
+function retourSkis(G, top) {
   G.sh = G.sh || {};
   // le rythme change la durée de la descente : il fait partie de la clé (sinon durée de l'ancien rythme)
   const kk = top + '|' + REGLAGES.lvl + '|' + REGLAGES.home + '|' + REGLAGES.pace + '|' + REGLAGES.mode;

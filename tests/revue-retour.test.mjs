@@ -1,18 +1,9 @@
 // Deuxième revue : âge de la position (SOS, retour), variante de trajet gardée, croix des messages, alerte neige.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { ouvrir, preparer } from './aide.mjs';
 
-let srv, browser;
-before(async () => {
-  srv = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  srv?.close();
-});
-const ouvrir = opt => openApp(browser, srv.url, { serviceWorkers: 'block', ...opt });
+preparer();
 const a = heure => new Date(`2027-03-22T${heure}:00+01:00`);
 // GPS simulé au bas de la télécabine des Boisses : capter(), perdre(), et nombre de démarrages
 async function avecGps(heure) {

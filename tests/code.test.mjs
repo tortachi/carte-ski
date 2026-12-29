@@ -289,3 +289,36 @@ test('liens : aucun faux lien (href="#") dans la page ni dans le code', () => {
   );
   assert.equal(trouves.length, 0, 'remplacer par un bouton (type="button")');
 });
+
+// Code des autres fichiers où un nom peut servir : js/, tests et outils
+const ailleurs = ['tests', 'tools'].flatMap(d =>
+  readdirSync(join(ROOT, d))
+    .filter(f => /\.m?js$/.test(f))
+    .map(f => `${d}/${f}`)
+);
+
+test('ménage : rien n’est exporté sans servir dans un autre fichier (retirer « export »)', () => {
+  const textes = new Map([...tous('js'), ...ailleurs].map(f => [f, readFileSync(join(ROOT, f), 'utf8')]));
+  const inutiles = [];
+  for (const f of files) {
+    for (const [, n] of textes.get(f).matchAll(/^export (?:async )?(?:const|let|function) (\w+)/gm))
+      if (![...textes].some(([g, t]) => g !== f && new RegExp(`\\b${n}\\b`).test(t))) inutiles.push(`${f} : ${n}`);
+  }
+  assert.deepEqual(inutiles, []);
+});
+
+test('ménage : chaque id visé par css/ existe dans index.html ou js/', () => {
+  const pages =
+    html +
+    tous('js')
+      .map(f => readFileSync(join(ROOT, f), 'utf8'))
+      .join('\n');
+  const orphelins = new Set();
+  for (const f of readdirSync(join(ROOT, 'css')).filter(f => f.endsWith('.css'))) {
+    const css = readFileSync(join(ROOT, 'css', f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const [selecteur] of css.matchAll(/[^{}]+(?=\{)/g))
+      for (const [, id] of selecteur.matchAll(/#([a-zA-Z][\w-]*)/g))
+        if (!new RegExp(`(?<![\\w-])${id}(?![\\w-])`).test(pages)) orphelins.add(`${f} : #${id}`);
+  }
+  assert.deepEqual([...orphelins], []);
+});

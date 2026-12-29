@@ -7,7 +7,7 @@ import { lire } from '../base/stockage.js';
 import { carteJour } from './cartes.js';
 import { pretAAfficher } from './pret.js';
 /* ================= Installation ================= */
-export function carteInstallation() {
+function carteInstallation() {
   if (pretAAfficher()) return ''; // déjà dans « Prêt à partir ? »
   if (
     !EN_LIGNE_HTTPS ||

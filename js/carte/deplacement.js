@@ -72,7 +72,7 @@ function reglerEchelle(exacte) {
   ajusterIcones();
   ajusterTextes();
 }
-export const appliquerVue = () => {
+const appliquerVue = () => {
   calqueCarte.setAttribute(
     'transform',
     `rotate(${rotation.toFixed(2)} ${centreX()} ${centreY()}) translate(${decalX} ${decalY}) scale(${zoom})`
@@ -195,10 +195,10 @@ export function cadrer(a, b, c, d) {
 /** Doigts posés sur la carte, par identifiant. @type {Map<number, Point>} */
 const doigts = new Map();
 /** Doigt et carte au début du déplacement. @type {(Point & { tx: number, ty: number }) | null} */
-export let debutGeste = null;
+let debutGeste = null;
 /** @type {EventTarget | null} */
-export let cibleAppui = null;
-export let deplacementGeste = 0;
+let cibleAppui = null;
+let deplacementGeste = 0;
 /** Deux doigts : écart, zoom, angle et rotation au début du geste. @type {{ d: number, k: number, angle: number, rot: number, tourne: boolean } | null} */
 export let pincement = null;
 // angle, en degrés, de la droite qui relie deux doigts

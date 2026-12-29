@@ -1,18 +1,9 @@
 // Corrections de la revue : la touche Échap ferme la fiche, et son état (aria-hidden) suit son ouverture.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { ouvrir, preparer } from './aide.mjs';
 
-let srv, browser;
-before(async () => {
-  srv = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  srv?.close();
-});
-const ouvrir = opt => openApp(browser, srv.url, { serviceWorkers: 'block', ...opt });
+preparer();
 
 test('fiche : Échap la ferme et aria-hidden suit son état', async () => {
   const { page } = await ouvrir();

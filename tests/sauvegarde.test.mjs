@@ -1,19 +1,11 @@
 // Sauvegarder sur un téléphone, restaurer sur un autre : tout doit revenir à l'identique. Vrais boutons, vrai fichier.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { lancerNavigateur, openApp, pret, ROOT, serve } from './aide.mjs';
+import { ROOT, browser, openApp, preparer, pret, server } from './aide.mjs';
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer();
 
 // un téléphone bien rempli : une valeur pour chaque sorte de donnée gardée par l'appli
 const REMPLI = {

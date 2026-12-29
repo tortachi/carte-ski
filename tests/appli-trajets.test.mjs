@@ -1,18 +1,9 @@
 // Dans un vrai navigateur (Chromium ou WebKit, voir tests/aide.mjs) : calcul de trajet, heure limite de retour, navettes, « Ma journée ».
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, openApp, page, preparer, pret, server } from './aide.mjs';
 
-let server, browser, page;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-  ({ page } = await openApp(browser, server.url));
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer({ avecPage: true });
 
 test('trajet : durée cohérente avec le détail des étapes, et pistes du bon niveau', async () => {
   const r = await page.evaluate(async () => {

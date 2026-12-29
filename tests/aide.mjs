@@ -1,4 +1,5 @@
 // Outils communs aux tests : petit serveur web local et page de l'appli prête à l'emploi.
+import { after, before } from 'node:test';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, dirname } from 'node:path';
@@ -200,3 +201,25 @@ export async function loadConstants() {
 }
 
 export const readJSON = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8'));
+
+// Serveur, navigateur et page partagés par tous les tests d'un fichier (chaque fichier tourne dans son propre processus).
+// Un fichier de tests appelle preparer() une fois, puis importe browser, server… : ils sont remplis avant le premier test.
+export let server, browser, page, errors;
+/**
+ * avecPage : ouvre aussi une page de l'appli, gardée d'un test à l'autre (page et errors) ; options : celles d'openApp.
+ * ensuite : préparation propre au fichier, une fois tout ouvert (un « before » à part démarrerait trop tôt).
+ */
+export function preparer({ avecPage = false, options = {}, ensuite = async () => {} } = {}) {
+  before(async () => {
+    server = await serve();
+    browser = await lancerNavigateur();
+    if (avecPage) ({ page, errors } = await openApp(browser, server.url, options));
+    await ensuite();
+  });
+  after(async () => {
+    await browser?.close();
+    server?.close();
+  });
+}
+/** Nouvelle page de l'appli, sans service worker : la page peut servir elle-même des requêtes (page.route) */
+export const ouvrir = opt => openApp(browser, server.url, { serviceWorkers: 'block', ...opt });

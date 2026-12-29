@@ -1,17 +1,9 @@
 // Vue 3D, avec de vrais appuis : fiche sous le doigt, sommets, survol d'un itinéraire.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { browser, openApp, preparer, server } from './aide.mjs';
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer();
 const ouvrir = async p => {
   await p.click('[data-v=vMap]');
   await p.click('#b3d');

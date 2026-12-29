@@ -116,7 +116,7 @@ export async function afficherCarnet() {
 /** @type {string[]} */
 export let BADGES_OBTENUS = [];
 /** Texte à partager. @type {(() => string) | null} */
-export let BILAN_SEJOUR = null;
+let BILAN_SEJOUR = null;
 /** @type {(d: string) => boolean} */
 const aUneTrace = d => lireBrut('tvi3.trk.' + d) !== null;
 document.addEventListener('click', e => {

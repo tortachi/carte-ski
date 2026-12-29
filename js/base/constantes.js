@@ -64,7 +64,7 @@ export const SECURITE = {
 /** @type {Record<string, string>} */
 export const CSS_COULEUR = { v: 'var(--v)', b: 'var(--b)', r: 'var(--r)', n: '#111', f: 'var(--nat)', h: 'var(--h)' };
 /** @type {Record<string, number>} */
-export const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 3, h: 4 };
+const RANG_COULEUR = { v: 0, b: 1, r: 2, n: 3, f: 3, h: 4 };
 // niveau exigé pour emprunter une piste : les naturides comptent comme des noires ; le hors-piste (4) n'est jamais
 // proposé par le calcul de trajet (niveau 3 au plus)
 /** @type {(p: { c: string, nat?: unknown }) => number} */

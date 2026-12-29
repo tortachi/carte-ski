@@ -1,17 +1,9 @@
 // Rendez-vous à deux, avec deux téléphones : l'un fixe le lieu et l'heure, l'autre ouvre le lien reçu.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, openApp, preparer, pret, server } from './aide.mjs';
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer();
 // le partage de l'iPhone, qui garde ce qu'on lui donne
 const espionnerPartage = p =>
   p.evaluate(() =>

@@ -105,7 +105,7 @@ export async function exporterSauvegarde() {
   sauvegardeFaite();
 }
 // Partage direct, sans téléchargement : messagerie, e-mail, Fichiers, iCloud Drive…
-export async function partagerSauvegarde() {
+async function partagerSauvegarde() {
   ecrireTrace();
   const { f } = fichierSauvegarde();
   if (!peutPartager(f)) {

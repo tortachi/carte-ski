@@ -122,7 +122,7 @@ export function raisonSecteur(S, w) {
   return r.length ? r.join(' · ') : 'temps sans contrainte : on varie les secteurs';
 }
 /** @returns {Record<string, JourPlanning>} */
-export function preparerPlanning() {
+function preparerPlanning() {
   const days = joursSejour(),
     manual = objet(lire('tvi3.plan', {}));
   /** @type {Record<string, JourPlanning>} */
