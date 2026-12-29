@@ -335,3 +335,44 @@ test('trajet du soir : « sansPiste » écarte toutes les pistes (dameuses), mê
   assert.deepEqual(r, { normal: true, soir: false });
   assert.deepEqual(errors, []);
 });
+
+test('navettes du soir : vrais horaires, semaine et week-end, après minuit et dernier départ', async () => {
+  const soir = async (date, de, a) => {
+    const { page: p, errors } = await openApp(browser, server.url, { date: `2027-03-${date}:00+01:00` });
+    const r = await p.evaluate(
+      async ([x, y]) => {
+        const net = e => e.textContent.replace(/\s+/g, ' ').trim();
+        afficherEcran('vToday');
+        $('#rFrom').value = x;
+        $('#rTo').value = y;
+        await calculerTrajet();
+        const propose = net($('#rOut')).slice(0, 60);
+        if (!$('#rSoir')) return { propose };
+        await calculerTrajet({ soir: true });
+        const etapes = [...document.querySelectorAll('#rOut .steps li')];
+        // la durée d'une étape garde sa place, même avec un long texte
+        const deborde = etapes.some(l => l.lastElementChild.scrollWidth > l.lastElementChild.clientWidth + 1);
+        return { propose, deborde, etapes: etapes.map(net) };
+      },
+      [de, a]
+    );
+    await p.close();
+    assert.deepEqual(errors, []);
+    return r;
+  };
+  const [semaine, weekend, nuit, continu, fini] = await Promise.all([
+    soir('16T22:10', 'v:lavachet', 'v:claret'),
+    soir('20T22:10', 'v:lavachet', 'v:claret'),
+    soir('17T00:30', 'v:claret', 'v:1800'), // nuit du mardi au mercredi
+    soir('16T19:50', 'v:claret', 'v:lac'), // service continu : pas d'heure inventée
+    soir('17T03:10', 'v:val', 'v:daille')
+  ]);
+  assert.match(semaine.etapes.join(), /Le Lavachet → Val Claret \(via Tignes Le Lac\), départ 22:15/);
+  assert.equal(semaine.deborde, false);
+  assert.match(weekend.etapes.join(), /départ 22:30/);
+  assert.match(nuit.propose, /^Partir maintenant/);
+  assert.equal(nuit.etapes.length, 2);
+  assert.match(nuit.etapes[1], /Tignes Le Lac → Tignes 1800, départ 02:00 \(le dernier de la nuit\)/);
+  assert.doesNotMatch(continu.etapes.join(), /départ/);
+  assert.match(fini.propose, /^Cette nuit : l’appli ne connaît plus de navette/);
+});

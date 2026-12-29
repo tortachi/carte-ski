@@ -3,6 +3,8 @@
  * Navettes et train violet : arrêts, tracés, et raison pour laquelle aucun trajet n'existe (raisonSansTrajet).
  */
 import { OUVERTURE } from '../base/constantes.js';
+import { NAVETTES_NUIT, NUIT_VALABLE } from '../base/navettes-nuit.js';
+import { ajouterJours, jourDe } from '../base/temps.js';
 import { REGLAGES, remonteeParNom } from '../etat.js';
 import { dijkstra } from './calcul.js';
 const NIVEAU_PLURIEL = ['', 'bleues', 'rouges', 'noires'],
@@ -181,4 +183,23 @@ export function nomArret(G, n) {
     if (i >= 0 && G.lift[i] && G.lift[i][0] === n) return v;
   }
   return '';
+}
+// Horaires du soir (js/base/navettes-nuit.js) pour un départ à m minutes, rangés par arête du réseau. Au-delà de
+// 24 h (m ≥ 1440), c'est encore le service de la veille. null hors des dates connues.
+/** @type {(G: Reseau, m: number) => import('../logique/itineraire.js').NavettesNuit | null} */
+export function horairesNuit(G, m) {
+  const jour = m >= 1440 ? ajouterJours(jourDe(), -1) : jourDe();
+  if (jour < NUIT_VALABLE.du || jour > NUIT_VALABLE.au) return null;
+  const weekend = [0, 6].includes(new Date(jour + 'T12:00:00Z').getUTCDay()),
+    /** @type {import('../logique/itineraire.js').NavettesNuit} */
+    nuit = new Map(),
+    noeud = (/** @type {string} */ n) => G.lift[remonteeParNom(n)]?.[0] ?? -1;
+  for (const l of NAVETTES_NUIT) {
+    const u = noeud(l.de),
+      v = noeud(l.a),
+      departs = (weekend && l.weekend) || l.semaine;
+    if (u < 0 || v < 0) continue;
+    for (let j = G.off[u]; j < G.off[u + 1]; j++) if (G.ty[j] === 4 && G.to[j] === v) nuit.set(j, { ...l, departs });
+  }
+  return nuit;
 }
