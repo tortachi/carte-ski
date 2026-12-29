@@ -61,12 +61,12 @@ test('suivi GPS : l’enregistrement reprend tout seul si Safari recharge l’ap
   await reload();
   let s = await p.evaluate(() => ({
     rec: ENREGISTREMENT,
-    btn: $('#trkMap').getAttribute('aria-pressed'),
-    toast: $('#toast')?.textContent
+    btn: $('#trkMap').getAttribute('aria-pressed')
   }));
   assert.equal(s.rec, true, 'enregistrement repris');
   assert.equal(s.btn, 'true');
-  assert.match(s.toast, /repris/);
+  // le message suit la demande de garder l'écran allumé, qui prend un instant
+  await p.waitForFunction(() => /repris/.test($('#toast')?.textContent || ''), null, { timeout: 5000 });
   // arrêté volontairement : pas de reprise
   await p.evaluate(() => arreterEnregistrement());
   await reload();

@@ -137,6 +137,10 @@ Si Playwright ne trouve pas le navigateur de test (« Navigateur de test … abs
 `npx playwright install chromium`, ou indiquer un navigateur déjà installé :
 `PW_NAVIGATEUR_CHEMIN=/chemin/vers/chrome-headless-shell npm run test:court`.
 
+Sur GitHub, `tools/navigateur-ci.sh` installe le navigateur et garde ses paquets système d'une exécution à l'autre : le
+serveur Ubuntu, parfois très lent, bloquait les publications. Si « Navigateur de test » échoue quand même, ce n'est pas le
+code : relancer une fois avec « Re-run failed jobs ».
+
 ## Contrôle du site en ligne
 
 `npm run controle-site` vérifie ce que les téléphones reçoivent vraiment de GitHub Pages : même version que le
