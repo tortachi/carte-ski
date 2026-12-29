@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Résumé du séjour en image à partager, et données datées (âge de la météo et des calculs).
  */
@@ -26,13 +27,15 @@ async function dessinerResume() {
   cv.width = W;
   cv.height = H;
   const c = cv.getContext('2d');
-  const F = (w, s, f) => `${w} ${s}px ${f === 'c' ? '"Barlow Condensed"' : 'Barlow'},sans-serif`;
+  const F = (/** @type {number} */ w, /** @type {number} */ s, /** @type {string} */ f = '') =>
+    `${w} ${s}px ${f === 'c' ? '"Barlow Condensed"' : 'Barlow'},sans-serif`;
   // fond et en-tête
   c.fillStyle = '#f3f6f8';
   c.fillRect(0, 0, W, H);
   c.fillStyle = '#0e4a5c';
   c.fillRect(0, 0, W, 190);
-  const dl = d => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
+  const dl = (/** @type {string} */ d) =>
+    new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
   c.fillStyle = '#fff';
   c.font = F(700, 64, 'c');
   c.fillText("Tignes – Val d'Isère", 56, 92);
@@ -44,8 +47,9 @@ async function dessinerResume() {
   let dz = 0,
     dist = 0,
     vmax = 0;
-  const uniq = new Set(),
-    per = [];
+  const uniq = new Set();
+  /** Dénivelé par jour. @type {[jour: string, metres: number][]} */
+  const per = [];
   ks.forEach(d => {
     const D = days[d];
     const d1 = Math.max(
@@ -94,7 +98,7 @@ async function dessinerResume() {
     by0 = 1e9,
     bx1 = -1e9,
     by1 = -1e9;
-  const grow = (x, y) => {
+  const grow = (/** @type {number} */ x, /** @type {number} */ y) => {
     bx0 = Math.min(bx0, x);
     by0 = Math.min(by0, y);
     bx1 = Math.max(bx1, x);
@@ -103,7 +107,7 @@ async function dessinerResume() {
   trks.forEach(a => a.forEach(p => grow(p[1], p[2])));
   PISTES.forEach(p => {
     if (allDone.has(p.id))
-      p.s.forEach(s => {
+      p.s.forEach((/** @type {number[]} */ s) => {
         for (let i = 0; i < s.length; i += 2) grow(s[i], s[i + 1]);
       });
   });
@@ -121,12 +125,13 @@ async function dessinerResume() {
   const sc = Math.min((mw - 40) / (bx1 - bx0), (mh - 40) / (by1 - by0)),
     ox = mx + (mw - (bx1 - bx0) * sc) / 2,
     oy = my + (mh - (by1 - by0) * sc) / 2;
+  /** @type {(x: number, y: number) => [number, number]} */
   const P = (x, y) => [ox + (x - bx0) * sc, oy + (y - by0) * sc];
   c.save();
   rectangleArrondi(c, mx, my, mw, mh, 24);
   c.clip();
   c.lineCap = c.lineJoin = 'round';
-  const line = s => {
+  const line = (/** @type {number[]} */ s) => {
     c.beginPath();
     for (let i = 0; i < s.length; i += 2) {
       const [x, y] = P(s[i], s[i + 1]);
@@ -223,6 +228,7 @@ async function dessinerResume() {
   c.textAlign = 'left';
   return cv;
 }
+/** @type {(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => void} */
 function rectangleArrondi(c, x, y, w, h, r) {
   c.beginPath();
   c.moveTo(x + r, y);
@@ -232,6 +238,7 @@ function rectangleArrondi(c, x, y, w, h, r) {
   c.arcTo(x, y, x + w, y, r);
   c.closePath();
 }
+/** @type {(btn?: any) => Promise<void>} */
 export async function partagerResume(btn) {
   const t0 = btn && btn.textContent;
   if (btn) {

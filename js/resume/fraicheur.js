@@ -1,9 +1,11 @@
+// @ts-check
 /* ================= Données périmées : on garde, on date, on prévient ================= */
 import { EN_LIGNE_HTTPS, html } from '../base/outils.js';
 import { aujourdhui, FUSEAU, jourDe, minutesMaintenant, secondesDe } from '../base/temps.js';
 import { METEO, telechargerMeteo, valeurMeteo } from '../meteo/meteo.js';
 // Toute donnée téléchargée (météo aujourd'hui, état des pistes peut-être un jour) reste affichée
 // même sans réseau ; on indique simplement de quand elle date et, au-delà d'un seuil, qu'elle est peut-être dépassée.
+/** @type {(t: number) => string} */
 function texteAge(t) {
   const m = Math.round((Date.now() - t) / 60000);
   if (m < 1) return "à l'instant";
@@ -12,6 +14,7 @@ function texteAge(t) {
   return `il y a ${Math.round(m / 1440)} j`;
 }
 // « de 16 h 35 » le jour même, « du vendredi 11 à 17 h 05 » sinon
+/** @type {(t: number) => string} */
 function texteQuand(t) {
   const s = secondesDe(t),
     hm = String(Math.floor(s / 3600)).padStart(2, '0') + ' h ' + String(Math.floor(s / 60) % 60).padStart(2, '0');
@@ -23,10 +26,12 @@ function texteQuand(t) {
         hm;
 }
 // « Prévision de 16 h 35 (il y a 18 min) », en texte simple ; au-delà de okMin minutes, signalée comme dépassée
+/** okMin : âge normal au plus, en minutes ; src : début de la phrase. @type {(t: number, okMin: number, src: string) => string} */
 export function texteFraicheur(t, okMin, src) {
   const old = (Date.now() - t) / 60000 > okMin;
   return `${old ? '⚠ ' : ''}${src} ${texteQuand(t)} (${texteAge(t)})${old ? (navigator.onLine ? ' : peut-être dépassée, touchez Actualiser' : ' : peut-être dépassée, pas de réseau pour la mettre à jour') : ''}`;
 }
+/** @type {(t: number, okMin: number, src: string) => string} */
 export function ligneFraicheur(t, okMin, src) {
   const old = (Date.now() - t) / 60000 > okMin;
   return html`<p class="small fresh${old ? ' old' : ''}">${texteFraicheur(t, okMin, src)}</p>`;

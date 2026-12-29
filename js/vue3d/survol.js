@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Vue 3D — Survol de l'itinéraire : la caméra suit le trajet calculé.
  * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
@@ -8,6 +9,7 @@ import { $, avertir } from '../base/outils.js';
 import { fermerFiche } from '../carte/panneau.js';
 import { TRAJET, VUE_TRAJET } from '../trajet/trace.js';
 import { texteVitesseSurvol, VITESSE_SURVOL } from './commun.js';
+/** @type {(V: import('./commun.js').Morceaux) => void} */
 export function installerSurvol(V) {
   const { T, cam, ctl, cv, draw3, hAt, on, panoOff, sc, select } = V;
   Object.assign(V, { flyStart, flyStop });
@@ -19,8 +21,9 @@ export function installerSurvol(V) {
   // points de l'itinéraire, étape par étape, et « temps » de survol cumulé : une remontée, une navette ou le
   // passage d'une étape à l'autre vont trois fois plus vite qu'une piste (on vient voir les descentes)
   function flyPath() {
-    const st = TRAJET && VUE_TRAJET ? VUE_TRAJET.steps : [],
-      P = [];
+    const st = TRAJET && VUE_TRAJET ? VUE_TRAJET.steps : [];
+    /** @type {[x: number, z: number, etape: number][]} */
+    const P = [];
     st.forEach((s, i) => {
       if (!s.pts || s.pts.length < 4) return;
       for (let j = 0; j < s.pts.length; j += 2) P.push([s.pts[j], s.pts[j + 1], i]);
@@ -33,6 +36,7 @@ export function installerSurvol(V) {
     }
     return { P, W, tot: W[W.length - 1], st };
   }
+  /** @type {(F: NonNullable<ReturnType<typeof flyPath>>, w: number) => { x: number, z: number, i: number }} */
   function flyAt(F, w) {
     const { P, W } = F;
     let a = 0,
@@ -49,6 +53,7 @@ export function installerSurvol(V) {
       i: f < 0.5 ? P[a][2] : P[b][2]
     };
   }
+  /** @type {(F: NonNullable<ReturnType<typeof flyPath>>, i: number) => string} */
   const flyLbl = (F, i) => {
     const s = F.st[i],
       n = s.lab.replace(/^\d+\.\s*/, '');
@@ -87,6 +92,7 @@ export function installerSurvol(V) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return flyEnd();
     V.FLY.raf = requestAnimationFrame(flyTick);
   }
+  /** @type {(now: number) => void} */
   function flyTick(now) {
     if (!V.FLY) return;
     const { F } = V.FLY,
@@ -135,7 +141,7 @@ export function installerSurvol(V) {
       z0 = 1e9,
       x1 = -1e9,
       z1 = -1e9;
-    F.P.forEach(([x, z]) => {
+    F.P.forEach((/** @type {number[]} */ [x, z]) => {
       x0 = Math.min(x0, x);
       x1 = Math.max(x1, x);
       z0 = Math.min(z0, z);
@@ -151,7 +157,7 @@ export function installerSurvol(V) {
       st = performance.now();
     $('#flyTxt').textContent = 'Tout l’itinéraire';
     $('#flyP').style.width = '100%';
-    const step = now => {
+    const step = (/** @type {number} */ now) => {
       if (!V.FLY) return;
       const f = Math.min(1, (now - st) / 1500),
         e = f * f * (3 - 2 * f);

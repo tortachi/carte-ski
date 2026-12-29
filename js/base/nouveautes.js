@@ -31,7 +31,8 @@ export const NOUVEAUTES = [
       'Carte : le lieu choisi est entouré en orange.',
       'Trace GPS : « Écran noir » économise la batterie et ignore les appuis dans la poche. Maintenez le bouton pour rallumer, ou SOS.',
       'Écran noir : si le téléphone recharge l’appli dans la poche, la trace reprend et l’écran reste noir.',
-      'Batterie : le suivi GPS, la trace, le guidage et l’alerte de retour demandent moins de travail au téléphone.'
+      'Batterie : le suivi GPS, la trace, le guidage et l’alerte de retour demandent moins de travail au téléphone.',
+      '3D : la piste touchée est de nouveau surlignée en orange sur le relief.'
     ]
   },
   {

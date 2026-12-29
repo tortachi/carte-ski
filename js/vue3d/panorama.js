@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Vue 3D — Panorama « Quel est ce sommet ? » : la caméra se place au point touché et nomme les sommets.
  * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
@@ -7,6 +8,7 @@ import { projeter } from '../base/constantes.js';
 import { $ } from '../base/outils.js';
 import { EXAGERATION, orientationTexte, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { POINTS } from '../etat.js';
+/** @type {(V: import('./commun.js').Morceaux) => void} */
 export function installerPanorama(V) {
   const { LB, T, cam, ctl, cv, draw3, hAt, on } = V;
   Object.assign(V, { pano, panoOff, panoSet });
@@ -33,9 +35,10 @@ export function installerPanorama(V) {
     $('#panoTxt').textContent = `${V.PANO.lbl} · regard vers ${orientationTexte(deg)} (${Math.round(deg)}°)`;
     draw3();
   }
+  /** @type {(x: number, y: number, lbl: string) => void} */
   function pano(x, y, lbl) {
     if (V.FLY) V.flyStop(); // sinon le survol et le panorama se disputent la caméra
-    if (V.PANO) V.PANO.lb.forEach(l => l.el.remove()); // déjà ouvert : enlever les noms affichés
+    if (V.PANO) V.PANO.lb.forEach((/** @type {any} */ l) => l.el.remove()); // déjà ouvert : enlever les noms affichés
     const z0 = hAt(x, y);
     V.PANO = {
       eye: new T.Vector3(x, z0 + 0.25 + (3 * EXAGERATION) / 10, y),
@@ -92,13 +95,13 @@ export function installerPanorama(V) {
       })
       .filter(Boolean)
       .sort((a, b) => a.d - b.d);
-    LB.forEach(l => (l.el.style.display = 'none'));
+    LB.forEach((/** @type {any} */ l) => (l.el.style.display = 'none'));
     $('#panobar').classList.add('on');
     panoSet();
   }
   function panoOff() {
     if (!V.PANO) return;
-    V.PANO.lb.forEach(l => l.el.remove());
+    V.PANO.lb.forEach((/** @type {any} */ l) => l.el.remove());
     V.PANO = null;
     ctl.enabled = true;
     cam.fov = 45;
@@ -110,19 +113,22 @@ export function installerPanorama(V) {
     window.removeEventListener('deviceorientation', V.onOri);
     draw3();
   }
+  /** Doigt et regard au début du geste. @type {{ x: number, y: number, yaw: number, pit: number } | null} */
   let pd = null;
-  on(cv, 'pointerdown', e => {
+  on(cv, 'pointerdown', (/** @type {PointerEvent} */ e) => {
     if (V.PANO) {
       pd = { x: e.clientX, y: e.clientY, yaw: V.PANO.yaw, pit: V.PANO.pit };
       cv.setPointerCapture(e.pointerId);
     }
   });
-  on(cv, 'pointermove', e => {
+  on(cv, 'pointermove', (/** @type {PointerEvent} */ e) => {
     if (V.PANO && pd) {
       V.PANO.yaw = pd.yaw - (e.clientX - pd.x) * 0.004;
       V.PANO.pit = Math.max(-0.5, Math.min(0.5, pd.pit + (e.clientY - pd.y) * 0.003));
       panoSet();
     }
   });
-  on(cv, 'pointerup', () => (pd = null));
+  on(cv, 'pointerup', () => {
+    pd = null;
+  });
 }

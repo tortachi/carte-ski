@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Plan schématique (bouton « Plan » de la carte) : ouverture et fermeture, zoom (boutons et pincement),
  * déplacement (défilement natif), étiquettes qui restent lisibles, toucher = fiche, position GPS.
@@ -18,13 +19,15 @@ import { chargerFondSchema } from './fond-schema.js';
 const vue = $('#vsch'),
   zone = $('#schScroll'),
   svg = /** @type {SVGSVGElement} */ ($('#schSvg'));
-let dessin = null,
-  k = 1; // pixels d'écran par unité du schéma
+/** @type {ReturnType<typeof dessinerSchema> | null} */
+let dessin = null;
+let k = 1; // pixels d'écran par unité du schéma
 const FILTRES = ['v', 'b', 'r', 'n', 'f', 'h', 'l', 'pied', 'fond'];
 const kMin = () => Math.min(zone.clientWidth / dessin.cadre.l, zone.clientHeight / dessin.cadre.h),
   K_MAX = 4;
 
 // taille du dessin pour le zoom k, en gardant sous le point (px, py) de la zone le même endroit du schéma
+/** @type {(nk: number, px?: number, py?: number) => void} */
 function zoomer(nk, px = zone.clientWidth / 2, py = zone.clientHeight / 2) {
   // le dessin n'existe pas encore pendant son premier chargement : les boutons + et − ne font rien alors
   if (!dessin) return;
@@ -63,6 +66,7 @@ function appliquerFiltres() {
     e.el.classList.toggle('cache', !!f && !filtres[f]);
   }
 }
+/** @type {() => void} */
 function dessinerPosition() {
   const g = svg.querySelector('#schMoi');
   if (!g) return;
@@ -107,10 +111,13 @@ const schemaOuvert = () => vue.classList.contains('on');
 // Gestes sur le plan : un doigt déplace (défilement fait ici, pas par le navigateur), deux doigts pincent pour
 // zoomer. Le navigateur ne prend rien pour lui (touch-action: none, css/schema.css) : sinon il annulait le pincement
 // dès qu'il défilait. À la fin du pincement, vrai zoom (net) ; pendant le geste, simple mise à l'échelle CSS.
+/** Position actuelle et de départ de chaque doigt. @type {Map<number, { x: number, y: number, x0: number, y0: number }>} */
 const doigts = new Map();
-let pince = null,
-  pan = null, // défilement au doigt en attente d'affichage
-  rafPan = 0,
+/** Écart de départ, milieu et agrandissement du pincement. @type {{ d0: number, m: number[], s?: number } | null} */
+let pince = null;
+/** Défilement au doigt en attente d'affichage. @type {{ dx: number, dy: number } | null} */
+let pan = null;
+let rafPan = 0,
   glisse = false;
 function appliquerPan() {
   rafPan = 0;
@@ -119,11 +126,11 @@ function appliquerPan() {
   zone.scrollTop -= pan.dy;
   pan = null;
 } // le doigt a bougé : ce n'est pas un toucher (pas de fiche à l'arrivée)
-zone.addEventListener('pointerdown', e => {
+zone.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
   doigts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
   if (doigts.size === 1) glisse = false;
 });
-zone.addEventListener('pointermove', e => {
+zone.addEventListener('pointermove', (/** @type {PointerEvent} */ e) => {
   const d = doigts.get(e.pointerId);
   if (!d || !dessin) return;
   const dx = e.clientX - d.x,
@@ -147,6 +154,7 @@ zone.addEventListener('pointermove', e => {
   svg.style.transform = `scale(${pince.s})`;
   glisse = true;
 });
+/** @type {(e: PointerEvent) => void} */
 const fin = e => {
   doigts.delete(e.pointerId);
   if (pince && doigts.size < 2) {

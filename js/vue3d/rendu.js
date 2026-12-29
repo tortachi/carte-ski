@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Vue 3D — Caméra à manipuler au doigt (OrbitControls), dessin d'une image (draw3), taille de la toile.
  * Appelé une fois par monter3d (vue-3d.js) à l'ouverture : V contient ce que les morceaux précédents ont créé
@@ -7,6 +8,7 @@ import { carteSvg, chevauche } from '../base/outils.js';
 import { ecrire } from '../base/stockage.js';
 import { filtres, VUE_3D } from '../etat.js';
 import { camera3dGardee, CLE_QUALITE_3D, message3d } from './commun.js';
+/** @type {(V: import('./commun.js').Morceaux) => void} */
 export function installerRendu(V) {
   const { LB, R, T, cam, cv, hAt, on, paint, sc } = V;
   Object.assign(V, { draw3, size });
@@ -24,6 +26,7 @@ export function installerRendu(V) {
   ctl.update();
   const v = new T.Vector3();
   V.qd = 0;
+  /** @type {(el: HTMLElement, visible: boolean, x: number, y: number) => void} */
   const placer = (el, visible, x, y) => {
     el.style.display = visible ? '' : 'none';
     if (!visible) return;
@@ -37,10 +40,11 @@ export function installerRendu(V) {
       R.render(sc, cam);
       const w = cv.clientWidth,
         h = cv.clientHeight;
+      /** @type {number[][]} */
       const placed = [];
       const lbp = VUE_3D && VUE_3D.lbP && VUE_3D.lbP();
       if (lbp) {
-        lbp.forEach(l => {
+        lbp.forEach((/** @type {any} */ l) => {
           v.copy(l.v).project(cam);
           let ok = v.z < 1 && Math.abs(v.x) < 1.05 && v.y < 1.05 && v.y > -1;
           const sx = ((v.x + 1) / 2) * w,
@@ -55,7 +59,7 @@ export function installerRendu(V) {
         });
         return;
       }
-      LB.forEach(l => {
+      LB.forEach((/** @type {any} */ l) => {
         v.copy(l.v).project(cam);
         const d = cam.position.distanceTo(l.v);
         const isP = l.c === 'poi3';
@@ -89,7 +93,7 @@ export function installerRendu(V) {
   ctl.addEventListener('change', draw3);
   const ro = new ResizeObserver(size);
   ro.observe(cv);
-  on(cv, 'webglcontextlost', e => {
+  on(cv, 'webglcontextlost', (/** @type {Event} */ e) => {
     e.preventDefault();
     ecrire(CLE_QUALITE_3D, 'low'); // mémoire graphique saturée : 3D plus légère à la prochaine ouverture
     message3d('3D en pause : revenez dans quelques secondes');

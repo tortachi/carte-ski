@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * Vue 3D du domaine avec three.js (relief.png comme carte d'altitude, fond IGN plaqué dessus) : ouverture,
  * fermeture et boutons. La scène elle-même est montée par monter3d, morceau par morceau (scene.js, calques.js,
@@ -91,9 +92,11 @@ export function fermer3d() {
   fermerFiche();
   $('#v3d').classList.remove('on');
 }
+/** T : three.js ; H : altitudes ; img : fond. @type {(T: any, H: Uint16Array, img: HTMLImageElement) => void} */
 export function monter3d(T, H, img) {
   // la 3D est montée morceau par morceau (un fichier chacun dans js/vue3d/) : chacun range dans V ce dont
   // les suivants ont besoin (scène, caméra, fonctions…)
+  /** @type {import('./commun.js').Morceaux} */
   const V = { T, H, img };
   installerScene(V);
   installerCalques(V);
@@ -131,11 +134,11 @@ export function monter3d(T, H, img) {
     img,
     paint,
     size,
-    setImg(i) {
+    setImg(/** @type {HTMLImageElement} */ i) {
       this.img = i;
       paint();
     },
-    me(x, y) {
+    me(/** @type {number} */ x, /** @type {number} */ y) {
       meM.position.set(x, hAt(x, y) + 6, y);
       meM.visible = true;
       draw3();
@@ -165,7 +168,7 @@ export function monter3d(T, H, img) {
       ro.disconnect();
       if (V.qd) cancelAnimationFrame(V.qd);
       ctl.dispose();
-      sc.traverse(o => {
+      sc.traverse((/** @type {any} */ o) => {
         if (o.geometry) o.geometry.dispose();
         if (o.material) o.material.dispose();
       });

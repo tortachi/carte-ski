@@ -122,3 +122,32 @@ test('3D : chaque village et chaque sommet n’est nommé qu’une fois', async 
   await p.close();
   assert.deepEqual(errors, []);
 });
+
+test('3D : la piste touchée est surlignée en orange sur le relief', async () => {
+  const { page: p, errors } = await openApp(browser, server.url);
+  await ouvrir(p);
+  // traits orange larges dessinés sur le fond général quand on choisit cet élément
+  const traits = await p.evaluate(() => {
+    const piste = PISTES.find(x => x.n && x.c === 'b').id,
+      proto = CanvasRenderingContext2D.prototype,
+      stroke = proto.stroke;
+    let n = 0;
+    proto.stroke = function () {
+      if (this.strokeStyle === '#ff8a00') n++;
+      return stroke.call(this);
+    };
+    const compter = s => {
+      n = 0;
+      VUE_3D.select(s);
+      return n;
+    };
+    const r = { piste: compter({ id: piste }), rien: compter(null) };
+    proto.stroke = stroke;
+    return r;
+  });
+  assert.ok(traits.piste > 0, 'aucun trait orange');
+  assert.equal(traits.rien, 0);
+  await p.click('#x3d');
+  await p.close();
+  assert.deepEqual(errors, []);
+});

@@ -1,15 +1,25 @@
+// @ts-check
 /*
  * Vue 3D : réglages et petites fonctions communes à ses morceaux (js/vue3d/).
  */
 import { $ } from '../base/outils.js';
 import { TRAJET, VUE_TRAJET } from '../trajet/trace.js';
-export let fond3d = null,
-  chargement3d = null, // chargement en cours : un deuxième appui sur « 3D » attend le même chargement
-  camera3dGardee = null; // position de la caméra gardée entre deux ouvertures
+/** @type {'plan' | 'ortho' | null} */
+export let fond3d = null;
+/** Chargement en cours : un deuxième appui sur « 3D » attend le même. @type {Promise<void> | null} */
+export let chargement3d = null;
+/** Cible et place de la caméra, gardées entre deux ouvertures. @type {{ t: number[], c: number[] } | null} */
+export let camera3dGardee = null;
+/**
+ * Ce que se partagent les morceaux de la 3D (scène, caméra, fonctions…), rempli peu à peu par monter3d (vue-3d.js).
+ * Sans détail : three.js est fourni sans ses types.
+ * @typedef {any} Morceaux
+ */
 /* Qualité de la 3D sur téléphone : si l'appli s'est arrêtée net avec la 3D ouverte (mémoire saturée,
  * Safari recharge la page), CLE_3D_OUVERTE est resté posé : la 3D passe alors en version légère pour de bon. */
 export const CLE_QUALITE_3D = 'tvi3.q3',
   CLE_3D_OUVERTE = 'tvi3.q3run';
+/** @type {(t: string) => void} */
 export const message3d = t => {
   const m = $('#msg3d');
   m.textContent = t || '';
@@ -37,7 +47,11 @@ export const texteVitesseSurvol = () => {
 };
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)
+/** @type {(v: 'plan' | 'ortho') => void} */
 export const changerFond3d = v => (fond3d = v);
+/** @type {(v: Promise<void> | null) => void} */
 export const changerChargement3d = v => (chargement3d = v);
+/** @type {(v: { t: number[], c: number[] }) => void} */
 export const changerCamera3dGardee = v => (camera3dGardee = v);
+/** @type {(v: number) => void} */
 export const changerVITESSE_SURVOL = v => (VITESSE_SURVOL = v);
