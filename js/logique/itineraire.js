@@ -112,7 +112,7 @@ export function heureFermeture(l, ST, finPubliee = -1, mode = 'ski') {
  * @param {number[]} dst nœuds d'arrivée
  * @param {number} dep heure de départ, en minutes depuis minuit
  * @param {number} maxr rang de piste le plus difficile permis (voir rangPiste)
- * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, vent?: { des: number, exposees: Uint8Array } }} [opt]
+ * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, vent?: { des: number, exposees: Uint8Array } }} [opt] sansPiste : le soir, pistes fermées (dameuses)
  * @returns {any} Trajet, ou null sans trajet ; avec opt.full, les durées vers chaque nœud (Float64Array)
  */
 export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ouv }, src, dst, dep, maxr, opt = {}) {
@@ -179,7 +179,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
       let c;
       if (t === 0 || t === 5) {
         const p = PI[r];
-        if (!ski || rangPiste(p) > maxr) continue;
+        if (!ski || opt.sansPiste || rangPiste(p) > maxr) continue;
         c = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       } else if (t === 1 || t === 3) {
         const l = LI[r];

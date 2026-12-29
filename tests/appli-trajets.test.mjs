@@ -287,3 +287,51 @@ test('le soir : le trajet de demain matin ignore les fermetures de ce soir', asy
   await p.close();
   assert.deepEqual(errs, []);
 });
+
+test('après la fermeture : le trajet du soir même en navette et train est proposé avant celui de demain', async () => {
+  const soiree = async heure => {
+    const { page: p, errors } = await openApp(browser, server.url, { date: `2027-03-16T${heure}:00+01:00` });
+    const r = await p.evaluate(async () => {
+      const lire = () => $('#rOut').textContent.replace(/\s+/g, ' ');
+      afficherEcran('vToday');
+      $('#rFrom').value = 'v:lac';
+      $('#rTo').value = 'v:val';
+      await calculerTrajet();
+      const premier = lire();
+      const b = $('#rSoir');
+      if (!b) return { premier };
+      b.click();
+      for (let i = 0; i < 100 && ($('#rSoir') || !$('#rOut .res')); i++) await new Promise(f => setTimeout(f, 20));
+      return { premier, soir: lire(), pistes: dernierTrajet.S.ski, remontees: dernierTrajet.S.lifts };
+    });
+    await p.close();
+    assert.deepEqual(errors, []);
+    return r;
+  };
+  const [ouvert, ferme, nuit] = await Promise.all(['15:00', '17:30', '20:00'].map(soiree));
+  assert.doesNotMatch(ouvert.premier, /ce soir/i);
+  assert.match(ferme.premier, /^ ?Partir ce soir : .*demain matin/);
+  assert.match(ferme.soir, /Train violet.*départ 18:30/);
+  assert.doesNotMatch(ferme.soir, /demain/);
+  assert.equal(ferme.remontees, 0);
+  assert.match(nuit.premier, /ne connaît plus de navette/);
+  assert.equal(nuit.soir, undefined);
+});
+
+test('trajet du soir : « sansPiste » écarte toutes les pistes (dameuses), même en descente', async () => {
+  const { page: p, errors } = await openApp(browser, server.url, { date: '2027-03-16T18:00:00+01:00' });
+  const r = await p.evaluate(async () => {
+    const G = await reseau();
+    // une portion de piste : du nœud u vers son voisin
+    const u = G.off.findIndex((_, n) => n < G.N && G.ty[G.off[n]] === 0 && G.off[n + 1] > G.off[n]),
+      v = G.to[G.off[u]];
+    const pistes = sansPiste => {
+      const R = dijkstra(G, [u], [v], 1080, 3, { noBus: false, sansPiste });
+      return !!R && R.path.some(j => G.ty[j] === 0 || G.ty[j] === 5);
+    };
+    return { normal: pistes(false), soir: pistes(true) };
+  });
+  await p.close();
+  assert.deepEqual(r, { normal: true, soir: false });
+  assert.deepEqual(errors, []);
+});
