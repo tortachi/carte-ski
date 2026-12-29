@@ -103,3 +103,42 @@ test('sauvegarde : deux semaines de traces GPS bien remplies se restaurent sur u
   await p.close();
   assert.deepEqual(errors, []);
 });
+
+test('stockage refusé par le navigateur : l’appli démarre et prévient que rien ne s’enregistre', async () => {
+  const p = await browser.newPage({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
+  const errors = [];
+  p.on('pageerror', e => errors.push(e.message));
+  await p.route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
+  await p.addInitScript(() => {
+    for (const k of ['localStorage', 'sessionStorage', 'indexedDB'])
+      Object.defineProperty(window, k, {
+        get() {
+          throw new DOMException('refusé', 'SecurityError');
+        }
+      });
+  });
+  await p.goto(server.url);
+  await p.waitForFunction(() => !document.querySelector('#loading'));
+  await p.waitForFunction(() => /Rien ne s’enregistre/.test(document.querySelector('#toast')?.textContent));
+  await p.close();
+  assert.deepEqual(errors, []);
+});
+
+test('texte très agrandi (écran utile de 244 px) : rien ne déborde sur le côté', async () => {
+  const { page: p, errors } = await openApp(browser, server.url, { viewport: { width: 244, height: 500 } });
+  const r = await p.evaluate(() => {
+    $('#hstat').hidden = false;
+    $('#hstat').textContent = 'Carte prête hors ligne';
+    return ['vToday', 'vMap', 'vList', 'vMe', 'vSos'].map(e => {
+      afficherEcran(e);
+      const coupees = [...document.querySelectorAll('.puce')].filter(b => b.scrollWidth > b.clientWidth);
+      return [e, document.documentElement.scrollWidth <= innerWidth, coupees.length];
+    });
+  });
+  assert.deepEqual(
+    r.filter(([, tient, coupees]) => !tient || coupees),
+    []
+  );
+  await p.close();
+  assert.deepEqual(errors, []);
+});

@@ -24,6 +24,8 @@ body:has(#vMap.on) .ouvundo{left:var(--bordg);width:auto;transform:none}
 .puce{min-height:48px;border-radius:24px;border:3px solid transparent;color:#fff;font-weight:700;padding:0 4px}
 .puce.c-v{background:#0f7a35}.puce.c-b{background:#1a5fb4}.puce.c-r{background:#c62424}.puce.c-n{background:#111}
 .puce[aria-pressed=true]{border-color:var(--acc);outline:2px solid var(--ink)}
+/* texte agrandi (zoom de Safari ou de l’iPhone) : largeur utile sous 300 px */
+@media(max-width:300px){.puces{grid-template-columns:repeat(2,minmax(0,1fr))}#hdrSub{display:none}.hstat{min-width:0;overflow:hidden;text-overflow:ellipsis}}
 #vSos .sosbig{padding:20px 18px;font-size:30px}
 #vMe details.card>summary,#vToday details.card>summary{min-height:44px}
 body.gloves .zoom .mbtn{width:58px;height:58px}

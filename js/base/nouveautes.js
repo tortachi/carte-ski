@@ -26,7 +26,8 @@ export const NOUVEAUTES = [
       'Carte : les arrêts de navette portent le nom du village, et le train violet affiche ses horaires.',
       'Conseils du jour : plus justes par grand froid et par vent fort.',
       'Carte hors ligne : l’écran reste allumé pendant le téléchargement, qui affiche son avancée et s’arrête si le réseau est perdu.',
-      'Rendez-vous : un lien déjà passé ne remplace plus celui qui est prévu.'
+      'Rendez-vous : un lien déjà passé ne remplace plus celui qui est prévu.',
+      'Pistes faites et favoris : si le téléphone refuse de les enregistrer, l’appli vous prévient au lieu de les perdre sans rien dire.'
     ]
   },
   {
