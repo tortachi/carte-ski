@@ -13,6 +13,7 @@ import './base/temps.js';
 import './base/erreurs.js';
 import './base/constantes.js';
 import './base/plan-officiel.js';
+import './base/navettes-nuit.js';
 import './base/chemins.js';
 import './base/nouveautes.js';
 import './logique/reseau.js';

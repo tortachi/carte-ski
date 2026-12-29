@@ -88,6 +88,22 @@ sécurisé, jamais damé) et **hors-piste** (`h`, tracé OSM « freeride » seul
 `data.json`, les tracés freeride d'OSM sont notés `h` ; ils deviennent `f` au démarrage s'ils sont dans
 `PLAN_NATURIDE`. Le calcul de trajet ne passe jamais par le hors-piste.
 
+## Navettes du soir
+
+`js/base/navettes-nuit.js` (écrit par `tools/navettes.py`) : départs après 19 h, d'après les horaires GTFS publiés par les
+stations sur [transport.data.gouv.fr](https://transport.data.gouv.fr/) (« Navettes saisonnières Tignes » et « Navettes
+saisonnières Val d'Isère »), sous **Licence Ouverte 2.0** : réutilisation permise en citant la source (Séjour › À propos).
+Fichiers lus le 29 décembre 2026. Avant 19 h, l'appli garde une durée moyenne avec 5 min d'attente.
+
+Contrôle avec les affiches de Tignes (hiver 2026-2027), sans les recopier :
+
+- six départs du fichier absents des affiches ne sont pas annoncés (`ECARTES`) ;
+- la ligne Tignes 2100 est en service continu jusqu'à 20 h 30 (`CONTINU`) : le fichier n'y donne aucun horaire ;
+- de Tignes 1800 vers Le Lac, l'affiche montre des départs après 21 h, absents du fichier (`INCOMPLETES`) : l'appli
+  n'appelle donc jamais « dernier » celui de 21 h, et renvoie aux horaires des stations.
+
+À refaire chaque saison : télécharger les deux fichiers, puis `python3 -I tools/navettes.py tignes.zip valdisere.zip`.
+
 ## Santé, commerces, location de skis et snowparks
 
 Points de `data.json` de type `sante`, `com`, `dab`, `dae`, `stat`, `util`, `loc` et `park` (`sb` = genre affiché), relevés dans OpenStreetMap le

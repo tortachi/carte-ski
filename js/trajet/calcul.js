@@ -21,7 +21,7 @@ import {
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
 /** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
-/** Options de plusCourtChemin, plus demain : sans les fermetures du jour. @typedef {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, vent?: any, demain?: boolean }} OptionsTrajet */
+/** Options de plusCourtChemin, plus demain : sans les fermetures du jour. @typedef {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, nuit?: import('../logique/itineraire.js').NavettesNuit | null, vent?: any, demain?: boolean }} OptionsTrajet */
 /** @type {Reseau | null} */
 export let RESEAU = null;
 /** @type {Promise<Reseau> | null} */

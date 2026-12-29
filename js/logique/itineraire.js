@@ -61,8 +61,14 @@ import { PENALITE_INCERTAINE } from './ouvertures.js';
  *   absent : seules les heures des réglages comptent
  */
 /**
- * Trajet trouvé : durée en secondes, arêtes suivies, heure de départ (minutes), durées vers chaque nœud.
- * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array }} Trajet
+ * Horaires des navettes du soir, par arête : départs (minutes) et durée du parcours ; continu : service sans horaire
+ * jusqu'à cette heure ; ligne : nom de la ligne ; incomplet : d'autres départs existent.
+ * @typedef {Map<number, { departs: number[], duree: number, ligne: string, continu?: number, incomplet?: boolean }>} NavettesNuit
+ */
+/**
+ * Trajet trouvé : durée en secondes, arêtes suivies, heure de départ (minutes), durées vers chaque nœud ;
+ * nuit : horaires du soir utilisés.
+ * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array, nuit?: NavettesNuit | null }} Trajet
  */
 /** @typedef {import('./reseau.js').Reseau} Reseau */
 
@@ -112,7 +118,7 @@ export function heureFermeture(l, ST, finPubliee = -1, mode = 'ski') {
  * @param {number[]} dst nœuds d'arrivée
  * @param {number} dep heure de départ, en minutes depuis minuit
  * @param {number} maxr rang de piste le plus difficile permis (voir rangPiste)
- * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, vent?: { des: number, exposees: Uint8Array } }} [opt] sansPiste : le soir, pistes fermées (dameuses)
+ * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, nuit?: NavettesNuit | null, vent?: { des: number, exposees: Uint8Array } }} [opt] sansPiste : le soir, pistes fermées (dameuses) ; nuit : après FIN_NAVETTES, navettes à l'horaire (sinon aucune)
  * @returns {any} Trajet, ou null sans trajet ; avec opt.full, les durées vers chaque nœud (Float64Array)
  */
 export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ouv }, src, dst, dep, maxr, opt = {}) {
@@ -193,8 +199,15 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
         if (clock + w / 60 > cl) continue;
         c = L / l.v + w + (ouv && ouv.incertaine[r] ? PENALITE_INCERTAINE : 0);
       } else if (t === 4) {
-        if (noBus || clock > FIN_NAVETTES) continue;
-        c = r * 60 + 300;
+        if (noBus) continue;
+        const n = opt.nuit && clock > FIN_NAVETTES ? opt.nuit.get(j) : undefined;
+        if (clock <= FIN_NAVETTES || (n && clock <= (n.continu ?? 0))) c = r * 60 + 300;
+        else {
+          // départ à la minute où l'on arrive permis : c'est le même bus qui continue
+          const nx = n?.departs.find(x => x >= clock - 0.01);
+          if (!n || nx === undefined) continue;
+          c = Math.round((nx - clock + n.duree) * 60);
+        }
       } else if (t === 6) {
         if (noTrain) continue;
         const nx = TRAIN_VIOLET[r].find(x => x >= clock + 1);
@@ -220,7 +233,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
     u = G.fr[pe[u]];
   }
   path.reverse();
-  return { t: dist[hit], path, dep, dist };
+  return { t: dist[hit], path, dep, dist, nuit: opt.nuit };
 }
 // Points d'où un retour vers les nœuds « arrivees » existe à ce niveau (remontées et navettes comprises, sans
 // tenir compte des horaires) : tableau de 0 et de 1 indexé par nœud. On remonte le réseau à l'envers.
