@@ -73,9 +73,8 @@ export function secoursSansTrajet(G, src, dst, dep, lvl) {
     <ul class="ouvl">
       ${R ? html`<li><b>Avec navette ou train violet</b> : ${dureeTexte(R.t)}, arrivée ${heureTexte(dep + R.t / 60)}. <button class="lnk" data-ouvtr="bus">Voir ce trajet</button></li>` : ''}
       ${trains.length ? html`<li><b>Train violet</b> (gratuit, Tignes 1800 ↔ Val d'Isère) : prochain départ ${heureTexte(trains[0])}.</li>` : html`<li>Plus de train violet aujourd'hui.</li>`}
-      <li>
-        <b>Taxi ou secours</b> : numéros dans l'écran SOS. <button class="lnk" data-ouvtr="sos">Ouvrir SOS</button>
-      </li>
+      <li><b>Taxi</b> : demandez au personnel des remontées ou à l'office de tourisme.</li>
+      <li><b>Blessé ou bloqué en montagne</b> : <button class="lnk" data-ouvtr="sos">Ouvrir SOS</button></li>
     </ul>
   </div>`;
 }

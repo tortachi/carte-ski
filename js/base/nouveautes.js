@@ -27,7 +27,8 @@ export const NOUVEAUTES = [
       'Conseils du jour : plus justes par grand froid et par vent fort.',
       'Carte hors ligne : l’écran reste allumé pendant le téléchargement, qui affiche son avancée et s’arrête si le réseau est perdu.',
       'Rendez-vous : un lien déjà passé ne remplace plus celui qui est prévu.',
-      'Pistes faites et favoris : si le téléphone refuse de les enregistrer, l’appli vous prévient au lieu de les perdre sans rien dire.'
+      'Pistes faites et favoris : si le téléphone refuse de les enregistrer, l’appli vous prévient au lieu de les perdre sans rien dire.',
+      'Itinéraire après la fermeture des remontées : « Partir ce soir » propose d’abord les navettes et le train violet, avant le trajet du lendemain.'
     ]
   },
   {
