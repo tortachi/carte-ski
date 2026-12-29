@@ -1,18 +1,9 @@
 // Dans un vrai navigateur (Chromium ou WebKit, voir tests/aide.mjs) : Aujourd’hui et Séjour, météo, rendez-vous, mode essai.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, openApp, page, preparer, pret, server } from './aide.mjs';
 
-let server, browser, page;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-  ({ page } = await openApp(browser, server.url));
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer({ avecPage: true });
 
 test('rendez-vous reçu par lien : on demande avant de remplacer celui qu’on a déjà', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);

@@ -58,12 +58,12 @@ function relacher() {
   clearTimeout(minuterieAppui);
   for (const b of $('#noir').querySelectorAll('.appui')) b.classList.remove('appui');
 }
-export function ouvrirEcranNoir() {
+function ouvrirEcranNoir() {
   if (!ENREGISTREMENT) return;
   actualiser();
   $('#noir').classList.add('on');
 }
-export const fermerEcranNoir = () => $('#noir').classList.remove('on');
+const fermerEcranNoir = () => $('#noir').classList.remove('on');
 
 // Ouvert ou fermé par n'importe quel chemin (bouton, Échap, geste « retour ») : minuterie et barre du haut suivent
 /** @type {(on: boolean) => void} */

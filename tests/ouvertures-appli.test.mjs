@@ -2,19 +2,11 @@
 // serveur muet, fichier abîmé, ancien), hors ligne qui dure, mode essai qui ne touche pas aux vraies données,
 // sauvegarde, guidage prévenu d'une fermeture, nom reçu par lien nettoyé.
 // Le fichier publié (raw.githubusercontent.com) est servi par le test : aucune requête ne sort.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, openApp, preparer, pret, server } from './aide.mjs';
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer();
 
 // L'appli est ouverte le 22 mars 2027 à 10:30 (openApp) ; le fichier est fabriqué à 10:25
 const etat = (genere = '2027-03-22T10:25:00+01:00', remontees = { 'l:tufs': { e: 'f' }, 'l:toviere': { e: 'f' } }) =>

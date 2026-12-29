@@ -1,18 +1,9 @@
 // Revue de l'interface : bandeau du trajet, plan schématique en sombre, fiche restaurant, profil, pastille Bus.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { ouvrir, preparer } from './aide.mjs';
 
-let srv, browser;
-before(async () => {
-  srv = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  srv?.close();
-});
-const ouvrir = opt => openApp(browser, srv.url, { serviceWorkers: 'block', ...opt });
+preparer();
 // contraste entre deux couleurs « rgb(…) »
 function contraste(a, b) {
   const lum = s => {

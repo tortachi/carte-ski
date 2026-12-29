@@ -1,31 +1,27 @@
 // Apparence : contrastes et accessibilité (axe-core), en clair et en sombre, sur les trois onglets, Chercher et SOS,
 // toutes les sections dépliées ; rien ne déborde en largeur sur un petit téléphone.
 // Ce test a été ajouté après une régression de contraste (jours passés du planning trop pâles).
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { page, preparer, server } from './aide.mjs';
 
-let srv, browser, page;
-before(async () => {
-  srv = await serve();
-  browser = await lancerNavigateur();
-  ({ page } = await openApp(browser, srv.url, { viewport: { width: 360, height: 740 } }));
-  // quelques données, pour que le carnet, les favoris et les défis s'affichent
-  await page.evaluate(() => {
-    PISTES.filter(p => p.n)
-      .slice(0, 12)
-      .forEach(p => {
-        faites.add(p.id);
-        FAITES_LE[p.id] = '2027-03-21';
-      });
-    favoris.add(PISTES.find(p => p.n).id);
-  });
-  // le script d'axe est servi par le site de test (même origine) : la CSP de l'appli l'accepte
-  await page.addScriptTag({ url: srv.url + 'node_modules/axe-core/axe.min.js' });
-});
-after(async () => {
-  await browser?.close();
-  srv?.close();
+preparer({
+  avecPage: true,
+  options: { viewport: { width: 360, height: 740 } },
+  ensuite: async () => {
+    // quelques données, pour que le carnet, les favoris et les défis s'affichent
+    await page.evaluate(() => {
+      PISTES.filter(p => p.n)
+        .slice(0, 12)
+        .forEach(p => {
+          faites.add(p.id);
+          FAITES_LE[p.id] = '2027-03-21';
+        });
+      favoris.add(PISTES.find(p => p.n).id);
+    });
+    // le script d'axe est servi par le site de test (même origine) : la CSP de l'appli l'accepte
+    await page.addScriptTag({ url: server.url + 'node_modules/axe-core/axe.min.js' });
+  }
 });
 
 // tout est déplié, pour vérifier aussi le contenu des sections repliées

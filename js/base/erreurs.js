@@ -6,22 +6,13 @@
 import { avertir, couper, tableau } from './outils.js';
 import { ecrire, lire } from './stockage.js';
 export const CLE_ERREURS = 'tvi3.err';
-export let dernierAvisErreur = 0,
-  erreurEnCours = false,
-  erreurAffichee = () => {}; // remplacé par l'affichage du journal (js/donnees/journal.js), via surErreurNotee
+let dernierAvisErreur = 0;
+export let erreurEnCours = false;
+let erreurAffichee = () => {}; // remplacé par l'affichage du journal (js/donnees/journal.js), via surErreurNotee
 /** @type {(f: () => void) => void} */
 export const surErreurNotee = f => (erreurAffichee = f);
 // Rangement des erreurs par domaine, pour savoir où chercher. Aucune position GPS n'est jamais notée.
-export const CATEGORIES = [
-  'démarrage',
-  'GPS',
-  'stockage',
-  'météo',
-  'remontées',
-  'itinéraires',
-  'service worker',
-  'autre'
-];
+const CATEGORIES = ['démarrage', 'GPS', 'stockage', 'météo', 'remontées', 'itinéraires', 'service worker', 'autre'];
 let versionNotee = ''; // numéro de version de l'appli, posé par js/appli/mise-a-jour.js (pour savoir quelle version a planté)
 /** @type {(v: unknown) => string} */
 export const direVersion = v => (versionNotee = couper(String(v || ''), 20));

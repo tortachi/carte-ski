@@ -79,7 +79,7 @@ export const couleurNeige = o => (o.s >= 3 ? '#2ecc71' : o.s >= 2 ? '#f1c40f' : 
 /** @type {(o: Neige) => string} */
 const classeNeige = o => (o.s >= 3 ? 'sw-ok' : o.s >= 2 ? 'sw-mid' : 'sw-bad');
 /** @type {(o: Neige) => string} */
-export const etiquetteNeige = o => html`<span class="snow ${classeNeige(o)}">${NOM_NEIGE[o.k]}</span>`;
+const etiquetteNeige = o => html`<span class="snow ${classeNeige(o)}">${NOM_NEIGE[o.k]}</span>`;
 /** @type {(p: Element) => string} */
 export function ligneNeige(p) {
   if (!p.sun) return '';
@@ -94,7 +94,7 @@ export function ligneNeige(p) {
   </p>`;
 }
 /** m : minutes depuis minuit. @type {(m: number) => void} */
-export function afficherSoleil(m) {
+function afficherSoleil(m) {
   m = Math.round((Math.min(Math.max(m, 480), 1080) - 480) / 30) * 30 + 480;
   changerHEURE_SOLEIL(m);
   const i = (m - 480) / 30;

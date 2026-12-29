@@ -11,7 +11,7 @@ import { ANCIENNES } from '../etat.js';
 const LIMITE = 500; // caractères par note
 
 /** @returns {Record<string, string>} */
-export const lireNotesRestos = () => {
+const lireNotesRestos = () => {
   /** @type {Record<string, string>} */
   const out = {};
   for (const [id, t] of Object.entries(objet(lire('tvi3.notesRestos', {})))) {
@@ -23,14 +23,14 @@ export const lireNotesRestos = () => {
 };
 
 /** @param {string} id */
-export const noteResto = id => lireNotesRestos()[id] || '';
+const noteResto = id => lireNotesRestos()[id] || '';
 
 /**
  * Enregistre la note d'un restaurant ; une note vide la supprime.
  * @param {string} id
  * @param {string} texte
  */
-export function enregistrerNoteResto(id, texte) {
+function enregistrerNoteResto(id, texte) {
   const notes = lireNotesRestos();
   const t = texte.trim().slice(0, LIMITE);
   if (t) notes[id] = t;

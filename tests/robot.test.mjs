@@ -1,23 +1,15 @@
 // Robot : touche au hasard tout ce qui se touche, comme un doigt maladroit, et vérifie après chaque geste que l'appli
 // tient debout. Le hasard est rejouable : chaque suite de gestes vient d'un numéro. En cas d'échec, le message donne ce
 // numéro et les derniers gestes. Chercher plus loin : ROBOT=12,13,14 GESTES=1000 npm run test:court -- tests/robot.test.mjs
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, openApp, preparer, pret, server } from './aide.mjs';
 
 // toujours les mêmes numéros à la publication : elle ne doit pas échouer un jour sur deux
 const NUMEROS = (process.env.ROBOT || '1,2,3').split(',').map(Number),
   GESTES = Number(process.env.GESTES) || 150;
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer();
 
 // nombres au hasard, toujours les mêmes pour un numéro donné (mulberry32)
 const hasard = n => () => {

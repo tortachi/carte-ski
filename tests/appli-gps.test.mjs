@@ -1,18 +1,9 @@
 // Dans un vrai navigateur (Chromium ou WebKit, voir tests/aide.mjs) : suivi GPS et SOS.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, openApp, page, preparer, pret, server } from './aide.mjs';
 
-let server, browser, page;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-  ({ page } = await openApp(browser, server.url));
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer({ avecPage: true });
 
 test('suivi GPS : la trace est écrite par lots, sans perdre de point', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);

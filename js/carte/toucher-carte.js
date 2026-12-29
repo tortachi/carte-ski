@@ -8,9 +8,9 @@ import { enregistrerChoix, GRAND_ECRAN, mesPoints } from '../etat.js';
 import { versCarte, versSvg } from './deplacement.js';
 import { fermerFiche, ouvrirFiche } from './panneau.js';
 
-export let modeAjout = false;
+let modeAjout = false;
 /** @type {{ x: number, y: number } | null} */
-export let pointEnAttente = null;
+let pointEnAttente = null;
 /** Lieu à choisir en touchant la carte : départ ou arrivée. @type {'from' | 'to' | null} */
 export let modeChoix = null;
 /** @type {(e: PointerEvent) => { x: number, y: number }} */

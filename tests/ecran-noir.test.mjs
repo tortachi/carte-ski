@@ -1,17 +1,9 @@
 // Écran noir pendant l'enregistrement : la trace continue, la poche n'appuie sur rien, et l'écran se rallume quand il faut.
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, pret, serve } from './aide.mjs';
+import { browser, openApp, preparer, pret, server } from './aide.mjs';
 
-let server, browser;
-before(async () => {
-  server = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  server?.close();
-});
+preparer();
 
 const heure = h => new Date(`2027-03-22T${h}:00+01:00`);
 async function enTrace() {

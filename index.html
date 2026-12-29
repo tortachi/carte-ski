@@ -36,7 +36,6 @@
 <link rel="stylesheet" href="css/schema.css">
 <link rel="stylesheet" href="css/ouvertures.css">
 <link rel="stylesheet" href="css/etats.css">
-<link rel="stylesheet" href="css/refonte.css">
 <link rel="stylesheet" href="css/ecran-noir.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -94,7 +93,7 @@
   <div id="tdTop"><div class="sk" role="status"><span class="vh">Chargement…</span><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i></div></div>
   <details class="card tdsec" id="tdItin" open><summary><h3>Itinéraire</h3></summary>
   <h4 class="sub">Aller à…</h4>
-  <div id="itA">
+  <div>
     <div class="fld"><label for="rFrom">De</label><select id="rFrom"></select><button class="tg" type="button" data-chercher="from" aria-label="Chercher le départ par son nom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
     <div class="fld"><label for="rTo">À</label><select id="rTo" aria-describedby="rToErr"></select><button class="tg" type="button" data-chercher="to" aria-label="Chercher l'arrivée par son nom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button></div>
     <p class="champ-err" id="rToErr" hidden></p>
@@ -149,14 +148,14 @@
   <div class="stats" id="stats"></div>
   <div id="bars"></div>
   <h2 class="sgrp">Maintenant</h2>
-  <div class="grp" id="sPlan"><details class="card tdsec" id="tdPlan"><summary><h3>Planning</h3></summary><div id="planOut"></div></details></div>
+  <div class="grp"><details class="card tdsec" id="tdPlan"><summary><h3>Planning</h3></summary><div id="planOut"></div></details></div>
   <h2 class="sgrp">Souvenirs</h2>
   <div class="grp" id="sJours"><details class="card tdsec"><summary><h3>Carnet des journées</h3></summary>
    <div id="carnet"></div>
-   <details class="more" id="bdgBox"><summary>Défis <span class="small" id="bdgN"></span></summary><div class="badges mt6" id="badges"></div></details>
+   <details class="more"><summary>Défis <span class="small" id="bdgN"></span></summary><div class="badges mt6" id="badges"></div></details>
   </details></div>
   <h2 class="sgrp">Lieux et réglages</h2>
-  <div class="grp" id="sLieux"><details class="card tdsec"><summary><h3>Mes lieux</h3></summary>
+  <div class="grp"><details class="card tdsec"><summary><h3>Mes lieux</h3></summary>
    <h4 class="sub">Favoris</h4><div id="favs"></div>
    <h4 class="sub">Mes points</h4><div id="mypts"></div>
   </details></div>
@@ -174,7 +173,7 @@
     <label for="sFrom">Premier jour</label><input type="date" id="sFrom">
     <label for="sTo">Dernier jour</label><input type="date" id="sTo">
    </div>
-   <details class="card" id="sRegPlus"><summary><h4 class="sub m0">Rythme, remontées et alertes</h4></summary>
+   <details class="card"><summary><h4 class="sub m0">Rythme, remontées et alertes</h4></summary>
    <div class="set mt10">
     <span class="fl" id="sPaceL">Rythme</span><div class="seg" id="sPace" role="group" aria-labelledby="sPaceL"><button data-p="0.65">Calme</button><button data-p="1">Moyen</button><button data-p="1.4">Rapide</button></div>
     <label for="sWait">Attente remontées</label><select id="sWait"><option value="1">1 min</option><option value="3">3 min</option><option value="6">6 min</option><option value="10">10 min</option></select>

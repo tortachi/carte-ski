@@ -1,19 +1,10 @@
 // Parcours et états de l'interface : zones tactiles, chargements ratés, recherche sans résultat, choix d'un lieu par
 // son nom, messages, clavier. Ajouté avec la refonte des points de friction (décembre 2026).
-import { test, before, after } from 'node:test';
+import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { browser, ouvrir, preparer, server } from './aide.mjs';
 
-let srv, browser;
-before(async () => {
-  srv = await serve();
-  browser = await lancerNavigateur();
-});
-after(async () => {
-  await browser?.close();
-  srv?.close();
-});
-const ouvrir = opt => openApp(browser, srv.url, { serviceWorkers: 'block', ...opt });
+preparer();
 
 test('zones tactiles : 44 px de haut au moins sur tous les écrans (liens dans une phrase exceptés)', async () => {
   const { page } = await ouvrir();
@@ -57,7 +48,7 @@ test('retour et dernière descente : graph.json introuvable puis retrouvé', asy
   await page.clock.setFixedTime(new Date('2027-03-22T14:30:00+01:00'));
   let coupe = true;
   await page.route('**/graph.json', r => (coupe ? r.abort() : r.continue()));
-  await page.goto(srv.url);
+  await page.goto(server.url);
   await page.waitForSelector('#loading', { state: 'detached' });
   // le départ est la dernière position connue : on la fixe au centre d'un village, puis on affiche la carte
   await page.evaluate(async () => {
@@ -80,7 +71,7 @@ test('démarrage : data.json introuvable, chaque écran le dit au lieu de charge
   const page = await browser.newPage({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block' });
   await page.context().route(/^https?:\/\/(?!127\.0\.0\.1)/, r => r.abort());
   await page.route('**/data.json', r => r.abort());
-  await page.goto(srv.url);
+  await page.goto(server.url);
   await page.waitForSelector('#bootRetry');
   assert.equal(await page.locator('#tdTop .etat, #list .etat').count(), 2);
   await page.close();

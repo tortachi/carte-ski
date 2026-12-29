@@ -46,7 +46,7 @@ const rendezVousValide = r =>
 /** @type {RendezVous | null} */
 export let RENDEZ_VOUS = lire('tvi3.rdv', null);
 /** Lieu choisi, avant l'heure. @type {{ id: string, x: number, y: number } | null} */
-export let rendezVousEnAttente = null;
+let rendezVousEnAttente = null;
 if (!rendezVousValide(RENDEZ_VOUS)) RENDEZ_VOUS = null;
 /** @type {(r: RendezVous) => boolean} */
 const aVenir = r => r.d > aujourdhui() || (r.d === aujourdhui() && enMinutes(r.t) + 60 > minutesMaintenant());
