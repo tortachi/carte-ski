@@ -98,6 +98,18 @@ graphe à l'envers, en remontant les arêtes depuis la maison (sans tenir compte
 rentrer depuis un point (`niveauRetour`, `js/trajet/calcul.js`) ; l'heure limite pour rentrer, elle, refait des Dijkstra
 (`dernierDepart` dans `js/trajet/calcul.js`).
 
+### Préférences et journée (`gouts.js`, `detour.js`, `journee.js`, `rythme.js` dans `js/logique/`)
+
+- **Préférence** (`REGLAGES.gout`) : Dijkstra réduit alors un _poids_ au lieu de la durée ; l'heure réelle est suivie à
+  part (`temps`), pour les fermetures et l'heure d'arrivée. Un plus court chemin n'ajoute jamais de boucle : « plus de
+  descente » essaie donc de passer par le haut de chaque remontée, dans la limite de 30 minutes.
+- **Évitées** (`tvi3.evite`) : jamais prises, sauf s'il n'y a pas d'autre chemin (l'appli le dit). L'heure limite de
+  retour les ignore, ainsi que la préférence : elle doit rester la vraie.
+- **Ma journée** (`tvi3.journee`, `js/trajet/journee.js`) : les trajets s'enchaînent d'une étape à l'autre. Une piste
+  choisie se rejoint en haut et se quitte en bas.
+- **Rythme mesuré** : temps passé à descendre sur les pistes d'après les traces, comparé à `VITESSES`, borné à 1,4 pour ne
+  pas faire partir trop tard.
+
 ### La marche (`js/logique/marche.js`)
 
 Une position, une pharmacie ou un restaurant n'est presque jamais posé sur un nœud du réseau. `noeudsAPied` donne les

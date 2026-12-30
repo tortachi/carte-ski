@@ -58,8 +58,8 @@ function remplirMenuAfficher() {
     </optgroup>`;
   sel.value = v;
 }
-// null, ou 'from' / 'to' quand on choisit le départ ou l'arrivée d'un trajet
-/** @type {'from' | 'to' | null} */
+// null, ou 'from', 'to', 'etape' quand on choisit le départ, l'arrivée ou une étape de la journée
+/** @type {import('../trajet/lieux.js').Choix | null} */
 let choixLieu = null;
 // Groupes dépliés à la main. Sans recherche ni filtre, tout est replié : une dizaine de lignes au lieu de 250.
 const deplies = new Set();
@@ -268,12 +268,18 @@ function revenirAuTrajet() {
   const w = choixLieu;
   afficherEcran('vToday'); // remet choixLieu à null
   ouvrirItineraire();
+  if (w === 'etape') {
+    $('#jDet').scrollIntoView({ block: 'nearest' });
+    return $('#jAjout').focus();
+  }
   $(w === 'from' ? '#rFrom' : '#rTo').focus({ preventScroll: true });
 }
-/** @type {(w: 'from' | 'to' | null) => void} */
+/** @type {(w: import('../trajet/lieux.js').Choix | null) => void} */
 function preparerEcran(w) {
   choixLieu = w;
-  $('#srchT').textContent = w ? { from: 'Choisir le départ', to: "Choisir l'arrivée" }[w] : 'Chercher';
+  $('#srchT').textContent = w
+    ? { from: 'Choisir le départ', to: "Choisir l'arrivée", etape: 'Choisir une étape' }[w]
+    : 'Chercher';
   $('#srchBack').textContent = w ? '← Retour' : '← Carte';
   $('#vList').classList.toggle('choix', !!w);
   if (w) $('#q').value = $('#kind').value = '';
@@ -318,8 +324,9 @@ export function initialiserChercher() {
     e.stopPropagation(); // la ligne choisit le lieu au lieu d'ouvrir sa fiche (js/carte/fiche.js)
     if (l.dataset.lieu) choisirValeur(choixLieu, l.dataset.lieu);
     else choisirLieuDepuis(choixLieu, l.dataset.id);
+    const etape = choixLieu === 'etape';
     revenirAuTrajet();
-    signaler('trajet-change');
+    if (!etape) signaler('trajet-change');
   });
   /** @type {NodeListOf<any>} */ (document.querySelectorAll('[data-chercher]')).forEach(b => {
     b.onclick = () => {

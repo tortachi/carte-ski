@@ -18,6 +18,7 @@ import {
 } from '../base/constantes.js';
 import { cle, enMinutes } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
+import { poids } from './gouts.js';
 import { PENALITE_INCERTAINE } from './ouvertures.js';
 /**
  * Piste de data.json (seuls les champs utiles au calcul sont décrits).
@@ -26,6 +27,7 @@ import { PENALITE_INCERTAINE } from './ouvertures.js';
  * @property {string} n nom
  * @property {'v'|'b'|'r'|'n'|'f'|'h'} c couleur : verte, bleue, rouge, noire, naturide, hors-piste
  * @property {number} L longueur en mètres
+ * @property {string} [sun] ensoleillement, un chiffre par demi-heure de 8 h à 18 h
  * @property {boolean} [nat] noire non damée d'après le plan officiel
  */
 /**
@@ -132,6 +134,8 @@ function marcheVers(G, N, n, retour = false) {
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
 // le réglage ST.nobus n'est plus modifié le temps d'un calcul. opt.vent : scénario « le vent ferme les
 // remontées exposées » : celles marquées dans opt.vent.exposees ne se prennent plus après opt.vent.des.
+// opt.gout : préférence (js/logique/gouts.js) ; le trajet choisi n'est alors plus le plus rapide, ses heures restent
+// vraies. opt.evites : pistes et remontées à ne pas prendre.
 /**
  * @param {Reseau} G
  * @param {Donnees} donnees
@@ -139,12 +143,15 @@ function marcheVers(G, N, n, retour = false) {
  * @param {import('./marche.js').Noeuds} dst nœuds d'arrivée, de même
  * @param {number} dep heure de départ, en minutes depuis minuit
  * @param {number} maxr rang de piste le plus difficile permis (voir rangPiste)
- * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, navettes?: HorairesNavettes | null, vent?: { des: number, exposees: Uint8Array } }} [opt] sansPiste : le soir, pistes fermées (dameuses) ; navettes : horaires (js/trajet/horaires.js) ; sans horaire connu, durée moyenne et 5 min d'attente jusqu'à FIN_NAVETTES
+ * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, navettes?: HorairesNavettes | null, vent?: { des: number, exposees: Uint8Array }, gout?: import('./gouts.js').Gout, evites?: import('./gouts.js').Evites | null }} [opt] sansPiste : le soir, pistes fermées (dameuses) ; navettes : horaires (js/trajet/horaires.js) ; sans horaire connu, durée moyenne et 5 min d'attente jusqu'à FIN_NAVETTES
  * @returns {any} Trajet, ou null sans trajet ; avec opt.full, les durées vers chaque nœud (Float64Array)
  */
 export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ouv }, src, dst, dep, maxr, opt = {}) {
   const N = G.N,
     dist = new Float64Array(N).fill(Infinity),
+    gout = opt.gout === 'rapide' ? undefined : opt.gout,
+    // durée réelle jusqu'à chaque nœud ; dist est ce qu'on cherche à réduire : la même chose, sauf avec une préférence
+    temps = gout ? new Float64Array(N).fill(Infinity) : dist,
     pe = new Int32Array(N).fill(-1),
     T = new Set(dst);
   /** @type {[number, number][]} tas : durée, nœud */
@@ -181,6 +188,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
   };
   src.forEach(s => {
     dist[s] = src.marche?.get(s) ?? 0;
+    temps[s] = dist[s];
     push(dist[s], s);
   });
   const noBus = opt.noBus ?? !!ST.nobus,
@@ -189,20 +197,21 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
     wait = ST.wait * 60,
     mode = ST.mode || 'ski',
     ski = mode === 'ski',
-    vent = opt.vent;
+    vent = opt.vent,
+    evites = opt.evites;
   // meilleure arrivée trouvée, marche finale comprise
   let hit = -1,
-    duree = Infinity;
+    cout = Infinity;
   while (h.length) {
     const [d, u] = pop();
     if (d > dist[u]) continue;
-    if (d >= duree) break;
+    if (d >= cout) break;
     if (T.has(u)) {
       const reste = dst.marche?.get(u) ?? 0;
-      if (d + reste < duree) [hit, duree] = [u, d + reste];
+      if (d + reste < cout) [hit, cout] = [u, d + reste];
       if (!reste) break;
     }
-    const clock = dep + d / 60;
+    const clock = dep + temps[u] / 60;
     for (let j = G.off[u]; j < G.off[u + 1]; j++) {
       const t = G.ty[j],
         r = G.rf[j],
@@ -210,11 +219,11 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
       let c;
       if (t === 0 || t === 5) {
         const p = PI[r];
-        if (!ski || opt.sansPiste || rangPiste(p) > maxr) continue;
+        if (!ski || opt.sansPiste || rangPiste(p) > maxr || evites?.pistes.has(r)) continue;
         c = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       } else if (t === 1 || t === 3) {
         const l = LI[r];
-        if (!remonteePermise(l, mode, t) || (ouv && ouv.fermee[r])) continue;
+        if (!remonteePermise(l, mode, t) || (ouv && ouv.fermee[r]) || evites?.remontees.has(r)) continue;
         // heures du jour publiées par la station : ouverture plus tardive, fermeture plus tôt que d'habitude
         const ouvre = ouv && ouv.debut[r] >= 0 ? Math.max(OUVERTURE, ouv.debut[r]) : OUVERTURE;
         let cl = heureFermeture(l, ST, ouv ? ouv.fin[r] : -1, mode);
@@ -235,16 +244,17 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
         c = (nx - clock) * 60 + 600;
       } else if (t === 7 && ski) continue;
       else c = L / 1.2;
-      const nd = d + c,
+      const nd = d + poids(gout, t, c, clock, t ? undefined : PI[r].sun),
         v = G.to[j];
       if (nd < dist[v]) {
+        temps[v] = temps[u] + c;
         dist[v] = nd;
         pe[v] = j;
         push(nd, v);
       }
     }
   }
-  if (opt.full) return dist;
+  if (opt.full) return temps;
   if (hit < 0) return null;
   const path = [];
   let u = hit;
@@ -254,10 +264,10 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
   }
   path.reverse();
   return {
-    t: duree,
+    t: temps[hit] + (dst.marche?.get(hit) ?? 0),
     path,
     dep,
-    dist,
+    dist: temps,
     navettes: opt.navettes,
     fin: hit,
     marche: { avant: marcheVers(G, src, u), apres: marcheVers(G, dst, hit, true) }

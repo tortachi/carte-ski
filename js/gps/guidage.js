@@ -13,7 +13,8 @@ import { noeudsAPied } from '../logique/marche.js';
 import { masquerSoleil } from '../meteo/soleil-neige.js';
 import { estFermee } from '../ouvertures/interface.js';
 import { estSoir, horairesNavettes, minutesSoir, optionsSoir } from '../trajet/horaires.js';
-import { dijkstra, reseauOuNul } from '../trajet/calcul.js';
+import { reseauOuNul } from '../trajet/calcul.js';
+import { trajetSansEvites } from '../trajet/preferences.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { changerDernierTrajet, coordonneesTrajet, dernierTrajet, dessinerTrajet } from '../trajet/trace.js';
 import { demarrerGps, garderEcranAllume, liberEcran } from './suivi.js';
@@ -77,10 +78,10 @@ function trajetRecalcule(G, { ski, dst, maxr }) {
   const src = noeudsAPied(G, MA_POSITION, { depart: true }),
     m = minutesSoir(),
     lvl = maxr || REGLAGES.lvl;
-  if (ski) return dijkstra(G, src, dst, m, lvl, { noBus: true });
+  if (ski) return trajetSansEvites(G, src, dst, m, lvl, { noBus: true });
   return estSoir()
-    ? dijkstra(G, src, dst, m, lvl, optionsSoir(G, true, m))
-    : dijkstra(G, src, dst, m, lvl, { navettes: horairesNavettes(G, m) });
+    ? trajetSansEvites(G, src, dst, m, lvl, optionsSoir(G, true, m))
+    : trajetSansEvites(G, src, dst, m, lvl, { navettes: horairesNavettes(G, m) });
 }
 // Nouveau trajet depuis la position actuelle vers la même arrivée ; true s'il a été trouvé et lancé
 /** @type {(g: import('../etat.js').Guidage) => Promise<boolean>} */

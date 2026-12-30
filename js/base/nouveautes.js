@@ -20,6 +20,11 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-30',
     points: [
+      'Nouveau, « Construire ma journée » : vos étapes, le déjeuner à l’heure voulue, le retour. L’appli calcule tout et prévient si c’est trop juste.',
+      'Aller à…, dans les options : plus de descente, moins de remontées ou pistes au soleil, au lieu du plus rapide.',
+      '« Pas celle-ci » : évitez une piste ou une remontée depuis sa fiche ou depuis le trajet. Elle ne sert plus, jusqu’à ce que vous la remettiez.',
+      'Séjour › Réglages, « Mesurer mon rythme » : les durées suivent votre vitesse réelle, d’après vos traces. Rien ne quitte le téléphone.',
+      'Remontées fermées : au pied des Merles, l’appli trouve la descente vers le Lac ; au Manchet, elle indique le chemin à pied.',
       'Carte, calque « Navettes et train violet » : touchez un arrêt pour voir les prochains départs et le dernier de la nuit.',
       'Le soir, « Créer le trajet retour » et l’itinéraire d’un rendez-vous partent tout de suite, en navette, au lieu du lendemain matin.',
       'Rendez-vous après 19 h : l’heure à laquelle partir tient compte des navettes du soir.',

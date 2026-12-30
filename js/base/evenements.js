@@ -22,10 +22,13 @@
  *  'lieu-choisi' (De/À, x, y) → point touché sur la carte pour un trajet (trajet/lieux.js)
  *  'trajet'              → calculer le trajet (trajet/resultat.js)
  *  'calculer-trajet'     → ouvrir la partie Trajet de l'écran Aujourd'hui, puis calculer (ecrans/itineraire.js)
+ *  'preferences'         → préférence de trajet ou pistes évitées changées : options d'« Aller à… », fiche, journée (trajet/)
+ *  'etape-choisie' (lieu, nom) → étape ajoutée à la journée (trajet/journee.js)
  *  'position'            → nouvelle position GPS : guidage, alerte de retour (gps/)
  *  'gps-arret'           → GPS arrêté : fin du guidage et de l'écran noir (gps/)
  *  'alerte-retour'       → il est temps de rentrer : l'écran noir se rallume (gps/ecran-noir.js)
  *  'trace-en-cours' (reprise) → trace démarrée ou allongée (gps/traces.js) ; reprise : après un rechargement (gps/ecran-noir.js)
+ *  'trace-finie'         → enregistrement arrêté : rythme mesuré de nouveau (gps/rythme.js)
  *  'ouvertures'          → état des remontées reçu ou signalé : carte, trajet, guidage (ouvertures/)
  *  'schema'              → plan schématique ouvert : remontées fermées marquées (ouvertures/carte-ouvertures.js)
  */

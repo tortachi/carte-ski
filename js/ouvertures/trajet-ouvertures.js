@@ -46,7 +46,7 @@ export function ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt) {
       const plus = Math.round((R.t - R0.t) / 60);
       evite = html`<div class="ouvt">
         ⛔ Évite ${fermees.map(i => REMONTEES[i].n).join(', ')}
-        (fermée${fermees.length > 1 ? 's' : ''})${plus > 0 ? ` · +${plus} min` : ''}
+        (fermée${fermees.length > 1 ? 's' : ''})${plus > 0 && (!opt?.gout || opt.gout === 'rapide') ? ` · +${plus} min` : ''}
       </div>`;
     }
   }

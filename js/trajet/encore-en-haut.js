@@ -3,8 +3,9 @@
  * Remontées fermées et skieur encore en montagne : le village où descendre d'abord, ou les secours si aucune piste n'y
  * mène. Avant, l'appli conseillait seulement un taxi à quelqu'un qui était encore sur une piste.
  */
+import { CHEMINS } from '../base/chemins.js';
 import { signaler } from '../base/evenements.js';
-import { $, brut, dureeTexte, html } from '../base/outils.js';
+import { $, brut, distanceTexte, dureeTexte, html } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { MA_POSITION, REGLAGES } from '../etat.js';
@@ -15,7 +16,9 @@ import { minutesSoir, optionsSoir } from './horaires.js';
 import { NIVEAU_SINGULIER } from './navettes.js';
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
 // plus bas que cela au-dessus du village le plus proche, on y est presque : pas d'alerte
-const EN_MONTAGNE = 100;
+const EN_MONTAGNE = 100,
+  VILLAGE_PROCHE = 150; // 1,5 km : le Manchet n'est que 90 m plus haut que Val d'Isère, mais à 2,7 km
+const CHEMIN_PROCHE = 30; // 300 m
 // les regroupements (« Val d'Isère ou La Daille ») et le centre aquasportif ne sont pas des lieux où descendre
 const OU_DESCENDRE = VILLAGES.filter(([id]) => id !== 'valdaille' && id !== 'aqua');
 /**
@@ -29,7 +32,7 @@ function villageOuDescendre(G, P) {
     ),
     distance = (/** @type {number} */ n) => Math.hypot(G.X[2 * n] - P.x, G.X[2 * n + 1] - P.y),
     bas = arrivees.flatMap(v => v.noeuds).reduce((a, b) => (distance(b) < distance(a) ? b : a));
-  if (altitude - G.Z[bas] < EN_MONTAGNE) return null;
+  if (altitude - G.Z[bas] < EN_MONTAGNE && distance(bas) < VILLAGE_PROCHE) return null;
   const src = noeudsAPied(G, P, { depart: true }),
     m = minutesSoir();
   for (let niveau = REGLAGES.lvl; niveau <= 3; niveau++) {
@@ -49,11 +52,35 @@ function villageOuDescendre(G, P) {
 // « au Fornet », « aux Brévières », « à Val Claret »
 const versVillage = (/** @type {string} */ nom) =>
   /^Les? /.test(nom) ? nom.replace(/^Les /, 'aux ').replace(/^Le /, 'au ') : 'à ' + nom;
+/** Chemin piéton d'hiver sous la main : longueur jusqu'à l'arrêt de navette (m), null s'il est loin. @type {(P: { x: number, y: number }) => number | null} */
+function cheminDuManchet(P) {
+  const s = CHEMINS.find(c => c.id === 'c:manchet')?.s[0] ?? [];
+  let reste = 0,
+    /** @type {number | null} */
+    trouve = null,
+    mieux = CHEMIN_PROCHE;
+  for (let i = 0; i < s.length; i += 2) {
+    if (i) reste += Math.hypot(s[i] - s[i - 2], s[i + 1] - s[i - 1]);
+    const d = Math.hypot(s[i] - P.x, s[i + 1] - P.y);
+    if (d < mieux) [mieux, trouve] = [d, (reste + d) * 10];
+  }
+  return trouve;
+}
 /** Conseil à afficher, '' si l'on n'est pas en montagne. @type {(G: Reseau) => any} */
 export function encoreEnHautHTML(G) {
   const v = MA_POSITION && villageOuDescendre(G, MA_POSITION);
   if (!v) return '';
   const sos = brut('<button type="button" class="btn" data-enhaut="sos">Ouvrir SOS</button>');
+  const aPied = isFinite(v.sec) ? null : cheminDuManchet(MA_POSITION);
+  if (aPied !== null)
+    return html`<div class="warn" role="alert">
+      <b>Aucune piste ne descend d’ici.</b> Le chemin piéton du Manchet suit la vallée jusqu’à l’arrêt de navette Le
+      Manchet : ${distanceTexte(aPied)}, environ ${dureeTexte(aPied / 1.2)} à pied. Froid, nuit ou fatigue : appelez le
+      secours des pistes.
+      <div class="row mt8">
+        <button type="button" class="btn acc" data-act="show" data-id="c:manchet">Voir le chemin</button>${sos}
+      </div>
+    </div>`;
   if (!isFinite(v.sec))
     return html`<div class="warn" role="alert">
       <b>Vous êtes encore en montagne.</b> L’appli ne trouve pas de descente jusqu’à un village à cette heure. Prévenez

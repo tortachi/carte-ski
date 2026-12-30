@@ -8,6 +8,7 @@ import { afficherErreur, enMinutes, EST_IOS, html } from '../base/outils.js';
 import { jourDe, minutesMaintenant } from '../base/temps.js';
 import { segmentPrincipal } from '../carte/geometrie.js';
 import { DERNIERE_POSITION, MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
+import { detourParRemontee } from '../logique/detour.js';
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../logique/itineraire.js';
 import { horairesNavettes } from './horaires.js';
 import { masqueDemain, masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
@@ -16,7 +17,7 @@ import { compacterReseau, noeudProche, noeudsVillage, reparerReseau } from '../l
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
 /** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
-/** Options de plusCourtChemin, plus demain : sans les fermetures du jour. @typedef {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, navettes?: import('../logique/itineraire.js').HorairesNavettes | null, vent?: any, demain?: boolean }} OptionsTrajet */
+/** Options de plusCourtChemin, plus demain : sans les fermetures du jour. @typedef {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, navettes?: import('../logique/itineraire.js').HorairesNavettes | null, vent?: any, demain?: boolean, gout?: import('../logique/gouts.js').Gout, evites?: import('../logique/gouts.js').Evites | null }} OptionsTrajet */
 /** @type {Reseau | null} */
 export let RESEAU = null;
 /** @type {Promise<Reseau> | null} */
@@ -99,6 +100,22 @@ export const dijkstra = (G, src, dst, dep, maxr, opt) =>
     !!opt?.sansPiste,
     plusCourtChemin(G, donnees(opt && opt.demain), src, dst, dep, maxr, avecNavettes(G, dep, opt))
   );
+const DETOUR_MAX = 30 * 60; // « Plus de descente » : temps ajouté au plus (secondes)
+// Trajet selon une préférence (opt.gout) ; sans elle, ou si elle n'aboutit pas, le plus rapide
+/** @type {typeof dijkstra} */
+export function trajetPrefere(G, src, dst, dep, maxr, opt = {}) {
+  const rapide = dijkstra(G, src, dst, dep, maxr, { ...opt, gout: 'rapide' });
+  if (!rapide?.path.length || !opt.gout || opt.gout === 'rapide') return rapide;
+  // une préférence fait partir vers une remontée qui ferme entre-temps : le plus rapide passe, lui
+  const R = dijkstra(G, src, dst, dep, maxr, opt) ?? rapide,
+    tempsMax = rapide.t + DETOUR_MAX;
+  if (opt.gout !== 'descente' || R.t > tempsMax) return R;
+  /** @type {OptionsTrajet} */
+  const o = { navettes: horairesNavettes(G, dep, opt.demain, true), ...opt };
+  return detourParRemontee(G, R, src, dst, durees(G, src, dep, maxr, o), tempsMax, (a, b, m) =>
+    plusCourtChemin(G, donnees(opt.demain), a, b, m, maxr, o)
+  );
+}
 // Dans un village, tout à pied quand c'est aussi court que R
 /** @type {(G: Reseau, src: Noeuds, dst: Noeuds, dep: number, soir: boolean, R: Trajet | null) => Trajet | null} */
 function ouAPied(G, src, dst, dep, soir, R) {

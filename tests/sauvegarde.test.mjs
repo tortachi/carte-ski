@@ -12,6 +12,8 @@ const REMPLI = {
   'tvi3.done': ['PISTE1', 'PISTE2'],
   'tvi3.doneAt': { PISTE1: '2027-03-20', PISTE2: '2027-03-21' },
   'tvi3.fav': ['PISTE1'],
+  'tvi3.evite': ['PISTE1'],
+  'tvi3.journee': { de: 'home:', dep: 540, etapes: [{ v: 'v:lac', n: 'Tignes Le Lac', pause: 30, h: 750 }] },
   'tvi3.pois': [{ id: 'm1', n: 'Banc au soleil', t: 'banc', x: 700.5, y: 800.25 }],
   'tvi3.notesRestos': { 'o:1': 'Très bon, réserver' },
   'tvi3.plan': { '2027-03-23': 'motte' },
