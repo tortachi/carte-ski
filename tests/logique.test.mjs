@@ -219,7 +219,7 @@ test('à skis : les sentiers piétons (type 7) ne servent jamais', () => {
   const R = chemin([sommet("Vallon de l'Iseran")], village('fornet'), 540, 3);
   assert.ok(R);
   assert.ok(!R.path.some(j => G.ty[j] === 7));
-  assert.equal(G.ty.filter(t => t === 7).length, 2, 'un sentier piéton n’a pas trouvé ses gares');
+  assert.equal(G.ty.filter(t => t === 7).length, 3, 'un sentier piéton n’a pas trouvé ses gares');
 });
 
 test('retourPossible à pied : on rentre du sommet de la Tovière, pas de celui des Merles', () => {

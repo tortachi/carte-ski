@@ -88,19 +88,22 @@ sécurisé, jamais damé) et **hors-piste** (`h`, tracé OSM « freeride » seul
 `data.json`, les tracés freeride d'OSM sont notés `h` ; ils deviennent `f` au démarrage s'ils sont dans
 `PLAN_NATURIDE`. Le calcul de trajet ne passe jamais par le hors-piste.
 
-## Navettes du soir
+## Horaires des navettes
 
-`js/base/navettes-nuit.js` (écrit par `tools/navettes.py`) : départs après 19 h, d'après les horaires GTFS publiés par les
-stations sur [transport.data.gouv.fr](https://transport.data.gouv.fr/) (« Navettes saisonnières Tignes » et « Navettes
-saisonnières Val d'Isère »), sous **Licence Ouverte 2.0** : réutilisation permise en citant la source (Séjour › À propos).
-Fichiers lus le 29 décembre 2026. Avant 19 h, l'appli garde une durée moyenne avec 5 min d'attente.
+`js/base/horaires-navettes.js` (écrit par `tools/navettes.py`) : départs du matin à la nuit, d'après les horaires GTFS
+publiés par les stations sur [transport.data.gouv.fr](https://transport.data.gouv.fr/) (« Navettes saisonnières Tignes » et
+« Navettes saisonnières Val d'Isère »), sous **Licence Ouverte 2.0** : réutilisation permise en citant la source (Séjour ›
+À propos). Fichiers lus le 29 décembre 2026. Pendant un service continu, une liaison sans horaire ou hors des dates du
+fichier, l'appli garde une durée moyenne avec 5 min d'attente, jusqu'à 19 h.
 
 Contrôle avec les affiches de Tignes (hiver 2026-2027), sans les recopier :
 
-- six départs du fichier absents des affiches ne sont pas annoncés (`ECARTES`) ;
-- la ligne Tignes 2100 est en service continu jusqu'à 20 h 30 (`CONTINU`) : le fichier n'y donne aucun horaire ;
+- sept départs du fichier absents des affiches ne sont pas annoncés (`ECARTES`) ;
+- services continus (`CONTINU`), où le fichier ne donne aucun horaire : ligne Tignes 2100 de 8 h 30 à 20 h 30, ligne
+  Tignes 1800 de 15 h à 18 h (14 h 45 à 17 h 45 dans l'autre sens) ;
 - de Tignes 1800 vers Le Lac, l'affiche montre des départs après 21 h, absents du fichier (`INCOMPLETES`) : l'appli
-  n'appelle donc jamais « dernier » celui de 21 h, et renvoie aux horaires des stations.
+  n'appelle donc jamais « dernier » celui de 21 h, et renvoie aux horaires des stations ;
+- Tignes 1800 → Les Brévières : pas de navette de 8 h 45 à 16 h 30, la télécabine est gratuite pour les piétons.
 
 À refaire chaque saison : télécharger les deux fichiers, puis `python3 -I tools/navettes.py tignes.zip valdisere.zip`.
 

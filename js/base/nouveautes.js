@@ -23,6 +23,9 @@ export const NOUVEAUTES = [
       'Carte, calque « Navettes et train violet » : touchez un arrêt pour voir les prochains départs et le dernier de la nuit.',
       'Le soir, « Créer le trajet retour » et l’itinéraire d’un rendez-vous partent tout de suite, en navette, au lieu du lendemain matin.',
       'Rendez-vous après 19 h : l’heure à laquelle partir tient compte des navettes du soir.',
+      'En journée aussi, les navettes suivent les horaires des stations.',
+      'À pied de Tignes 1800 aux Brévières : l’appli propose la télécabine, gratuite pour les piétons en journée.',
+      'Avant 9 h, l’itinéraire propose de partir maintenant en navette, sans attendre l’ouverture des remontées.',
       'Au village, plus d’alerte de retour inutile quand des navettes ramènent encore à la maison le soir.'
     ]
   },

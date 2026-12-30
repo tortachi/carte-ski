@@ -12,7 +12,8 @@ import { positionFiable } from '../logique/gps.js';
 import { agePosition, ventDepasse } from '../logique/retour.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { dernierDepart, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
-import { minutesSoir, retourDeNuit } from '../trajet/navettes.js';
+import { minutesSoir } from '../trajet/horaires.js';
+import { retourDeNuit } from '../trajet/navettes.js';
 import { bloc, carteJour } from './cartes.js';
 
 // la position utilisée : la position fraîche, sinon la dernière connue (le GPS peut avoir perdu le signal)

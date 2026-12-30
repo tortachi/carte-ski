@@ -2,12 +2,10 @@
 /*
  * Navettes et train violet : arrêts, tracés, et raison pour laquelle aucun trajet n'existe (raisonSansTrajet).
  */
-import { DEPART_MAX, FIN_NAVETTES, OUVERTURE } from '../base/constantes.js';
-import { NAVETTES_NUIT, NUIT_VALABLE } from '../base/navettes-nuit.js';
-import { enMinutes } from '../base/outils.js';
-import { ajouterJours, jourDe, minutesMaintenant } from '../base/temps.js';
+import { FIN_NAVETTES, OUVERTURE } from '../base/constantes.js';
 import { REGLAGES, remonteeParNom } from '../etat.js';
 import { dijkstra } from './calcul.js';
+import { minutesSoir, optionsSoir } from './horaires.js';
 const NIVEAU_PLURIEL = ['', 'bleues', 'rouges', 'noires'],
   NIVEAU_SINGULIER = ['', 'bleue', 'rouge', 'noire'];
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
@@ -185,20 +183,6 @@ export function nomArret(G, n) {
   }
   return '';
 }
-// Avant cette heure, la nuit de la veille n'est pas finie (navettes jusqu'à 6 h)
-export const FIN_NUIT = 360;
-// Heure pour un trajet de nuit : après minuit, le service de la veille continue (0 h 30 = 24 h 30)
-export const minutesSoir = () => minutesMaintenant() + (minutesMaintenant() < FIN_NUIT ? 1440 : 0);
-// Trop tard pour prendre les remontées : on se déplace en navette ou en train
-export const estSoir = () => minutesSoir() > DEPART_MAX;
-// Options d'un trajet du soir partant à m : navettes et train permis, et plus de piste une heure après la fermeture
-// (dameuses) ; depuis la position GPS (on peut encore être en haut), plus de piste après 19 h (nuit)
-/** @type {(G: Reseau, gps: boolean, m?: number) => import('./calcul.js').OptionsTrajet} */
-export const optionsSoir = (G, gps, m = minutesSoir()) => ({
-  noBus: false,
-  nuit: horairesNuit(G, m),
-  sansPiste: m > (gps ? FIN_NAVETTES : enMinutes(REGLAGES.close) + 60)
-});
 // Retour en navette le soir, sans piste ni remontée (dès 19 h, ou maintenant s'il est plus tard) : s'il existe, l'heure
 // limite des remontées ne presse pas. null sinon.
 /** @type {(G: Reseau, src: number[], dst: number[]) => import('../logique/itineraire.js').Trajet | null} */
@@ -206,22 +190,3 @@ export const retourDeNuit = (G, src, dst) => {
   const m = Math.max(minutesSoir(), FIN_NAVETTES + 1);
   return dijkstra(G, src, dst, m, 1, optionsSoir(G, true, m));
 };
-// Horaires du soir (js/base/navettes-nuit.js) pour un départ à m minutes, rangés par arête du réseau. Au-delà de
-// 24 h (m ≥ 1440), c'est encore le service de la veille. null hors des dates connues.
-/** @type {(G: Reseau, m: number) => import('../logique/itineraire.js').NavettesNuit | null} */
-export function horairesNuit(G, m) {
-  const jour = m >= 1440 ? ajouterJours(jourDe(), -1) : jourDe();
-  if (jour < NUIT_VALABLE.du || jour > NUIT_VALABLE.au) return null;
-  const weekend = [0, 6].includes(new Date(jour + 'T12:00:00Z').getUTCDay()),
-    /** @type {import('../logique/itineraire.js').NavettesNuit} */
-    nuit = new Map(),
-    noeud = (/** @type {string} */ n) => G.lift[remonteeParNom(n)]?.[0] ?? -1;
-  for (const l of NAVETTES_NUIT) {
-    const u = noeud(l.de),
-      v = noeud(l.a),
-      departs = (weekend && l.weekend) || l.semaine;
-    if (u < 0 || v < 0) continue;
-    for (let j = G.off[u]; j < G.off[u + 1]; j++) if (G.ty[j] === 4 && G.to[j] === v) nuit.set(j, { ...l, departs });
-  }
-  return nuit;
-}

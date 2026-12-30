@@ -16,7 +16,8 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 
 | Sujet                                        | Fichiers                                                          |
 | -------------------------------------------- | ----------------------------------------------------------------- |
-| Dates, horaires, navettes                    | `js/base/saison.js`                                               |
+| Dates, horaires, train violet                | `js/base/saison.js`                                               |
+| Horaires des navettes                        | `js/trajet/horaires.js`, `js/base/horaires-navettes.js`           |
 | Corrections d'après le plan officiel         | `js/base/plan-officiel.js`                                        |
 | Outils (`$`, `html`, `avertir`, `squelette`) | `js/base/outils.js`                                               |
 | État partagé, événements                     | `js/etat.js`, `js/base/evenements.js`                             |

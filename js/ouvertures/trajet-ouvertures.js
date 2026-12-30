@@ -7,7 +7,7 @@ import { brut, dureeTexte, heureTexte, html } from '../base/outils.js';
 import { REMONTEES } from '../etat.js';
 import { TRAIN_VIOLET } from '../logique/itineraire.js';
 import { dijkstra, dijkstraSansOuvertures } from '../trajet/calcul.js';
-import { horairesNuit } from '../trajet/navettes.js';
+import { horairesNavettes } from '../trajet/horaires.js';
 import { etatRemontee, fraicheurOuvertures, risqueVentDuJour } from './etat-ouvertures.js';
 import { ageTexte, estExposee, estFermee } from './interface.js';
 
@@ -66,7 +66,7 @@ export function marqueEtape(s) {
 /** @type {(G: Reseau, src: number[], dst: number[], dep: number, lvl: number) => any} */
 export function secoursSansTrajet(G, src, dst, dep, lvl) {
   if (!REMONTEES.some(l => estFermee(l.id))) return '';
-  const R = dijkstra(G, src, dst, dep, lvl, { noBus: false, nuit: horairesNuit(G, dep) });
+  const R = dijkstra(G, src, dst, dep, lvl, { noBus: false, navettes: horairesNavettes(G, dep) });
   const trains = [...TRAIN_VIOLET[0], ...TRAIN_VIOLET[1]].filter(t => t > dep).sort((a, b) => a - b);
   return html`<div class="card ouvc fort">
     <h3>Plus de liaison à skis</h3>

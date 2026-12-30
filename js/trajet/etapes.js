@@ -2,8 +2,8 @@
 /*
  * Résumé d'un trajet calculé : liste des étapes (pistes, remontées, navettes) avec durées et distances.
  */
-import { FIN_NAVETTES, NOM_COULEUR } from '../base/constantes.js';
-import { heureTexte } from '../base/outils.js';
+import { NOM_COULEUR } from '../base/constantes.js';
+import { dureeTexte, heureTexte } from '../base/outils.js';
 import { PISTES, REGLAGES, REMONTEES } from '../etat.js';
 import { VITESSES } from '../logique/itineraire.js';
 import { nomArret, reseauNavettes, traceNavette } from './navettes.js';
@@ -21,26 +21,35 @@ import { nomArret, reseauNavettes, traceNavette } from './navettes.js';
  * @property {boolean} up remontée prise à la montée
  * @property {number} t type d'arête du réseau (js/logique/reseau.js)
  * @property {string[]} via arrêts de navette traversés
- * @property {string} [depart] navette du soir : « , départ 21:35 », ajouté au texte
+ * @property {string} [depart] navette à l'horaire : « , départ 21:35 », ajouté au texte
+ * @property {number} [attente] navette à l'horaire : minutes d'attente à l'arrêt
  * @property {number[]} pts tracé [x0, y0, x1, y1…]
  */
 /** Étapes et totaux : mètres à skis, dénivelé descendu, nombre de remontées. @typedef {{ steps: Etape[], ski: number, desc: number, lifts: number }} Resume */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
 /** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
-// Navette prise à l'horaire (le soir) sur l'arête j, de a à b : ligne, heure de départ, attente à l'arrêt en minutes
+// Navette prise à l'horaire sur l'arête j, de a à b : ligne, heure de départ, attente à l'arrêt en minutes ; null
+// pendant le service continu
 /** @type {(R: Trajet, j: number, a: number, b: number) => { ligne: string, depart: number, attente: number, derniere: boolean } | null} */
-function departDuSoir(R, j, a, b) {
-  const n = R.nuit?.get(j),
-    arrivee = R.dep + R.dist[a] / 60; // à l'arrêt
-  if (!n || arrivee <= Math.max(FIN_NAVETTES, n.continu ?? 0)) return null;
-  const depart = Math.round(R.dep + R.dist[b] / 60 - n.duree);
+function departNavette(R, j, a, b) {
+  const n = R.navettes?.get(j);
+  if (!n) return null;
+  const arrivee = R.dep + R.dist[a] / 60, // à l'arrêt
+    depart = Math.round(R.dep + R.dist[b] / 60 - n.duree);
+  if ((n.continu && arrivee >= n.continu[0] && arrivee <= n.continu[1]) || !n.departs.includes(depart)) return null;
   return {
     ligne: n.ligne,
     depart,
     attente: Math.round(depart - arrivee),
-    derniere: !n.incomplet && depart === n.departs[n.departs.length - 1]
+    derniere: !n.incomplet && depart === n.dernier
   };
 }
+// « , départ 16:45 », avec l'attente quand elle est longue : la durée de l'étape la compte
+/** @type {(h: { depart: number, attente: number, derniere: boolean }) => string} */
+const texteDepart = h =>
+  `, départ ${heureTexte(h.depart)}` +
+  (h.derniere ? ' (le dernier de la nuit)' : '') +
+  (h.attente >= 20 ? `, après ${dureeTexte(h.attente * 60)} d’attente` : '');
 /**
  * @param {Reseau} G
  * @param {Trajet} R
@@ -64,8 +73,8 @@ export function resumerTrajet(G, R) {
       ref,
       lab,
       sec,
-      /** @type {ReturnType<typeof departDuSoir>} */
-      soir = null,
+      /** @type {ReturnType<typeof departNavette>} */
+      horaire = null,
       /** @type {string[]} */
       via = [];
     if (t === 0 || t === 5) {
@@ -86,11 +95,11 @@ export function resumerTrajet(G, R) {
       lifts++;
     } else if (t === 4) {
       kind = 'bus';
-      soir = departDuSoir(R, j, a, b);
-      ref = 'bus' + (soir ? soir.ligne + soir.depart : '');
+      horaire = departNavette(R, j, a, b);
+      ref = 'bus' + (horaire ? horaire.ligne + horaire.depart : '');
       // sans attente à l'arrêt et sur la même ligne : c'est le même bus qui continue
       const avant = st[st.length - 1];
-      if (soir && !soir.attente && avant?.ref.startsWith('bus' + soir.ligne)) ref = avant.ref;
+      if (horaire && !horaire.attente && avant?.ref.startsWith('bus' + horaire.ligne)) ref = avant.ref;
       const A = nomArret(G, a),
         B = nomArret(G, b);
       lab = `Navette gratuite${A && B ? ' ' + A + ' → ' + B : ''}`;
@@ -149,7 +158,8 @@ export function resumerTrajet(G, R) {
         up: t === 1,
         t,
         via,
-        depart: soir ? `, départ ${heureTexte(soir.depart)}${soir.derniere ? ' (le dernier de la nuit)' : ''}` : '',
+        depart: horaire ? texteDepart(horaire) : '',
+        attente: horaire?.attente ?? 0,
         pts: bus ? traceNavette(G, a, b).slice() : [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]]
       });
   }

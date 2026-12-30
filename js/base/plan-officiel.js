@@ -168,8 +168,10 @@ export const ACCES_REMONTEES = {
 };
 /* Sentiers piétons d'hiver entre deux gares, absents des tracés OSM : [remontée, bout ('top'/'bot'),
    remontée, bout]. Parcourus dans ce sens seulement, et jamais à skis. Source : page « Balades à pied » de
-   valdisere.com (du haut du Vallon au pied du glacier du Pisaillas, retour par le télésiège Céma). */
+   valdisere.com (du haut du Vallon au pied du glacier du Pisaillas, retour par le télésiège Céma). À Tignes 1800, les
+   deux gares sont à 20 m : télécabine des Brévières gratuite pour les piétons en journée (affiche de la navette 1550). */
 export const SENTIERS_PIETONS = [
+  ['tcd10 des boisses', 'bot', 'tcd8 des brevieres', 'top'],
   ["vallon de l'iseran", 'top', 'cascade', 'bot'],
   ['cema', 'top', "vallon de l'iseran", 'top']
 ];
