@@ -24,6 +24,7 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Écran Aujourd'hui                            | `js/aujourdhui/ecran.js`, `cartes.js`                             |
 | Aller à… : formulaire, calcul, résultat      | `js/trajet/lieux.js`, `calcul.js`, `resultat.js`                  |
 | Ma journée ; préférence, pistes évitées       | `js/trajet/journee.js`, `journee-calcul.js`, `journee-donnees.js`, `preferences.js`                      |
+| Carte « Prochaine étape »                    | `js/trajet/prochaine-etape.js`                                      |
 | Rythme mesuré d'après les traces             | `js/gps/rythme.js`, `js/logique/rythme.js`                        |
 | Encore en haut après la fermeture            | `js/trajet/encore-en-haut.js`                                     |
 | Dijkstra, réseau, soleil (sans page)         | `js/logique/`                                                     |

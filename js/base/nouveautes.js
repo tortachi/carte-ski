@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-30',
     points: [
+      'Prochaine étape de votre journée en haut d’Aujourd’hui : durée, heure de départ pour être à l’heure, et « Guider ».',
       'Ma journée : « Meilleur ordre » range les étapes pour rentrer plus tôt, en gardant l’heure du déjeuner.',
       'Un lien reçu s’ouvre dans Safari ? Copiez le message, puis dans l’appli : Aujourd’hui › « Coller un lien reçu ». Journée, rendez-vous ou point.',
       'Ma journée : arrivé à une étape, l’appli propose de guider vers la suivante. En retard ? « Repartir d’ici, maintenant ». Et un lien l’envoie à l’autre.',

@@ -25,6 +25,7 @@
  *  'preferences'         → préférence de trajet ou pistes évitées changées : options d'« Aller à… », fiche, journée (trajet/)
  *  'etape-choisie' (lieu, nom) → étape ajoutée à la journée (trajet/journee.js)
  *  'guidage-arrive' (options du guidage) → étape de la journée atteinte (trajet/journee.js)
+ *  'journee'             → journée changée : carte « Prochaine étape » (trajet/prochaine-etape.js)
  *  'journee-recue'       → journée reçue par lien : affichée (trajet/journee.js)
  *  'position'            → nouvelle position GPS : guidage, alerte de retour (gps/)
  *  'gps-arret'           → GPS arrêté : fin du guidage et de l'écran noir (gps/)
