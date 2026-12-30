@@ -26,6 +26,7 @@ import { reprendreGuidage } from './gps/reprise-guidage.js';
 import { reprendreEnregistrement } from './gps/suivi.js';
 import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/meteo.js';
 import { decorerCarte } from './ouvertures/carte-ouvertures.js';
+import { telechargerAvalanche } from './meteo/avalanche.js';
 import { telechargerOuvertures } from './ouvertures/recuperation.js';
 import { preparerTrajet } from './trajet/lieux.js';
 import { dessinerTransports } from './trajet/lignes-carte.js';
@@ -95,9 +96,11 @@ function preparerReste() {
   afficherMeteo();
   if (EN_LIGNE_HTTPS && navigator.onLine && (!METEO || Date.now() - METEO.t > 3600e3)) telechargerMeteo();
   telechargerOuvertures();
+  telechargerAvalanche();
   window.addEventListener('online', () => {
     if (!METEO || Date.now() - METEO.t > 3600e3) telechargerMeteo();
     telechargerOuvertures();
+    telechargerAvalanche();
   });
   // appli gardée ouverte (guidage, écran allumé) : la météo, donc l'alerte vent, est rafraîchie toutes les heures
   setInterval(() => {

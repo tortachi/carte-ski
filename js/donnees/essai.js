@@ -29,7 +29,7 @@ const CLE_ESSAI = 'tvi3.sim',
   horsEssai = (/** @type {string} */ k2) =>
     k2.startsWith('tvi3.trk.') ||
     k2.startsWith('tvi3.trkq.') ||
-    ['tvi3.wx', 'tvi3.ouv', 'tvi3.err', 'tvi3.rec', CLE_ESSAI, CLE_ESSAI_SAUVEGARDE].includes(k2);
+    ['tvi3.wx', 'tvi3.ouv', 'tvi3.bera', 'tvi3.err', 'tvi3.rec', CLE_ESSAI, CLE_ESSAI_SAUVEGARDE].includes(k2);
 function clesEssai() {
   const ks = [];
   for (const k2 of cles()) if (k2.startsWith('tvi3.') && !horsEssai(k2)) ks.push(k2);

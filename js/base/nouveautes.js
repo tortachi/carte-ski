@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-30',
     points: [
+      'Aujourd’hui et SOS : le risque d’avalanche de Haute-Tarentaise, d’après Météo-France. Il concerne le hors-piste.',
       'Carnet : le détail de chaque journée enregistrée. Descentes, remontées prises, temps à skis, assis et à l’arrêt.',
       'Guidage à la voix : bouton « Voix » pendant le guidage. L’appli dit chaque étape, et prévient si vous sortez du trajet.',
       'Carnet : « Revoir la journée » rejoue votre trace sur la carte en une minute, avec l’heure, la vitesse et les pistes.',
