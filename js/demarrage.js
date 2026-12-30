@@ -19,6 +19,7 @@ import { preparerAffaires } from './ecrans/affaires.js';
 import { afficherListe } from './ecrans/chercher.js';
 import { afficherSejour } from './ecrans/reglages.js';
 import { remplirEtat } from './etat.js';
+import { preparerVoix } from './gps/voix.js';
 import { lireJourneeRecue } from './trajet/journee-donnees.js';
 import { lirePointPartage } from './gps/partage.js';
 import { reprendreGuidage } from './gps/reprise-guidage.js';
@@ -76,6 +77,7 @@ export function demarrer(D) {
   preparerTrajet();
   preparerReste();
   preparerAffaires();
+  preparerVoix();
   centrerSur(720, 790, carteSvg.clientWidth < 700 ? 2.3 : 1.3);
   preparerAujourdhui();
   reprendreGuidage();

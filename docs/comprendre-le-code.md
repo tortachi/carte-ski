@@ -111,6 +111,10 @@ rentrer depuis un point (`niveauRetour`, `js/trajet/calcul.js`) ; l'heure limite
   le navigateur ne l'envoie pas au serveur (`journee-donnees.js`).
   « Meilleur ordre » (`journee-calcul.js`) estime la durée entre chaque paire de lieux, garde les ordres prometteurs, puis
   les recalcule avec les vraies heures ; c'est exact au plus rapide, approché avec une autre préférence.
+- **Voix** (`js/gps/voix.js`) : le guidage appelle `annoncer(clé, phrase)` à chaque position ; une clé n'est dite qu'une fois
+  par trajet, et la phrase du moment coupe la précédente. Une étape de moins de 300 m est dite avec la suivante.
+- **Revoir la journée** : `filmer` resserre les arrêts à 20 s et les trous du GPS, puis `imageDuFilm` donne la position, l'heure
+  et la vitesse à chaque instant ; `js/gps/revoir.js` dessine.
 - **Rythme mesuré** : temps passé à descendre sur les pistes d'après les traces, comparé à `VITESSES`, borné à 1,4 pour ne
   pas faire partir trop tard.
 

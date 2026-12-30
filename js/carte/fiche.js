@@ -48,6 +48,7 @@ import {
 } from '../etat.js';
 import { arreterGps, lireTrace, supprimerTrace } from '../gps/suivi.js';
 import { remettreTrace } from '../gps/trace-stockage.js';
+import { arreterRevoir, revoirJournee } from '../gps/revoir.js';
 import { afficherTraces, exporterGpx, montrerTrace } from '../gps/traces.js';
 import { ligneNeige } from '../meteo/soleil-neige.js';
 import { niveauRetour, reseauOuNul } from '../trajet/calcul.js';
@@ -341,6 +342,9 @@ document.addEventListener('click', e => {
   } else if (a === 'trkview') {
     montrerTrace(id);
     return;
+  } else if (a === 'trkfilm') {
+    revoirJournee(id);
+    return;
   } else if (a === 'trkgpx') {
     exporterGpx(id);
     return;
@@ -349,6 +353,7 @@ document.addEventListener('click', e => {
     supprimerTrace(id);
     afficherTraces();
     afficherCarnet();
+    arreterRevoir();
     $('#gTrk').innerHTML = '';
     // un appui à côté de « GPX » ne doit pas faire perdre une journée
     bandeauAnnuler('Trace supprimée.', () => {

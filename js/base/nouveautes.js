@@ -20,6 +20,8 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-30',
     points: [
+      'Guidage à la voix : bouton « Voix » pendant le guidage. L’appli dit chaque étape, et prévient si vous sortez du trajet.',
+      'Carnet : « Revoir la journée » rejoue votre trace sur la carte en une minute, avec l’heure, la vitesse et les pistes.',
       'Séjour › Infos pratiques : les webcams de Val d’Isère et de Tignes, pour voir le ciel et la neige avant de partir.',
       '« Prêt à partir ? » plus clair : l’avancement d’un coup d’œil, et chaque bouton à côté de ce qu’il règle.',
       'Nouveau, « Construire ma journée » : vos étapes, le déjeuner à l’heure voulue, le retour. L’appli calcule les heures et prévient si c’est juste.',

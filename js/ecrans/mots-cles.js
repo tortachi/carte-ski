@@ -55,9 +55,9 @@ export const PAGES = [
     'sReg',
     'Réglages',
     'Maison, dates, rythme, heures de fermeture',
-    'paramètres options horaire fermeture gants batterie logement alerte'
+    'voix parler son audio paramètres options horaire fermeture gants batterie logement alerte'
   ],
-  ['sJours', 'Carnet des journées', 'Dans Séjour', 'traces gps statistiques défis souvenirs'],
+  ['sJours', 'Carnet des journées', 'Dans Séjour', 'revoir film rejouer traces gps statistiques défis souvenirs'],
   ['sBk', 'Mes données', 'Sauvegarde, dans Séjour', 'sauvegarde exporter importer effacer'],
   ['sSim', 'Mode essai', 'Essayer l’appli avant le départ, dans Séjour', 'simulation test démonstration'],
   ['sNouv', 'Nouveautés', 'Dans Séjour', 'version']

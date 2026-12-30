@@ -77,7 +77,7 @@ export async function afficherCarnet() {
                 </button>`
             )}${D.u.length > 14 ? html`<span class="small">+${D.u.length - 14}</span>` : ''}
         </div>
-        ${(D.trk && D.trk.dist > 0) || aUneTrace(d) ? html`<div class="row mt8"><button class="btn ghost sm" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost sm" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}
+        ${(D.trk && D.trk.dist > 0) || aUneTrace(d) ? html`<div class="row mt8"><button class="btn sm" data-act="trkfilm" data-id="${d}">Revoir la journée</button><button class="btn ghost sm" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost sm" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}
       </div>`;
     })
     .reverse();

@@ -20,7 +20,7 @@ button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--foc);outline-offset:2px}
 /* sur fond bleu nuit ou rouge, dans les deux thèmes : l'orange clair se voit, pas le bleu */
-:is(header,.res,.guide,.sunbar,.retalert,#toast,.ouvundo,.panobar) :focus-visible{outline-color:var(--acc-clair)}
+:is(header,.res,.guide,.revoir,.sunbar,.retalert,#toast,.ouvundo,.panobar) :focus-visible{outline-color:var(--acc-clair)}
 #contenu:focus,h2[tabindex]:focus,.sheet:focus,[tabindex="-1"]:focus:not(:focus-visible){outline:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 

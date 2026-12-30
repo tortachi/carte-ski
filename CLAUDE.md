@@ -27,6 +27,8 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Carte « Prochaine étape »                    | `js/trajet/prochaine-etape.js`                                      |
 | Rythme mesuré d'après les traces             | `js/gps/rythme.js`, `js/logique/rythme.js`                        |
 | Guidage ; repris après une fermeture         | `js/gps/guidage.js`, `js/gps/reprise-guidage.js`                  |
+| Guidage à la voix                            | `js/gps/voix.js`                                                  |
+| « Revoir la journée » (trace rejouée)        | `js/gps/revoir.js`, `js/logique/revoir.js`                        |
 | Encore en haut après la fermeture            | `js/trajet/encore-en-haut.js`                                     |
 | Dijkstra, réseau, soleil (sans page)         | `js/logique/`                                                     |
 | Chercher, Séjour, SOS, navigation            | `js/ecrans/` (mots cherchés : `mots-cles.js`)                      |
