@@ -20,6 +20,7 @@ import { afficherSejour } from './ecrans/reglages.js';
 import { remplirEtat } from './etat.js';
 import { lireJourneeRecue } from './trajet/journee-donnees.js';
 import { lirePointPartage } from './gps/partage.js';
+import { reprendreGuidage } from './gps/reprise-guidage.js';
 import { reprendreEnregistrement } from './gps/suivi.js';
 import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/meteo.js';
 import { decorerCarte } from './ouvertures/carte-ouvertures.js';
@@ -74,6 +75,7 @@ export function demarrer(D) {
   preparerAffaires();
   centrerSur(720, 790, carteSvg.clientWidth < 700 ? 2.3 : 1.3);
   preparerAujourdhui();
+  reprendreGuidage();
   annoncerNouveautes();
 }
 /* ================= Démarrage des extras ================= */

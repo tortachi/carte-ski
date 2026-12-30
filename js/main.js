@@ -71,6 +71,7 @@ import { initialiserSuivi } from './gps/suivi.js';
 import { initialiserTraces } from './gps/traces.js';
 import { initialiserRythme } from './gps/rythme.js';
 import { initialiserGuidage } from './gps/guidage.js';
+import './gps/reprise-guidage.js';
 import { initialiserAlerteRetour } from './gps/alerte-retour.js';
 import './gps/partage.js';
 import { initialiserEcranNoir } from './gps/ecran-noir.js';
