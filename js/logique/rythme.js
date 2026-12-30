@@ -12,8 +12,8 @@ export const RYTHME_MIN = 0.5,
   RYTHME_MAX = 1.4;
 // en dessous, trop peu de ski pour en tirer un rythme (mètres)
 export const DESCENTE_MIN = 5000;
-const CASE = 3, // 30 m : à cette distance d'une piste, on est dessus
-  TROU = 60, // secondes sans point : on ne sait pas ce qui s'est passé
+export const CASE = 3; // 30 m : à cette distance d'une piste, on est dessus
+const TROU = 60, // secondes sans point : on ne sait pas ce qui s'est passé
   VITESSE_MAX = 30, // m/s : au-delà, une erreur du GPS
   PAUSE_MAX = 120; // un arrêt plus long (repas, photo, attente) ne compte pas dans le rythme ; un court, si
 

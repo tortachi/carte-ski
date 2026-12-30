@@ -63,7 +63,7 @@ export let FAITES_LE = {};
 export let HEURE_SOLEIL = null;
 /** @type {HTMLImageElement | null} */
 export let imageSoleil3d = null;
-/** Réglages de ce téléphone. gout : préférence de trajet ; paceMesure : rythme mesuré d'après les traces ; eco : GPS économe ; glove : mode gants ; from, to : dates du séjour ; ouvLive : ouvertures réelles ; vent : alerte vent. @typedef {import('./logique/itineraire.js').Reglages & { home: string, eco?: boolean, glove?: boolean, from?: string, to?: string, ouvLive?: boolean, vent?: boolean, gout?: import('./logique/gouts.js').Gout, paceMesure?: boolean }} ReglagesAppli */
+/** Réglages de ce téléphone. gout : préférence de trajet ; paceMesure : rythme mesuré d'après les traces ; eco : GPS économe ; glove : mode gants ; voix : guidage à la voix ; from, to : dates du séjour ; ouvLive : ouvertures réelles ; vent : alerte vent. @typedef {import('./logique/itineraire.js').Reglages & { home: string, eco?: boolean, glove?: boolean, voix?: boolean, from?: string, to?: string, ouvLive?: boolean, vent?: boolean, gout?: import('./logique/gouts.js').Gout, paceMesure?: boolean }} ReglagesAppli */
 /** Pistes faites (identifiants). @type {Set<string>} */
 export let faites;
 /** @type {Set<string>} */

@@ -106,7 +106,7 @@ export function dessiner() {
       class="autour"
     />${dessousDuFond()}<g id="gBg"></g><g id="gSun"></g><g id="gCh">${chemins}</g><g id="gP">${pist}</g
     ><g id="gDone"></g><g id="gL">${lifts}</g><g id="gRoute"></g><g id="gLab">${lab}</g><g id="gPoi"></g
-    ><g id="gTrk"></g><g id="gMe"></g>`;
+    ><g id="gTrk"></g><g id="gRevoir"></g><g id="gMe"></g>`;
   ETIQUETTES.forEach((l, i) => (l.el = calqueCarte.querySelector(`[data-li="${i}"]`)));
   dessinerPoints();
   dessinerFaites();

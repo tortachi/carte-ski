@@ -64,7 +64,8 @@
   <button class="pill sos sosrond" id="sosBtn">SOS</button>
   <div class="sunbar" id="sunbar"><div class="row nowrap"><b id="sunT">10:00</b><span id="sunTxt" class="small resn0"></span><button id="sunX">Fermer</button></div><input type="range" id="sunR" min="0" max="20" step="1" aria-label="Heure"><div class="sunleg"><span><i class="sw-ok"></i>neige idéale</span><span><i class="sw-mid"></i>correcte</span><span><i class="sw-bad"></i>dure ou lourde</span><span><i class="sw-shade"></i>ombre</span></div></div>
   <div class="banner" id="banner"><div class="f1 minw0"><div id="bannerTxt"></div><div id="bannerSub"></div></div><button id="bannerFly" hidden aria-label="Survoler l'itinéraire en 3D">Voir en 3D</button><button id="bannerSt" hidden>Étapes</button><button id="bannerX">Fermer</button></div><div class="rsteps" id="rSteps"></div>
-  <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div id="gNext" class="gnext small"></div><div class="gouv" id="gOuv" role="alert" hidden><b id="gOuvT"></b><button class="btn" id="gOuvB">Nouveau trajet</button></div></div>
+  <div class="guide" id="guide"><div class="nowrap astart row"><span class="gico ic2" id="gIco">↑</span><div class="f1"><b id="gTxt">…</b><div id="gSub" class="small resn0"></div></div><button id="gX">Arrêter</button></div><div class="nowrap row"><div id="gNext" class="gnext small f1"></div><button id="gVoix" aria-pressed="false">🔇 Voix</button></div><div class="gouv" id="gOuv" role="alert" hidden><b id="gOuvT"></b><button class="btn" id="gOuvB">Nouveau trajet</button></div></div>
+  <div class="revoir" id="revoir" role="group" aria-label="Revoir la journée"><div class="nowrap row"><div class="f1 minw0"><b id="rvTxt"></b><div id="rvPiste" class="small resn0"></div></div><button id="rvX">Fermer</button></div><div class="nowrap row"><button id="rvP">Pause</button><input type="range" id="rvPos" class="f1 minw0" min="0" max="1000" value="0" aria-label="Moment de la journée"><button id="rvS" aria-label="Vitesse : fois 1, toucher pour changer">×1</button></div></div>
   <button class="retpill" id="retPill" hidden></button>
   <div class="pickhint" id="pickhint">Touchez la carte pour choisir le point</div>
   <button class="pill noirbtn" id="noirBtn" hidden>Écran noir</button>
@@ -199,6 +200,7 @@
     <span></span><span class="small" id="sTardAide">Au printemps, vérifiez le bulletin. Montez aussi les deux heures ci-dessus, qui restent le maximum.</span>
     <label for="sEco">Économie de batterie</label><label class="chk m0"><input type="checkbox" id="sEco"> thème sombre, GPS espacé, sans 3D</label>
     <label for="sGlove">Mode gants et soleil</label><label class="chk m0"><input type="checkbox" id="sGlove"> gros boutons, textes contrastés</label>
+    <label for="sVoix">Guidage à la voix</label><label class="chk m0"><input type="checkbox" id="sVoix"> dire chaque étape, sans réseau</label>
     <label for="sOuv">État des remontées en direct</label><label class="chk m0"><input type="checkbox" id="sOuv"> relayé par le site de l'appli, sans contacter la station</label>
     <label for="sVent">Alerte vent</label><label class="chk m0"><input type="checkbox" id="sVent"> prévenir si les liaisons risquent de fermer</label>
    </div>

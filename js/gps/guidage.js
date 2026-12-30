@@ -17,6 +17,7 @@ import { reseauOuNul } from '../trajet/calcul.js';
 import { trajetChoisi, trajetSansEvites } from '../trajet/preferences.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { changerDernierTrajet, coordonneesTrajet, dernierTrajet, dessinerTrajet } from '../trajet/trace.js';
+import { annoncer, oublierAnnonces, reArmer, taire } from './voix.js';
 import { demarrerGps, garderEcranAllume, liberEcran } from './suivi.js';
 /* ================= Guidage GPS ================= */
 // Position actuelle utilisable : reçue il y a moins de 2 minutes, et assez précise pour savoir sur quelle piste on est
@@ -80,6 +81,7 @@ export function demarrerGuidage(steps, opt) {
   clearInterval(minuterieGuidage);
   minuterieGuidage = setInterval(() => GUIDAGE && !positionSure() && suivreGuidage(), 20e3);
   garderEcranAllume(); // écran verrouillé : plus de GPS, donc ni guidage ni alerte de retour
+  oublierAnnonces();
   $('#gOuv').hidden = true;
   $('#guide').classList.add('on');
   $('#banner').classList.remove('on');
@@ -95,6 +97,7 @@ export function arreterGuidage() {
   changerGUIDAGE(null);
   clearInterval(minuterieGuidage);
   liberEcran();
+  taire();
   $('#guide').classList.remove('on', 'off');
   signaler('guidage-fin');
 }
@@ -131,6 +134,7 @@ async function recalculerGuidage(g) {
   if (!S.steps.length) return false;
   changerDernierTrajet({ G, R, S, dst: g.opt.dst, maxr: g.opt.maxr, ski: g.opt.ski });
   dessinerTrajet(coordonneesTrajet(dernierTrajet));
+  intro = 'Nouveau trajet. ';
   demarrerGuidage(S.steps, { ...g.opt, eta: minutesMaintenant() + R.t / 60 });
   avertir('Nouveau trajet calculé');
   return true;
@@ -154,6 +158,7 @@ function guidageSansPosition(g) {
   }
   const min = Math.floor((Date.now() - g.vu) / 60e3);
   $('#guide').classList.add('off');
+  if (min >= 2) annoncer('gps', 'Position GPS perdue');
   $('#gSub').textContent =
     `⚠ GPS ${MA_POSITION && !positionFiable(MA_POSITION) ? 'trop imprécis' : 'perdu'}${min ? ' depuis ' + min + ' min' : ''} : dernière consigne connue`;
 }
@@ -165,6 +170,20 @@ function passageProbable(g, passages, silence) {
   const ecart = (/** @type {{ i: number, u: number }} */ p) =>
     Math.abs(tempsPrevu(g, p.i, p.u) - (g.rendu ?? 0) - silence);
   return passages.reduce((a, p) => (ecart(p) < ecart(a) ? p : a)).i;
+}
+const BIENTOT = 150; // mètres avant la fin de l'étape où la suivante est annoncée
+let intro = ''; // « Nouveau trajet. », dit avec sa première étape
+const minuscule = (/** @type {string} */ t) => t[0].toLowerCase() + t.slice(1);
+// À la voix : l'étape quand elle commence, puis la suivante juste avant. Une étape courte est dite avec la suivante.
+/** @type {(si: number, st: Etape, nx: Etape | undefined, reste: number) => void} */
+function direEtape(si, st, nx, reste) {
+  reArmer('hors', 'gps');
+  const suite = nx ? minuscule(consigne(nx)) : 'c’est l’arrivée',
+    texte = intro + consigne(st);
+  intro = '';
+  if (reste > 2 * BIENTOT) annoncer('etape-' + si, texte);
+  else if (annoncer('etape-' + si, `${texte}, puis ${suite}`)) reste = BIENTOT + 1;
+  if (reste <= BIENTOT) annoncer('suite-' + si, `Bientôt, ${suite}`);
 }
 export async function suivreGuidage() {
   const g = GUIDAGE;
@@ -251,6 +270,8 @@ export async function suivreGuidage() {
       $('#gTxt').textContent = 'Hors trajet · recalcul…';
       if (await recalculerGuidage(g)) return;
     }
+    // de retour sur le trajet, l'étape sera redite
+    if (annoncer('hors', 'Vous êtes hors du trajet. Rejoignez le trait orange.')) reArmer('etape-' + g.sIdx[g.i]);
     $('#gTxt').textContent = `Hors trajet (${Math.round(dm)} m)`;
     $('#gSub').textContent = 'Rejoignez le trait orange';
     return;
@@ -273,6 +294,7 @@ export async function suivreGuidage() {
     (fait >= g.cum[n - 1] * 0.7 && bout < 50) ||
     (toEnd < 100 && bout < 20) // fin en épingle, à côté du tracé précédent
   ) {
+    annoncer('arrivee', 'Arrivée. Vous y êtes.');
     $('#gTxt').textContent = 'Vous êtes arrivé';
     $('#gSub').textContent = '';
     $('#gNext').textContent = '';
@@ -299,6 +321,7 @@ export async function suivreGuidage() {
   $('#gSub').textContent =
     `${rem < 1000 ? Math.round(rem / 10) * 10 + ' m' : distanceTexte(rem)} sur cette étape · arrivée vers ${heureTexte(minutesMaintenant() + remSec / 60)}`;
   const nx = g.steps[si + 1];
+  direEtape(si, st, nx, rem);
   $('#gNext').textContent = nx ? 'Ensuite : ' + consigne(nx) : 'Ensuite : arrivée';
   if ($('#vMap').classList.contains('on') && Date.now() - carteBougee > 15000)
     suivreSurCarte(MA_POSITION.x, MA_POSITION.y);
@@ -314,6 +337,10 @@ function verifierOuverturesGuidage() {
   if (!fermee) return;
   $('#gOuvT').textContent = '⛔ ' + fermee.lab.replace(/^descente en /i, '') + ' fermée';
   if (navigator.vibrate) navigator.vibrate(200);
+  annoncer(
+    'fermee-' + fermee.id,
+    fermee.lab.replace(/^descente en /i, '') + ' est fermée. Arrêtez-vous pour changer de trajet.'
+  );
 }
 ecouter('ouvertures', verifierOuverturesGuidage);
 ecouter('gps-arret', arreterGuidage);
