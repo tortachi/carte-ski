@@ -93,4 +93,5 @@ input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;displa
 .jet{display:flex;gap:8px;align-items:center;min-height:44px}.jet b{flex:1;min-width:0;overflow-wrap:anywhere}
 .jch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.jch label{font-size:14px;font-weight:600}
 .jtr{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--snow);border-radius:var(--radius-control);padding:6px 10px}
+.jtr{flex-wrap:wrap}.jtr>span{flex:1 1 9em}
 .jtr small{display:block;color:var(--mute);font-size:14px}.jtr small.jtard{color:var(--ink);font-weight:600}
