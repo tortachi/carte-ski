@@ -1,7 +1,7 @@
 // « Ma journée » pendant la journée : étapes enchaînées par le guidage, recalage, envoi par lien.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { browser, openApp, preparer, server } from './aide.mjs';
+import { browser, openApp, preparer, pret, server } from './aide.mjs';
 
 preparer();
 
@@ -13,7 +13,7 @@ async function ouvrir(journee, url = server.url) {
   // un simple changement de « # » ne recharge pas la page
   if (url !== server.url) await r.page.evaluate(u => history.replaceState(null, '', u), url);
   await r.page.reload();
-  await r.page.waitForFunction(() => window.__exposes);
+  await pret(r.page);
   await r.page.evaluate(() => {
     navigator.geolocation.watchPosition = () => 1;
   });

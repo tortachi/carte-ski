@@ -1,7 +1,7 @@
 // « Construire ma journée », préférences, pistes évitées et rythme mesuré, dans l'appli.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { browser, openApp, preparer, server } from './aide.mjs';
+import { browser, openApp, preparer, pret, server } from './aide.mjs';
 
 preparer();
 
@@ -11,7 +11,7 @@ async function ouvrir(date = MATIN, stockage = {}) {
   if (Object.keys(stockage).length) {
     await r.page.evaluate(s => Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v)), stockage);
     await r.page.reload();
-    await r.page.waitForFunction(() => window.__exposes);
+    await pret(r.page);
   }
   await r.page.evaluate(() => {
     afficherEcran('vToday');
@@ -72,7 +72,7 @@ test('ma journée : étapes choisies dans Chercher et depuis une fiche, heures, 
   assert.equal(await p.evaluate(() => GUIDAGE.steps.length > 0), true);
   // gardée d'une ouverture à l'autre
   await p.reload();
-  await p.waitForFunction(() => window.__exposes);
+  await pret(p);
   await p.evaluate(() => afficherEcran('vToday'));
   assert.equal(await p.textContent('#jSum'), '2 étapes');
   await p.close();
@@ -205,7 +205,7 @@ test('rythme mesuré d’après une trace, puis choix à la main', async () => {
   assert.ok(pace >= 0.6 && pace <= 0.8, String(pace));
   assert.equal(await p.locator('#sPace [aria-pressed="true"]').count(), 0);
   await p.reload();
-  await p.waitForFunction(() => window.__exposes);
+  await pret(p);
   assert.equal(await p.evaluate(() => REGLAGES.pace), pace);
   await p.evaluate(() => {
     afficherEcran('vMe');
