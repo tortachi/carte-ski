@@ -80,6 +80,7 @@ export function enregistrerServiceWorker() {
   SERVICE_WORKER.register('sw.js')
     .then(r => {
       swEnregistrement = r;
+      if (premierLancement) versionInstallee(r).then(w => w || installationRatee());
       r.addEventListener('updatefound', () => {
         const w = r.installing;
         w &&
@@ -89,11 +90,12 @@ export function enregistrerServiceWorker() {
           });
       });
     })
-    .catch(() => {
-      // installation refusée (navigation privée, mémoire pleine) : pas de bandeau bloqué à 0 %
-      $('#hstat').hidden = true;
-      avertir("La carte hors ligne n'a pas pu s'installer : l'appli marche, mais avec du réseau");
-    });
+    .catch(installationRatee);
+}
+// installation refusée (navigation privée, mémoire pleine) ou coupée en route : pas de bandeau bloqué à 40 %
+function installationRatee() {
+  $('#hstat').hidden = true;
+  avertir("La carte hors ligne n'a pas pu s'installer : l'appli marche, mais avec du réseau");
 }
 // attend la fin du téléchargement d'une nouvelle version : le service worker en attente, ou null si elle a échoué
 /** @type {(reg: ServiceWorkerRegistration) => Promise<ServiceWorker | null>} */
@@ -150,6 +152,9 @@ async function afficherVersion() {
   direVersion($('#verN').textContent);
 }
 let versionOccupee = false;
+// réseau de montagne qui « pend » : sans ces limites, le bouton restait sur « Recherche… » jusqu'à la fermeture
+const DELAI_VERSION = 15e3,
+  DELAI_INSTALLATION = 180e3;
 export async function chercherMiseAJour() {
   if (versionOccupee) return;
   const b = $('#verB'),
@@ -183,7 +188,10 @@ export async function chercherMiseAJour() {
       done('Pas de réseau : la mise à jour se fait en wifi ou en 4G');
       return;
     }
-    const r = await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' });
+    const r = await fetch('sw.js?v=' + Date.now(), {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(DELAI_VERSION)
+    });
     if (!r.ok) throw 0;
     const neu = versionDe(await r.text()),
       cur = await versionActuelle();
@@ -194,7 +202,9 @@ export async function chercherMiseAJour() {
     lab('Téléchargement…');
     const w = await Promise.race([
       versionInstallee(reg),
-      reg.update().then(() => new Promise(res => setTimeout(() => res(null), 180000)))
+      // ne répond que par un échec : la fin du téléchargement est vue par versionInstallee
+      reg.update().then(() => /** @type {Promise<null>} */ (new Promise(() => {}))),
+      /** @type {Promise<null>} */ (new Promise(res => setTimeout(() => res(null), DELAI_INSTALLATION)))
     ]);
     if (!w || !appliquerMiseAJour(true))
       done("Mise à jour pas terminée : réessayez avec un meilleur réseau. L'ancienne version reste utilisable.");

@@ -3,6 +3,7 @@
 import { signaler } from '../base/evenements.js';
 import { $, avertir, html, objet, tableau } from '../base/outils.js';
 import {
+  baseCoupee,
   cles,
   ecrire,
   ecrireBrut,
@@ -165,10 +166,13 @@ export async function choisirSauvegarde(file) {
 // Les traces GPS s'écrivent en différé, et la page peut se fermer à tout instant : une trace est remplacée sur place,
 // jamais effacée puis réécrite. Les effacements (traces absentes du fichier, files d'attente) viennent en dernier, une
 // fois l'import réussi et enregistré.
+const BASE_COUPEE = 'Import impossible pour le moment : fermez puis rouvrez l’appli, puis recommencez';
 /** @type {(mode: 'merge' | 'replace') => Promise<void>} */
 export async function appliquerSauvegarde(mode) {
   const data = sauvegardeEnAttente;
   if (!data) return;
+  // les traces n'iraient qu'en mémoire, et le rechargement à la fin de l'import les perdrait
+  if (baseCoupee()) return void avertir(BASE_COUPEE, true);
   const J = lireJson;
   const cur = lireBrut;
   /** @type {(k2: string, v: unknown) => boolean} */
@@ -234,6 +238,7 @@ export async function appliquerSauvegarde(mode) {
   changerENREGISTREMENT(false);
   oublierTrace();
   await ecrituresFinies();
+  if (baseCoupee()) return void avertir(BASE_COUPEE, true); // fermée pendant l'import : ni effacement, ni rechargement
   aEffacer.forEach(k2 => supprimer(k2));
   await ecrituresFinies();
   avertir(mode === 'replace' ? 'Données remplacées, rechargement…' : 'Données fusionnées, rechargement…');

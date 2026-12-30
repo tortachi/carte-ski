@@ -16,6 +16,13 @@ let idb = null; // base IndexedDB ouverte, ou null
 // base fermée par le navigateur (mémoire, autre onglet) : les grosses données restent en mémoire le temps de
 // se reconnecter, puis ce qui a changé est réécrit (voir reouvrir)
 let enCoupure = false;
+/** Base fermée : les grosses données ne sont qu'en mémoire, rien n'est encore enregistré. @type {() => boolean} */
+export const baseCoupee = () => enCoupure;
+// coupure qui dure (ESSAIS_AVIS essais ratés) : prévenu par surCoupureLongue
+let coupureLongue = () => {};
+/** @type {(f: () => void) => void} */
+export const surCoupureLongue = f => (coupureLongue = f);
+const ESSAIS_AVIS = 5;
 /** @type {(k: string) => boolean} */
 const enIdb = k => GROS(k) && (idb !== null || enCoupure);
 // une écriture IndexedDB refusée (mémoire du téléphone pleine) : prévenu par surGrosErreur
@@ -95,7 +102,8 @@ function connexionPerdue(base) {
   setTimeout(() => reouvrir(1), 1000);
 }
 // Après une coupure, ce qui est en mémoire est plus récent que la base : on réécrit ce qui diffère, et on retire
-// ce qui a été supprimé entre-temps. Cinq essais au plus, espacés ; sinon les données restent en mémoire.
+// ce qui a été supprimé entre-temps. Essais de plus en plus espacés, sans jamais
+// abandonner (une minute au plus entre deux) : en mémoire seulement, ces données seraient perdues à la fermeture.
 /** @type {(essai: number) => Promise<void>} */
 async function reouvrir(essai) {
   if (idb) return;
@@ -114,7 +122,8 @@ async function reouvrir(essai) {
       } catch (err) {}
       idb = null;
     }
-    if (essai < 5) setTimeout(() => reouvrir(essai + 1), 5000 * essai);
+    if (essai === ESSAIS_AVIS) coupureLongue();
+    setTimeout(() => reouvrir(essai + 1), Math.min(60e3, 5000 * essai));
   }
 }
 // Trace présente aux deux endroits (IndexedDB muet la dernière fois : la suite est allée dans localStorage) : tous les
