@@ -31,7 +31,7 @@ import { partagerPoint } from '../gps/partage.js';
 import { boutonLocaliser, dijkstra, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
 import { positionFiable } from '../logique/gps.js';
 import { changerDepart, choisirLieuDepuis, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
-import { horairesNuit, optionsSoir } from '../trajet/navettes.js';
+import { horairesNavettes, optionsSoir } from '../trajet/horaires.js';
 import { calculerTrajet, calculerTrajetProche } from '../trajet/resultat.js';
 /* ================= Rendez-vous à deux ================= */
 /** Rendez-vous : lieu (id, nom, position sur la carte), heure « 12:30 » et jour AAAA-MM-JJ. @typedef {{ id: string, n: string, x: number, y: number, t: string, d: string }} RendezVous */
@@ -171,7 +171,14 @@ export async function calculerRendezVous() {
   // après la fermeture des remontées : navettes à l'horaire et train violet
   const fermeture = enMinutes(REGLAGES.close),
     trajet = (/** @type {number} */ m) =>
-      dijkstra(G, src, dst, m, REGLAGES.lvl, m > fermeture ? optionsSoir(G, true, m) : { nuit: horairesNuit(G, m) });
+      dijkstra(
+        G,
+        src,
+        dst,
+        m,
+        REGLAGES.lvl,
+        m > fermeture ? optionsSoir(G, true, m) : { navettes: horairesNavettes(G, m) }
+      );
   const ok = (/** @type {number} */ m) => {
     const R = trajet(m);
     return R && m + R.t / 60 <= T;

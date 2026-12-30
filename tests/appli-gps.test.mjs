@@ -254,7 +254,8 @@ test('retour : vent fort, l’alerte reste rouge après l’heure prudente et l�
       return r;
     });
   let r = await verifier();
-  assert.match(r.pastille, /avant 13:02 si le vent/);
+  // à midi, une navette toutes les 30 min vers Le Lac : on ne peut pas partir à toute heure
+  assert.match(r.pastille, /avant 12:52 si le vent/);
   assert.match(await p.evaluate(() => texteVent()), /85 km\/h.*reçue il y a 3 h/);
   assert.equal(r.alerte, true);
   for (const h of ['13:29', '14:20', '15:05']) {

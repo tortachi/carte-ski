@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadConstants, readJSON } from './aide.mjs';
-import { NAVETTES_NUIT, NUIT_VALABLE } from '../js/base/navettes-nuit.js';
+import { NAVETTES, NAVETTES_VALABLES } from '../js/base/horaires-navettes.js';
 import { NOUVEAUTES } from '../js/base/nouveautes.js';
 
 const D = readJSON('data.json');
@@ -196,15 +196,15 @@ test('Face de Bellevarde et Stade Olympique : la première rejoint la seconde, q
   );
 });
 
-test('navettes du soir : départs croissants de 19 h à 6 h, chaque liaison dans les deux sens', () => {
-  assert.ok(NUIT_VALABLE.du < NUIT_VALABLE.au);
-  const cles = NAVETTES_NUIT.map(l => l.de + '>' + l.a);
+test('navettes : départs croissants de 6 h 30 à 6 h, chaque liaison dans les deux sens', () => {
+  assert.ok(NAVETTES_VALABLES.du < NAVETTES_VALABLES.au);
+  const cles = NAVETTES.map(l => l.de + '>' + l.a);
   assert.equal(new Set(cles).size, cles.length);
-  for (const l of NAVETTES_NUIT) {
+  for (const l of NAVETTES) {
     assert.ok(cles.includes(l.a + '>' + l.de), `retour absent : ${l.a} → ${l.de}`);
     assert.ok(l.duree >= 3 && l.duree <= 30, `durée ${l.de} → ${l.a}`);
     for (const d of [l.semaine, l.weekend || l.semaine]) {
-      assert.ok(d.length && d[0] >= 1140 && d[d.length - 1] <= 1800);
+      assert.ok(d.length && d[0] >= 390 && d[d.length - 1] <= 1800);
       assert.ok(d.every((x, i) => !i || x > d[i - 1]));
     }
   }

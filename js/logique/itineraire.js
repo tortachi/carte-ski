@@ -61,14 +61,15 @@ import { PENALITE_INCERTAINE } from './ouvertures.js';
  *   absent : seules les heures des réglages comptent
  */
 /**
- * Horaires des navettes du soir, par arête : départs (minutes) et durée du parcours ; continu : service sans horaire
- * jusqu'à cette heure ; ligne : nom de la ligne ; incomplet : d'autres départs existent.
- * @typedef {Map<number, { departs: number[], duree: number, ligne: string, continu?: number, incomplet?: boolean }>} NavettesNuit
+ * Horaires des navettes, par arête : départs (minutes) et durée du parcours ; continu : service sans horaire, de telle
+ * à telle heure ; dernier : dernier départ de la nuit ; ligne : nom de la ligne ; incomplet : d'autres départs existent.
+ * @typedef {{ departs: number[], duree: number, ligne: string, dernier: number, continu?: number[], incomplet?: boolean }} HoraireNavette
+ * @typedef {Map<number, HoraireNavette>} HorairesNavettes
  */
 /**
  * Trajet trouvé : durée en secondes, arêtes suivies, heure de départ (minutes), durées vers chaque nœud ;
- * nuit : horaires du soir utilisés.
- * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array, nuit?: NavettesNuit | null }} Trajet
+ * navettes : horaires utilisés.
+ * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array, navettes?: HorairesNavettes | null }} Trajet
  */
 /** @typedef {import('./reseau.js').Reseau} Reseau */
 
@@ -107,6 +108,16 @@ export function heureFermeture(l, ST, finPubliee = -1, mode = 'ski') {
     pietons = mode === 'pieton' ? decaler(FERMETURES_PIETONS.get(l.id)) : undefined;
   return Math.min(reglage, station ?? reglage, pietons ?? reglage);
 }
+// Secondes pour prendre une navette quand on est à l'arrêt à clock (minutes), attente comprise ; Infinity : plus de
+// départ. moyenne : durée du trajet en minutes pendant le service continu, avec 5 min d'attente.
+/** @type {(n: HoraireNavette, clock: number, moyenne: number) => number} */
+function dureeNavette(n, clock, moyenne) {
+  const [debut, fin] = n.continu ?? [Infinity, -Infinity];
+  if (clock >= debut && clock <= fin) return moyenne * 60 + 300;
+  // départ à la minute où l'on arrive permis : c'est le même bus qui continue
+  const depart = n.departs.find(x => x >= clock - 0.01) ?? Infinity;
+  return Math.round(Math.min(depart - clock + n.duree, clock < debut ? debut - clock + moyenne : Infinity) * 60);
+}
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
 // le réglage ST.nobus n'est plus modifié le temps d'un calcul. opt.vent : scénario « le vent ferme les
@@ -118,7 +129,7 @@ export function heureFermeture(l, ST, finPubliee = -1, mode = 'ski') {
  * @param {number[]} dst nœuds d'arrivée
  * @param {number} dep heure de départ, en minutes depuis minuit
  * @param {number} maxr rang de piste le plus difficile permis (voir rangPiste)
- * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, nuit?: NavettesNuit | null, vent?: { des: number, exposees: Uint8Array } }} [opt] sansPiste : le soir, pistes fermées (dameuses) ; nuit : après FIN_NAVETTES, navettes à l'horaire (sinon aucune)
+ * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, navettes?: HorairesNavettes | null, vent?: { des: number, exposees: Uint8Array } }} [opt] sansPiste : le soir, pistes fermées (dameuses) ; navettes : horaires (js/trajet/horaires.js) ; sans horaire connu, durée moyenne et 5 min d'attente jusqu'à FIN_NAVETTES
  * @returns {any} Trajet, ou null sans trajet ; avec opt.full, les durées vers chaque nœud (Float64Array)
  */
 export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ouv }, src, dst, dep, maxr, opt = {}) {
@@ -200,14 +211,9 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
         c = L / l.v + w + (ouv && ouv.incertaine[r] ? PENALITE_INCERTAINE : 0);
       } else if (t === 4) {
         if (noBus) continue;
-        const n = opt.nuit && clock > FIN_NAVETTES ? opt.nuit.get(j) : undefined;
-        if (clock <= FIN_NAVETTES || (n && clock <= (n.continu ?? 0))) c = r * 60 + 300;
-        else {
-          // départ à la minute où l'on arrive permis : c'est le même bus qui continue
-          const nx = n?.departs.find(x => x >= clock - 0.01);
-          if (!n || nx === undefined) continue;
-          c = Math.round((nx - clock + n.duree) * 60);
-        }
+        const n = opt.navettes?.get(j);
+        c = n ? dureeNavette(n, clock, r) : clock > FIN_NAVETTES ? Infinity : r * 60 + 300;
+        if (c === Infinity) continue;
       } else if (t === 6) {
         if (noTrain) continue;
         const nx = TRAIN_VIOLET[r].find(x => x >= clock + 1);
@@ -233,7 +239,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
     u = G.fr[pe[u]];
   }
   path.reverse();
-  return { t: dist[hit], path, dep, dist, nuit: opt.nuit };
+  return { t: dist[hit], path, dep, dist, navettes: opt.navettes };
 }
 // Points d'où un retour vers les nœuds « arrivees » existe à ce niveau (remontées et navettes comprises, sans
 // tenir compte des horaires) : tableau de 0 et de 1 indexé par nœud. On remonte le réseau à l'envers.

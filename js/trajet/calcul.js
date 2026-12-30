@@ -5,10 +5,11 @@
  */
 import { DEPART_MAX, FIN_NAVETTES, OUVERTURE } from '../base/constantes.js';
 import { afficherErreur, enMinutes, EST_IOS, html } from '../base/outils.js';
-import { minutesMaintenant } from '../base/temps.js';
+import { jourDe, minutesMaintenant } from '../base/temps.js';
 import { segmentPrincipal } from '../carte/geometrie.js';
 import { DERNIERE_POSITION, MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../logique/itineraire.js';
+import { horairesNavettes } from './horaires.js';
 import { masqueDemain, masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
 import {
   compacterReseau,
@@ -21,7 +22,7 @@ import {
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
 /** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
-/** Options de plusCourtChemin, plus demain : sans les fermetures du jour. @typedef {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, nuit?: import('../logique/itineraire.js').NavettesNuit | null, vent?: any, demain?: boolean }} OptionsTrajet */
+/** Options de plusCourtChemin, plus demain : sans les fermetures du jour. @typedef {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, navettes?: import('../logique/itineraire.js').HorairesNavettes | null, vent?: any, demain?: boolean }} OptionsTrajet */
 /** @type {Reseau | null} */
 export let RESEAU = null;
 /** @type {Promise<Reseau> | null} */
@@ -90,16 +91,20 @@ const donnees = demain => ({
 // Le soir, un départ plus tôt que l'heure actuelle est pour le lendemain matin
 /** @type {(dep: number) => boolean} */
 export const departDemain = dep => dep < minutesMaintenant() - 15 && minutesMaintenant() > DEPART_MAX;
+// horaires des navettes du jour, sauf si l'appelant donne les siens (jusque dans la nuit)
+/** @type {(G: Reseau, dep: number, opt?: OptionsTrajet) => OptionsTrajet} */
+const avecNavettes = (G, dep, opt) => ({ navettes: horairesNavettes(G, dep, opt?.demain, true), ...opt });
 /** @type {(G: Reseau, src: number[], dst: number[] | null, dep: number, maxr: number, opt?: OptionsTrajet) => Trajet | null} */
 export const dijkstra = (G, src, dst, dep, maxr, opt) =>
-  plusCourtChemin(G, donnees(opt && opt.demain), src, dst, dep, maxr, opt);
+  plusCourtChemin(G, donnees(opt && opt.demain), src, dst, dep, maxr, avecNavettes(G, dep, opt));
 // durées (secondes) depuis src vers chaque nœud du réseau, Infinity s'il est hors d'atteinte
 /** @type {(G: Reseau, src: number[], dep: number, maxr: number) => Float64Array} */
-export const durees = (G, src, dep, maxr) => plusCourtChemin(G, donnees(), src, [], dep, maxr, { full: true });
+export const durees = (G, src, dep, maxr) =>
+  plusCourtChemin(G, donnees(), src, [], dep, maxr, { full: true, navettes: horairesNavettes(G, dep) });
 // le même calcul sans tenir compte des ouvertures : pour dire « évite Tovière (fermée) · +12 min »
 /** @type {typeof dijkstra} */
 export const dijkstraSansOuvertures = (G, src, dst, dep, maxr, opt) =>
-  plusCourtChemin(G, { ...donnees(), ouv: null }, src, dst, dep, maxr, opt);
+  plusCourtChemin(G, { ...donnees(), ouv: null }, src, dst, dep, maxr, avecNavettes(G, dep, opt));
 // Les heures limites ne dépendent que du lieu, du niveau et des réglages : gardées en mémoire, l'alerte de
 // retour (une fois par minute pendant le suivi GPS) ne refait pas ses ~20 calculs tant qu'on ne bouge pas.
 /** @type {{ G: Reseau | null, m: Map<string, (number | null)[]> }} */
@@ -126,6 +131,7 @@ export function dernierDepart(G, src, dst, lvl) {
     REGLAGES.pace,
     REGLAGES.wait,
     signatureOuvertures(),
+    jourDe(),
     vent ? vent.des : ''
   ].join('|');
   if (departsMemo.G !== G) departsMemo.m.clear();

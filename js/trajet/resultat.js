@@ -25,7 +25,8 @@ import { positionFiable } from '../logique/gps.js';
 import { departDemain, dijkstra, niveauRetour, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
 import { resumerTrajet } from './etapes.js';
 import { actualiserDepart, changerDepart, erreurArrivee } from './lieux.js';
-import { estSoir, FIN_NUIT, horairesNuit, minutesSoir, optionsSoir, raisonSansTrajet } from './navettes.js';
+import { estSoir, horairesNavettes, minutesSoir, optionsSoir } from './horaires.js';
+import { raisonSansTrajet } from './navettes.js';
 import { changerDernierTrajet, effacerTrajet, montrerTrajet } from './trace.js';
 import { marqueEtape, ouverturesTrajetHTML, secoursSansTrajet } from '../ouvertures/trajet-ouvertures.js';
 const HORAIRES_STATIONS = html`Horaires :
@@ -122,11 +123,14 @@ const optionsCeSoir = (/** @type {Reseau} */ G) => optionsSoir(G, $('#rFrom').va
 /** @type {(G: Reseau, src: number[], dst: number[], lvl: number) => any} */
 function ceSoirHTML(G, src, dst, lvl) {
   const m = minutesSoir(),
-    R = dijkstra(G, src, dst, m, lvl, optionsCeSoir(G));
+    R = dijkstra(G, src, dst, m, lvl, optionsCeSoir(G)),
+    matin = m < OUVERTURE;
+  // le matin, seulement si l'on arrive avant les premières remontées
+  if (matin && !(R && m + R.t / 60 <= OUVERTURE)) return '';
   return R
     ? html`<div class="alt">
         <span
-          >Partir ${m < 1440 ? 'ce soir' : 'maintenant'} : <b>${dureeTexte(R.t)}</b> · arrivée
+          >Partir ${m < 1440 && !matin ? 'ce soir' : 'maintenant'} : <b>${dureeTexte(R.t)}</b> · arrivée
           ${heureTexte(m + R.t / 60)}</span
         ><button class="btn acc" id="rSoir">Voir ce trajet</button>
       </div>`
@@ -172,8 +176,9 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
     ${demain ? (S.lifts ? html`<div class="ouvt">Demain : heures habituelles, remontées à vérifier le matin</div>` : '') : ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt)}
     ${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, dst, lvl, demain)}
     <ol class="steps">
-      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<button type="button" class="inh" data-act="show" data-id="${s.id}">${s.lab}</button>` : s.lab}${marqueEtape(s)}</span><span class="t">${Math.max(1, Math.round(s.sec / 60))} min</span></li>`)}
+      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<button type="button" class="inh" data-act="show" data-id="${s.id}">${s.lab}</button>` : s.lab}${marqueEtape(s)}</span><span class="t">${s.sec >= 3600 ? dureeTexte(s.sec) : Math.max(1, Math.round(s.sec / 60)) + ' min'}</span></li>`)}
     </ol>
+    ${S.steps.some(s => (s.attente ?? 0) >= 45) ? html`<div class="warn"><b>Longue attente</b> à l’arrêt : pas de navette connue plus tôt.</div>` : ''}
     ${S.steps.some(s => s.depart) ? html`<div class="warn">Navettes à l’heure prévue par les stations : la neige peut les retarder. ${HORAIRES_STATIONS}</div>` : ''}
     <p class="small">
       Rythme ${REGLAGES.pace < 1 ? 'calme' : REGLAGES.pace > 1 ? 'rapide' : 'moyen'}, ${REGLAGES.wait} min d'attente par
@@ -222,9 +227,11 @@ export async function calculerTrajet(opt) {
     lvl = REGLAGES.lvl;
   // calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
   const demain = departDemain(dep),
-    // du soir au petit matin, le trajet proposé part à l'ouverture : on propose d'abord de partir maintenant
-    aussiCeSoir = !soir && (demain || (minutesMaintenant() < FIN_NUIT && dep > FIN_NUIT)),
-    optCalcul = soir ? optionsCeSoir(G) : { nuit: horairesNuit(G, dep), ...optionsVariante(ski, bus), demain };
+    // remontées fermées, du soir au matin : le trajet part à l'ouverture, on propose d'abord de partir maintenant
+    aussiCeSoir = !soir && (demain || minutesMaintenant() < Math.min(OUVERTURE, dep - 15)),
+    optCalcul = soir
+      ? optionsCeSoir(G)
+      : { navettes: horairesNavettes(G, dep, demain), ...optionsVariante(ski, bus), demain };
   const R = dijkstra(G, src, dst, dep, lvl, optCalcul);
   // recalcul automatique : la variante gardée n'existe plus, le trajet normal la remplace
   if (!R && opt && opt.repli) {

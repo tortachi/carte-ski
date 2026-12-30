@@ -12,7 +12,7 @@ import { positionFiable } from '../logique/gps.js';
 import { noeudsDepart } from '../logique/reseau.js';
 import { masquerSoleil } from '../meteo/soleil-neige.js';
 import { estFermee } from '../ouvertures/interface.js';
-import { horairesNuit } from '../trajet/navettes.js';
+import { horairesNavettes } from '../trajet/horaires.js';
 import { dijkstra, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { changerDernierTrajet, coordonneesTrajet, dernierTrajet, dessinerTrajet } from '../trajet/trace.js';
@@ -88,7 +88,7 @@ async function recalculerGuidage(g) {
         g.opt.dst,
         minutesMaintenant(),
         g.opt.maxr || REGLAGES.lvl,
-        g.opt.ski ? { noBus: true } : { nuit: horairesNuit(G, minutesMaintenant()) }
+        g.opt.ski ? { noBus: true } : { navettes: horairesNavettes(G, minutesMaintenant()) }
       );
   } finally {
     // même si le calcul plante, le recalcul reste possible à la position suivante

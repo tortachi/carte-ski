@@ -11,7 +11,8 @@ import { $, heureTexte, html } from '../base/outils.js';
 import { montrerPanneau } from '../carte/panneau.js';
 import { reseauOuNul } from './calcul.js';
 import { TRAIN_VIOLET } from '../logique/itineraire.js';
-import { arretsNavettes, horairesNuit, lignesNavettes, libelleArret, minutesSoir } from './navettes.js';
+import { horairesNavettes, minutesSoir } from './horaires.js';
+import { arretsNavettes, lignesNavettes, libelleArret } from './navettes.js';
 
 const RAYON_ARRET = 9;
 /** @type {import('../logique/reseau.js').Reseau | null} */
@@ -44,14 +45,14 @@ ecouter('fiche', id => {
 });
 
 // Départs de u vers v : les prochains et le dernier. Le réseau garde le train violet à part (type 6) des navettes
-// (type 4) : js/logique/reseau.js. Avant 19 h, les navettes n'ont pas d'horaire dans l'appli : seulement le dernier.
+// (type 4) : js/logique/reseau.js.
 /** @type {(u: number, v: number) => { train: boolean, texte: string } | null} */
 function departs(u, v) {
   const m = minutesSoir();
   for (let j = G.off[u]; j < G.off[u + 1]; j++) {
     if (G.to[j] !== v || (G.ty[j] !== 4 && G.ty[j] !== 6)) continue;
     const train = G.ty[j] === 6,
-      n = train ? null : horairesNuit(G, m)?.get(j),
+      n = train ? null : horairesNavettes(G, m)?.get(j),
       liste = train ? TRAIN_VIOLET[G.rf[j]] : (n?.departs ?? []),
       suivants = liste.filter(x => x >= m),
       dernier = liste[liste.length - 1];
@@ -59,11 +60,8 @@ function departs(u, v) {
     if (!suivants.length)
       return { train, texte: n?.incomplet ? 'départs suivants à voir à l’arrêt' : 'plus de départ' };
     const fin = n?.incomplet ? '' : `dernier ${heureTexte(dernier)}`;
-    if (!train && m <= Math.max(FIN_NAVETTES, n?.continu ?? 0))
-      return {
-        train,
-        texte: m > FIN_NAVETTES ? `passages continus jusqu’à ${heureTexte(n?.continu ?? 0)} · ${fin}` : fin
-      };
+    if (n?.continu && m >= n.continu[0] && m <= n.continu[1])
+      return { train, texte: `passages continus jusqu’à ${heureTexte(n.continu[1])}` + (fin && ` · ${fin}`) };
     const heures = suivants.slice(0, 3).map(heureTexte).join(', ');
     return { train, texte: suivants.length > 3 && fin ? `${heures} · ${fin}` : heures };
   }
