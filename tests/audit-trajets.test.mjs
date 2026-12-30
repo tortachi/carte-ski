@@ -108,3 +108,49 @@ test('lieu loin des pistes : pas de trajet inventé, et le lieu reste visible su
   await p.close();
   assert.deepEqual(errors, []);
 });
+
+test('« Le plus proche » et « Aller à… » annoncent la même durée, à toute heure', async () => {
+  const comparer = async heure => {
+    const { page: p, errors } = await openApp(browser, server.url, {
+      date: `2027-03-16T${heure}:00+01:00`,
+      serviceWorkers: 'block'
+    });
+    const r = await p.evaluate(async () => {
+      const importer = f => import(new URL('js/' + f, document.baseURI).href),
+        proche = await importer('ski/plus-proche.js'),
+        { choisirLieuDepuis } = await importer('trajet/lieux.js'),
+        { calculerTrajetMaintenant } = await importer('trajet/resultat.js'),
+        G = await reseau(),
+        ecarts = [];
+      navigator.geolocation.watchPosition = () => 1;
+      const minutes = t => {
+        const m = t.replace(/\s/g, ' ').match(/(\d+) h (\d\d)(?!\d)|(\d+) min/);
+        return !m ? 0 : m[3] ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2]);
+      };
+      let nb = 0;
+      for (const v of ['lac', 'claret', 'val', 'brev']) {
+        const n = noeudsDuLieu(G, 'v:' + v)[0];
+        MA_POSITION = { x: G.X[2 * n] + 12, y: G.X[2 * n + 1] + 6, acc: 10, t: Date.now() };
+        for (const c of ['sante', 'manger', 'sec']) {
+          proche.changerCategorieProche(c);
+          await proche.afficherPlusProches();
+          for (const e of [...document.querySelectorAll('#nearOut .item')].slice(0, 2)) {
+            choisirLieuDepuis('to', e.querySelector('[data-id]').dataset.id);
+            $('#rFrom').value = 'gps:';
+            await calculerTrajetMaintenant();
+            nb++;
+            const a = minutes(e.querySelector('small').textContent),
+              b = minutes($('#rOut').textContent);
+            if (Math.abs(a - b) > 1) ecarts.push(`${v}, ${e.querySelector('b').textContent} : ${a} et ${b} min`);
+          }
+        }
+      }
+      return { nb, ecarts };
+    });
+    await p.close();
+    assert.deepEqual(errors, []);
+    assert.ok(r.nb >= 10, `${heure} : ${r.nb} lieux`);
+    assert.deepEqual(r.ecarts, [], heure);
+  };
+  await Promise.all(['12:00', '21:00'].map(comparer));
+});

@@ -76,7 +76,7 @@ function extremitesTrajet(G, out) {
   if (loin && (lieu || /^(xy|gps):/.test(loin))) {
     out.innerHTML = html`<div class="warn" role="alert">
       ${lieu?.n ? html`<b>${lieu.n}</b>` : loin === 'gps:' ? 'Votre position' : 'Ce point'} est trop loin des pistes,
-      des remontées et des navettes : l’appli ne connaît pas de chemin jusque-là.
+      des remontées et des navettes : l’appli ne connaît pas de chemin jusque-là.
       ${lieu && html`<button type="button" class="lnk" data-act="show" data-id="${lieu.id}">Voir sur la carte</button>`}
     </div>`;
     return null;

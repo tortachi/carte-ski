@@ -28,6 +28,9 @@ const parLesRues = (d, denivele) =>
   d > RUES_MAX || Math.abs(denivele) > DENIVELE_MAX ? null : (d * DETOUR) / VITESSE + Math.abs(denivele) * MONTEE;
 /** Secondes à pied entre deux points d'un village ; null : trop loin ou trop raide. @type {(G: Reseau, a: Lieu, b: Lieu) => number | null} */
 export const marcheVillage = (G, a, b) => parLesRues(metres(a, b), altitude(G, b) - altitude(G, a));
+// à deux minutes près, on préfère marcher que de changer de moyen
+/** @type {(sec: number, autre: number) => boolean} */
+export const mieuxAPied = (sec, autre) => sec <= autre + 120;
 /** Arrêts de navette et de train, gardés en mémoire par réseau. @type {WeakMap<Reseau, number[]>} */
 const arretsGardes = new WeakMap();
 /** @type {(G: Reseau) => number[]} */

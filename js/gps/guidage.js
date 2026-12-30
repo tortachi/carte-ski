@@ -111,6 +111,7 @@ const consigne = s => {
   if (s.kind === 'l') return (s.up ? 'Prenez ↑ ' : 'Descendez en ') + s.lab.replace(/^descente en /i, '');
   if (s.kind === 'bus') return s.lab;
   if (s.kind === 'w' && s.lab.startsWith('À pied')) return s.lab;
+  if (s.lab === 'Rejoindre la piste') return 'Rejoignez la piste';
   if (s.kind === 'w') return 'Suivez le ' + s.lab.toLowerCase();
   return 'Skiez ' + s.lab;
 };
@@ -135,18 +136,18 @@ export async function suivreGuidage() {
   const P = g.P,
     n = P.length / 2;
   // distance au SEGMENT i→i+1 du tracé (et non à ses points : une remontée de 1,5 km n'a que deux points)
-  const D = (/** @type {number} */ i) => {
+  /** @type {(i: number) => { d: number, u: number }} u : part du segment déjà parcourue */
+  const surSegment = i => {
       const ax = P[2 * i],
         ay = P[2 * i + 1];
-      if (i >= n - 1) return Math.hypot(ax - MA_POSITION.x, ay - MA_POSITION.y);
-      const bx = P[2 * i + 2],
-        by = P[2 * i + 3],
-        vx = bx - ax,
-        vy = by - ay,
-        l2 = vx * vx + vy * vy;
-      const u = l2 ? Math.max(0, Math.min(1, ((MA_POSITION.x - ax) * vx + (MA_POSITION.y - ay) * vy) / l2)) : 0;
-      return Math.hypot(ax + u * vx - MA_POSITION.x, ay + u * vy - MA_POSITION.y);
+      if (i >= n - 1) return { d: Math.hypot(ax - MA_POSITION.x, ay - MA_POSITION.y), u: 0 };
+      const vx = P[2 * i + 2] - ax,
+        vy = P[2 * i + 3] - ay,
+        l2 = vx * vx + vy * vy,
+        u = l2 ? Math.max(0, Math.min(1, ((MA_POSITION.x - ax) * vx + (MA_POSITION.y - ay) * vy) / l2)) : 0;
+      return { d: Math.hypot(ax + u * vx - MA_POSITION.x, ay + u * vy - MA_POSITION.y), u };
     },
+    D = (/** @type {number} */ i) => surSegment(i).d,
     tol = (70 + Math.min(60, MA_POSITION.acc)) / 10;
   // Fenêtre devant soi ; on retient le PREMIER point aussi proche que le meilleur (à 30 m près) :
   // sur une journée en boucle, le trajet repasse au même endroit et il ne faut pas sauter au passage suivant.
@@ -209,8 +210,10 @@ export async function suivreGuidage() {
     st = g.steps[si];
   let endI = g.i;
   while (endI < n - 1 && g.sIdx[endI + 1] === si) endI++;
-  const rem = Math.max(0, g.cum[endI] - g.cum[g.i]),
-    toEnd = g.cum[n - 1] - g.cum[g.i];
+  // distance faite depuis le début du trajet, au milieu d'un segment compris (une remontée n'en a qu'un)
+  const fait = g.cum[g.i] + (g.i < n - 1 ? surSegment(g.i).u * (g.cum[g.i + 1] - g.cum[g.i]) : 0),
+    rem = Math.max(0, g.cum[endI] - fait),
+    toEnd = g.cum[n - 1] - fait;
   if (
     toEnd < 40 ||
     (g.i >= n * 0.7 && Math.hypot(P[2 * n - 2] - MA_POSITION.x, P[2 * n - 1] - MA_POSITION.y) * 10 < 50)

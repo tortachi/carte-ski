@@ -27,6 +27,7 @@ export const NOUVEAUTES = [
       'À pied de Tignes 1800 aux Brévières : l’appli propose la télécabine, gratuite pour les piétons en journée.',
       'Avant 9 h, l’itinéraire propose de partir maintenant en navette, sans attendre l’ouverture des remontées.',
       'Aller à… compte la marche : pharmacie ou restaurant du village à pied, trajet jusqu’à l’arrêt de navette, derniers mètres après la piste.',
+      'Guidage : « Vous êtes arrivé » s’affiche aussi quand le trajet finit par une remontée, et la distance restante y est juste.',
       'Un sommet ou un lieu loin des pistes n’est plus annoncé comme atteint : l’appli dit qu’elle ne connaît pas de chemin.',
       'Au village, plus d’alerte de retour inutile quand des navettes ramènent encore à la maison le soir.'
     ]

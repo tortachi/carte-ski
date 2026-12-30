@@ -11,7 +11,7 @@ import { DERNIERE_POSITION, MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, tro
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../logique/itineraire.js';
 import { horairesNavettes } from './horaires.js';
 import { masqueDemain, masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
-import { marcheVillage, noeudsAPied } from '../logique/marche.js';
+import { marcheVillage, mieuxAPied, noeudsAPied } from '../logique/marche.js';
 import { compacterReseau, noeudProche, noeudsVillage, reparerReseau } from '../logique/reseau.js';
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
@@ -105,9 +105,11 @@ function ouAPied(G, src, dst, dep, soir, R) {
   const a = src.point,
     b = dst.point,
     sec = a && b && (dst.village || soir) ? marcheVillage(G, a, b) : null;
-  if (!a || !b || sec === null || (R?.path.some(j => G.ty[j] !== 2) && R.t < sec)) return R;
-  const apres = { sec, pts: [a.x, a.y, b.x, b.y] };
-  return { t: sec, path: [], dep, dist: new Float64Array(G.N), fin: dst[0], marche: { avant: null, apres } };
+  if (!a || !b || sec === null || (R?.path.length && !mieuxAPied(sec, R.t))) return R;
+  // sans passer par le réseau (ou par un seul nœud) : une seule marche, la plus courte des deux
+  const direct = R && !R.path.length ? Math.min(sec, R.t) : sec,
+    apres = { sec: direct, pts: [a.x, a.y, b.x, b.y] };
+  return { t: direct, path: [], dep, dist: new Float64Array(G.N), fin: dst[0], marche: { avant: null, apres } };
 }
 // durées (secondes) depuis src vers chaque nœud du réseau, Infinity s'il est hors d'atteinte
 /** @type {(G: Reseau, src: Noeuds, dep: number, maxr: number, opt?: OptionsTrajet) => Float64Array} */

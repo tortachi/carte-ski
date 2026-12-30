@@ -27,7 +27,7 @@ import {
   REGLAGES,
   trouverElement
 } from '../etat.js';
-import { marcheVillage, noeudsAPied } from '../logique/marche.js';
+import { marcheVillage, mieuxAPied, noeudsAPied } from '../logique/marche.js';
 import { auVillage, durees, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
 import { minutesSoir, optionsSoir, remonteesFermees } from '../trajet/horaires.js';
@@ -53,9 +53,8 @@ function dureesVers(G, src, now, ferme) {
     const village = auVillage(p),
       dst = noeudsAPied(G, p, { village }),
       t = dst.reduce((m, n) => Math.min(m, tree[n] + (dst.marche?.get(n) ?? 0)), Infinity),
-      pied = village && src.point ? marcheVillage(G, src.point, p) : null;
-    // (deux minutes de marge : on préfère marcher que de changer de moyen)
-    if (pied !== null && pied <= t + 120) return { t: pied, pied: true };
+      pied = (village || ferme) && src.point ? marcheVillage(G, src.point, p) : null;
+    if (pied !== null && mieuxAPied(pied, t)) return { t: pied, pied: true };
     // tôt le matin : pas de trajet qui attend l'ouverture des remontées
     return { t: now < OUVERTURE && now + t / 60 > OUVERTURE ? Infinity : t, pied: false };
   };
