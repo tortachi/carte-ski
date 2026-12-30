@@ -95,3 +95,4 @@ input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;displa
 .jtr{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--snow);border-radius:var(--radius-control);padding:6px 10px}
 .jtr{flex-wrap:wrap}.jtr>span{flex:1 1 9em}
 .jtr small{display:block;color:var(--mute);font-size:14px}.jtr small.jtard{color:var(--ink);font-weight:600}
+#nouvListe ul{padding-left:18px}

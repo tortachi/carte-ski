@@ -221,13 +221,18 @@ test('nouveautés : listées dans Séjour, annoncées une seule fois après une 
   const premier = await p.evaluate(() => ({
     vue: localStorage.getItem('tvi3.nouv'),
     annonce: document.getElementById('toast')?.textContent || '',
-    dates: [...document.querySelectorAll('#nouvListe h4')].length,
+    jour: document.querySelectorAll('#nouvListe > h4').length,
+    visibles: document.querySelectorAll('#nouvListe > ul > li').length,
+    replis: [...document.querySelectorAll('#nouvListe > details:not([open]) > summary')].map(s => s.textContent),
     points: document.querySelectorAll('#nouvListe li').length
   }));
   // premier lancement : la dernière nouveauté est notée comme vue, sans annonce
   assert.equal(premier.vue, JSON.stringify(NOUVEAUTES_TEST[0].jour));
   assert.doesNotMatch(premier.annonce, /Nouveautés/);
-  assert.equal(premier.dates, NOUVEAUTES_TEST.length);
+  // l'essentiel du dernier jour, le reste et les jours d'avant repliés : rien ne manque
+  assert.equal(premier.jour, 1);
+  assert.ok(premier.visibles >= 1 && premier.visibles <= 6);
+  assert.equal(premier.replis.filter(t => /\d{4}$/.test(t.trim())).length, NOUVEAUTES_TEST.length - 1);
   assert.equal(premier.points, NOUVEAUTES_TEST.flatMap(n => n.points).length);
   // le téléphone avait vu une version plus ancienne : annonce au démarrage, puis plus rien
   await p.evaluate(() => localStorage.setItem('tvi3.nouv', JSON.stringify('2000-01-01')));
