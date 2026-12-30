@@ -62,7 +62,8 @@ export function enteteJour() {
       <button class="btn mb10" id="tdDates" data-tact="readyset">Choisir mes dates</button>`;
   let sub;
   if (before > 1)
-    sub = `J-${before} avant le séjour. La veille du départ, ouvrez la carte une fois en wifi pour la dernière version.`;
+    sub = html`<b class="tdj">J-${before}</b> avant le séjour. La veille du départ, ouvrez la carte une fois en wifi
+      pour la dernière version.`;
   else if (before === 1) sub = 'Départ demain : ouvrez la carte en wifi ce soir pour tout mettre à jour.';
   else if (day <= len) sub = `Jour ${day} sur ${len} du séjour.`;
   else sub = 'Séjour terminé : le carnet reste dans « Séjour ».';

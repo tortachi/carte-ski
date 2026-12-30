@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-30',
     points: [
+      '« Prêt à partir ? » plus clair : l’avancement d’un coup d’œil, et chaque bouton à côté de ce qu’il règle.',
       'Nouveau, « Construire ma journée » : vos étapes, le déjeuner à l’heure voulue, le retour. L’appli calcule les heures et prévient si c’est juste.',
       'Votre prochaine étape s’affiche en haut d’Aujourd’hui, avec l’heure de départ et « Guider ». À l’arrivée, l’appli propose la suivante.',
       'Ma journée : « Meilleur ordre » range les étapes, « Repartir d’ici » la recale si vous êtes en retard, et un lien l’envoie à l’autre.',
