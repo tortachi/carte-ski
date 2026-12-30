@@ -4,7 +4,7 @@
  */
 import { projeter } from '../base/constantes.js';
 import { signaler } from '../base/evenements.js';
-import { avertir, EN_LIGNE_HTTPS, nomSur } from '../base/outils.js';
+import { avertir, EN_LIGNE_HTTPS, nomSur, partager } from '../base/outils.js';
 import { centrerSur } from '../carte/deplacement.js';
 import { ouvrirFiche } from '../carte/panneau.js';
 import { deprojeter } from '../carte/relief.js';
@@ -18,20 +18,7 @@ export async function partagerPoint(n, x, y) {
   const apple = `https://maps.apple.com/?ll=${ll}&q=${encodeURIComponent(n)}`;
   const url = EN_LIGNE_HTTPS ? `${location.origin}${location.pathname}?pt=${ll}&n=${encodeURIComponent(n)}` : apple;
   const text = `${n} : ${ll}`;
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: n, text, url });
-      return;
-    }
-  } catch (e) {
-    if (e.name === 'AbortError') return;
-  }
-  try {
-    await navigator.clipboard.writeText(text + ' ' + url);
-    avertir('Lien copié');
-  } catch (e) {
-    avertir(text);
-  }
+  await partager({ title: n, text, url }, 'Lien copié');
 }
 export function lirePointPartage() {
   try {

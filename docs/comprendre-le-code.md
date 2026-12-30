@@ -109,6 +109,8 @@ rentrer depuis un point (`niveauRetour`, `js/trajet/calcul.js`) ; l'heure limite
   choisie se rejoint en haut et se quitte en bas. Quand le guidage
   atteint une étape (`guidage-arrive`), elle devient le départ de la suite. Le lien d'envoi garde la journée après le `#` :
   le navigateur ne l'envoie pas au serveur (`journee-donnees.js`).
+  « Meilleur ordre » (`journee-calcul.js`) estime la durée entre chaque paire de lieux, garde les ordres prometteurs, puis
+  les recalcule avec les vraies heures ; c'est exact au plus rapide, approché avec une autre préférence.
 - **Rythme mesuré** : temps passé à descendre sur les pistes d'après les traces, comparé à `VITESSES`, borné à 1,4 pour ne
   pas faire partir trop tard.
 

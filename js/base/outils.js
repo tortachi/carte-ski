@@ -212,6 +212,25 @@ export function avertir(t, garder = false) {
   minuterieAvis = setTimeout(() => (el.hidden = true), garder ? 9000 : Math.max(4000, 1500 + t.length * 65));
 }
 
+/**
+ * Feuille de partage du téléphone ; à défaut, copie ; à défaut encore, le texte s'affiche.
+ * @param {{ title?: string, text: string, url?: string }} contenu
+ * @param {string} copie message une fois copié (« Lien copié »)
+ */
+export async function partager(contenu, copie) {
+  try {
+    if (navigator.share) return await navigator.share(contenu);
+  } catch (e) {
+    if (e.name === 'AbortError') return; // partage annulé
+  }
+  try {
+    await navigator.clipboard.writeText([contenu.text, contenu.url].filter(Boolean).join('\n'));
+    avertir(copie);
+  } catch (e) {
+    avertir(contenu.text);
+  }
+}
+
 // Fait défiler jusqu'à el seulement le panneau qui le contient : scrollIntoView décalait aussi <main>
 // (pourtant sans barre de défilement), ce qui laissait dépasser la fiche du bas et décalait la carte.
 // Une section repliée (<details>) visée par un lien est d'abord dépliée.

@@ -3,7 +3,7 @@
  * Écran « Séjour » : carnet et défis, liste d'affaires, mode éco, et navigation entre les onglets.
  */
 import { ecouter } from '../base/evenements.js';
-import { $, avertir, brut, cle, distanceTexte, dureeTexte, html, largeurBarres } from '../base/outils.js';
+import { $, brut, cle, distanceTexte, dureeTexte, html, largeurBarres, partager } from '../base/outils.js';
 import { lireBrut } from '../base/stockage.js';
 import { milieuDe } from '../carte/geometrie.js';
 import { faites, FAITES_LE, parId, PISTES } from '../etat.js';
@@ -186,20 +186,6 @@ ecouter('carnet', afficherCarnet);
 export function initialiserCarnet() {
   $('#shareBilan').onclick = async () => {
     if (!BILAN_SEJOUR) return;
-    const t = BILAN_SEJOUR();
-    try {
-      if (navigator.share) {
-        await navigator.share({ text: t });
-        return;
-      }
-    } catch (e) {
-      if (e.name === 'AbortError') return;
-    }
-    try {
-      await navigator.clipboard.writeText(t);
-      avertir('Bilan copié');
-    } catch (e) {
-      avertir(t);
-    }
+    await partager({ text: BILAN_SEJOUR() }, 'Bilan copié');
   };
 }
