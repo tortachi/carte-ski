@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-30',
     points: [
+      'Carnet : le détail de chaque journée enregistrée. Descentes, remontées prises, temps à skis, assis et à l’arrêt.',
       'Guidage à la voix : bouton « Voix » pendant le guidage. L’appli dit chaque étape, et prévient si vous sortez du trajet.',
       'Carnet : « Revoir la journée » rejoue votre trace sur la carte en une minute, avec l’heure, la vitesse et les pistes.',
       'Séjour › Infos pratiques : les webcams de Val d’Isère et de Tignes, pour voir le ciel et la neige avant de partir.',
