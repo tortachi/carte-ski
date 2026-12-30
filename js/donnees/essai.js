@@ -45,6 +45,7 @@ export function demarrerEssai(d, m) {
   }
   // la copie n'est faite qu'au premier lancement : changer de jour pendant l'essai garde l'état d'avant l'essai
   if (!DECALAGE_ESSAI) {
+    if (lireBrut(CLE_ESSAI_SAUVEGARDE) !== null) return avertir(COPIE_EN_ATTENTE, true);
     /** @type {Record<string, string | null>} */
     const bk = {};
     clesEssai().forEach(k2 => (bk[k2] = lireBrut(k2)));
@@ -57,21 +58,51 @@ export function demarrerEssai(d, m) {
   ecrire('tvi3.todaySeen', '');
   location.reload();
 }
+/**
+ * Remet les données copiées avant l'essai ; ce qui ne rentre pas (mémoire pleine) reste dans la copie, jamais effacé.
+ * @type {(bk: Record<string, any>) => boolean} true si tout est remis
+ */
+function remettreCopie(bk) {
+  let reste = Object.entries(bk).filter(([, v]) => typeof v === 'string');
+  for (;;) {
+    const rates = reste.filter(([k2, v]) => !ecrireBrut(k2, v));
+    if (!rates.length) {
+      supprimer(CLE_ESSAI_SAUVEGARDE);
+      return true;
+    }
+    // la copie réduite à ce qui manque libère de la place : on réessaie tant que cela avance
+    ecrireBrut(CLE_ESSAI_SAUVEGARDE, JSON.stringify(Object.fromEntries(rates)));
+    if (rates.length === reste.length) return false;
+    reste = rates;
+  }
+}
+const COPIE_EN_ATTENTE =
+  'Mémoire pleine : une partie de vos données d’avant l’essai reste à remettre. Libérez de la place sur le téléphone, puis rouvrez l’appli';
 /** @type {(quiet?: boolean) => void} */
 export function arreterEssai(quiet) {
   clearInterval(minuterieEssai);
-  const bk = objet(lire(CLE_ESSAI_SAUVEGARDE, null));
-  if (lireBrut(CLE_ESSAI_SAUVEGARDE) !== null) {
-    clesEssai().forEach(k2 => {
-      if (!(k2 in bk)) supprimer(k2);
-    });
-    for (const [k2, v] of Object.entries(bk)) if (typeof v === 'string') ecrireBrut(k2, v);
-  }
-  supprimer(CLE_ESSAI_SAUVEGARDE);
+  const bk = lire(CLE_ESSAI_SAUVEGARDE, null);
+  let remis = true;
+  // copie illisible : on garde les données telles qu'elles sont, plutôt que de tout effacer
+  if (bk && typeof bk === 'object') {
+    clesEssai().forEach(supprimer); // d'abord : cela fait la place de ce qu'on remet
+    remis = remettreCopie(bk);
+  } else supprimer(CLE_ESSAI_SAUVEGARDE);
   supprimer(CLE_ESSAI);
   ecrire('tvi3.todaySeen', '');
-  if (!quiet) avertir('Essai terminé : tout est comme avant');
-  setTimeout(() => location.reload(), quiet ? 0 : 600);
+  if (!remis) avertir(COPIE_EN_ATTENTE, true);
+  else if (!quiet) avertir('Essai terminé : tout est comme avant');
+  setTimeout(() => location.reload(), quiet ? 0 : remis ? 600 : 5000);
+}
+/** Au lancement, copie encore en attente : nouvel essai ; true si l'appli se recharge avec les données remises. */
+function finirRemise() {
+  if (DECALAGE_ESSAI || lireBrut(CLE_ESSAI_SAUVEGARDE) === null) return false;
+  if (remettreCopie(objet(lire(CLE_ESSAI_SAUVEGARDE, null)))) {
+    location.reload();
+    return true;
+  }
+  avertir(COPIE_EN_ATTENTE, true);
+  return false;
 }
 const texteEssai = () =>
   new Date(maintenant()).toLocaleDateString('fr-FR', {
@@ -114,6 +145,7 @@ function afficherEssai() {
 }
 let minuterieEssai = 0; // texte du bouton « Essai » rafraîchi ; arrêtée avec l'essai
 export function preparerEssai() {
+  if (finirRemise()) return true;
   // garde-fou : le vrai séjour a commencé, l'essai s'arrête tout seul
   if (DECALAGE_ESSAI && !SEJOUR.aSaisir && jourDe(Date.now()) >= SEJOUR.from) {
     arreterEssai(true);

@@ -48,11 +48,19 @@ export function ecouter(nom, f) {
   abonnes.get(nom).push(f);
 }
 
-// prévient tous les abonnés de nom, dans l'ordre où ils se sont abonnés
+// prévient tous les abonnés de nom, dans l'ordre où ils se sont abonnés. Un abonné qui plante ne prive pas les suivants
+// (une erreur du guidage faisait taire l'alerte de retour) ; son erreur est relancée à part, pour le journal (erreurs.js)
 /**
  * @param {string} nom
  * @param {...any} args
  */
 export function signaler(nom, ...args) {
-  for (const f of abonnes.get(nom) || []) f(...args);
+  for (const f of abonnes.get(nom) || [])
+    try {
+      f(...args);
+    } catch (e) {
+      queueMicrotask(() => {
+        throw e;
+      });
+    }
 }

@@ -46,6 +46,7 @@ function positionMeilleure(p) {
   if (rayon(a) > PRECISION_SUFFISANTE && rayon(p) <= rayon(a) / 2 && Number.isFinite(rayon(p))) return true;
   return Math.hypot(p.x - a.x, p.y - a.y) * 10 > DEPLACEMENT + rayon(p);
 }
+let minuterieAttente = 0;
 export async function afficherSos() {
   const o = $('#sosPos');
   if (!GPS_DISPONIBLE) {
@@ -81,7 +82,8 @@ export async function afficherSos() {
           balise la plus proche.
         </p>
         <p class="small">Position en cours : elle apparaîtra ici dès qu'elle est trouvée.</p>`;
-    setTimeout(() => {
+    clearTimeout(minuterieAttente); // une seule attente à la fois, même si l'écran est rouvert
+    minuterieAttente = setTimeout(() => {
       if ($('#vSos').classList.contains('on')) afficherSos();
     }, 4000);
     return;

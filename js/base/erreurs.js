@@ -29,6 +29,11 @@ export function categorieDuFichier(fichier) {
   if (/\/(demarrage|main|appli)\.js/.test(f)) return 'démarrage';
   return 'autre';
 }
+/** Premier fichier de l'appli cité dans la pile d'une erreur, et sa ligne ; '' si la pile ne dit rien. @type {(e: any) => { fichier: string, ligne: string }} */
+function origine(e) {
+  const [, fichier = '', ligne = ''] = /(https?:\/\/[^\s()]+?\.m?js)[^\s():]*:(\d+)/.exec(String(e?.stack || '')) ?? [];
+  return { fichier, ligne };
+}
 /**
  * @param {string} msg
  * @param {string} [where] fichier et ligne
@@ -100,10 +105,11 @@ if (typeof window !== 'undefined' && window.addEventListener) {
       e.preventDefault();
       return;
     }
-    const f = String(e.filename || '')
-      .split('/')
-      .pop();
-    noterErreur(e.message, f ? f + ':' + e.lineno : '', false, categorieDuFichier(e.filename));
+    // la pile d'abord : une erreur relancée (signaler, evenements.js) donne le fichier qui la relance
+    const o = origine(e.error),
+      fichier = o.fichier || String(e.filename || ''),
+      f = fichier.split('/').pop();
+    noterErreur(e.message, f ? f + ':' + (o.ligne || e.lineno) : '', false, categorieDuFichier(fichier));
   });
   // une règle de la CSP qui bloque quelque chose : sur le téléphone elle serait invisible, on la note au journal
   document.addEventListener('securitypolicyviolation', e => {
@@ -120,7 +126,9 @@ if (typeof window !== 'undefined' && window.addEventListener) {
     if (r && r.name === 'AbortError') return;
     noterErreur(
       r && r.message ? r.message : 'Promesse rejetée : ' + String(r),
-      r && r.stack ? String(r.stack).split('\n').slice(0, 2).join(' ') : ''
+      r && r.stack ? String(r.stack).split('\n').slice(0, 2).join(' ') : '',
+      false,
+      categorieDuFichier(origine(r).fichier)
     );
   });
 }

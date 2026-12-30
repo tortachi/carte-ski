@@ -6,6 +6,7 @@
  * La 3D est créée à l'ouverture et entièrement libérée à la fermeture (fermer3d) : elle occupe plus de
  * 100 Mo, et sur iPhone une appli trop gourmande est rechargée par Safari, ce qui coupe le suivi GPS.
  */
+import { noterErreur } from '../base/erreurs.js';
 import { $, avertir } from '../base/outils.js';
 import { ecrire, lire, supprimer } from '../base/stockage.js';
 import { centreVue, versCarte } from '../carte/deplacement.js';
@@ -76,6 +77,7 @@ async function charger3d() {
       avertir('Touchez une piste, une remontée ou le relief pour sa fiche');
     }
   } catch (e) {
+    noterErreur('3D : ' + (e?.message || e), 'vue-3d.js', true);
     message3d("La 3D n'a pas pu se charger sur cet appareil.");
   } finally {
     changerChargement3d(null);
@@ -214,12 +216,22 @@ export function initialiserVue3d() {
   $('#panoC').onclick = () => VUE_3D && VUE_3D.compass();
   $('#bg3d').onclick = async () => {
     if (!VUE_3D) return;
-    changerFond3d(fond3d === 'plan' ? 'ortho' : 'plan');
-    $('#bg3d').textContent = fond3d === 'plan' ? 'Fond de carte : IGN' : 'Fond de carte : Photo';
+    const voulu = fond3d === 'plan' ? 'ortho' : 'plan',
+      vue = VUE_3D;
+    $('#bg3d').disabled = true;
     message3d('Chargement…');
     try {
-      VUE_3D.setImg(await chargerImage(`fond/${fond3d}_3d.webp`));
-    } catch (e) {}
+      const img = await chargerImage(`fond/${voulu}_3d.webp`);
+      // fermée pendant le chargement : rien à repeindre
+      if (VUE_3D === vue) {
+        changerFond3d(voulu);
+        $('#bg3d').textContent = voulu === 'plan' ? 'Fond de carte : IGN' : 'Fond de carte : Photo';
+        vue.setImg(img);
+      }
+    } catch (e) {
+      avertir('Ce fond de carte n’a pas pu se charger : réessayez avec du réseau');
+    }
+    $('#bg3d').disabled = false;
     message3d('');
   };
 }

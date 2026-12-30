@@ -137,6 +137,21 @@ function reunirTraces(k, v) {
     if (!m.has(p[0])) m.set(p[0], p);
   return { cleFile, s: JSON.stringify([...m.values()].sort((a, b) => a[0] - b[0])) };
 }
+// Donnée de localStorage refusée par IndexedDB : lisible dès maintenant, et la trace reste dans localStorage, réunie au
+// prochain lancement. La météo et les ouvertures se retéléchargent.
+/** @type {(k: string, r: { cleFile: string, s: string }) => void} */
+function garderHorsBase(k, r) {
+  grosErreur();
+  try {
+    if (!k.startsWith('tvi3.trk.')) localStorage.removeItem(k);
+    else if (r.cleFile) {
+      // points réunis : la file d'attente ne vaut plus que si cette écriture échoue
+      localStorage.setItem(k, r.s);
+      localStorage.removeItem(r.cleFile);
+    }
+    gros.set(k, r.s);
+  } catch (e) {} // pas de place non plus ici : rien n'est touché
+}
 // Sur iPhone, IndexedDB peut ne jamais répondre : au-delà de ce délai, l'appli démarre sans lui
 const DELAI_IDB = 4000;
 /** @returns {Promise<boolean>} false si les grosses données n'ont pas pu être lues à temps */
@@ -162,7 +177,12 @@ export async function ouvrirStockage() {
         const v = localStorage.getItem(k);
         // déjà dans IndexedDB : traces réunies ; météo et ouvertures, celle de localStorage est la plus récente
         const r = gros.has(k) && k.startsWith('tvi3.trk.') ? reunirTraces(k, v) : { cleFile: '', s: v };
-        await idbEcrire(k, r.s);
+        try {
+          await idbEcrire(k, r.s);
+        } catch (e) {
+          garderHorsBase(k, r); // mémoire pleine : la base reste ouverte, sinon ses traces devenaient invisibles
+          continue;
+        }
         gros.set(k, r.s);
         localStorage.removeItem(k);
         if (r.cleFile) localStorage.removeItem(r.cleFile);

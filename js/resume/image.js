@@ -5,6 +5,7 @@
 import { VILLAGES_CARTE } from '../base/constantes.js';
 import { noterErreur } from '../base/erreurs.js';
 import { avertir, distanceTexte } from '../base/outils.js';
+import { altitudes } from '../carte/relief.js';
 import { afficherCarnet, BADGES_OBTENUS, statsDesJours } from '../ecrans/carnet.js';
 import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CARTE_Y, PISTES, REMONTEES } from '../etat.js';
 import { lireTrace } from '../gps/suivi.js';
@@ -246,6 +247,7 @@ export async function partagerResume(btn) {
     btn.textContent = "Préparation de l'image…";
   }
   try {
+    await altitudes(); // sans le relief, l'image montrerait un dénivelé nul : l'échec est dit ci-dessous
     await afficherCarnet();
     const cv = await dessinerResume();
     if (!cv) return;
