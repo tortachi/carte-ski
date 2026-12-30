@@ -24,6 +24,8 @@
  *  'calculer-trajet'     → ouvrir la partie Trajet de l'écran Aujourd'hui, puis calculer (ecrans/itineraire.js)
  *  'preferences'         → préférence de trajet ou pistes évitées changées : options d'« Aller à… », fiche, journée (trajet/)
  *  'etape-choisie' (lieu, nom) → étape ajoutée à la journée (trajet/journee.js)
+ *  'guidage-arrive' (options du guidage) → étape de la journée atteinte (trajet/journee.js)
+ *  'journee-recue'       → journée reçue par lien : affichée (trajet/journee.js)
  *  'position'            → nouvelle position GPS : guidage, alerte de retour (gps/)
  *  'gps-arret'           → GPS arrêté : fin du guidage et de l'écran noir (gps/)
  *  'alerte-retour'       → il est temps de rentrer : l'écran noir se rallume (gps/ecran-noir.js)

@@ -234,7 +234,8 @@ export function noeudsDuLieu(G, v, depart = false) {
   }
   if (t === 'v') return depart ? noeudsVillage(G, REMONTEES, a) : arriveeVillage(G, a);
   if (t === 'lt' || t === 'lb') {
-    const L = G.lift[+a];
+    // rang de la remontée, ou son identifiant dans une journée gardée (trajet/journee-donnees.js)
+    const L = G.lift[parId[a]?.i ?? +a];
     return L ? [L[t === 'lt' ? 1 : 0]] : [];
   }
   if (t === 'xy') {

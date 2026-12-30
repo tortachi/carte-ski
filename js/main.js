@@ -60,6 +60,7 @@ import { initialiserSoleilNeige } from './meteo/soleil-neige.js';
 import { initialiserTrace } from './trajet/trace.js';
 import './trajet/lieux.js';
 import { initialiserPreferences } from './trajet/preferences.js';
+import './trajet/journee-donnees.js';
 import { initialiserJournee } from './trajet/journee.js';
 import './gps/trace-stockage.js';
 import { initialiserSuivi } from './gps/suivi.js';

@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-30',
     points: [
+      'Ma journée : arrivé à une étape, l’appli propose de guider vers la suivante. En retard ? « Repartir d’ici, maintenant ». Et un lien l’envoie à l’autre.',
       'Nouveau, « Construire ma journée » : vos étapes, le déjeuner à l’heure voulue, le retour. L’appli calcule tout et prévient si c’est trop juste.',
       'Aller à…, dans les options : plus de descente, moins de remontées ou pistes au soleil, au lieu du plus rapide.',
       '« Pas celle-ci » : évitez une piste ou une remontée depuis sa fiche ou depuis le trajet. Elle ne sert plus, jusqu’à ce que vous la remettiez.',

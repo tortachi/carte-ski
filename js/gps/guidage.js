@@ -3,7 +3,7 @@
  * Guidage GPS pas à pas le long d'un trajet.
  */
 import { CSS_COULEUR, NOM_COULEUR } from '../base/constantes.js';
-import { ecouter } from '../base/evenements.js';
+import { ecouter, signaler } from '../base/evenements.js';
 import { $, avertir, distanceTexte, GPS_DISPONIBLE, heureTexte } from '../base/outils.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { carteBougee, suivreSurCarte } from '../carte/deplacement.js';
@@ -223,10 +223,12 @@ export async function suivreGuidage() {
     $('#gSub').textContent = '';
     $('#gNext').textContent = '';
     // une seule fois, et seulement pour ce guidage : un guidage relancé entre-temps n'est pas arrêté
-    if (!g.endT)
+    if (!g.endT) {
       g.endT = setTimeout(() => {
         if (GUIDAGE === g) arreterGuidage();
       }, 6000);
+      signaler('guidage-arrive', g.opt);
+    }
     return;
   }
   const remSec =
