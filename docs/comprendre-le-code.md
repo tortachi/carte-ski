@@ -105,6 +105,10 @@ nœuds qu'on peut rejoindre à pied, chacun avec son **temps de marche** (`march
 à l'arrivée. Si aucun nœud n'est assez près, la liste est vide : l'appli dit qu'elle ne connaît pas de chemin, elle
 n'annonce pas une arrivée au point le plus proche. Dans un même village, `marcheVillage` estime la marche directe.
 
+Un village est repéré par ses gares principales. `noeudsAutourDuVillage` ajoute les bas de piste d'où l'on y va à pied
+(1 km au plus) : sans cela, le glacier de la Grande Motte, qui finit aux Lanches, n'avait « aucune descente » vers Val
+Claret. Remontées fermées et skieur encore en haut : `js/trajet/encore-en-haut.js` dit où descendre, ou d'ouvrir SOS.
+
 `tests/audit-trajets.test.mjs` calcule des centaines de trajets et vérifie ce qui doit toujours être vrai : le total des
 étapes égale la durée, partir plus tard ne fait pas arriver plus tôt, l'heure limite de retour est exacte.
 

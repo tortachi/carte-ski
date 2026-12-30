@@ -11,7 +11,7 @@ import { DERNIERE_POSITION, MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, tro
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../logique/itineraire.js';
 import { horairesNavettes } from './horaires.js';
 import { masqueDemain, masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
-import { marcheVillage, mieuxAPied, noeudsAPied } from '../logique/marche.js';
+import { marcheVillage, mieuxAPied, noeudsAPied, noeudsAutourDuVillage } from '../logique/marche.js';
 import { compacterReseau, noeudProche, noeudsVillage, reparerReseau } from '../logique/reseau.js';
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
@@ -112,6 +112,15 @@ function ouAPied(G, src, dst, dep, soir, R) {
   return { t: direct, path: [], dep, dist: new Float64Array(G.N), fin: dst[0], marche: { avant: null, apres } };
 }
 // durées (secondes) depuis src vers chaque nœud du réseau, Infinity s'il est hors d'atteinte
+/** Arrivées dans chaque village, gardées par réseau. @type {WeakMap<Reseau, Map<string, Noeuds>>} */
+const arrivees = new WeakMap();
+/** @type {(G: Reseau, village: string) => Noeuds} */
+function arriveeVillage(G, village) {
+  const memo = arrivees.get(G) ?? new Map();
+  arrivees.set(G, memo);
+  if (!memo.has(village)) memo.set(village, noeudsAutourDuVillage(G, noeudsVillage(G, REMONTEES, village)));
+  return memo.get(village);
+}
 /** @type {(G: Reseau, src: Noeuds, dep: number, maxr: number, opt?: OptionsTrajet) => Float64Array} */
 export const durees = (G, src, dep, maxr, opt) =>
   plusCourtChemin(G, donnees(), src, [], dep, maxr, { navettes: horairesNavettes(G, dep), ...opt, full: true });
@@ -206,7 +215,7 @@ export function noeudsDuLieu(G, v, depart = false) {
     const P = MA_POSITION || DERNIERE_POSITION;
     return P ? noeudsAPied(G, P, { depart }) : [];
   }
-  if (t === 'v') return noeudsVillage(G, REMONTEES, a);
+  if (t === 'v') return depart ? noeudsVillage(G, REMONTEES, a) : arriveeVillage(G, a);
   if (t === 'lt' || t === 'lb') {
     const L = G.lift[+a];
     return L ? [L[t === 'lt' ? 1 : 0]] : [];

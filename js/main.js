@@ -44,6 +44,7 @@ import './carte/boussole.js';
 import './trajet/calcul.js';
 import './trajet/horaires.js';
 import './trajet/navettes.js';
+import './trajet/encore-en-haut.js';
 import './trajet/etapes.js';
 import './meteo/meteo.js';
 import './ouvertures/etat-ouvertures.js';

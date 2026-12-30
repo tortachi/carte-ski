@@ -13,7 +13,8 @@ import { agePosition, ventDepasse } from '../logique/retour.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { dernierDepart, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { memeEndroit } from '../logique/marche.js';
-import { minutesSoir } from '../trajet/horaires.js';
+import { minutesSoir, remonteesFermees } from '../trajet/horaires.js';
+import { encoreEnHautHTML } from '../trajet/encore-en-haut.js';
 import { retourDeNuit } from '../trajet/navettes.js';
 import { bloc, carteJour } from './cartes.js';
 
@@ -39,15 +40,19 @@ function heureLimiteHTML(D, A) {
       </div>
     </div>`;
   const left = D.ski !== null ? D.ski - minutesMaintenant() : null;
-  const h = [];
+  const passee = left !== null && left <= 0 && left > -600,
+    m = minutesMaintenant(),
+    h = [];
   if (D.ski !== null)
     h.push(
       html`<div class="res ${left < 30 && left > -600 ? 'bg-r' : 'bg-head'}">
-        <div class="big">Partir avant ${heureTexte(D.ski)}</div>
+        <div class="big">
+          ${passee ? 'Dernier départ à ' + heureTexte(D.ski) + ' : passé' : 'Partir avant ' + heureTexte(D.ski)}
+        </div>
         <div class="small resn">
           ${A.vieille ? 'Depuis votre dernière position' : 'Depuis votre position'}, trajet ${dureeTexte(D.skiT)} au
           niveau ${['', 'bleu', 'rouge', 'noir'][REGLAGES.lvl]}, marge de 5 min
-          comprise${left > 0 && left < 600 ? ' · il reste ' + dureeTexte(left * 60) : left <= 0 && left > -600 ? ' · liaison probablement ratée' : ''}.
+          comprise${left > 0 && left < 600 ? ' · il reste ' + dureeTexte(left * 60) : passee ? ' · liaison probablement ratée' : ''}.
         </div>
       </div>`
     );
@@ -60,7 +65,7 @@ function heureLimiteHTML(D, A) {
         ${D.busVent !== null && D.busVent !== undefined && D.busVent >= minutesMaintenant() ? html` Train violet au plus tard à ${heureTexte(D.busVent)}.` : ''}
       </div>`
     );
-  if (D.bus !== null && (D.ski === null || D.bus > D.ski + 10))
+  if (D.bus !== null && D.bus >= m && (D.ski === null || D.bus > D.ski + 10))
     h.push(
       html`<div class="warn">
         ${D.ski === null ? 'Liaison à skis fermée' : 'Plan B si vous ratez la liaison'} : train violet gratuit, partir
@@ -154,10 +159,14 @@ export async function calculerHeureLimite() {
   const D = dernierDepart(G, src, dst, REGLAGES.lvl);
   resumeRetourMaison(D);
   if (!D) {
-    o.innerHTML = brut('<div class="warn">Pas de trajet vers la maison à votre niveau depuis votre position.</div>');
+    o.innerHTML = html`<div class="warn">Pas de trajet vers la maison à votre niveau depuis votre position.</div>
+      ${remonteesFermees() && MA_POSITION ? encoreEnHautHTML(G) : ''}`;
     return;
   }
-  o.innerHTML = html`${heureLimiteHTML(D, A)}${A.vieille ? html`<div class="warn">Position relevée <b>il y a ${dureeTexte(A.minutes * 60)}</b>. Si vous avez bougé depuis, cette heure n'est plus bonne.</div>` : ''}`;
+  // trop tard pour rentrer, et encore en montagne : où descendre d'abord
+  const m = minutesMaintenant(),
+    trop = !D.free && !((D.ski ?? -1) >= m || (D.bus ?? -1) >= m);
+  o.innerHTML = html`${heureLimiteHTML(D, A)}${trop && remonteesFermees() && MA_POSITION ? encoreEnHautHTML(G) : ''}${A.vieille ? html`<div class="warn">Position relevée <b>il y a ${dureeTexte(A.minutes * 60)}</b>. Si vous avez bougé depuis, cette heure n'est plus bonne.</div>` : ''}`;
 }
 // L'essentiel du retour dans le titre de la carte « Rentrer à la maison », lisible même repliée
 /** @type {(D: HeureLimite | null) => void} */
@@ -166,9 +175,9 @@ function resumeRetourMaison(D) {
   if (!el) return;
   if (!D) el.textContent = '';
   else if (D.free) el.textContent = '· à skis, sans remontée';
-  else if (D.ski !== null)
+  else if (D.ski !== null && D.ski >= minutesMaintenant())
     el.textContent = '· partir avant ' + heureTexte(D.ski) + (D.skiVent != null ? ' · 💨 vent' : '');
-  else if (D.bus !== null) el.textContent = '· train violet avant ' + heureTexte(D.bus);
+  else if (D.bus !== null && D.bus >= minutesMaintenant()) el.textContent = '· train violet avant ' + heureTexte(D.bus);
   else el.textContent = '· retour difficile';
 }
 ecouter('heure-limite', calculerHeureLimite);

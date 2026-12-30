@@ -9,10 +9,11 @@ import { noeudProche, noeudsDepart, noeudsProches } from './reseau.js';
 /** @typedef {{ x: number, y: number }} Lieu */
 /**
  * Nœuds de départ ou d'arrivée. marche : secondes à pied entre le point et chaque nœud (absent : on y est) ;
- * point : le lieu exact ; village : on y marche dans les rues.
- * @typedef {number[] & { marche?: Map<number, number>, point?: Lieu, village?: boolean }} Noeuds
+ * point : le lieu exact, ou vers : celui de chaque nœud ; village : on y marche dans les rues.
+ * @typedef {number[] & { marche?: Map<number, number>, point?: Lieu, village?: boolean, vers?: Map<number, Lieu> }} Noeuds
  */
 const RUES_MAX = 800, // mètres à vol d'oiseau, dans un village
+  ARRIVEE_MAX = 1000, // du bas d'une piste au centre du village
   DENIVELE_MAX = 40,
   DETOUR = 1.3, // on ne marche pas tout droit
   VITESSE = 1.1, // m/s, dans la neige
@@ -23,9 +24,9 @@ const metres = (/** @type {Lieu} */ a, /** @type {Lieu} */ b) => Math.hypot(b.x 
 /** @type {(G: Reseau, n: number) => Lieu} */
 const pointDe = (G, n) => ({ x: G.X[2 * n], y: G.X[2 * n + 1] });
 const altitude = (/** @type {Reseau} */ G, /** @type {Lieu} */ p) => G.Z[noeudProche(G, p.x, p.y)];
-/** @type {(d: number, denivele: number) => number | null} */
-const parLesRues = (d, denivele) =>
-  d > RUES_MAX || Math.abs(denivele) > DENIVELE_MAX ? null : (d * DETOUR) / VITESSE + Math.abs(denivele) * MONTEE;
+/** @type {(d: number, denivele: number, max?: number) => number | null} */
+const parLesRues = (d, denivele, max = RUES_MAX) =>
+  d > max || Math.abs(denivele) > DENIVELE_MAX ? null : (d * DETOUR) / VITESSE + Math.abs(denivele) * MONTEE;
 /** Secondes à pied entre deux points d'un village ; null : trop loin ou trop raide. @type {(G: Reseau, a: Lieu, b: Lieu) => number | null} */
 export const marcheVillage = (G, a, b) => parLesRues(metres(a, b), altitude(G, b) - altitude(G, a));
 // à deux minutes près, on préfère marcher que de changer de moyen
@@ -69,6 +70,28 @@ export function noeudsAPied(G, p, { depart = false, village = false } = {}) {
     if (t !== null) marche.set(n, Math.min(t, marche.get(n) ?? Infinity));
   }
   return Object.assign([...marche.keys()], { marche, point: p, village });
+}
+/**
+ * Arrivée dans un village : ses gares (centre), et tout bas de piste d'où l'on y va à pied. Le Glacier de la Grande Motte
+ * finit à la gare des Lanches, à 330 m de Val Claret : sans la marche, « aucune descente » et une heure limite trop tôt.
+ * @type {(G: Reseau, centre: number[]) => Noeuds}
+ */
+export function noeudsAutourDuVillage(G, centre) {
+  /** @type {Map<number, number>} */
+  const marche = new Map(),
+    /** @type {Map<number, Lieu>} */
+    vers = new Map();
+  for (const c of centre)
+    for (let n = 0; n < G.N; n++) {
+      const t = parLesRues(metres(pointDe(G, n), pointDe(G, c)), G.Z[n] - G.Z[c], ARRIVEE_MAX);
+      if (t !== null && t < (marche.get(n) ?? Infinity)) {
+        marche.set(n, t);
+        vers.set(n, pointDe(G, c));
+      }
+    }
+  // au centre, on y est
+  for (const c of centre) marche.delete(c);
+  return Object.assign([...centre, ...marche.keys()], { marche, vers });
 }
 // Départ et arrivée au même endroit : un nœud commun, à moins d'une minute et demie de marche en tout
 /** @type {(src: Noeuds, dst: Noeuds) => boolean} */

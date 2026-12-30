@@ -29,6 +29,7 @@ import {
 } from '../etat.js';
 import { marcheVillage, mieuxAPied, noeudsAPied } from '../logique/marche.js';
 import { auVillage, durees, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
+import { encoreEnHautHTML } from '../trajet/encore-en-haut.js';
 import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
 import { minutesSoir, optionsSoir, remonteesFermees } from '../trajet/horaires.js';
 import { calculerTrajetMaintenant } from '../trajet/resultat.js';
@@ -99,7 +100,7 @@ export async function afficherPlusProches() {
     ${ferme ? 'à pied ou en navette : remontées fermées à cette heure' : `à votre niveau, remontées ouvertes à ${heureTexte(now)}`}.
   </p>`;
   if (!L.length) {
-    o.innerHTML = html`${head}${ferme ? brut('<div class="warn">Rien d’accessible à pied ou en navette à cette heure. Choisissez une autre catégorie.</div>') : brut("<div class=\"warn\">Rien d'accessible d'ici à votre niveau pour le moment. Augmentez le niveau dans Aujourd'hui › Aller à… › Options, ou choisissez une autre catégorie.</div>")}`;
+    o.innerHTML = html`${head}${ferme && MA_POSITION ? encoreEnHautHTML(G) : ''}${ferme ? brut('<div class="warn">Rien d’accessible à pied ou en navette à cette heure. Choisissez une autre catégorie.</div>') : brut("<div class=\"warn\">Rien d'accessible d'ici à votre niveau pour le moment. Augmentez le niveau dans Aujourd'hui › Aller à… › Options, ou choisissez une autre catégorie.</div>")}`;
     return;
   }
   o.innerHTML = html`${head}${L.map(

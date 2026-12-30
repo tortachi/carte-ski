@@ -121,7 +121,7 @@ function dureeNavette(n, clock, moyenne) {
 }
 /** Marche entre le point exact et le nœud n (retour : du nœud au point). @type {(G: Reseau, N: import('./marche.js').Noeuds, n: number, retour?: boolean) => Marche | null} */
 function marcheVers(G, N, n, retour = false) {
-  const p = N.point,
+  const p = N.vers?.get(n) ?? N.point,
     sec = N.marche?.get(n) ?? 0;
   if (!p || !sec) return null;
   const a = [p.x, p.y],

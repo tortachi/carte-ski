@@ -39,7 +39,7 @@ function retourSkis(G, top) {
   // le rythme change la durée de la descente : il fait partie de la clé (sinon durée de l'ancien rythme)
   const kk = top + '|' + REGLAGES.lvl + '|' + REGLAGES.home + '|' + REGLAGES.pace + '|' + REGLAGES.mode;
   if (kk in G.sh) return G.sh[kk];
-  const R = dijkstra(G, [top], noeudsDuLieu(G, 'home:'), 1110, REGLAGES.lvl);
+  const R = dijkstra(G, [top], noeudsDuLieu(G, 'home:'), 1110, REGLAGES.lvl, { noBus: true });
   let ok =
     !!R &&
     R.path.every(j => {
@@ -47,6 +47,15 @@ function retourSkis(G, top) {
       return t !== 1 && t !== 3 && t !== 4 && t !== 6;
     });
   return (G.sh[kk] = ok ? { R, S: resumerTrajet(G, R) } : null);
+}
+/** Descente jusqu'à la maison sans remontée ni navette, depuis la position. @returns {Promise<Descente | null>} */
+async function descenteDirecte() {
+  const G = await reseauOuNul();
+  if (!G || !positionFiable(MA_POSITION)) return null;
+  const src = noeudsAPied(G, MA_POSITION, { depart: true }),
+    R = dijkstra(G, src, noeudsDuLieu(G, 'home:'), minutesMaintenant(), REGLAGES.lvl, { noBus: true }),
+    S = R && resumerTrajet(G, R);
+  return S && S.ski && !S.lifts ? { R, S } : null;
 }
 /** Meilleure descente, 'maison' si l'on y est déjà, null s'il n'y en a plus. @returns {Promise<DerniereDescente | 'maison' | null>} */
 async function meilleureDerniereDescente() {
@@ -57,29 +66,39 @@ async function meilleureDerniereDescente() {
     home = noeudsDuLieu(G, 'home:');
   if (memeEndroit(src, home)) return 'maison';
   const tree = durees(G, src, now, REGLAGES.lvl);
-  /** @type {{ sc: number, i: number, top: number, D: Descente, arrTop: number } | null} */
-  let best = null;
+  /** @type {{ sc: number, top: number, D: Descente, arrTop: number }[]} */
+  const sommets = [];
   for (const [i, l] of REMONTEES.entries()) {
     if (l.hide || l.t === 'Tapis' || l.t === 'Fil neige' || !G.lift[i]) continue;
     const top = G.lift[i][1];
     if (!isFinite(tree[top])) continue;
     const D = retourSkis(G, top);
     if (!D) continue;
-    const sc = D.S.ski + D.S.desc * 2;
-    if (!best || sc > best.sc) best = { sc, i, top, D, arrTop: now + tree[top] / 60 };
+    sommets.push({ sc: D.S.ski + D.S.desc * 2, top, D, arrTop: now + tree[top] / 60 });
+  }
+  sommets.sort((a, b) => b.sc - a.sc);
+  // la plus belle où l'on monte vraiment : un sommet déjà rejoint à skis ne fait pas « prendre » une remontée fermée
+  let R1 = null,
+    best = null,
+    i = -1;
+  for (const s of sommets) {
+    R1 = dijkstra(G, src, [s.top], now, REGLAGES.lvl);
+    const montee = R1?.path.filter(j => G.ty[j] === 1).at(-1);
+    if (montee === undefined) continue;
+    best = s;
+    i = G.rf[montee];
+    break;
   }
   if (!best) return null;
   const { top } = best,
     ok = (/** @type {number} */ m) => !!dijkstra(G, src, [top], m, REGLAGES.lvl);
   let lo = now,
     hi = enMinutes(REGLAGES.close) + 5;
-  if (!ok(lo)) return null;
   while (hi - lo > 2) {
     const m = (lo + hi) >> 1;
     ok(m) ? (lo = m) : (hi = m);
   }
-  const R1 = dijkstra(G, src, [top], now, REGLAGES.lvl);
-  return { ...best, G, latest: lo, R1, S1: resumerTrajet(G, R1) };
+  return { ...best, i, G, latest: lo, R1, S1: resumerTrajet(G, R1) };
 }
 export async function calculerDerniereDescente() {
   const o = $('#tdLast');
@@ -92,9 +111,16 @@ export async function calculerDerniereDescente() {
   const B = await meilleureDerniereDescente();
   if (!$('#tdLast')) return;
   if (!B) {
-    o.innerHTML = brut(
-      "<p>Plus de grande descente possible jusqu'à la maison à votre niveau : suivez l'heure limite de retour.</p>"
-    );
+    const direct = await descenteDirecte();
+    if (!$('#tdLast')) return;
+    o.innerHTML = direct
+      ? html`<p>
+          Plus de remontée à prendre : rentrez à skis d'ici, <b>${distanceTexte(direct.S.ski)}</b> de pistes
+          (${Math.round(direct.S.desc)} m D-), arrivée vers ${heureTexte(direct.R.dep + direct.R.t / 60)}.
+        </p>`
+      : brut(
+          "<p>Plus de grande descente possible jusqu'à la maison à votre niveau : suivez l'heure limite de retour.</p>"
+        );
     return;
   }
   if (B === 'maison') {
