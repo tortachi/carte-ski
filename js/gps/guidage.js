@@ -42,8 +42,13 @@ export function demarrerGuidage(steps, opt) {
   const cum = [];
   /** @type {number[]} */
   const sIdx = [];
-  let L = 0;
+  /** @type {number[]} */
+  const tps = [];
+  let L = 0,
+    avant = 0;
   steps.forEach((st, i) => {
+    const debut = P.length / 2,
+      L0 = L;
     for (let j = 0; j < st.pts.length; j += 2) {
       const x = st.pts[j],
         y = st.pts[j + 1];
@@ -56,8 +61,21 @@ export function demarrerGuidage(steps, opt) {
       cum.push(L);
       sIdx.push(i);
     }
+    // durée de l'étape répartie selon la distance
+    for (let k = debut; k < cum.length; k++) tps.push(avant + (st.sec * (cum[k] - L0)) / Math.max(1, L - L0));
+    avant += st.sec;
   });
-  changerGUIDAGE({ steps, P, cum, sIdx, i: 0, off: 0, opt: opt || {}, total: steps.reduce((a, s) => a + s.sec, 0) });
+  changerGUIDAGE({
+    steps,
+    P,
+    cum,
+    sIdx,
+    tps,
+    i: 0,
+    off: 0,
+    opt: opt || {},
+    total: steps.reduce((a, s) => a + s.sec, 0)
+  });
   // GPS devenu muet sans signaler d'erreur : l'âge de la dernière position est revu tant que le guidage dure
   clearInterval(minuterieGuidage);
   minuterieGuidage = setInterval(() => GUIDAGE && !positionSure() && suivreGuidage(), 20e3);
@@ -138,11 +156,22 @@ function guidageSansPosition(g) {
   $('#gSub').textContent =
     `⚠ GPS ${MA_POSITION && !positionFiable(MA_POSITION) ? 'trop imprécis' : 'perdu'}${min ? ' depuis ' + min + ' min' : ''} : dernière consigne connue`;
 }
+const SILENCE = 60; // secondes sans position : au-delà, on a pu avancer d'une remontée
+/** Durée prévue jusqu'à un point du segment i, en secondes. @type {(g: import('../etat.js').Guidage, i: number, u: number) => number} */
+const tempsPrevu = (g, i, u) => g.tps[i] + (u && u * (g.tps[i + 1] - g.tps[i]));
+/** Parmi les passages proches, celui dont l'heure prévue colle le mieux au temps écoulé. @type {(g: import('../etat.js').Guidage, passages: { i: number, u: number }[], silence: number) => number} */
+function passageProbable(g, passages, silence) {
+  const ecart = (/** @type {{ i: number, u: number }} */ p) =>
+    Math.abs(tempsPrevu(g, p.i, p.u) - (g.rendu ?? 0) - silence);
+  return passages.reduce((a, p) => (ecart(p) < ecart(a) ? p : a)).i;
+}
 export async function suivreGuidage() {
   const g = GUIDAGE;
   if (!g) return;
   if (!positionSure()) return guidageSansPosition(g);
-  g.vu = MA_POSITION.t || Date.now();
+  const recu = MA_POSITION.t || Date.now(),
+    silence = g.vu ? (recu - g.vu) / 1000 : 0;
+  g.vu = recu;
   const P = g.P,
     n = P.length / 2;
   // distance au SEGMENT i→i+1 du tracé (et non à ses points : une remontée de 1,5 km n'a que deux points)
@@ -171,6 +200,16 @@ export async function suivreGuidage() {
       best = i;
       break;
     }
+  // Après une coupure du GPS, le trajet a pu repasser au même endroit : on choisit d'après le temps écoulé. Sinon, arrivé
+  // au bout, on restait guidé vers le premier passage.
+  if (silence > SILENCE && bd <= tol) {
+    const passages = [];
+    for (let i = best; i < b; i++) {
+      const s = surSegment(i);
+      if (s.d <= bd + 3) passages.push({ i, u: s.u });
+    }
+    best = passageProbable(g, passages, silence);
+  }
   // Perdu depuis plusieurs positions : on se recale sur tout le trajet, même en arrière.
   if (bd > tol && g.off >= 2) {
     let b2 = 1e9,
@@ -221,12 +260,17 @@ export async function suivreGuidage() {
   let endI = g.i;
   while (endI < n - 1 && g.sIdx[endI + 1] === si) endI++;
   // distance faite depuis le début du trajet, au milieu d'un segment compris (une remontée n'en a qu'un)
-  const fait = g.cum[g.i] + (g.i < n - 1 ? surSegment(g.i).u * (g.cum[g.i + 1] - g.cum[g.i]) : 0),
+  const u = g.i < n - 1 ? surSegment(g.i).u : 0,
+    fait = g.cum[g.i] + (u && u * (g.cum[g.i + 1] - g.cum[g.i])),
     rem = Math.max(0, g.cum[endI] - fait),
-    toEnd = g.cum[n - 1] - fait;
+    toEnd = g.cum[n - 1] - fait,
+    bout = Math.hypot(P[2 * n - 2] - MA_POSITION.x, P[2 * n - 1] - MA_POSITION.y) * 10;
+  g.rendu = tempsPrevu(g, g.i, u);
+  // en distance, pas en nombre de points : une remontée de 2 km n'en a que deux
   if (
     toEnd < 40 ||
-    (g.i >= n * 0.7 && Math.hypot(P[2 * n - 2] - MA_POSITION.x, P[2 * n - 1] - MA_POSITION.y) * 10 < 50)
+    (fait >= g.cum[n - 1] * 0.7 && bout < 50) ||
+    (toEnd < 100 && bout < 20) // fin en épingle, à côté du tracé précédent
   ) {
     $('#gTxt').textContent = 'Vous êtes arrivé';
     $('#gSub').textContent = '';
