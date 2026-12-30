@@ -73,6 +73,7 @@ test('ma journée : étapes choisies dans Chercher et depuis une fiche, heures, 
   // gardée d'une ouverture à l'autre
   await p.reload();
   await p.waitForFunction(() => window.__exposes);
+  await p.evaluate(() => afficherEcran('vToday'));
   assert.equal(await p.textContent('#jSum'), '2 étapes');
   await p.close();
   assert.deepEqual(errors, []);

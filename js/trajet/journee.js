@@ -4,54 +4,37 @@
  * la préférence et les pistes évitées ; l'appli dit s'il faut partir plus tôt pour rentrer. Gardée dans tvi3.journee.
  */
 import { ecouter } from '../base/evenements.js';
-import {
-  $,
-  avertir,
-  distanceTexte,
-  dureeTexte,
-  enMinutes,
-  GPS_DISPONIBLE,
-  heureTexte,
-  html,
-  objet,
-  tableau
-} from '../base/outils.js';
+import { $, avertir, distanceTexte, dureeTexte, enMinutes, GPS_DISPONIBLE, heureTexte, html } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
-import { ecrire, lire } from '../base/stockage.js';
 import { minutesMaintenant } from '../base/temps.js';
+import { afficherEcran } from '../ecrans/navigation.js';
+import { bandeauAnnuler } from '../ouvertures/interface.js';
 import { signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
 import { MA_POSITION, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
-import { enchainer, etapeSure } from '../logique/journee.js';
+import { enchainer } from '../logique/journee.js';
 import { departDemain, dernierDepart, dijkstra, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
 import { resumerTrajet } from './etapes.js';
+import { estSoir, remonteesFermees } from './horaires.js';
+import {
+  envoyerJournee,
+  ETAPES_MAX,
+  initialiserJourneeRecue,
+  lireJournee,
+  modifierJournee
+} from './journee-donnees.js';
 import { idsEvites, trajetChoisi } from './preferences.js';
 import { afficherTrajet, changerDernierTrajet, coordonneesTrajet } from './trace.js';
 /** @typedef {import('../logique/journee.js').EtapeJournee} EtapeJournee */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
 /** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
 /** @typedef {import('../logique/journee.js').Troncon<Trajet>} Troncon */
-/** @typedef {{ de: string, dep: number, etapes: EtapeJournee[] }} Journee */
-const CLE = 'tvi3.journee',
-  ETAPES_MAX = 8,
-  DEJEUNER = 750, // 12 h 30, proposé pour le premier restaurant ajouté
+/** @typedef {import('./journee-donnees.js').Journee} Journee */
+const DEJEUNER = 750, // 12 h 30, proposé pour le premier restaurant ajouté
   PAUSES = [0, 15, 30, 45, 60, 75, 90, 120, 180, 240],
   MARGE = 20; // minutes avant l'heure limite : en dessous, on prévient
-/** @returns {Journee} */
-function lireJournee() {
-  const j = objet(lire(CLE, {}));
-  return {
-    de: j.de === 'gps:' && GPS_DISPONIBLE ? 'gps:' : 'home:',
-    dep: Number.isFinite(j.dep) && j.dep >= 0 && j.dep < 1440 ? j.dep : 540,
-    etapes: /** @type {EtapeJournee[]} */ (tableau(j.etapes).map(etapeSure).filter(Boolean)).slice(0, ETAPES_MAX)
-  };
-}
-/** @type {(change: (j: Journee) => void) => void} */
-function modifier(change) {
-  const j = lireJournee();
-  change(j);
-  if (!ecrire(CLE, j)) avertir('Mémoire du téléphone pleine : journée non enregistrée', true);
-}
+/** Des étapes à faire, ou seulement le retour depuis la dernière. @type {(j: Journee) => boolean} */
+const commencee = j => j.etapes.length > 0 || !!j.deNom;
 const RETOUR = () => ({ v: 'home:', n: 'Maison', pause: 0, h: /** @type {null} */ (null) });
 /* Une piste choisie comme étape se descend : on y arrive en haut (pt:), on la quitte en bas (pb:) */
 /** @type {(etapes: EtapeJournee[]) => EtapeJournee[]} */
@@ -97,7 +80,7 @@ let troncons = [];
 let reseauJournee = null;
 const nomLieu = (/** @type {string} */ v) => (v === 'gps:' ? 'Ma position' : v === 'home:' ? 'Maison' : '');
 /** @type {(t: Troncon, i: number) => string} */
-const nomDepart = (t, i) => (i ? troncons[i - 1].a.n : nomLieu(t.de));
+const nomDepart = (t, i) => (i ? troncons[i - 1].a.n : nomLieu(t.de) || lireJournee().deNom);
 /** Un tronçon : horaires, chiffres, et ce qui ne va pas. @type {(G: Reseau, t: Troncon, i: number) => any} */
 function tronconHTML(G, t, i) {
   if (!t.R) {
@@ -126,7 +109,7 @@ function tronconHTML(G, t, i) {
 /** Bilan : heure de retour, et marge avant l'heure limite. @type {(G: Reseau, j: Journee) => any} */
 function bilanHTML(G, j) {
   const fin = troncons[troncons.length - 1];
-  if (!fin?.R || !j.etapes.length) return '';
+  if (!fin?.R || !commencee(j)) return '';
   const l = limite(G, fin.de, 'home:'),
     marge = l === null ? Infinity : l - fin.dep,
     demain = departDemain(j.dep) ? 'Demain, r' : 'R';
@@ -152,17 +135,17 @@ let cleCalculee = '';
 let seq = 0;
 /** Calcule et affiche les heures, sans redessiner les champs (une saisie en cours serait perdue). */
 /** @returns {Promise<void>} */
-async function calculerJournee() {
+async function calculerJournee(fermee = false) {
   const n = ++seq,
     j = lireJournee();
   $('#jSum').textContent = j.etapes.length ? `${j.etapes.length} étape${j.etapes.length > 1 ? 's' : ''}` : '';
-  if (!$('#jDet').open) return;
+  if (!$('#jDet').open && !fermee) return;
   const zone = $('#jBilan');
   zone.innerHTML = '';
-  if (!j.etapes.length) return;
+  if (!commencee(j)) return;
   const G = await reseauOuNul();
   if (n !== seq) return;
-  if (!G) return void reseauAbsent(zone, calculerJournee);
+  if (!G) return void reseauAbsent(zone, () => calculerJournee());
   if (j.de === 'gps:' && !MA_POSITION) {
     zone.innerHTML = html`<div class="warn" role="alert">
       Position GPS pas encore trouvée : touchez le bouton de localisation sur la carte, ou partez de la maison.
@@ -184,10 +167,16 @@ async function calculerJournee() {
     (z, i) => (z.innerHTML = html`${troncons.map((t, k) => (place[k] === i ? tronconHTML(G, t, k) : ''))}`)
   );
   zone.innerHTML = html`${bilanHTML(G, j)}`;
+  $('#jRecaler').hidden = !MA_POSITION || remonteesFermees();
 }
 /** Champs de la journée : départ et étapes. */
 function dessinerJournee() {
   const j = lireJournee();
+  // départ d'une étape déjà faite : proposé en plus de la maison et de la position
+  const fait = $('#jDe').querySelector('[data-fait]');
+  fait.hidden = fait.disabled = !j.deNom;
+  fait.value = j.deNom ? j.de : '';
+  fait.textContent = j.deNom;
   $('#jDe').value = j.de;
   $('#jDep').value = heureTexte(j.dep);
   $('#jListe').innerHTML = html`${j.etapes.map(
@@ -216,15 +205,16 @@ function dessinerJournee() {
         </div>
       </li>`
   )}${
-    j.etapes.length
+    commencee(j)
       ? html`<li>
           <div data-jr="${j.etapes.length}"></div>
           <div class="jet"><b>⌂ Maison</b></div>
         </li>`
       : ''
   }`;
-  $('#jVide').hidden = !!j.etapes.length;
-  $('#jEffacer').hidden = !j.etapes.length;
+  $('#jVide').hidden = commencee(j);
+  for (const id of ['#jEffacer', '#jEnvoyer']) $(id).hidden = id === '#jEnvoyer' ? !j.etapes.length : !commencee(j);
+  $('#jRecaler').hidden = true; // montré avec les heures, quand une position est connue
   $('#jAjout').disabled = j.etapes.length >= ETAPES_MAX;
   calculerJournee();
 }
@@ -234,7 +224,7 @@ function ajouterEtape(v, nom) {
     o = /^[om]:/.test(v) ? trouverElement(v.slice(2)) : null,
     resto = o?.t === 'resto';
   let plein = false;
-  modifier(j => {
+  modifierJournee(j => {
     plein = j.etapes.length >= ETAPES_MAX;
     if (plein) return;
     const midi = resto && !j.etapes.some(e => e.h !== null);
@@ -263,7 +253,8 @@ function voirTrajet(quoi, guider) {
       steps: S.steps,
       num: true
     });
-    if (guider) demarrerGuidage(S.steps, { dst, maxr: REGLAGES.lvl, eta: minutesMaintenant() + R.t / 60 });
+    if (guider)
+      demarrerGuidage(S.steps, { dst, maxr: REGLAGES.lvl, eta: minutesMaintenant() + R.t / 60, etape: t.a.v });
     return;
   }
   const fin = parties[parties.length - 1].t;
@@ -296,6 +287,48 @@ function voirTrajet(quoi, guider) {
     })
   });
 }
+/** Guidage arrivé à une étape : elle est faite, et l'appli propose de guider vers la suivante. @type {(opt: import('../etat.js').OptionsGuidage) => Promise<void>} */
+async function etapeAtteinte({ etape }) {
+  if (!etape) return;
+  if (etape === 'home:') {
+    modifierJournee(j => Object.assign(j, { de: 'home:', deNom: '', etapes: [] }));
+    dessinerJournee();
+    return avertir('Journée terminée : vous êtes rentré');
+  }
+  let suite = troncons.findIndex(t => t.a.v === etape) + 1;
+  // en haut d'une piste choisie, il reste à la descendre : l'étape n'est pas finie
+  if (!etape.startsWith('pt:')) {
+    let trouvee = false;
+    modifierJournee(j => {
+      const i = j.etapes.findIndex(e => e.v === etape || e.v === etape.replace('pb:', 'pt:')),
+        e = j.etapes[i];
+      if (!e) return;
+      trouvee = true;
+      const dep = Math.min(1439, Math.max(minutesMaintenant(), e.h ?? 0) + e.pause);
+      Object.assign(j, { de: etape, deNom: e.n, dep, etapes: j.etapes.slice(i + 1) });
+    });
+    if (!trouvee) return;
+    dessinerJournee();
+    await calculerJournee(true);
+    suite = 0;
+  }
+  const t = troncons[suite];
+  if (!t?.R || estSoir()) return;
+  bandeauAnnuler(`Ensuite : ${t.a.n}, départ ${heureTexte(t.dep)}`, () => voirTrajet(String(suite), true), {
+    bouton: 'Guider',
+    duree: 30000
+  });
+}
+// nombre d'étapes et heures à jour (pas au lancement : les pistes ne sont pas encore chargées)
+ecouter('ecran', pv => pv === 'vToday' && cleCalcul() !== cleCalculee && calculerJournee());
+ecouter('guidage-arrive', etapeAtteinte);
+ecouter('journee-recue', () => {
+  $('#jDet').open = true;
+  dessinerJournee();
+  afficherEcran('vToday');
+  $('#tdItin').open = true;
+  $('#jDet').scrollIntoView({ block: 'start' });
+});
 ecouter('etape-choisie', ajouterEtape);
 for (const e of ['preferences', 'ouvertures', 'heure-limite'])
   ecouter(e, () => $('#jDet').open && cleCalcul() !== cleCalculee && calculerJournee());
@@ -304,20 +337,28 @@ export function initialiserJournee() {
   $('#jDe').querySelector('[value="gps:"]').hidden = !GPS_DISPONIBLE;
   $('#jDet').addEventListener('toggle', () => $('#jDet').open && dessinerJournee());
   $('#jDe').onchange = $('#jDep').onchange = () => {
-    modifier(j => {
+    modifierJournee(j => {
       j.de = $('#jDe').value;
+      if (j.de === 'home:' || j.de === 'gps:') j.deNom = '';
       j.dep = enMinutes($('#jDep').value) ?? j.dep;
     });
     calculerJournee();
   };
+  $('#jEnvoyer').onclick = envoyerJournee;
+  $('#jRecaler').onclick = () => {
+    modifierJournee(j => Object.assign(j, { de: 'gps:', deNom: '', dep: minutesMaintenant() }));
+    dessinerJournee();
+    avertir('Journée recalée : départ d’ici, maintenant');
+  };
+  initialiserJourneeRecue();
   $('#jEffacer').onclick = () => {
-    modifier(j => (j.etapes = []));
+    modifierJournee(j => Object.assign(j, { de: 'home:', deNom: '', etapes: [] }));
     dessinerJournee();
   };
   $('#jDet').addEventListener('change', (/** @type {any} */ e) => {
     const { jpause, jh } = e.target.dataset;
     if (jpause === undefined && jh === undefined) return;
-    modifier(j => {
+    modifierJournee(j => {
       if (jpause !== undefined && j.etapes[jpause]) j.etapes[jpause].pause = +e.target.value;
       if (jh !== undefined && j.etapes[jh]) j.etapes[jh].h = enMinutes(e.target.value) ?? null;
     });
@@ -331,11 +372,10 @@ export function initialiserJournee() {
     if (guide) return voirTrajet(guide.dataset.jguide, true);
     if (!b) return;
     const i = +b.dataset.i;
-    modifier(j => {
+    modifierJournee(j => {
       const [x] = j.etapes.splice(i, 1);
       if (b.dataset.jact === 'haut' && x) j.etapes.splice(Math.max(0, i - 1), 0, x);
     });
     dessinerJournee();
   });
-  calculerJournee();
 }

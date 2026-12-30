@@ -18,6 +18,7 @@ import { preparerAffaires } from './ecrans/affaires.js';
 import { afficherListe } from './ecrans/chercher.js';
 import { afficherSejour } from './ecrans/reglages.js';
 import { remplirEtat } from './etat.js';
+import { lireJourneeRecue } from './trajet/journee-donnees.js';
 import { lirePointPartage } from './gps/partage.js';
 import { reprendreEnregistrement } from './gps/suivi.js';
 import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/meteo.js';
@@ -98,6 +99,7 @@ function preparerReste() {
   }, 600e3);
   lireRendezVousRecu();
   lirePointPartage();
+  lireJourneeRecue();
   enregistrerServiceWorker(); // mise à jour de l'appli : js/appli/mise-a-jour.js
 }
 

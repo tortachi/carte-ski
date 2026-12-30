@@ -112,11 +112,11 @@
   </div>
   <details class="more" id="jDet"><summary>Construire ma journée <span class="small" id="jSum"></span></summary>
     <p class="small" id="jVide">Ajoutez un sommet, une piste, un restaurant : l'appli calcule les heures et vérifie que vous pouvez rentrer.</p>
-    <div class="jch"><label>Départ de<select id="jDe"><option value="home:">Maison</option><option value="gps:">Ma position (GPS)</option></select></label><label>À<input type="time" id="jDep"></label></div>
+    <div class="jch"><label>Départ de<select id="jDe"><option value="home:">Maison</option><option value="gps:">Ma position (GPS)</option><option value="" data-fait hidden disabled></option></select></label><label>À<input type="time" id="jDep"></label></div>
     <ol class="jliste" id="jListe"></ol>
     <button class="btn ghost w100" type="button" id="jAjout" data-chercher="etape">+ Ajouter une étape</button>
     <div id="jBilan" class="mt6"></div>
-    <button class="lnk" type="button" id="jEffacer" hidden>Effacer ma journée</button>
+    <div class="row mt6"><button class="btn ghost" type="button" id="jRecaler" hidden>Repartir d'ici, maintenant</button><button class="btn ghost" type="button" id="jEnvoyer" hidden>Envoyer à l'autre</button><button class="btn ghost" type="button" id="jEffacer" hidden>Effacer</button></div>
   </details>
   <div id="tdItinOut"></div>
   </details>
@@ -294,6 +294,11 @@
   <h3 class="dlgt" id="dlgRdvInT">Remplacer le rendez-vous ?</h3>
   <p id="rdvInTxt" class="my8"></p>
   <div class="mt12 row"><button class="btn acc" id="rdvInYes" type="button">Remplacer</button><button class="btn ghost" id="rdvInNo" type="button">Garder le mien</button></div>
+</div></div>
+<div class="dlg" id="dlgJrnIn" role="dialog" aria-modal="true" aria-labelledby="dlgJrnInT"><div>
+  <h3 class="dlgt" id="dlgJrnInT">Remplacer votre journée ?</h3>
+  <p id="jrnInTxt" class="my8"></p>
+  <div class="mt12 row"><button class="btn acc" id="jrnInYes" type="button">Remplacer</button><button class="btn ghost" id="jrnInNo" type="button">Garder la mienne</button></div>
 </div></div>
 <div class="dlg" id="dlgOuv" role="dialog" aria-modal="true" aria-labelledby="dlgOuvT"><div id="dlgOuvC"></div></div>
 <div class="ouvundo" id="ouvUndo" role="status" hidden><span id="ouvUndoT"></span><button class="btn acc" id="ouvUndoB" type="button">Annuler</button></div>

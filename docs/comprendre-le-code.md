@@ -106,7 +106,9 @@ rentrer depuis un point (`niveauRetour`, `js/trajet/calcul.js`) ; l'heure limite
 - **Évitées** (`tvi3.evite`) : jamais prises, sauf s'il n'y a pas d'autre chemin (l'appli le dit). L'heure limite de
   retour les ignore, ainsi que la préférence : elle doit rester la vraie.
 - **Ma journée** (`tvi3.journee`, `js/trajet/journee.js`) : les trajets s'enchaînent d'une étape à l'autre. Une piste
-  choisie se rejoint en haut et se quitte en bas.
+  choisie se rejoint en haut et se quitte en bas. Quand le guidage
+  atteint une étape (`guidage-arrive`), elle devient le départ de la suite. Le lien d'envoi garde la journée après le `#` :
+  le navigateur ne l'envoie pas au serveur (`journee-donnees.js`).
 - **Rythme mesuré** : temps passé à descendre sur les pistes d'après les traces, comparé à `VITESSES`, borné à 1,4 pour ne
   pas faire partir trop tard.
 

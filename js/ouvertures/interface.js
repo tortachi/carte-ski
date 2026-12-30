@@ -162,17 +162,18 @@ export function blocOuvertureFiche(it) {
 }
 // Bandeau « Signalé. Trajet recalculé. Annuler », aussi pour une trace GPS supprimée (carte/fiche.js) (6 s, 10 s en mode gants : enlever un gant prend du temps)
 let minuterieAnnuler = 0;
-/** @type {(texte: string, defaire: () => void) => void} */
-export function bandeauAnnuler(texte, defaire) {
+/** Autre bouton, autre durée : « Guider » vers l'étape suivante (trajet/journee.js). @type {(texte: string, defaire: () => void, opt?: { bouton?: string, duree?: number }) => void} */
+export function bandeauAnnuler(texte, defaire, { bouton = 'Annuler', duree = REGLAGES.glove ? 10000 : 6000 } = {}) {
   const el = $('#ouvUndo');
   $('#ouvUndoT').textContent = texte;
   el.hidden = false;
+  $('#ouvUndoB').textContent = bouton;
   $('#ouvUndoB').onclick = () => {
     el.hidden = true;
     defaire();
   };
   clearTimeout(minuterieAnnuler);
-  minuterieAnnuler = setTimeout(() => (el.hidden = true), REGLAGES.glove ? 10000 : 6000);
+  minuterieAnnuler = setTimeout(() => (el.hidden = true), duree);
 }
 document.addEventListener('click', e => {
   const b = /** @type {any} */ (e.target).closest('[data-ouv]');
