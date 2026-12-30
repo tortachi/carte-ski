@@ -98,9 +98,9 @@ const avecNavettes = (G, dep, opt) => ({ navettes: horairesNavettes(G, dep, opt?
 export const dijkstra = (G, src, dst, dep, maxr, opt) =>
   plusCourtChemin(G, donnees(opt && opt.demain), src, dst, dep, maxr, avecNavettes(G, dep, opt));
 // durées (secondes) depuis src vers chaque nœud du réseau, Infinity s'il est hors d'atteinte
-/** @type {(G: Reseau, src: number[], dep: number, maxr: number) => Float64Array} */
-export const durees = (G, src, dep, maxr) =>
-  plusCourtChemin(G, donnees(), src, [], dep, maxr, { full: true, navettes: horairesNavettes(G, dep) });
+/** @type {(G: Reseau, src: number[], dep: number, maxr: number, opt?: OptionsTrajet) => Float64Array} */
+export const durees = (G, src, dep, maxr, opt) =>
+  plusCourtChemin(G, donnees(), src, [], dep, maxr, { navettes: horairesNavettes(G, dep), ...opt, full: true });
 // le même calcul sans tenir compte des ouvertures : pour dire « évite Tovière (fermée) · +12 min »
 /** @type {typeof dijkstra} */
 export const dijkstraSansOuvertures = (G, src, dst, dep, maxr, opt) =>

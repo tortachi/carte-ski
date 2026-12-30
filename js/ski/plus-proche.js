@@ -2,6 +2,7 @@
 /*
  * « Le plus proche » : restaurant, toilettes, remontée… autour de soi.
  */
+import { OUVERTURE } from '../base/constantes.js';
 import {
   $,
   brut,
@@ -29,7 +30,9 @@ import {
 import { noeudsDepart, noeudsProches } from '../logique/reseau.js';
 import { durees, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
-import { calculerTrajet } from '../trajet/resultat.js';
+import { arretsAPied, marcheVillage } from '../trajet/a-pied.js';
+import { minutesSoir, optionsSoir, remonteesFermees } from '../trajet/horaires.js';
+import { calculerTrajetMaintenant } from '../trajet/resultat.js';
 import { montrerTrajet } from '../trajet/trace.js';
 /* ================= Le plus proche ================= */
 /** @type {[string, string, (o: import('../etat.js').Element) => boolean][]} */
@@ -43,6 +46,27 @@ const CATEGORIES_PROCHES = [
 ];
 /** @type {string | null} */
 export let categorieProche = null;
+/** @typedef {import('../logique/reseau.js').Reseau} Reseau */
+/** Durée (secondes) jusqu'à un point, remontées ouvertes. @type {(G: Reseau, from: { x: number, y: number }, src: number[], now: number) => (p: { x: number, y: number }) => number} */
+function dureesOuvertes(G, from, src, now) {
+  const tree = durees(G, src, now, REGLAGES.lvl);
+  return p =>
+    Math.min(
+      ...noeudsProches(G, p.x, p.y).map(n => tree[n] + (Math.hypot(G.X[2 * n] - p.x, G.X[2 * n + 1] - p.y) * 10) / 1.2)
+    );
+}
+/** Remontées fermées : à pied et en navette, d'arrêt en arrêt. @type {typeof dureesOuvertes} */
+function dureesFermees(G, from, src, now) {
+  const A = arretsAPied(G, from)[0],
+    avant = A ? A.sec : 0,
+    opt = optionsSoir(G, true, now),
+    tree = durees(G, A ? [A.n] : src, now + avant / 60, REGLAGES.lvl, opt);
+  return p => {
+    const t = avant + Math.min(Infinity, ...arretsAPied(G, p).map(({ n, sec }) => tree[n] + sec));
+    // tôt le matin : pas de trajet qui attend l'ouverture des remontées
+    return now < OUVERTURE && now + t / 60 > OUVERTURE ? Infinity : t;
+  };
+}
 export async function afficherPlusProches() {
   const o = $('#nearOut');
   document
@@ -66,40 +90,42 @@ export async function afficherPlusProches() {
         return { x: c[0], y: c[1], lab: 'le centre de la carte' };
       })();
   const src = noeudsDepart(G, from.x, from.y),
-    now = minutesMaintenant(),
-    tree = durees(G, src, now, REGLAGES.lvl);
+    ferme = remonteesFermees(),
+    now = ferme ? minutesSoir() : minutesMaintenant(),
+    duree = ferme ? dureesFermees(G, from, src, now) : dureesOuvertes(G, from, src, now);
   if (categorieProche !== cat0) return;
   const test = CATEGORIES_PROCHES.find(c => c[0] === categorieProche)[2];
   const L = POINTS.filter(test)
     .map(p => {
-      let best = Infinity;
-      noeudsProches(G, p.x, p.y).forEach(n => {
-        const d = tree[n] + (Math.hypot(G.X[2 * n] - p.x, G.X[2 * n + 1] - p.y) * 10) / 1.2;
-        if (d < best) best = d;
-      });
-      return { p, t: best, d: Math.hypot(p.x - from.x, p.y - from.y) * 10 };
+      const marche = marcheVillage(G, from, p),
+        t = duree(/** @type {{ x: number, y: number }} */ (/** @type {any} */ (p))),
+        // le calcul ne compte pas toujours la marche jusqu'au réseau : à peu près égal, on dit « à pied »
+        pied = marche !== null && marche <= t + 300;
+      return { p, t: pied ? marche : t, pied, d: Math.hypot(p.x - from.x, p.y - from.y) * 10 };
     })
     .filter(r => isFinite(r.t))
     .sort((a, b) => a.t - b.t)
     .slice(0, 5);
   const head = html`<p class="small">
-    Depuis ${from.lab}${MA_POSITION ? '' : " (le GPS n'a pas encore trouvé votre position)"}, à votre niveau, remontées
-    ouvertes à ${heureTexte(now)}.
+    Depuis ${from.lab}${MA_POSITION ? '' : " (le GPS n'a pas encore trouvé votre position)"},
+    ${ferme ? 'à pied ou en navette : remontées fermées à cette heure' : `à votre niveau, remontées ouvertes à ${heureTexte(now)}`}.
   </p>`;
   if (!L.length) {
-    o.innerHTML = html`${head}${brut("<div class=\"warn\">Rien d'accessible d'ici à votre niveau pour le moment. Augmentez le niveau dans Aujourd'hui › Aller à… › Options, ou choisissez une autre catégorie.</div>")}`;
+    o.innerHTML = html`${head}${ferme ? brut('<div class="warn">Rien d’accessible à pied ou en navette à cette heure. Choisissez une autre catégorie.</div>') : brut("<div class=\"warn\">Rien d'accessible d'ici à votre niveau pour le moment. Augmentez le niveau dans Aujourd'hui › Aller à… › Options, ou choisissez une autre catégorie.</div>")}`;
     return;
   }
   o.innerHTML = html`${head}${L.map(
-    ({ p, t, d }) =>
+    ({ p, t, d, pied }) =>
       html`<div class="item">
         <button type="button" class="nm" data-act="show" data-id="${p.id}">
           <b>${p.n}</b
           ><small
-            >${t < 90 ? 'Vous y êtes' : '≈ ' + dureeTexte(t)} · ${distanceTexte(d)} à vol
+            >${t < 90 ? 'Vous y êtes' : '≈ ' + dureeTexte(t) + (pied ? ' à pied' : '')} · ${distanceTexte(d)} à vol
             d'oiseau${p.vil ? ' · au village' : ''}</small
           ></button
-        ><button class="btn ghost sm" data-tact="neargo" data-id="${p.id}">Y aller</button>
+        ><button class="btn ghost sm" ${pied ? 'data-act=show' : 'data-tact=neargo'} data-id="${p.id}">
+          ${pied ? 'Voir' : 'Y aller'}
+        </button>
       </div>`
   )}`;
 }
@@ -126,7 +152,7 @@ export function allerAuPlusProche(id) {
   afficherEcran('vToday');
   ouvrirItineraire();
   // pas de trajet (on y est déjà, GPS imprécis…) : le message reste à l'écran, pas l'ancien trajet sur la carte
-  calculerTrajet().then(ok => ok && montrerTrajet());
+  calculerTrajetMaintenant().then(ok => ok && montrerTrajet());
 }
 
 // modifiées depuis d'autres fichiers (un import ne peut pas être réaffecté)

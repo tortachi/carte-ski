@@ -2,10 +2,9 @@
 /*
  * Navettes et train violet : arrêts, tracés, et raison pour laquelle aucun trajet n'existe (raisonSansTrajet).
  */
-import { FIN_NAVETTES, OUVERTURE } from '../base/constantes.js';
+import { OUVERTURE } from '../base/constantes.js';
 import { REGLAGES, remonteeParNom } from '../etat.js';
 import { dijkstra } from './calcul.js';
-import { minutesSoir, optionsSoir } from './horaires.js';
 const NIVEAU_PLURIEL = ['', 'bleues', 'rouges', 'noires'],
   NIVEAU_SINGULIER = ['', 'bleue', 'rouge', 'noire'];
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
@@ -183,10 +182,3 @@ export function nomArret(G, n) {
   }
   return '';
 }
-// Retour en navette le soir, sans piste ni remontée (dès 19 h, ou maintenant s'il est plus tard) : s'il existe, l'heure
-// limite des remontées ne presse pas. null sinon.
-/** @type {(G: Reseau, src: number[], dst: number[]) => import('../logique/itineraire.js').Trajet | null} */
-export const retourDeNuit = (G, src, dst) => {
-  const m = Math.max(minutesSoir(), FIN_NAVETTES + 1);
-  return dijkstra(G, src, dst, m, 1, optionsSoir(G, true, m));
-};

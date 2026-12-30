@@ -16,6 +16,8 @@ const FIN_NUIT = 360;
 export const minutesSoir = () => minutesMaintenant() + (minutesMaintenant() < FIN_NUIT ? 1440 : 0);
 // Trop tard pour prendre les remontées : on se déplace en navette ou en train
 export const estSoir = () => minutesSoir() > DEPART_MAX;
+// Avant l'ouverture ou après la fermeture : ni piste ni remontée
+export const remonteesFermees = () => estSoir() || minutesMaintenant() < OUVERTURE;
 // Options d'un trajet partant à m quand les remontées sont fermées : navettes et train permis, et pas de piste avant
 // l'ouverture ni une heure après la fermeture (dameuses) ; depuis la position GPS (on peut encore être en haut), plus de
 // piste après 19 h (nuit)

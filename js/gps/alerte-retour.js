@@ -12,7 +12,7 @@ import { noeudsDepart } from '../logique/reseau.js';
 import { agePosition, pastilleRetour, POSITION_PERIMEE, texteSansRetour } from '../logique/retour.js';
 import { dernierDepart, niveauRetour, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
-import { retourDeNuit } from '../trajet/navettes.js';
+import { retourDeNuit } from '../trajet/a-pied.js';
 import { suiviGps } from './suivi.js';
 /* ================= Alerte retour automatique ================= */
 let derniereVerifRetour = 0;
@@ -64,7 +64,7 @@ export async function verifierRetour(force) {
     return;
   }
   // au village, les navettes du soir ramènent encore : ni heure limite, ni alerte
-  if (retourDeNuit(G, src, dst)) {
+  if (retourDeNuit(G, pos, src, dst)) {
     afficher('Retour : navettes, le soir aussi', '');
     return;
   }
