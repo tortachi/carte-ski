@@ -59,7 +59,7 @@ export async function verifierRetour(force) {
   if (!G || (!MA_POSITION && suiviGps === null)) return;
   const src = noeudsAPied(G, pos, { depart: true }),
     dst = noeudsDuLieu(G, 'home:');
-  if (dst.some(d => Math.hypot(G.X[2 * d] - pos.x, G.X[2 * d + 1] - pos.y) < 30)) {
+  if (dst.some(d => !dst.marche?.has(d) && Math.hypot(G.X[2 * d] - pos.x, G.X[2 * d + 1] - pos.y) < 30)) {
     p.hidden = true;
     return;
   }

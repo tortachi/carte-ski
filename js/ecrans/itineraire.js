@@ -14,9 +14,9 @@ export function ouvrirItineraire() {
   if (d.closest('.view')?.classList.contains('on')) requestAnimationFrame(() => faireDefilerVers(d));
 }
 // « calculer le trajet » demandé depuis la carte ou l'alerte de retour : ouvrir la partie Itinéraire et calculer
-ecouter('calculer-trajet', () => {
+ecouter('calculer-trajet', opt => {
   ouvrirItineraire();
-  calculerTrajet();
+  calculerTrajet(opt);
 });
 // Fermeture du bandeau (posée une fois par initialiserItineraire(), appelée par js/main.js)
 export function initialiserItineraire() {

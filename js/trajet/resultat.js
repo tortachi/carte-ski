@@ -25,6 +25,7 @@ import { positionFiable } from '../logique/gps.js';
 import { departDemain, dijkstra, niveauRetour, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
 import { resumerTrajet } from './etapes.js';
 import { actualiserDepart, changerDepart, erreurArrivee } from './lieux.js';
+import { encoreEnHautHTML } from './encore-en-haut.js';
 import { memeEndroit } from '../logique/marche.js';
 import { estSoir, horairesNavettes, minutesSoir, optionsSoir, remonteesFermees } from './horaires.js';
 import { raisonSansTrajet } from './navettes.js';
@@ -43,7 +44,7 @@ const HORAIRES_STATIONS = html`Horaires :
 /** @typedef {import('./etapes.js').Reseau} Reseau */
 /** @typedef {import('./etapes.js').Trajet} Trajet */
 /** @typedef {import('./etapes.js').Etape} Etape */
-/** Variante demandée : à skis, avec navettes et train ; repli : revenir au trajet normal si elle n'existe plus. @typedef {{ ski?: boolean, bus?: boolean, soir?: boolean, repli?: boolean }} Variante */
+/** Variante demandée : à skis, avec navettes et train ; repli : revenir au trajet normal si elle n'existe plus. @typedef {{ ski?: boolean, bus?: boolean, soir?: boolean, repli?: boolean, niveau?: number }} Variante */
 /** @type {(G: Reseau, out: HTMLElement) => { src: number[], dst: number[] } | null} */
 function extremitesTrajet(G, out) {
   const fv = $('#rFrom').value,
@@ -129,15 +130,17 @@ function avertissementTrajet(G, dst, lvl, demain) {
       </div>`
     : '';
 }
-const optionsCeSoir = (/** @type {Reseau} */ G) => optionsSoir(G, $('#rFrom').value === 'gps:');
+const depuisGps = () => $('#rFrom').value === 'gps:';
+const optionsCeSoir = (/** @type {Reseau} */ G) => optionsSoir(G, depuisGps());
 // Le soir, le trajet proposé part demain à 9 h : si l'on est du mauvais côté, dire d'abord comment rentrer maintenant
-/** @type {(G: Reseau, src: number[], dst: number[], lvl: number) => any} */
-function ceSoirHTML(G, src, dst, lvl) {
+/** @type {(G: Reseau, src: number[], dst: number[], lvl: number, enHaut: any) => any} */
+function ceSoirHTML(G, src, dst, lvl, enHaut) {
   const m = minutesSoir(),
     R = dijkstra(G, src, dst, m, lvl, optionsCeSoir(G)),
     matin = m < OUVERTURE;
   // le matin, seulement si l'on arrive avant les premières remontées
   if (matin && !(R && m + R.t / 60 <= OUVERTURE)) return '';
+  if (enHaut && !String(enHaut).includes('data-niveau')) return enHaut; // coincé : les secours, pas un taxi
   return R
     ? html`<div class="alt">
         <span
@@ -145,10 +148,11 @@ function ceSoirHTML(G, src, dst, lvl) {
           ${heureTexte(m + R.t / 60)}</span
         ><button class="btn acc" id="rSoir">Voir ce trajet</button>
       </div>`
-    : html`<p class="small">
-        <b>${m < 1440 ? 'Ce soir' : 'Cette nuit'}</b> : l’appli ne connaît plus de navette ni de train pour ce trajet.
-        Demandez les navettes de nuit ou un taxi à votre hébergement ou à l’office de tourisme. ${HORAIRES_STATIONS}
-      </p>`;
+    : html`${depuisGps() ? encoreEnHautHTML(G) : ''}
+        <p class="small">
+          <b>${m < 1440 ? 'Ce soir' : 'Cette nuit'}</b> : l’appli ne connaît plus de navette ni de train pour ce trajet.
+          Demandez les navettes de nuit ou un taxi à votre hébergement ou à l’office de tourisme. ${HORAIRES_STATIONS}
+        </p>`;
 }
 // Résultat du calcul : durée, chiffres, étapes
 /** @type {(G: Reseau, R: Trajet, S: import('./etapes.js').Resume, src: number[], dst: number[], dep: number, lvl: number, ski: boolean, opt: import('./calcul.js').OptionsTrajet) => any} */
@@ -225,7 +229,7 @@ export async function calculerTrajet(opt) {
     // « Voir ce trajet » de la carte de secours (remontées fermées) : navettes et train permis cette fois
     soir = !!(opt && opt.soir === true),
     bus = !ski && !!(opt && opt.bus === true);
-  variante = { cle: cleVariante(), opt: opt && (ski || bus || soir) ? { ski, bus, soir } : null };
+  variante = { cle: cleVariante(), opt: opt && (ski || bus || soir) ? { ski, bus, soir, niveau: opt.niveau } : null };
   const out = $('#rOut');
   erreurArrivee('');
   out.innerHTML = squelette('Calcul…', 4);
@@ -241,7 +245,7 @@ export async function calculerTrajet(opt) {
   if (!E) return;
   const { src, dst } = E;
   const dep = soir ? minutesSoir() : (enMinutes($('#rDep').value) ?? departParDefaut()),
-    lvl = REGLAGES.lvl;
+    lvl = opt?.niveau || REGLAGES.lvl;
   // calcul « à skis » ponctuel : comme la case « Sans navette ni train », sans toucher au réglage enregistré
   const demain = departDemain(dep),
     // remontées fermées, du soir au matin : le trajet part à l'ouverture, on propose d'abord de partir maintenant
@@ -249,6 +253,16 @@ export async function calculerTrajet(opt) {
     optCalcul = soir
       ? optionsCeSoir(G)
       : { navettes: horairesNavettes(G, dep, demain), ...optionsVariante(ski, bus), demain };
+  // encore en montagne, et plus de trajet ce soir : comment descendre, pas un trajet pour demain matin
+  if (aussiCeSoir && estSoir() && depuisGps() && !dijkstra(G, src, dst, minutesSoir(), lvl, optionsCeSoir(G))) {
+    const enHaut = encoreEnHautHTML(G);
+    if (enHaut) {
+      out.innerHTML = html`${ceSoirHTML(G, src, dst, lvl, enHaut)}`;
+      effacerTrajet();
+      signaler('heure-limite');
+      return;
+    }
+  }
   const R = dijkstra(G, src, dst, dep, lvl, optCalcul);
   // tout à pied : pas besoin d'attendre les remontées
   if (R && !R.path.length && aussiCeSoir) return calculerTrajet({ soir: true });
@@ -263,7 +277,7 @@ export async function calculerTrajet(opt) {
     out.innerHTML = html` <div class="warn" role="alert">
         ${r2 ? 'Aucun trajet possible en partant à ' + heureTexte(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + raisonSansTrajet(G, src, dst, dep, lvl, demain) + '.'}
       </div>
-      ${aussiCeSoir ? ceSoirHTML(G, src, dst, lvl) : secoursSansTrajet(G, src, dst, dep, lvl)}`;
+      ${aussiCeSoir ? ceSoirHTML(G, src, dst, lvl, '') : secoursSansTrajet(G, src, dst, dep, lvl)}`;
     brancherSoir();
     effacerTrajet();
     signaler('heure-limite');
@@ -271,7 +285,7 @@ export async function calculerTrajet(opt) {
   }
   const S = resumerTrajet(G, R);
   changerDernierTrajet({ G, R, S, dst, maxr: lvl, ski });
-  out.innerHTML = html`${aussiCeSoir ? ceSoirHTML(G, src, dst, lvl) : ''}${trajetHTML(G, R, S, src, dst, dep, lvl, ski, optCalcul)}`;
+  out.innerHTML = html`${aussiCeSoir ? ceSoirHTML(G, src, dst, lvl, '') : ''}${trajetHTML(G, R, S, src, dst, dep, lvl, ski, optCalcul)}`;
   brancherSoir();
   annoncer(`Trajet trouvé : ${dureeTexte(R.t)}, arrivée à ${heureTexte(dep + R.t / 60)}.`);
   $('#rShow').onclick = () => montrerTrajet();

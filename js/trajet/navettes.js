@@ -6,8 +6,8 @@ import { FIN_NAVETTES, OUVERTURE } from '../base/constantes.js';
 import { REGLAGES, remonteeParNom } from '../etat.js';
 import { dijkstra } from './calcul.js';
 import { minutesSoir, optionsSoir } from './horaires.js';
-const NIVEAU_PLURIEL = ['', 'bleues', 'rouges', 'noires'],
-  NIVEAU_SINGULIER = ['', 'bleue', 'rouge', 'noire'];
+const NIVEAU_PLURIEL = ['', 'bleues', 'rouges', 'noires'];
+export const NIVEAU_SINGULIER = ['', 'bleue', 'rouge', 'noire'];
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
 /** Tracés des navettes, clé « départ-arrivée » ; via : arrêts traversés. @typedef {{ geo: Map<string, number[]>, via: Map<string, number[]> }} Navettes */
 /**
