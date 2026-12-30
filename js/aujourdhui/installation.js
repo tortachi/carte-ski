@@ -2,20 +2,14 @@
 /*
  * Installation sur l'écran d'accueil et pastille « Hors ligne ».
  */
-import { $, brut, EN_LIGNE_HTTPS, EST_IOS, html } from '../base/outils.js';
+import { $, brut, EN_LIGNE_HTTPS, EST_IOS, html, installee } from '../base/outils.js';
 import { lire } from '../base/stockage.js';
 import { carteJour } from './cartes.js';
 import { pretAAfficher } from './pret.js';
 /* ================= Installation ================= */
 function carteInstallation() {
   if (pretAAfficher()) return ''; // déjà dans « Prêt à partir ? »
-  if (
-    !EN_LIGNE_HTTPS ||
-    /** @type {any} */ (navigator).standalone ||
-    matchMedia('(display-mode: standalone)').matches ||
-    lire('tvi3.instOk', false)
-  )
-    return '';
+  if (!EN_LIGNE_HTTPS || installee() || lire('tvi3.instOk', false)) return '';
   // repliée : la consigne se lit d'un toucher, sans encombrer l'écran à chaque ouverture
   return carteJour(
     'Installer la carte',

@@ -79,6 +79,9 @@ export const estJour = d => {
 export const EST_IOS =
   typeof navigator !== 'undefined' &&
   (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+/** Ouverte depuis l'écran d'accueil, pas dans le navigateur. @type {() => boolean} */
+export const installee = () =>
+  !!(/** @type {any} */ (navigator).standalone) || matchMedia('(display-mode: standalone)').matches;
 // Largeurs calculées (barres de progression) : data-w="42" donne 42 %. Posées par le CSSOM, que la politique de
 // sécurité permet, au lieu d'un attribut style écrit dans le HTML, qu'elle refuse (pas de 'unsafe-inline').
 /** @type {(root: ParentNode) => void} */
