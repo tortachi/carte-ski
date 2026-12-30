@@ -31,7 +31,7 @@ import { partagerPoint } from '../gps/partage.js';
 import { boutonLocaliser, dijkstra, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
 import { positionFiable } from '../logique/gps.js';
 import { changerDepart, choisirLieuDepuis, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
-import { trajetFerme } from '../trajet/a-pied.js';
+import { memeEndroit } from '../logique/marche.js';
 import { horairesNavettes, optionsSoir } from '../trajet/horaires.js';
 import { calculerTrajet, calculerTrajetProche } from '../trajet/resultat.js';
 /* ================= Rendez-vous à deux ================= */
@@ -165,7 +165,7 @@ export async function calculerRendezVous() {
     o.innerHTML = brut('<p class="small">Position GPS trop imprécise pour dire quand partir.</p>');
     return;
   }
-  if (src.some(s => dst.includes(s)) || Math.hypot(MA_POSITION.x - RENDEZ_VOUS.x, MA_POSITION.y - RENDEZ_VOUS.y) < 15) {
+  if (memeEndroit(src, dst) || Math.hypot(MA_POSITION.x - RENDEZ_VOUS.x, MA_POSITION.y - RENDEZ_VOUS.y) < 15) {
     o.innerHTML = brut('<p><b>Vous y êtes.</b></p>');
     return;
   }
@@ -173,7 +173,7 @@ export async function calculerRendezVous() {
   const fermeture = enMinutes(REGLAGES.close),
     trajet = (/** @type {number} */ m) =>
       m > fermeture
-        ? trajetFerme(G, src, dst, m, REGLAGES.lvl, optionsSoir(G, true, m), { de: MA_POSITION, a: RENDEZ_VOUS })
+        ? dijkstra(G, src, dst, m, REGLAGES.lvl, optionsSoir(G, true, m))
         : dijkstra(G, src, dst, m, REGLAGES.lvl, { navettes: horairesNavettes(G, m) });
   const ok = (/** @type {number} */ m) => {
     const R = trajet(m);

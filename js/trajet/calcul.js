@@ -11,14 +11,8 @@ import { DERNIERE_POSITION, MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, tro
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../logique/itineraire.js';
 import { horairesNavettes } from './horaires.js';
 import { masqueDemain, masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
-import {
-  compacterReseau,
-  noeudProche,
-  noeudsDepart,
-  noeudsProches,
-  noeudsVillage,
-  reparerReseau
-} from '../logique/reseau.js';
+import { marcheVillage, mieuxAPied, noeudsAPied } from '../logique/marche.js';
+import { compacterReseau, noeudProche, noeudsVillage, reparerReseau } from '../logique/reseau.js';
 /* ================= Itinéraire (graphe + Dijkstra) ================= */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
 /** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
@@ -94,11 +88,31 @@ export const departDemain = dep => dep < minutesMaintenant() - 15 && minutesMain
 // horaires des navettes du jour, sauf si l'appelant donne les siens (jusque dans la nuit)
 /** @type {(G: Reseau, dep: number, opt?: OptionsTrajet) => OptionsTrajet} */
 const avecNavettes = (G, dep, opt) => ({ navettes: horairesNavettes(G, dep, opt?.demain, true), ...opt });
-/** @type {(G: Reseau, src: number[], dst: number[] | null, dep: number, maxr: number, opt?: OptionsTrajet) => Trajet | null} */
+/** @typedef {import('../logique/marche.js').Noeuds} Noeuds */
+/** @type {(G: Reseau, src: Noeuds, dst: Noeuds, dep: number, maxr: number, opt?: OptionsTrajet) => Trajet | null} */
 export const dijkstra = (G, src, dst, dep, maxr, opt) =>
-  plusCourtChemin(G, donnees(opt && opt.demain), src, dst, dep, maxr, avecNavettes(G, dep, opt));
+  ouAPied(
+    G,
+    src,
+    dst,
+    dep,
+    !!opt?.sansPiste,
+    plusCourtChemin(G, donnees(opt && opt.demain), src, dst, dep, maxr, avecNavettes(G, dep, opt))
+  );
+// Dans un village, tout à pied quand c'est aussi court que R
+/** @type {(G: Reseau, src: Noeuds, dst: Noeuds, dep: number, soir: boolean, R: Trajet | null) => Trajet | null} */
+function ouAPied(G, src, dst, dep, soir, R) {
+  const a = src.point,
+    b = dst.point,
+    sec = a && b && (dst.village || soir) ? marcheVillage(G, a, b) : null;
+  if (!a || !b || sec === null || (R?.path.length && !mieuxAPied(sec, R.t))) return R;
+  // sans passer par le réseau (ou par un seul nœud) : une seule marche, la plus courte des deux
+  const direct = R && !R.path.length ? Math.min(sec, R.t) : sec,
+    apres = { sec: direct, pts: [a.x, a.y, b.x, b.y] };
+  return { t: direct, path: [], dep, dist: new Float64Array(G.N), fin: dst[0], marche: { avant: null, apres } };
+}
 // durées (secondes) depuis src vers chaque nœud du réseau, Infinity s'il est hors d'atteinte
-/** @type {(G: Reseau, src: number[], dep: number, maxr: number, opt?: OptionsTrajet) => Float64Array} */
+/** @type {(G: Reseau, src: Noeuds, dep: number, maxr: number, opt?: OptionsTrajet) => Float64Array} */
 export const durees = (G, src, dep, maxr, opt) =>
   plusCourtChemin(G, donnees(), src, [], dep, maxr, { navettes: horairesNavettes(G, dep), ...opt, full: true });
 // le même calcul sans tenir compte des ouvertures : pour dire « évite Tovière (fermée) · +12 min »
@@ -112,7 +126,7 @@ export const departsMemo = { G: null, m: new Map() };
 // Avec un risque de vent fort (js/ouvertures/etat-ouvertures.js, scenarioVent), deux heures de plus :
 // skiVent et busVent, les mêmes heures si les remontées exposées ferment avec le vent (null : pas plus tôt
 // que l’heure normale ; -1 : plus de retour possible dans ce scénario).
-/** @type {(G: Reseau, src: number[], dst: number[], lvl: number) => (import('../logique/retour.js').HeuresLimites & { busVent: number | null }) | null} */
+/** @type {(G: Reseau, src: Noeuds, dst: Noeuds, lvl: number) => (import('../logique/retour.js').HeuresLimites & { busVent: number | null }) | null} */
 export function dernierDepart(G, src, dst, lvl) {
   // H0 : plus rien ne roule (remontées, navettes, train). Un trajet qui existe encore à cette heure-là se fait donc
   // à skis seulement. Avant, « fermeture + 150 min » : avec une fermeture réglée à 16:30 ou plus tôt, les navettes
@@ -121,6 +135,7 @@ export function dernierDepart(G, src, dst, lvl) {
     vent = scenarioVent();
   const kk = [
     src,
+    src.point && Math.round(src.point.x / 5) + '_' + Math.round(src.point.y / 5), // à 50 m près
     dst,
     lvl,
     REGLAGES.close,
@@ -172,22 +187,24 @@ export function dernierDepart(G, src, dst, lvl) {
     busVent: vent && bV !== undefined && bV !== b ? (bV === null ? -1 : bV - 5) : null
   };
 }
+// Lieux de data.json relevés dans les villages seulement (docs/donnees.md)
+const DANS_LES_VILLAGES = ['sante', 'loc', 'com', 'dab', 'stat', 'util'];
+export const auVillage = (/** @type {import('../etat.js').Element} */ o) => !!o.vil || DANS_LES_VILLAGES.includes(o.t);
 // depart : le trajet part de ce lieu (pas de remontée à pied au départ, voir noeudsDepart)
 /**
  * @param {Reseau} G
  * @param {string} v valeur d'une liste De / À : « v:… », « gps: », « xy:… »
  * @param {boolean} [depart]
- * @returns {number[]}
+ * @returns {Noeuds}
  */
 export function noeudsDuLieu(G, v, depart = false) {
-  const proches = depart ? noeudsDepart : noeudsProches;
   if (!v) return [];
   const [t, a] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
   if (t === 'home') return noeudsDuLieu(G, 'v:' + REGLAGES.home);
   if (t === 'gps') {
     // la position fraîche, sinon la dernière connue
     const P = MA_POSITION || DERNIERE_POSITION;
-    return P ? proches(G, P.x, P.y) : [];
+    return P ? noeudsAPied(G, P, { depart }) : [];
   }
   if (t === 'v') return noeudsVillage(G, REMONTEES, a);
   if (t === 'lt' || t === 'lb') {
@@ -196,7 +213,7 @@ export function noeudsDuLieu(G, v, depart = false) {
   }
   if (t === 'xy') {
     const [x, y] = a.split(',').map(Number);
-    return proches(G, x, y);
+    return noeudsAPied(G, { x, y }, { depart });
   }
   if (t === 'pt' || t === 'pb') {
     const p = parId[a];
@@ -206,7 +223,7 @@ export function noeudsDuLieu(G, v, depart = false) {
   }
   if (t === 'o' || t === 'm') {
     const o = trouverElement(a);
-    return o ? [noeudProche(G, o.x, o.y)] : [];
+    return o && isFinite(o.x) ? noeudsAPied(G, { x: o.x, y: o.y }, { depart, village: auVillage(o) }) : [];
   }
   return [];
 }

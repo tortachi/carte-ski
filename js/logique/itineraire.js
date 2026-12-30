@@ -68,9 +68,9 @@ import { PENALITE_INCERTAINE } from './ouvertures.js';
  */
 /**
  * Trajet trouvé : durée en secondes, arêtes suivies, heure de départ (minutes), durées vers chaque nœud ;
- * navettes : horaires utilisés ; marche : à pied avant et après (js/trajet/a-pied.js), comprise dans t et dist.
+ * navettes : horaires utilisés ; marche : à pied avant et après (js/logique/marche.js), comprise dans t ; fin : nœud d'arrivée.
  * @typedef {{ sec: number, pts: number[] }} Marche
- * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array, navettes?: HorairesNavettes | null, marche?: { avant: Marche | null, apres: Marche | null } }} Trajet
+ * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array, navettes?: HorairesNavettes | null, fin?: number, marche?: { avant: Marche | null, apres: Marche | null } }} Trajet
  */
 /** @typedef {import('./reseau.js').Reseau} Reseau */
 
@@ -119,6 +119,15 @@ function dureeNavette(n, clock, moyenne) {
   const depart = n.departs.find(x => x >= clock - 0.01) ?? Infinity;
   return Math.round(Math.min(depart - clock + n.duree, clock < debut ? debut - clock + moyenne : Infinity) * 60);
 }
+/** Marche entre le point exact et le nœud n (retour : du nœud au point). @type {(G: Reseau, N: import('./marche.js').Noeuds, n: number, retour?: boolean) => Marche | null} */
+function marcheVers(G, N, n, retour = false) {
+  const p = N.point,
+    sec = N.marche?.get(n) ?? 0;
+  if (!p || !sec) return null;
+  const a = [p.x, p.y],
+    b = [G.X[2 * n], G.X[2 * n + 1]];
+  return { sec, pts: retour ? [...b, ...a] : [...a, ...b] };
+}
 // opt.full : renvoie toutes les durées (arbre depuis src) ; opt.noBus : sans navette ni train (par défaut, le
 // réglage « Sans navette ni train ») ; opt.noTrain : sans le train violet. Les options passent en paramètre :
 // le réglage ST.nobus n'est plus modifié le temps d'un calcul. opt.vent : scénario « le vent ferme les
@@ -126,8 +135,8 @@ function dureeNavette(n, clock, moyenne) {
 /**
  * @param {Reseau} G
  * @param {Donnees} donnees
- * @param {number[]} src nœuds de départ
- * @param {number[]} dst nœuds d'arrivée
+ * @param {import('./marche.js').Noeuds} src nœuds de départ, avec leur temps de marche s'il y en a
+ * @param {import('./marche.js').Noeuds} dst nœuds d'arrivée, de même
  * @param {number} dep heure de départ, en minutes depuis minuit
  * @param {number} maxr rang de piste le plus difficile permis (voir rangPiste)
  * @param {{ full?: boolean, noBus?: boolean, noTrain?: boolean, sansPiste?: boolean, navettes?: HorairesNavettes | null, vent?: { des: number, exposees: Uint8Array } }} [opt] sansPiste : le soir, pistes fermées (dameuses) ; navettes : horaires (js/trajet/horaires.js) ; sans horaire connu, durée moyenne et 5 min d'attente jusqu'à FIN_NAVETTES
@@ -171,8 +180,8 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
     return t;
   };
   src.forEach(s => {
-    dist[s] = 0;
-    push(0, s);
+    dist[s] = src.marche?.get(s) ?? 0;
+    push(dist[s], s);
   });
   const noBus = opt.noBus ?? !!ST.nobus,
     noTrain = noBus || !!opt.noTrain,
@@ -181,13 +190,17 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
     mode = ST.mode || 'ski',
     ski = mode === 'ski',
     vent = opt.vent;
-  let hit = -1;
+  // meilleure arrivée trouvée, marche finale comprise
+  let hit = -1,
+    duree = Infinity;
   while (h.length) {
     const [d, u] = pop();
     if (d > dist[u]) continue;
+    if (d >= duree) break;
     if (T.has(u)) {
-      hit = u;
-      break;
+      const reste = dst.marche?.get(u) ?? 0;
+      if (d + reste < duree) [hit, duree] = [u, d + reste];
+      if (!reste) break;
     }
     const clock = dep + d / 60;
     for (let j = G.off[u]; j < G.off[u + 1]; j++) {
@@ -240,7 +253,15 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
     u = G.fr[pe[u]];
   }
   path.reverse();
-  return { t: dist[hit], path, dep, dist, navettes: opt.navettes };
+  return {
+    t: duree,
+    path,
+    dep,
+    dist,
+    navettes: opt.navettes,
+    fin: hit,
+    marche: { avant: marcheVers(G, src, u), apres: marcheVers(G, dst, hit, true) }
+  };
 }
 // Points d'où un retour vers les nœuds « arrivees » existe à ce niveau (remontées et navettes comprises, sans
 // tenir compte des horaires) : tableau de 0 et de 1 indexé par nœud. On remonte le réseau à l'envers.

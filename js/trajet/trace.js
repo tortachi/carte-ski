@@ -59,7 +59,9 @@ export function coordonneesTrajet(L) {
   // à pied jusqu'à l'arrêt, puis de l'arrêt à l'arrivée : en pointillés aussi
   const aPied = (/** @type {import('../logique/itineraire.js').Marche | null | undefined} */ m) =>
     m && m.sec >= 60 ? [/** @type {Segment} */ (Object.assign([...m.pts], { bus: true }))] : [];
-  segs.unshift(...aPied(R.marche?.avant));
+  // (sauf en montagne, pour rejoindre une piste : la ligne droite n'est pas un chemin)
+  const parPiste = R.path.length && [0, 5].includes(G.ty[R.path.find(j => G.ty[j] !== 2) ?? R.path[0]]);
+  if (!parPiste) segs.unshift(...aPied(R.marche?.avant));
   segs.push(...aPied(R.marche?.apres));
   return segs;
 }
@@ -205,9 +207,11 @@ export function montrerTrajet() {
   if (!dernierTrajet) return;
   const { R, S } = dernierTrajet;
   const liftL = S.steps.filter(s => s.kind === 'l').reduce((a, s) => a + distanceEtape(s), 0);
+  const pistes = `${distanceTexte(S.ski)} de pistes${liftL ? ' + ' + distanceTexte(liftL) + ' en remontée' : ''} · ${Math.round(S.desc)} m D-`,
+    sansSki = S.steps.some(s => s.kind === 'bus') ? 'en navette et à pied' : 'à pied';
   afficherTrajet({
     title: `${$('#rFrom').selectedOptions[0]?.text || ''} → ${$('#rTo').selectedOptions[0]?.text || ''}`,
-    sub: `${dureeTexte(R.t)} · arrivée ${heureTexte(R.dep + R.t / 60)} · ${distanceTexte(S.ski)} de pistes${liftL ? ' + ' + distanceTexte(liftL) + ' en remontée' : ''} · ${Math.round(S.desc)} m D-`,
+    sub: `${dureeTexte(R.t)} · arrivée ${heureTexte(R.dep + R.t / 60)} · ${S.ski || S.lifts ? pistes : sansSki}`,
     segs: coordonneesTrajet(dernierTrajet),
     steps: S.steps,
     num: true

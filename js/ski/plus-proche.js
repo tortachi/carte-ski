@@ -27,10 +27,9 @@ import {
   REGLAGES,
   trouverElement
 } from '../etat.js';
-import { noeudsDepart, noeudsProches } from '../logique/reseau.js';
-import { durees, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
+import { marcheVillage, mieuxAPied, noeudsAPied } from '../logique/marche.js';
+import { auVillage, durees, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
-import { arretsAPied, marcheVillage } from '../trajet/a-pied.js';
 import { minutesSoir, optionsSoir, remonteesFermees } from '../trajet/horaires.js';
 import { calculerTrajetMaintenant } from '../trajet/resultat.js';
 import { montrerTrajet } from '../trajet/trace.js';
@@ -47,24 +46,17 @@ const CATEGORIES_PROCHES = [
 /** @type {string | null} */
 export let categorieProche = null;
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
-/** Durée (secondes) jusqu'à un point, remontées ouvertes. @type {(G: Reseau, from: { x: number, y: number }, src: number[], now: number) => (p: { x: number, y: number }) => number} */
-function dureesOuvertes(G, from, src, now) {
-  const tree = durees(G, src, now, REGLAGES.lvl);
-  return p =>
-    Math.min(
-      ...noeudsProches(G, p.x, p.y).map(n => tree[n] + (Math.hypot(G.X[2 * n] - p.x, G.X[2 * n + 1] - p.y) * 10) / 1.2)
-    );
-}
-/** Remontées fermées : à pied et en navette, d'arrêt en arrêt. @type {typeof dureesOuvertes} */
-function dureesFermees(G, from, src, now) {
-  const A = arretsAPied(G, from)[0],
-    avant = A ? A.sec : 0,
-    opt = optionsSoir(G, true, now),
-    tree = durees(G, A ? [A.n] : src, now + avant / 60, REGLAGES.lvl, opt);
+/** Durée (secondes) depuis src jusqu'à un lieu, et si l'on y va tout à pied. @type {(G: Reseau, src: import('../logique/marche.js').Noeuds, now: number, ferme: boolean) => (p: any) => { t: number, pied: boolean }} */
+function dureesVers(G, src, now, ferme) {
+  const tree = durees(G, src, now, REGLAGES.lvl, ferme ? optionsSoir(G, true, now) : undefined);
   return p => {
-    const t = avant + Math.min(Infinity, ...arretsAPied(G, p).map(({ n, sec }) => tree[n] + sec));
+    const village = auVillage(p),
+      dst = noeudsAPied(G, p, { village }),
+      t = dst.reduce((m, n) => Math.min(m, tree[n] + (dst.marche?.get(n) ?? 0)), Infinity),
+      pied = (village || ferme) && src.point ? marcheVillage(G, src.point, p) : null;
+    if (pied !== null && mieuxAPied(pied, t)) return { t: pied, pied: true };
     // tôt le matin : pas de trajet qui attend l'ouverture des remontées
-    return now < OUVERTURE && now + t / 60 > OUVERTURE ? Infinity : t;
+    return { t: now < OUVERTURE && now + t / 60 > OUVERTURE ? Infinity : t, pied: false };
   };
 }
 export async function afficherPlusProches() {
@@ -89,19 +81,15 @@ export async function afficherPlusProches() {
         const c = centreDeLaVue();
         return { x: c[0], y: c[1], lab: 'le centre de la carte' };
       })();
-  const src = noeudsDepart(G, from.x, from.y),
+  const src = noeudsAPied(G, from, { depart: true }),
     ferme = remonteesFermees(),
     now = ferme ? minutesSoir() : minutesMaintenant(),
-    duree = ferme ? dureesFermees(G, from, src, now) : dureesOuvertes(G, from, src, now);
+    duree = dureesVers(G, src, now, ferme);
   if (categorieProche !== cat0) return;
   const test = CATEGORIES_PROCHES.find(c => c[0] === categorieProche)[2];
   const L = POINTS.filter(test)
     .map(p => {
-      const marche = marcheVillage(G, from, p),
-        t = duree(/** @type {{ x: number, y: number }} */ (/** @type {any} */ (p))),
-        // le calcul ne compte pas toujours la marche jusqu'au réseau : à peu près égal, on dit « à pied »
-        pied = marche !== null && marche <= t + 300;
-      return { p, t: pied ? marche : t, pied, d: Math.hypot(p.x - from.x, p.y - from.y) * 10 };
+      return { p, ...duree(p), d: Math.hypot(p.x - from.x, p.y - from.y) * 10 };
     })
     .filter(r => isFinite(r.t))
     .sort((a, b) => a.t - b.t)
@@ -123,9 +111,7 @@ export async function afficherPlusProches() {
             >${t < 90 ? 'Vous y êtes' : '≈ ' + dureeTexte(t) + (pied ? ' à pied' : '')} · ${distanceTexte(d)} à vol
             d'oiseau${p.vil ? ' · au village' : ''}</small
           ></button
-        ><button class="btn ghost sm" ${pied ? 'data-act=show' : 'data-tact=neargo'} data-id="${p.id}">
-          ${pied ? 'Voir' : 'Y aller'}
-        </button>
+        ><button class="btn ghost sm" data-tact="neargo" data-id="${p.id}">Y aller</button>
       </div>`
   )}`;
 }

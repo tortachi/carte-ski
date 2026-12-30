@@ -7,7 +7,7 @@ import { minutesMaintenant } from '../base/temps.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { MA_POSITION, REGLAGES, REMONTEES } from '../etat.js';
 import { positionFiable } from '../logique/gps.js';
-import { noeudsDepart } from '../logique/reseau.js';
+import { memeEndroit, noeudsAPied } from '../logique/marche.js';
 import { dijkstra, durees, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { afficherTrajet, coordonneesTrajet } from '../trajet/trace.js';
@@ -53,9 +53,9 @@ async function meilleureDerniereDescente() {
   const G = await reseauOuNul();
   if (!G || !positionFiable(MA_POSITION)) return null;
   const now = minutesMaintenant(),
-    src = noeudsDepart(G, MA_POSITION.x, MA_POSITION.y),
+    src = noeudsAPied(G, MA_POSITION, { depart: true }),
     home = noeudsDuLieu(G, 'home:');
-  if (src.some(s => home.includes(s))) return 'maison';
+  if (memeEndroit(src, home)) return 'maison';
   const tree = durees(G, src, now, REGLAGES.lvl);
   /** @type {{ sc: number, i: number, top: number, D: Descente, arrTop: number } | null} */
   let best = null;

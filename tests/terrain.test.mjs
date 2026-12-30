@@ -52,6 +52,30 @@ test('guidage : suivi de Val Claret à La Daille, de la première remontée à �
   assert.deepEqual(errors, []);
 });
 
+test('guidage : un trajet qui finit par une remontée ou une marche arrive aussi à « Vous êtes arrivé »', async () => {
+  const { page: p, errors } = await ouvrir();
+  for (const [vers, avant] of [
+    ['Le Panoramic', /^Prenez ↑ funiculaire/],
+    ['Pharmacie du Val Claret', /^À pied jusqu’à l’arrivée/]
+  ]) {
+    const P = await p.evaluate(async nom => {
+      const { choisirLieuDepuis } = await import(new URL('js/trajet/lieux.js', document.baseURI).href);
+      afficherEcran('vToday');
+      choisirLieuDepuis('to', POINTS.find(o => o.n === nom).id);
+      $('#rFrom').value = 'v:claret';
+      await calculerTrajet();
+      $('#rGuide').click();
+      return GUIDAGE.P;
+    }, vers);
+    const [x0, y0, x1, y1] = P.slice(-4),
+      milieu = await placer(p, (x0 + x1) / 2, (y0 + y1) / 2);
+    assert.match(milieu.texte, avant, vers);
+    assert.equal((await placer(p, x1, y1)).texte, 'Vous êtes arrivé', vers);
+  }
+  await p.close();
+  assert.deepEqual(errors, []);
+});
+
 test('guidage : hors trajet près de l’arrivée, le trajet affiché reste et la distance est juste', async () => {
   const { page: p, errors } = await ouvrir();
   const P = await guider(p);

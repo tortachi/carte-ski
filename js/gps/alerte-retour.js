@@ -8,11 +8,11 @@ import { aujourdhui, minutesMaintenant } from '../base/temps.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { CARTE_HAUTEUR, CARTE_LARGEUR, CARTE_X, CARTE_Y, DERNIERE_PRECISE, MA_POSITION, REGLAGES } from '../etat.js';
 import { positionFiable } from '../logique/gps.js';
-import { noeudsDepart } from '../logique/reseau.js';
+import { noeudsAPied } from '../logique/marche.js';
 import { agePosition, pastilleRetour, POSITION_PERIMEE, texteSansRetour } from '../logique/retour.js';
 import { dernierDepart, niveauRetour, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
 import { changerDepart, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
-import { retourDeNuit } from '../trajet/a-pied.js';
+import { retourDeNuit } from '../trajet/navettes.js';
 import { suiviGps } from './suivi.js';
 /* ================= Alerte retour automatique ================= */
 let derniereVerifRetour = 0;
@@ -57,14 +57,14 @@ export async function verifierRetour(force) {
   const G = await reseauOuNul();
   // GPS arrêté pendant le chargement du réseau
   if (!G || (!MA_POSITION && suiviGps === null)) return;
-  const src = noeudsDepart(G, pos.x, pos.y),
+  const src = noeudsAPied(G, pos, { depart: true }),
     dst = noeudsDuLieu(G, 'home:');
   if (dst.some(d => Math.hypot(G.X[2 * d] - pos.x, G.X[2 * d + 1] - pos.y) < 30)) {
     p.hidden = true;
     return;
   }
   // au village, les navettes du soir ramènent encore : ni heure limite, ni alerte
-  if (retourDeNuit(G, pos, src, dst)) {
+  if (retourDeNuit(G, src, dst)) {
     afficher('Retour : navettes, le soir aussi', '');
     return;
   }
