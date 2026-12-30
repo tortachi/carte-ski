@@ -4,7 +4,7 @@
  * après le « # » : le navigateur ne l'envoie pas au serveur du site.
  */
 import { signaler } from '../base/evenements.js';
-import { $, avertir, heureTexte, html, nomSur, objet, tableau } from '../base/outils.js';
+import { $, avertir, EST_IOS, heureTexte, html, installee, nomSur, objet, tableau } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { parId, REMONTEES, trouverElement } from '../etat.js';
 import { etapeSure } from '../logique/journee.js';
@@ -85,14 +85,18 @@ let recue = null;
 /** @type {(j: Journee) => void} */
 function adopter(j) {
   enregistrer(j);
-  avertir('Journée reçue : elle est dans Aujourd’hui, « Construire ma journée »');
+  avertir(
+    EST_IOS && !installee()
+      ? 'Journée reçue dans Safari. Pour l’avoir dans l’appli installée, copiez le message, puis « Coller un lien reçu »'
+      : 'Journée reçue : elle est dans Aujourd’hui, « Construire ma journée »'
+  );
   signaler('journee-recue');
 }
-/** Lien ouvert au démarrage : la journée du téléphone n'est remplacée qu'avec un accord. */
-export function lireJourneeRecue() {
-  if (!location.hash.startsWith(LIEN)) return;
-  const texte = location.hash.slice(LIEN.length);
-  history.replaceState(history.state, '', location.pathname + location.search);
+/** Lien ouvert au démarrage, ou collé (donnees/coller-lien.js) : la journée du téléphone n'est remplacée qu'avec un accord. @type {(lien?: string) => void} */
+export function lireJourneeRecue(lien = location.hash) {
+  if (!lien.startsWith(LIEN)) return;
+  const texte = lien.slice(LIEN.length);
+  if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
   /** @type {Journee | null} */
   let j = null;
   try {

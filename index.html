@@ -118,6 +118,7 @@
     <div id="jBilan" class="mt6"></div>
     <div class="row mt6"><button class="btn ghost" type="button" id="jRecaler" hidden>Repartir d'ici, maintenant</button><button class="btn ghost" type="button" id="jEnvoyer" hidden>Envoyer à l'autre</button><button class="btn ghost" type="button" id="jEffacer" hidden>Effacer</button></div>
   </details>
+  <button class="lnk" type="button" id="coller">Coller un lien reçu</button>
   <div id="tdItinOut"></div>
   </details>
   <div id="tdHomeOut"></div>
@@ -300,6 +301,13 @@
   <p id="jrnInTxt" class="my8"></p>
   <div class="mt12 row"><button class="btn acc" id="jrnInYes" type="button">Remplacer</button><button class="btn ghost" id="jrnInNo" type="button">Garder la mienne</button></div>
 </div></div>
+<div class="dlg" id="dlgColler" role="dialog" aria-modal="true" aria-labelledby="dlgCollerT"><form id="fColler">
+  <h3 class="dlgt" id="dlgCollerT">Coller un lien reçu</h3>
+  <p class="my8"><label for="collerT">Copiez le message de l'autre (journée, rendez-vous ou point), puis collez-le ici.</label></p>
+  <textarea id="collerT" rows="3"></textarea>
+  <p class="champ-err" id="collerErr" role="alert" hidden></p>
+  <div class="mt12 row"><button class="btn acc" type="submit">Ouvrir</button><button class="btn ghost" id="collerX" type="button">Annuler</button></div>
+</form></div>
 <div class="dlg" id="dlgOuv" role="dialog" aria-modal="true" aria-labelledby="dlgOuvT"><div id="dlgOuvC"></div></div>
 <div class="ouvundo" id="ouvUndo" role="status" hidden><span id="ouvUndoT"></span><button class="btn acc" id="ouvUndoB" type="button">Annuler</button></div>
 <div class="dlg" id="dlgReset" role="dialog" aria-modal="true" aria-labelledby="dlgResetT"><form id="fReset">

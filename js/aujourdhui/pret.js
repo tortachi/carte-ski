@@ -2,7 +2,7 @@
 /*
  * « Prêt à partir ? » : ce qui se prépare à la maison, avant le séjour.
  */
-import { $, brut, EN_LIGNE_HTTPS, EST_IOS, html } from '../base/outils.js';
+import { $, brut, EN_LIGNE_HTTPS, EST_IOS, html, installee } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui } from '../base/temps.js';
@@ -18,8 +18,6 @@ import { ecartJours } from './cartes.js';
  * ce qui se fait une fois pour toutes (appli, carte, GPS), dans une carte qui se replie une fois tout prêt ; la
  * dernière semaine, la météo et la sauvegarde en plus, qui ne valent que si elles sont récentes. */
 const JOURS_AVANT_PRET = 7;
-const estInstallee = () =>
-  /** @type {any} */ (navigator).standalone || matchMedia('(display-mode: standalone)').matches;
 export const pretAAfficher = () => {
   return EN_LIGNE_HTTPS && (SEJOUR.aSaisir || ecartJours(aujourdhui(), SEJOUR.from) >= 1);
 };
@@ -46,7 +44,7 @@ function texteSauvegarde(has, bkOk, t) {
 }
 export function cartePret() {
   if (!pretAAfficher()) return '';
-  const inst = estInstallee() || lire('tvi3.instOk', false),
+  const inst = installee() || lire('tvi3.instOk', false),
     has = faites.size || favoris.size || mesPoints.length || joursAvecTrace().length || lire('tvi3.plan', null),
     t = +lire('tvi3.bkT', 0),
     bkOk = !has || (t && Date.now() - t < JOURS_AVANT_PRET * 864e5),
