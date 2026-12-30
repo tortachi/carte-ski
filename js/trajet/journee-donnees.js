@@ -4,7 +4,7 @@
  * après le « # » : le navigateur ne l'envoie pas au serveur du site.
  */
 import { signaler } from '../base/evenements.js';
-import { $, avertir, EST_IOS, heureTexte, html, installee, nomSur, objet, tableau } from '../base/outils.js';
+import { $, avertir, EST_IOS, heureTexte, html, installee, nomSur, objet, partager, tableau } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { parId, REMONTEES, trouverElement } from '../etat.js';
 import { etapeSure } from '../logique/journee.js';
@@ -68,17 +68,7 @@ export async function envoyerJournee() {
   const j = lireJournee(),
     texte = `Journée de ski, départ ${heureTexte(j.dep)} : ${j.etapes.map(e => e.n + (e.h === null ? '' : ' à ' + heureTexte(e.h))).join(', ')}`,
     url = lienJournee(j);
-  try {
-    if (navigator.share) return await navigator.share({ title: 'Ma journée de ski', text: texte, url });
-  } catch (e) {
-    if (e.name === 'AbortError') return;
-  }
-  try {
-    await navigator.clipboard.writeText(texte + '\n' + url);
-    avertir('Lien de la journée copié');
-  } catch (e) {
-    avertir(texte);
-  }
+  await partager({ title: 'Ma journée de ski', text: texte, url }, 'Lien de la journée copié');
 }
 /** @type {Journee | null} */
 let recue = null;

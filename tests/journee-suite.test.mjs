@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { browser, openApp, preparer, pret, server } from './aide.mjs';
+import { ordresPossibles } from '../js/logique/journee.js';
 
 preparer();
 
@@ -164,6 +165,98 @@ test('une remontée gardée par son rang est reprise par son identifiant', async
   const [v, id] = await p.evaluate(() => [lireJournee().etapes[0].v, REMONTEES[3].id]);
   assert.equal(v, 'lt:' + id);
   assert.ok(await p.evaluate(async x => noeudsDuLieu(await reseau(), x).length, v));
+  await p.close();
+  assert.deepEqual(errors, []);
+});
+
+test('meilleur ordre : pur calcul, comparé à tous les ordres essayés un par un', () => {
+  const permutations = l =>
+    l.length ? l.flatMap((x, i) => permutations(l.filter((_, k) => k !== i)).map(p => [x, ...p])) : [[]];
+  // hasard répétable
+  let g = 7;
+  const alea = n => (g = (g * 48271) % 2147483647) % n;
+  for (let essai = 0; essai < 60; essai++) {
+    const n = 2 + alea(4),
+      etapes = Array.from({ length: n }, () => ({ pause: alea(4) * 15, h: alea(3) ? null : 600 + alea(300) })),
+      durees = Array.from({ length: n + 1 }, () =>
+        Array.from({ length: n + 1 }, () => (alea(8) ? 3 + alea(50) : Infinity))
+      ),
+      note = ordre => {
+        let de = 0,
+          t = 540,
+          retard = 0;
+        for (const i of ordre) {
+          t += durees[de][i];
+          if (etapes[i].h !== null) {
+            retard += Math.max(0, t - etapes[i].h);
+            t = Math.max(t, etapes[i].h);
+          }
+          t += etapes[i].pause;
+          de = i + 1;
+        }
+        return t + durees[de][n] + 5 * retard;
+      },
+      mieux = Math.min(...permutations([...etapes.keys()]).map(note)),
+      [premier] = ordresPossibles(540, etapes, durees, 5);
+    if (mieux === Infinity) assert.equal(premier, undefined);
+    else assert.equal(note(premier), mieux);
+  }
+});
+
+test('meilleur ordre : quand aucun ne permet de rentrer, l’appli le dit', async () => {
+  const { p, errors } = await ouvrir(
+    J([
+      { ...LAC, pause: 240 },
+      { v: 'v:claret', n: 'Val Claret', pause: 240, h: null }
+    ])
+  );
+  await p.evaluate(() => {
+    const j = JSON.parse(localStorage.getItem('tvi3.journee'));
+    localStorage.setItem(
+      'tvi3.journee',
+      JSON.stringify({ ...j, dep: 960, etapes: [...j.etapes, { v: 'xy:-2900,-2900', n: 'Loin', pause: 240, h: null }] })
+    );
+  });
+  await montrer(p);
+  await p.click('#jOrdre');
+  await p.waitForFunction(() => /Aucun ordre trouvé/.test($('#toast')?.textContent));
+  assert.equal(await p.locator('#ouvUndo:not([hidden])').count(), 0);
+  await p.close();
+  assert.deepEqual(errors, []);
+});
+
+test('meilleur ordre : retour plus tôt, déjeuner à l’heure, et « Annuler » remet l’ordre', async () => {
+  const E = (v, n, h = null) => ({ v, n, pause: h ? 60 : 0, h });
+  const { p, errors } = await ouvrir();
+  const etapes = await p.evaluate(() =>
+    ['Grande Motte', 'Bellevarde', 'Toviere', 'Solaise']
+      .flatMap(n => REMONTEES.find(l => l.n.normalize('NFD').replace(/\p{M}/gu, '').includes(n)) ?? [])
+      .map(l => ['lt:' + l.id, l.n])
+  );
+  assert.ok(etapes.length >= 3, JSON.stringify(etapes));
+  const j = [...etapes.map(([v, n]) => E(v, n)), E('v:claret', 'Déjeuner', 750)];
+  await p.evaluate(x => localStorage.setItem('tvi3.journee', x), J(j));
+  await montrer(p);
+  await p.waitForSelector('#jBilan .btn, #jListe .warn');
+  const t0 = Date.now();
+  await p.click('#jOrdre');
+  await p.waitForSelector('#ouvUndo:not([hidden])');
+  const duree = Date.now() - t0;
+  assert.ok(duree < 5000, `calcul en ${duree} ms`);
+  assert.match(await p.textContent('#ouvUndoT'), /Ordre changé : retour à \d\d:\d\d/);
+  const apres = await enregistree(p);
+  assert.notDeepEqual(apres.etapes, j);
+  assert.deepEqual(apres.etapes.map(e => e.n).sort(), j.map(e => e.n).sort());
+  assert.equal(await p.locator('#jListe .jtard').count(), 0, 'déjeuner à l’heure');
+  // déjà le meilleur : rien ne bouge
+  await p.click('#jOrdre');
+  await p.waitForFunction(() => /le vôtre convient/.test($('#toast')?.textContent));
+  assert.deepEqual((await enregistree(p)).etapes, apres.etapes);
+  await p.click('#ouvUndoB');
+  assert.deepEqual(
+    (await enregistree(p)).etapes.map(e => e.v),
+    j.map(e => e.v)
+  );
   await p.close();
   assert.deepEqual(errors, []);
 });

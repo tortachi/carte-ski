@@ -4,7 +4,7 @@
  */
 import { NOM_COULEUR } from '../base/constantes.js';
 import { ecouter } from '../base/evenements.js';
-import { $, avertir, brut, distanceTexte, dureeTexte, EST_IOS, GPS_DISPONIBLE, html } from '../base/outils.js';
+import { $, brut, distanceTexte, dureeTexte, EST_IOS, GPS_DISPONIBLE, html, partager } from '../base/outils.js';
 import { pisteLaPlusProche, remonteeLaPlusProche } from '../carte/geometrie.js';
 import { altitudeEn, ALTITUDES, altitudes, deprojeter, X_EST, X_OUEST, Z_NORD, Z_SUD } from '../carte/relief.js';
 import { DERNIERE_POSITION, MA_POSITION, POINTS } from '../etat.js';
@@ -148,20 +148,7 @@ export async function afficherSos() {
     $('#sosAge').textContent = t;
     $('#sosSms').setAttribute('href', lienSms());
   };
-  $('#sosShare').onclick = async () => {
-    try {
-      if (navigator.share) {
-        await navigator.share({ text: msg() });
-        return;
-      }
-    } catch (e) {
-      if (e.name === 'AbortError') return;
-    }
-    try {
-      await navigator.clipboard.writeText(msg());
-      avertir('Message copié');
-    } catch (e) {}
-  };
+  $('#sosShare').onclick = () => partager({ text: msg() }, 'Message copié');
   $('#sosRef').onclick = afficherSos;
 }
 quandEcran('vSos', afficherSos);

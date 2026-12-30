@@ -16,7 +16,8 @@ import {
   GPS_DISPONIBLE,
   heureTexte,
   html,
-  nomSur
+  nomSur,
+  partager
 } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { aujourdhui, demain, minutesMaintenant } from '../base/temps.js';
@@ -89,20 +90,7 @@ function lienRendezVous(r) {
 async function partagerRendezVous(r) {
   const text = `Rendez-vous ${nomDuJour(r.d)} à ${r.t.replace(':', 'h')} : ${r.n}`,
     url = lienRendezVous(r);
-  try {
-    if (navigator.share) {
-      await navigator.share({ title: 'Rendez-vous ski', text, url });
-      return;
-    }
-  } catch (e) {
-    if (e.name === 'AbortError') return;
-  }
-  try {
-    await navigator.clipboard.writeText(text + '\n' + url);
-    avertir('Lien du rendez-vous copié');
-  } catch (e) {
-    avertir(text);
-  }
+  await partager({ title: 'Rendez-vous ski', text, url }, 'Lien du rendez-vous copié');
 }
 export function lireRendezVousRecu() {
   try {

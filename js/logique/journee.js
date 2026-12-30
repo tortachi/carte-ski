@@ -35,6 +35,40 @@ export function enchainer(de, dep, etapes, trajet) {
   }
   return journee;
 }
+/**
+ * Les ordres les plus prometteurs, le meilleur d'abord : retour le plus tôt, une minute de retard sur une heure voulue
+ * en valant cinq. Durées estimées une fois pour toutes ; l'appelant vérifie avec les vraies heures.
+ * @param {number} dep
+ * @param {{ pause: number, h: number | null }[]} etapes
+ * @param {number[][]} durees minutes ; ligne 0 : le départ, puis les étapes ; dernière colonne : le retour
+ * @param {number} nombre
+ * @returns {number[][]}
+ */
+export function ordresPossibles(dep, etapes, durees, nombre) {
+  /** @type {{ note: number, ordre: number[] }[]} */
+  const trouves = [];
+  /** @type {(de: number, heure: number, retard: number, ordre: number[]) => void} */
+  const suivre = (de, heure, retard, ordre) => {
+    // l'heure et le retard ne font que monter : inutile de finir un ordre déjà moins bon que ceux gardés
+    if (heure + 5 * retard >= (trouves[nombre - 1]?.note ?? Infinity)) return;
+    if (ordre.length === etapes.length) {
+      const note = heure + durees[de][etapes.length] + 5 * retard;
+      if (!Number.isFinite(note)) return;
+      trouves.push({ note, ordre });
+      trouves.sort((a, b) => a.note - b.note).splice(nombre);
+      return;
+    }
+    etapes.forEach((e, i) => {
+      if (ordre.includes(i)) return;
+      const arr = heure + durees[de][i],
+        ecart = e.h === null ? 0 : e.h - arr;
+      if (Number.isFinite(arr))
+        suivre(i + 1, arr + Math.max(0, ecart) + e.pause, retard + Math.max(0, -ecart), [...ordre, i]);
+    });
+  };
+  suivre(0, dep, 0, []);
+  return trouves.map(t => t.ordre);
+}
 const HEURE_MAX = 1439;
 /** Étape relue du stockage, null si elle est abîmée. @type {(e: any) => EtapeJournee | null} */
 export function etapeSure(e) {

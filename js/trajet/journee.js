@@ -10,10 +10,9 @@ import { minutesMaintenant } from '../base/temps.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { bandeauAnnuler } from '../ouvertures/interface.js';
 import { signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
-import { MA_POSITION, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
+import { MA_POSITION, REGLAGES, trouverElement } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
-import { enchainer } from '../logique/journee.js';
-import { departDemain, dernierDepart, dijkstra, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
+import { departDemain, dernierDepart, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
 import { resumerTrajet } from './etapes.js';
 import { estSoir, remonteesFermees } from './horaires.js';
 import {
@@ -23,7 +22,8 @@ import {
   lireJournee,
   modifierJournee
 } from './journee-donnees.js';
-import { idsEvites, trajetChoisi } from './preferences.js';
+import { avecDescentes, calculer, meilleurOrdre } from './journee-calcul.js';
+import { idsEvites } from './preferences.js';
 import { afficherTrajet, changerDernierTrajet, coordonneesTrajet } from './trace.js';
 /** @typedef {import('../logique/journee.js').EtapeJournee} EtapeJournee */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
@@ -35,40 +35,6 @@ const DEJEUNER = 750, // 12 h 30, proposé pour le premier restaurant ajouté
   MARGE = 20; // minutes avant l'heure limite : en dessous, on prévient
 /** Des étapes à faire, ou seulement le retour depuis la dernière. @type {(j: Journee) => boolean} */
 const commencee = j => j.etapes.length > 0 || !!j.deNom;
-const RETOUR = () => ({ v: 'home:', n: 'Maison', pause: 0, h: /** @type {null} */ (null) });
-/* Une piste choisie comme étape se descend : on y arrive en haut (pt:), on la quitte en bas (pb:) */
-/** @type {(etapes: EtapeJournee[]) => EtapeJournee[]} */
-const avecDescentes = etapes =>
-  etapes.flatMap(e =>
-    e.v.startsWith('pt:')
-      ? [
-          { ...e, pause: 0 },
-          { v: 'pb:' + e.v.slice(3), n: e.n + ' (bas)', pause: e.pause, h: null }
-        ]
-      : [e]
-  );
-/** @type {(G: Reseau, id: string, src: number[], dst: number[], dep: number) => Trajet | null} */
-function descendrePiste(G, id, src, dst, dep) {
-  const evites = {
-    pistes: new Set(PISTES.flatMap((p, i) => (p.id === id ? [] : [i]))),
-    remontees: new Set(REMONTEES.keys())
-  };
-  return dijkstra(G, src, dst, dep, 3, { noBus: true, evites });
-}
-/** @type {(G: Reseau, j: Journee) => Troncon[]} */
-function calculer(G, j) {
-  const demain = departDemain(j.dep);
-  return enchainer(j.de, j.dep, [...avecDescentes(j.etapes), RETOUR()], (de, a, dep) => {
-    const src = noeudsDuLieu(G, de, true),
-      dst = noeudsDuLieu(G, a);
-    if (!src.length || !dst.length) return null;
-    if (de.startsWith('pt:') && a === 'pb:' + de.slice(3)) {
-      const R = descendrePiste(G, de.slice(3), src, dst, dep);
-      if (R) return R;
-    }
-    return trajetChoisi(G, src, dst, dep, REGLAGES.lvl, { demain });
-  });
-}
 /** Heure à laquelle quitter un lieu, au plus tard, pour aller à un autre ; null : pas de limite ou pas de chemin. @type {(G: Reseau, de: string, a: string) => number | null} */
 function limite(G, de, a) {
   const L = dernierDepart(G, noeudsDuLieu(G, de, true), noeudsDuLieu(G, a), REGLAGES.lvl);
@@ -214,6 +180,7 @@ function dessinerJournee() {
   }`;
   $('#jVide').hidden = commencee(j);
   for (const id of ['#jEffacer', '#jEnvoyer']) $(id).hidden = id === '#jEnvoyer' ? !j.etapes.length : !commencee(j);
+  $('#jOrdre').hidden = j.etapes.length < 2;
   $('#jRecaler').hidden = true; // montré avec les heures, quand une position est connue
   $('#jAjout').disabled = j.etapes.length >= ETAPES_MAX;
   calculerJournee();
@@ -287,6 +254,31 @@ function voirTrajet(quoi, guider) {
     })
   });
 }
+/** « Meilleur ordre » : range les étapes, avec possibilité d'annuler. */
+async function ranger() {
+  const G = await reseauOuNul(),
+    j = lireJournee();
+  if (!G) return void reseauAbsent($('#jBilan'), () => calculerJournee());
+  const r = meilleurOrdre(G, j);
+  if (r === 'aucun')
+    return avertir('Aucun ordre trouvé pour tout faire et rentrer : retirez une étape ou une pause', true);
+  if (r === 'convient') return avertir('Pas de meilleur ordre : le vôtre convient');
+  const avant = j.etapes;
+  /** @type {(etapes: EtapeJournee[]) => void} */
+  const poser = etapes => {
+    modifierJournee(x => Object.assign(x, { etapes }));
+    dessinerJournee();
+  };
+  poser(r.etapes);
+  bandeauAnnuler(
+    `Ordre changé : retour à ${heureTexte(r.retour)}${r.avant === null ? '' : ` au lieu de ${heureTexte(r.avant)}`}`,
+    () => {
+      // une étape ajoutée ou faite entre-temps n'est pas perdue
+      if (JSON.stringify(lireJournee().etapes) === JSON.stringify(r.etapes)) poser(avant);
+      else avertir('La journée a changé depuis : ordre gardé');
+    }
+  );
+}
 /** Guidage arrivé à une étape : elle est faite, et l'appli propose de guider vers la suivante. @type {(opt: import('../etat.js').OptionsGuidage) => Promise<void>} */
 async function etapeAtteinte({ etape }) {
   if (!etape) return;
@@ -351,6 +343,12 @@ export function initialiserJournee() {
     avertir('Journée recalée : départ d’ici, maintenant');
   };
   initialiserJourneeRecue();
+  $('#jOrdre').onclick = async () => {
+    const b = $('#jOrdre');
+    b.disabled = true; // le calcul peut durer une seconde
+    await new Promise(r => setTimeout(r, 30));
+    await ranger().finally(() => (b.disabled = false));
+  };
   $('#jEffacer').onclick = () => {
     modifierJournee(j => Object.assign(j, { de: 'home:', deNom: '', etapes: [] }));
     dessinerJournee();
