@@ -46,6 +46,12 @@ export const PAGES = [
     'bus car arrêt transport horaire gratuit'
   ],
   [
+    'sInfos',
+    'Webcams',
+    'Sites de Val d’Isère et de Tignes, dans Séjour › Infos pratiques',
+    'webcam caméra direct image vue brouillard visibilité ciel neige'
+  ],
+  [
     'sReg',
     'Réglages',
     'Maison, dates, rythme, heures de fermeture',
