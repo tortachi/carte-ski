@@ -31,7 +31,7 @@ export let POINTS = [];
 /** Identifiants remplacés : ancien → nouveau. @type {Record<string, string>} */
 export let ANCIENNES = {};
 /** Position GPS sur la carte : acc = précision en mètres, t = heure de la mesure (ms). @typedef {{ x: number, y: number, lat?: number, lon?: number, acc?: number | null, t: number }} Position */
-/** Trajet à refaire si l'on s'en écarte : arrivée, niveau, à skis seulement, heure d'arrivée prévue (minutes), étape de « Ma journée ». @typedef {{ dst?: number[], maxr?: number, ski?: boolean, eta?: number, etape?: string }} OptionsGuidage */
+/** Trajet à refaire si l'on s'en écarte : arrivée, niveau, à skis seulement, heure d'arrivée prévue (minutes), étape de « Ma journée », préférence suivie. @typedef {{ gout?: import('./logique/gouts.js').Gout, dst?: number[], maxr?: number, ski?: boolean, eta?: number, etape?: string }} OptionsGuidage */
 /**
  * Guidage en cours (js/gps/guidage.js).
  * @typedef {object} Guidage

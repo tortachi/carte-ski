@@ -74,6 +74,49 @@ test('« Guider » part de la position ; après la dernière étape, il reste à
   assert.deepEqual(errors, []);
 });
 
+test('déjà à l’étape : « Vous y êtes », et l’étape est faite', async () => {
+  const { p, errors } = await ouvrir();
+  await p.evaluate(async () => {
+    const i = REMONTEES.findIndex(l => l.n === 'Grande Motte'),
+      G = await reseau(),
+      n = G.lift[i][1];
+    changerMA_POSITION({ x: G.X[2 * n], y: G.X[2 * n + 1], acc: 8, t: Date.now() });
+    modifierJournee(j => j.etapes.unshift({ v: 'lt:' + REMONTEES[i].id, n: 'Grande Motte', pause: 0, h: null }));
+  });
+  await p.waitForFunction(() => /Grande Motte Vous y êtes/.test($('#tdEtape').textContent.replace(/\s+/g, ' ')));
+  await p.click('#peGuider');
+  await p.waitForFunction(() => lireJournee().etapes.length === 1);
+  assert.equal(await p.evaluate(() => !!GUIDAGE), false);
+  assert.match(await p.textContent('#ouvUndoT'), /Ensuite : Tignes Le Lac/);
+  await p.close();
+  assert.deepEqual(errors, []);
+});
+
+test('hors du trajet : le nouveau garde la préférence, sauf « Plus de descente »', async () => {
+  const { p, errors } = await ouvrir({ etapes: [] });
+  const vus = await p.evaluate(async () => {
+    const G = await reseau(),
+      ici = { x: 970, y: 900, acc: 8 },
+      bas = noeudsDuLieu(G, 'v:lac'),
+      R = dijkstra(G, noeudsDuLieu(G, 'home:', true), bas, 600, 3),
+      S = resumerTrajet(G, R),
+      res = {};
+    for (const gout of ['rapide', 'remontees', 'descente']) {
+      changerMA_POSITION({ ...ici, t: Date.now() });
+      demarrerGuidage(S.steps, { dst: bas, maxr: 3, gout });
+      changerMA_POSITION({ x: 1400, y: 700, acc: 8, t: Date.now() });
+      for (let k = 0; k < 4; k++) await suivreGuidage();
+      res[gout] = [GUIDAGE.opt.gout, JSON.stringify(GUIDAGE.P)];
+      arreterGuidage();
+    }
+    return res;
+  });
+  assert.equal(vus.remontees[0], 'remontees');
+  assert.equal(vus.descente[1], vus.rapide[1]);
+  await p.close();
+  assert.deepEqual(errors, []);
+});
+
 test('ni la journée d’hier, ni celle de demain, ni le soir', async () => {
   for (const [journee, heure] of [
     [{ jour: '2027-03-15' }, '09:35'],

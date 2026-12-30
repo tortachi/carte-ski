@@ -62,6 +62,7 @@ import { initialiserTrace } from './trajet/trace.js';
 import './trajet/lieux.js';
 import { initialiserPreferences } from './trajet/preferences.js';
 import './trajet/journee-calcul.js';
+import './trajet/journee-carte.js';
 import './trajet/journee-donnees.js';
 import { initialiserJournee } from './trajet/journee.js';
 import { initialiserProchaine } from './trajet/prochaine-etape.js';

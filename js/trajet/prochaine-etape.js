@@ -11,6 +11,7 @@ import { signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
 import { reseauOuNul } from './calcul.js';
 import { estSoir } from './horaires.js';
 import { guiderDIci, ouvrirJournee } from './journee.js';
+import { resumerTrajet } from './etapes.js';
 import { calculer } from './journee-calcul.js';
 import { commencee, lireJournee } from './journee-donnees.js';
 import { idsEvites } from './preferences.js';
@@ -40,6 +41,7 @@ async function afficherProchaine() {
   cleAffichee = cle;
   const [t] = calculer(G, { ...j, de, dep: Math.max(m, j.dep), etapes: j.etapes.slice(0, 1) }),
     { h } = t.a,
+    ici = !!t.R && !resumerTrajet(G, t.R).steps.length,
     limite = t.R && h !== null ? h - t.R.t / 60 : null;
   zone.innerHTML = html`<div class="card">
     <h3>${t.a.v === 'home:' ? 'Il reste à rentrer' : 'Prochaine étape'}</h3>
@@ -47,13 +49,15 @@ async function afficherProchaine() {
     ${
       !t.R
         ? html`<div class="warn">Pas de trajet trouvé à cette heure. Ouvrez votre journée pour la changer.</div>`
-        : html`<p class="mt0">
-            ${avant ? `Départ prévu à ${heureTexte(j.dep)}, a` : 'A'}rrivée vers <b>${heureTexte(t.arr)}</b>
-            (${dureeTexte(t.R.t)})
-          </p>`
+        : ici
+          ? html`<p class="mt0"><b>Vous y êtes.</b></p>`
+          : html`<p class="mt0">
+              ${avant ? `Départ prévu à ${heureTexte(j.dep)}, a` : 'A'}rrivée vers <b>${heureTexte(t.arr)}</b>
+              (${dureeTexte(t.R.t)})
+            </p>`
     }
     ${
-      limite === null || h === null
+      limite === null || h === null || ici
         ? ''
         : t.retard >= 1
           ? html`<div class="warn">
@@ -64,7 +68,7 @@ async function afficherProchaine() {
             </p>`
     }
     <div class="row mt8">
-      ${MA_POSITION && t.R ? html`<button class="btn acc" type="button" id="peGuider">Guider</button>` : ''}<button
+      ${MA_POSITION && t.R ? html`<button class="btn acc" type="button" id="peGuider">${ici ? 'Étape faite' : 'Guider'}</button>` : ''}<button
         class="btn ghost"
         type="button"
         id="peVoir"
