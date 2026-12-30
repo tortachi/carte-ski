@@ -42,7 +42,7 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Plan schématique (dessin SVG)                | `js/schema/`, `js/logique/schema.js`                              |
 | Vue 3D (relief, calques, toucher)            | `js/vue3d/`                                                       |
 | Résumé, image partagée, fraîcheur            | `js/resume/`                                                      |
-| Démarrage de l'appli                         | `js/demarrage.js`, `js/main.js` (liste des modules)               |
+| Démarrage de l'appli ; en panne              | `js/demarrage.js`, `js/main.js` (liste des modules) ; `js/secours.js` |
 | Contrôle du site en ligne, ticket de panne   | `tools/controle-site.mjs`, `tools/surveillance.mjs`               |
 
 Styles : `base` (couleurs, en-tête), `carte`, `vue3d`, `ecrans` (cartes, formulaires, listes), `panneaux` (fiche, calques,

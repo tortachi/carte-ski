@@ -134,11 +134,24 @@ for (const w of /** @type {Champ[]} */ (['from', 'to'])) {
     commencerChoix(w);
   });
 }
+/* Dernière arrivée demandée, proposée au prochain lancement. Une remontée est gardée par son identifiant : son rang dans
+ * data.json change quand les données changent, et une autre remontée était alors proposée. */
+/** @type {(v: string) => void} */
+export function garderArrivee(v) {
+  const [, sorte, rang] = /^(lt|lb):(\d+)$/.exec(v) ?? [];
+  ecrire('tvi3.rto', rang ? `${sorte}:${REMONTEES[+rang]?.id}` : v);
+}
+function arriveeGardee() {
+  const v = lire('tvi3.rto', ''),
+    [, sorte, id] = /^(lt|lb):(.+)$/.exec(v) ?? [];
+  // un ancien rang (« lt:12 ») ne correspond à aucun identifiant : rien n'est proposé
+  return sorte ? `${sorte}:${REMONTEES.findIndex(l => l.id === id)}` : v;
+}
 export function preparerTrajet() {
   remplirLieux();
   $('#rFrom').value = 'home:';
   // dernière destination demandée (sinon rien d'imposé : « Choisir l'arrivée… »)
-  const rto = lire('tvi3.rto', '');
+  const rto = arriveeGardee();
   $('#rTo').value = [...$('#rTo').options].some(o => o.value === rto) ? rto : '';
   changerDepart(departParDefaut());
   $('#rDep').addEventListener('input', () => changerDepart(null, true));

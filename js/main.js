@@ -5,6 +5,7 @@
  * garantit que chaque module est chargé (certains ne font qu'installer des boutons).
  * (Les tests rendent ces modules accessibles depuis la page par eux-mêmes : voir exposer() dans tests/aide.mjs.)
  */
+import './secours.js';
 import './base/saison.js';
 import './base/outils.js';
 import './base/evenements.js';

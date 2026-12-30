@@ -100,6 +100,8 @@ liste vide dit quoi faire ensuite. Tout ce qui se touche fait 44 px de haut au m
 
 Chaque erreur JavaScript est signalée à l'écran et gardée (20 dernières) ; on les lit dans
 Séjour › Journal des erreurs (visible seulement s'il y en a), avec un bouton pour les copier.
+Si un module ne se charge pas, aucun autre ne tourne : `js/secours.js`, chargé à part et sans import, affiche alors la
+panne avec « Réessayer » et la note au journal.
 
 ## Tests
 
@@ -112,6 +114,7 @@ Séries :
 
 - `code` : relecture par ESLint, module par module ; couches et absence de cycle ; taille des fichiers ;
   types (TypeScript) ; `js/main.js` importe tous les modules ;
+- `demarrage-panne` : fichier manquant ou abîmé au démarrage, message et journal ;
 - `logique` : réseau et calcul d'itinéraire dans Node, sans navigateur ;
 - `soleil` : position du soleil, calques d'ombre et ensoleillement des pistes refaits à l'identique (à 2 % près) ;
 - `donnees` : `data.json`, `graph.json`, réglages de saison, noms du plan officiel, heure de Paris

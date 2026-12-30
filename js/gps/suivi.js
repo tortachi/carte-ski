@@ -123,10 +123,13 @@ export function gpsPourSecours() {
   if (precisionAllegee) regler(true);
 }
 // après deux minutes sans bouger de plus de 15 m : allégée ; au premier déplacement : précise
-/** @type {(x: number, y: number) => void} */
-function suivreMouvement(x, y) {
+// Une position imprécise saute sur place : elle doit bouger de plus que sa précision (150 m au plus) pour compter
+/** @type {(x: number, y: number, acc: number | null) => void} */
+function suivreMouvement(x, y, acc) {
   const now = Date.now(),
-    immobile = !!dernierPointFixe && Math.hypot(x - dernierPointFixe[0], y - dernierPointFixe[1]) <= 15;
+    seuil = Math.max(15, Math.min(150, acc ?? 0)),
+    // 1 unité de la carte = 10 m
+    immobile = !!dernierPointFixe && Math.hypot(x - dernierPointFixe[0], y - dernierPointFixe[1]) * 10 <= seuil;
   if (!immobile) {
     dernierPointFixe = [x, y];
     dernierDeplacement = now;
@@ -188,7 +191,7 @@ function nouvellePosition(pos) {
   }
   GPS_QUALITE = qualifierPositionGps(position, now);
   const [x, y] = projeter(c.longitude, c.latitude);
-  suivreMouvement(x, y);
+  suivreMouvement(x, y, position.accuracy);
   changerMA_POSITION({
     x,
     y,
@@ -279,12 +282,17 @@ export function reprendreEnregistrement() {
 /* Écran toujours allumé pendant l'enregistrement et le guidage. iOS relâche ce verrou dès que l'appli passe en arrière-plan :
  * on le reprend au retour. Un seul verrou à la fois : en redemander un sans rendre le précédent le laissait
  * actif après « Arrêter » (l'écran ne se mettait plus en veille, batterie vidée). */
+let verrouDemande = false; // demande en route : trace et guidage repris ensemble en prenaient deux, dont un jamais rendu
 export async function garderEcranAllume() {
-  if (!('wakeLock' in navigator) || (verrouEcran && !verrouEcran.released)) return;
+  if (!('wakeLock' in navigator) || verrouDemande || (verrouEcran && !verrouEcran.released)) return;
+  verrouDemande = true;
   try {
     verrouEcran = await navigator.wakeLock.request('screen');
     liberEcran(); // sans effet, sauf si tout s'est arrêté pendant la demande
-  } catch (e) {}
+  } catch (e) {
+  } finally {
+    verrouDemande = false;
+  }
 }
 export function liberEcran() {
   if (ENREGISTREMENT || GUIDAGE) return; // l'autre en a encore besoin

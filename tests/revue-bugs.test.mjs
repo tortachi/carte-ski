@@ -97,6 +97,54 @@ test('trace GPS : écriture IndexedDB refusée, aucun point perdu après un rech
   await p.close();
 });
 
+test('stockage : base fermée longtemps, l’appli prévient, refuse un import, puis enregistre tout à la réouverture', async () => {
+  const { page: p, errors } = await ouvrir();
+  const r = await p.evaluate(async () => {
+    const vraiDelai = window.setTimeout,
+      attendre = ms => new Promise(r => vraiDelai(r, ms)),
+      vrai = IDBFactory.prototype.open;
+    // les pauses entre deux essais (1 à 60 s) passent cent fois plus vite
+    window.setTimeout = (f, d, ...a) => vraiDelai(f, d >= 1000 ? d / 100 : d, ...a);
+    // le navigateur ferme la base (une version 2 la réclame) et refuse de la rouvrir
+    const autre = vrai.call(indexedDB, 'carte-ski', 2);
+    IDBFactory.prototype.open = () => {
+      throw new Error('fermée');
+    };
+    await new Promise(r => (autre.onsuccess = r));
+    autre.result.close();
+    await attendre(1500);
+    const avis = $('#toast').textContent,
+      journal = lire('tvi3.err', []).map(e => e.c);
+    ecrire('tvi3.trk.2027-03-20', [[1, 2, 3]]);
+    const data = { 'tvi3.trk.2027-03-21': '[[1,2,3]]' };
+    await choisirSauvegarde(new File([JSON.stringify({ app: 'carte-ski', v: 1, data })], 's.json'));
+    await appliquerSauvegarde('merge');
+    const refus = $('#toast').textContent;
+    // la base répond de nouveau, bien après les cinq premiers essais
+    IDBFactory.prototype.open = function (nom) {
+      return vrai.call(this, nom);
+    };
+    await attendre(1500);
+    const base = await new Promise(r => {
+      const q = vrai.call(indexedDB, 'carte-ski');
+      q.onsuccess = () => r(q.result);
+    });
+    const jour = await new Promise(r => {
+      const q = base.transaction('kv').objectStore('kv').get('tvi3.trk.2027-03-20');
+      q.onsuccess = () => r(q.result);
+    });
+    base.close();
+    return { avis, journal, refus, jour, coupee: baseCoupee() };
+  });
+  assert.match(r.avis, /ne s’enregistrent plus/);
+  assert.deepEqual(r.journal, ['stockage']);
+  assert.match(r.refus, /Import impossible/);
+  assert.equal(r.jour, '[[1,2,3]]');
+  assert.equal(r.coupee, false);
+  await p.close();
+  assert.deepEqual(errors, []);
+});
+
 test('trace GPS : supprimée par erreur, « Annuler » la remet', async () => {
   const { page: p, errors } = await ouvrir();
   const r = await p.evaluate(async () => {

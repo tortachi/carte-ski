@@ -42,7 +42,11 @@ export const NOUVEAUTES = [
       '« Dernière descente » ne propose plus de prendre une remontée fermée : elle dit si vous pouvez rentrer à skis directement.',
       'Guidage : « Vous êtes arrivé » s’affiche aussi quand le trajet finit par une remontée, et la distance restante y est juste.',
       'Un sommet ou un lieu loin des pistes n’est plus annoncé comme atteint : l’appli dit qu’elle ne connaît pas de chemin.',
-      'Au village, plus d’alerte de retour inutile quand des navettes ramènent encore à la maison le soir.'
+      'Au village, plus d’alerte de retour inutile quand des navettes ramènent encore à la maison le soir.',
+      'Plus fiable : une mise à jour mal reçue ne bloque plus l’appli, et une panne au démarrage s’affiche avec « Réessayer ».',
+      'Batterie : l’écran se remet bien en veille après une trace et un guidage repris ensemble.',
+      'Aller à… : la dernière arrivée proposée reste la bonne, même quand la liste des remontées change.',
+      'Mémoire pleine ou réseau faible : l’appli dit ce qui manque, au lieu de rester bloquée ou d’annoncer que tout va bien.'
     ]
   },
   {

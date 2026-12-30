@@ -2,7 +2,13 @@
 // prendre la main pendant que l'ancien code tourne, puis s'installe à un moment sûr, page rechargée.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { lancerNavigateur, openApp, serve } from './aide.mjs';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { lancerNavigateur, openApp, ROOT, serve } from './aide.mjs';
+
+const nouveauData = Buffer.concat([readFileSync(join(ROOT, 'data.json')), Buffer.from('\n')]),
+  empreinteData = createHash('sha256').update(nouveauData).digest('hex').slice(0, 10);
 
 // version servie (10 caractères hexadécimaux, comme celles de build-sw.mjs) ; legacy = version d'avant ce
 // mécanisme, qui ne sait pas attendre (pas de marque SKIP_MSG dans son cache)
@@ -13,20 +19,22 @@ let ver = 'aaaaaaaaaa',
   ignMuet = false; // tuiles IGN envoyées vers un serveur qui ne répond jamais
 let server,
   browser,
-  dataPerime = false, // le serveur donne un data.json qui ne correspond pas à l'empreinte de sw.js
+  dataChange = false, // data.json a changé dans la nouvelle version (sw.js en donne la nouvelle empreinte)
+  dataAJour = false, // le serveur donne ce nouveau data.json (sinon, encore l'ancien)
   demandes = [], // fichiers demandés au serveur
   fondsDemandes = 0;
 before(async () => {
   server = await serve({
     rewrite: (p, body) => {
       demandes.push(p);
-      if (dataPerime && p === '/data.json') return Buffer.concat([Buffer.from(body), Buffer.from('\n')]);
+      if (dataAJour && p === '/data.json') return nouveauData;
       if (p.startsWith('/fond/') || p.startsWith('/sun/')) {
         fondsDemandes++;
         if (fondsCoupes) throw new Error('coupé');
       }
       if (p !== '/sw.js') return body;
       let s = String(body).replace(/ski-[0-9a-f]{10}/g, 'ski-' + ver);
+      if (dataChange) s = s.replace(/("data\.json":")[0-9a-f]{10}/, '$1' + empreinteData);
       if (fondChange) s = s.replace(/("fond\/plan_lo\.webp":")[0-9a-f]{10}/, '$10123456789');
       if (legacy) s = s.replace("await cache.put(SKIP_MSG, new Response('1'));", '');
       if (ignMuet) s = s.replace("'https://data.geopf.fr/wmts'", `'${server.url}sans-reponse/wmts'`);
@@ -226,33 +234,50 @@ test('mise à jour sur réseau faible : fonds gardés, rien à retélécharger, 
   await page.context().close();
 });
 
-test(
-  'mise à jour : seuls les fichiers changés ou douteux sont téléchargés, le reste est recopié',
-  DUREE_TEST,
-  async () => {
-    ver = '5555555555';
-    dataPerime = true;
-    const { page } = await ouvrir();
-    // une page ouverte ne redemande rien au serveur : tout ce qui suit vient de l'installation
-    const installer = async v => {
-      demandes = [];
-      await nouvelleVersion(page, v);
-      assert.ok(
-        await page.evaluate(async () => !!(await versionInstallee(await navigator.serviceWorker.getRegistration())))
-      );
-      return page.evaluate(async v => {
-        const c = await caches.open('ski-' + v);
-        return { total: (await c.keys()).length, js: (await (await c.match('js/main.js')).text()).length };
-      }, v);
-    };
-    const cache = await installer('6666666666');
-    assert.deepEqual(
-      demandes.filter(p => p !== '/sw.js'),
-      ['/data.json'],
-      'contenu différent de son empreinte : redemandé, et lui seul'
+test('mise à jour : un fichier périmé fait échouer l’installation, l’ancienne version reste', DUREE_TEST, async () => {
+  ver = '5555555555';
+  const { page } = await ouvrir();
+  // data.json change dans la nouvelle version ; juste après la publication, le serveur donne encore l'ancien
+  dataChange = true;
+  const installer = async () => {
+    demandes = [];
+    await nouvelleVersion(page, '6666666666');
+    const ok = await page.evaluate(
+      async () => !!(await versionInstallee(await navigator.serviceWorker.getRegistration()))
     );
-    assert.ok(cache.total > 250 && cache.js > 1000, 'la nouvelle version est complète');
-    dataPerime = false;
-    await page.context().close();
-  }
-);
+    return { ok, demandes: demandes.filter(p => p !== '/sw.js') };
+  };
+  assert.deepEqual(await installer(), { ok: false, demandes: ['/data.json'] });
+  assert.deepEqual(await etat(page), { marque: 1, version: '5555555555', caches: ['ski-5555555555'] });
+  // le serveur donne enfin le bon fichier : seul lui est téléchargé, le reste est recopié
+  dataAJour = true;
+  assert.deepEqual(await installer(), { ok: true, demandes: ['/data.json'] });
+  const cache = await page.evaluate(async () => {
+    const c = await caches.open('ski-6666666666');
+    return { total: (await c.keys()).length, js: (await (await c.match('js/main.js')).text()).length };
+  });
+  assert.ok(cache.total > 250 && cache.js > 1000, 'la nouvelle version est complète');
+  dataChange = dataAJour = false;
+  await page.context().close();
+});
+
+test('bouton « Version » : un réseau qui ne répond pas le rend au bout de 15 s', { timeout: 90000 }, async () => {
+  ver = '7777777777';
+  const { page } = await ouvrir();
+  await page.evaluate(() => {
+    const vrai = window.fetch;
+    // requête qui pend : seule son annulation y met fin
+    window.fetch = (u, o) =>
+      String(u).startsWith('sw.js?')
+        ? new Promise((_, non) => o.signal?.addEventListener('abort', () => non(o.signal.reason)))
+        : vrai(u, o);
+    chercherMiseAJour();
+  });
+  assert.match(await page.textContent('#verB'), /Recherche/);
+  await page.waitForFunction(() => !document.querySelector('#verB').classList.contains('busy'), null, {
+    timeout: 25000
+  });
+  assert.match(await page.textContent('#verB'), /^Version/);
+  assert.match(await page.textContent('#toast'), /Impossible de joindre le site/);
+  await page.context().close();
+});

@@ -163,7 +163,7 @@ test('stockage : traces GPS et météo dans IndexedDB, déplacées depuis localS
   // une ancienne version avait rangé une trace dans localStorage
   await p.evaluate(() => localStorage.setItem('tvi3.trk.2027-03-19', '[[36000,1,2,5]]'));
   await p.reload();
-  await p.waitForFunction(() => typeof PISTES !== 'undefined' && PISTES.length);
+  await pret(p);
   const r = await p.evaluate(async () => {
     const lu = (k, v) =>
       new Promise(res => {
@@ -183,7 +183,7 @@ test('stockage : traces GPS et météo dans IndexedDB, déplacées depuis localS
     };
   });
   await p.reload();
-  await p.waitForFunction(() => typeof PISTES !== 'undefined' && PISTES.length);
+  await pret(p);
   const apres = await p.evaluate(() => lire('tvi3.trk.2027-03-18', null));
   await p.close();
   assert.equal(r.ls, null, 'plus dans localStorage');

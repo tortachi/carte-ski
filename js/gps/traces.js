@@ -26,7 +26,7 @@ import {
 /** @typedef {import('./trace-stockage.js').PointTrace} PointTrace */
 /** @param {PointTrace[]} pts */
 export async function statsTrace(pts) {
-  await altitudes();
+  await altitudes().catch(() => {}); // relief absent : distance et durée quand même, dénivelé et vitesse à zéro
   let dist = 0,
     desc = 0,
     asc = 0,
@@ -166,14 +166,14 @@ export function montrerTrace(d) {
 }
 /** @type {(d: string) => Promise<void>} */
 export async function exporterGpx(d) {
-  await altitudes();
+  await altitudes().catch(() => avertir('Relief pas encore chargé : fichier GPX sans les altitudes'));
   const a = lireTrace(d);
   const pts = a
     .map(p => {
       const [lo, la] = deprojeter(p[1], p[2]);
       // heure du point : secondes depuis minuit à Paris, converties en heure universelle pour le GPX
       const t = new Date(heureParis(d, p[0])).toISOString();
-      return `<trkpt lat="${la.toFixed(6)}" lon="${lo.toFixed(6)}"><ele>${Math.round(altitudeEn(p[1], p[2]))}</ele><time>${t}</time></trkpt>`;
+      return `<trkpt lat="${la.toFixed(6)}" lon="${lo.toFixed(6)}">${ALTITUDES ? `<ele>${Math.round(altitudeEn(p[1], p[2]))}</ele>` : ''}<time>${t}</time></trkpt>`;
     })
     .join('\n');
   const x = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Carte Tignes – Val d'Isère" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Ski ${d}</name><trkseg>\n${pts}\n</trkseg></trk></gpx>`;

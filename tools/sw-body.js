@@ -21,8 +21,9 @@
 // réseau : l'appli les range elle-même dans tvi-tiles-pack, inutile d'en garder une deuxième copie ici.
 
 // Fichiers indispensables : seuls ceux qui ont changé sont téléchargés, les autres sont recopiés de l'ancien cache.
-// Un fichier n'est recopié plus tard que si son contenu reçu correspondait bien à son empreinte (EMPREINTES) : juste
-// après une publication, le serveur peut encore donner l'ancien ; il sera alors redemandé à la version suivante.
+// Un fichier reçu dont le contenu ne correspond pas à son empreinte (EMPREINTES) fait échouer l'installation : juste après
+// une publication, le serveur peut encore donner l'ancien, et une version aux fichiers mélangés ne démarre plus du tout.
+// L'ancienne version reste en place et le navigateur réessaie à une ouverture suivante.
 //
 // Fonds de carte : EMPREINTES donne l'empreinte attendue de chaque fichier ; sous la clé CLE_EMPREINTES, le
 // cache garde celle des fichiers qu'il contient vraiment. À la mise à jour, un fond inchangé est recopié de l'ancien
@@ -41,6 +42,8 @@ const DELAI_TUILE = 10000;
 // Un fond (fichier entier, plusieurs centaines de Ko) : au-delà, on le laisse et on passe au suivant. Sans cette
 // limite, un fond qui pend bloquait toute la mise à jour (et « completer » restait marqué « en cours »).
 const DELAI_FOND = 30000;
+// Les fichiers indispensables sont demandés tous ensemble : sur un réseau faible, le dernier attend tous les autres.
+const DELAI_INDISPENSABLE = 180000;
 
 // Progression du premier téléchargement, envoyée aux pages ouvertes : { type: 'sw-progres', fait, total }.
 // L'appli l'affiche (« Carte hors ligne : 40 % ») ; sans page ouverte, le message est simplement perdu.
@@ -103,11 +106,12 @@ async function rangerIndispensable(cache, u, avant, presents) {
     return;
   }
   // cache:'reload' : on veut les fichiers du serveur, pas une copie gardée par le navigateur
-  const res = await fetch(u, { cache: 'reload' });
+  const res = await fetch(u, { cache: 'reload', signal: AbortSignal.timeout(DELAI_INDISPENSABLE) });
   if (!res.ok) throw new Error(u);
   const copie = res.clone();
+  if ((await empreinte(await copie.arrayBuffer())) !== attendue) throw new Error('contenu inattendu : ' + u);
   await cache.put(u, res);
-  if ((await empreinte(await copie.arrayBuffer())) === attendue) presents[u] = attendue;
+  presents[u] = attendue;
 }
 
 async function installer() {
@@ -127,7 +131,16 @@ async function installer() {
   const presents = {};
 
   // Fichiers indispensables : si l'un manque, l'installation échoue (l'ancienne version reste en place).
-  await Promise.all(CORE.map(u => rangerIndispensable(cache, u, avant, presents)));
+  const rangements = CORE.map(u => rangerIndispensable(cache, u, avant, presents));
+  try {
+    await Promise.all(rangements);
+  } catch (e) {
+    // cache incomplet effacé : la version suivante le prendrait pour une ancienne version sans SKIP_MSG. On attend que tous
+    // les fichiers aient fini (sinon l'un d'eux y écrirait encore) ; un cache déjà complet (même version) est gardé.
+    await Promise.allSettled(rangements);
+    if (!(await cache.match(SKIP_MSG))) await caches.delete(V);
+    throw e;
+  }
   let fait = CORE.length;
   await annoncerProgres(fait, total);
 

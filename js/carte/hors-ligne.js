@@ -80,12 +80,15 @@ const ECHECS_MAX = 12; // échecs de suite : le réseau est perdu, inutile d'att
 // écran allumé pendant le téléchargement : en veille, l'iPhone le coupe
 /** @type {WakeLockSentinel | null} */
 let verrou = null;
+let verrouDemande = false; // une seule demande à la fois : la seconde n'aurait jamais été rendue
 async function garderAllume() {
-  if (!horsLigneEnCours || (verrou && !verrou.released)) return;
+  if (!horsLigneEnCours || verrouDemande || (verrou && !verrou.released)) return;
+  verrouDemande = true;
   try {
     verrou = await navigator.wakeLock.request('screen');
     if (!horsLigneEnCours) eteindre(); // fini pendant la demande
   } catch (e) {} // refusé ou inconnu : le téléchargement continue tant que l'écran reste allumé
+  verrouDemande = false;
 }
 function eteindre() {
   if (verrou) verrou.release().catch(() => {});

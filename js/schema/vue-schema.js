@@ -5,7 +5,8 @@
  * Le dessin lui-même est fait une fois, à la première ouverture (dessin-schema.js).
  */
 import { signaler } from '../base/evenements.js';
-import { $, avertir, html } from '../base/outils.js';
+import { noterErreur } from '../base/erreurs.js';
+import { $, afficherErreur, avertir, html } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { centreVue } from '../carte/deplacement.js';
 import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
@@ -80,7 +81,19 @@ export async function ouvrirSchema() {
   vue.classList.add('on');
   if (!dessin) {
     $('#msgsch').textContent = 'Dessin du plan…';
-    const [, fond] = await Promise.all([altitudes(), chargerFondSchema()]);
+    let fond;
+    try {
+      [, fond] = await Promise.all([altitudes(), chargerFondSchema()]);
+    } catch (e) {
+      noterErreur('Plan : relief non chargé', 'vue-schema.js', true);
+      afficherErreur(
+        $('#msgsch'),
+        'Le plan n’a pas pu se charger',
+        'Vérifiez le réseau, puis réessayez.',
+        ouvrirSchema
+      );
+      return;
+    }
     if (!vue.classList.contains('on')) return;
     dessin = dessinerSchema(svg, fond);
     $('#msgsch').textContent = '';

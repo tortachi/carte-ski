@@ -7,6 +7,7 @@ import { enregistrerServiceWorker } from './appli/mise-a-jour.js';
 import { annoncerNouveautes } from './appli/nouveautes.js';
 import { preparerAujourdhui } from './aujourdhui/ecran.js';
 import { lireRendezVousRecu } from './aujourdhui/rendez-vous.js';
+import { noterErreur } from './base/erreurs.js';
 import { $, afficherErreur, avertir, carteSvg, EN_LIGNE_HTTPS, GPS_DISPONIBLE, html } from './base/outils.js';
 import { ouvrirStockage, surRefus } from './base/stockage.js';
 import { afficherCalques } from './carte/calques.js';
@@ -27,6 +28,8 @@ import { decorerCarte } from './ouvertures/carte-ouvertures.js';
 import { telechargerOuvertures } from './ouvertures/recuperation.js';
 import { preparerTrajet } from './trajet/lieux.js';
 import { dessinerTransports } from './trajet/lignes-carte.js';
+import { finSecours } from './secours.js';
+finSecours();
 // réseau très lent : au bout de 8 s, on le dit et on propose de réessayer (le chargement continue)
 const demarrageLent = setTimeout(() => {
   const l = $('#loading');
@@ -120,7 +123,7 @@ surRefus(() => {
 });
 // data.json et le stockage (IndexedDB : traces GPS, météo) sont lus en même temps
 const lireDonnees = fetch('data.json', { signal: AbortSignal.timeout(20e3) }).then(r => {
-  if (!r.ok) throw 0;
+  if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 });
 Promise.all([lireDonnees, ouvrirStockage()])
@@ -131,7 +134,12 @@ Promise.all([lireDonnees, ouvrirStockage()])
       if (!stockageLu) avertir('Journées GPS illisibles pour le moment : fermez puis rouvrez l’appli', true);
     } catch (e) {
       console.error(e);
+      const lieu = String(e?.stack || '').split('\n');
+      noterErreur(String(e?.message || e), lieu.slice(0, 2).join(' '), true, 'démarrage');
       echecDemarrage(true);
     }
   })
-  .catch(() => echecDemarrage(false));
+  .catch(e => {
+    noterErreur('data.json illisible : ' + (e?.message || e), 'demarrage.js', true, 'démarrage');
+    echecDemarrage(false);
+  });

@@ -109,9 +109,17 @@ test('GPS : écran allumé pendant l’enregistrement, rendu à « Arrêter », 
       ENREGISTREMENT = false;
       liberEcran();
     }
+    // trace et guidage repris ensemble au démarrage : deux demandes avant la première réponse
+    ENREGISTREMENT = true;
+    garderEcranAllume();
+    garderEcranAllume();
+    await new Promise(r => setTimeout(r, 20));
+    pendant.push(actifs);
+    ENREGISTREMENT = false;
+    liberEcran();
     return { pendant, apres: actifs };
   });
-  assert.deepEqual(r, { pendant: [1, 1, 1], apres: 0 });
+  assert.deepEqual(r, { pendant: [1, 1, 1, 1], apres: 0 });
   await p.close();
 });
 
@@ -585,6 +593,38 @@ test('SOS : haute précision redemandée après un arrêt prolongé, et gardée 
   assert.deepEqual([normal.immobile, normal.sos, normal.ensuite], [false, true, true]);
   const eco = await essai(true);
   assert.deepEqual(eco, { immobile: false, sos: true, ensuite: true, quitte: false });
+  await p.close();
+  assert.deepEqual(errs, []);
+});
+
+test('GPS allégé : précision reprise après 15 m, pas pour un saut dans la marge d’erreur', async () => {
+  const { page: p, errors: errs } = await openApp(browser, server.url);
+  const r = await p.evaluate(() => {
+    const demandes = [];
+    let recue;
+    Object.defineProperty(navigator.geolocation, 'watchPosition', {
+      configurable: true,
+      value: (ok, ko, o) => ((recue = ok), demandes.push(o.enableHighAccuracy), demandes.length)
+    });
+    // 0,001° de latitude = 111 m
+    const capter = (metres, accuracy) =>
+      recue({ coords: { latitude: 45.45 + metres / 111140, longitude: 6.95, accuracy }, timestamp: Date.now() });
+    const vraie = Date.now,
+      t = vraie() + 3 * 60000;
+    demarrerGps();
+    capter(0, 8);
+    Date.now = () => t;
+    capter(5, 8);
+    const immobile = demandes.at(-1);
+    capter(60, 100);
+    const saut = demandes.at(-1);
+    capter(40, 8);
+    const bouge = demandes.at(-1);
+    Date.now = vraie;
+    arreterGps();
+    return { immobile, saut, bouge };
+  });
+  assert.deepEqual(r, { immobile: false, saut: false, bouge: true });
   await p.close();
   assert.deepEqual(errs, []);
 });

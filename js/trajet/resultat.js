@@ -16,7 +16,6 @@ import {
   html,
   squelette
 } from '../base/outils.js';
-import { ecrire } from '../base/stockage.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { MA_POSITION, REGLAGES, trouverElement } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
@@ -25,7 +24,7 @@ import { demarrerGps } from '../gps/suivi.js';
 import { positionFiable } from '../logique/gps.js';
 import { departDemain, dijkstra, niveauRetour, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
 import { resumerTrajet } from './etapes.js';
-import { actualiserDepart, changerDepart, erreurArrivee } from './lieux.js';
+import { actualiserDepart, changerDepart, erreurArrivee, garderArrivee } from './lieux.js';
 import { encoreEnHautHTML } from './encore-en-haut.js';
 import { memeEndroit } from '../logique/marche.js';
 import { estSoir, horairesNavettes, minutesSoir, optionsSoir, remonteesFermees } from './horaires.js';
@@ -88,7 +87,7 @@ function extremitesTrajet(G, out) {
     out.innerHTML = html`<div class="warn" role="alert">Choisissez un départ et une arrivée.</div>`;
     return null;
   }
-  if (/^(v|o|lt|lb|m|home):/.test(tv)) ecrire('tvi3.rto', tv); // proposée au prochain lancement
+  if (/^(v|o|lt|lb|m|home):/.test(tv)) garderArrivee(tv);
   if (memeEndroit(src, dst)) {
     out.innerHTML = brut(
       '<div class="warn" role="alert">Le départ et l\'arrivée sont au même endroit : changez l\'un des deux.</div>'

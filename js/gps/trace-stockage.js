@@ -4,9 +4,10 @@
  * à chaque position GPS, effacement. Le suivi (position, guidage) est dans suivi.js.
  */
 import { projeter } from '../base/constantes.js';
+import { noterErreur } from '../base/erreurs.js';
 import { signaler } from '../base/evenements.js';
 import { avertir, tableau } from '../base/outils.js';
-import { ecrire, ecrireSuivi, lire, supprimer, surGrosErreur } from '../base/stockage.js';
+import { ecrire, ecrireSuivi, lire, supprimer, surCoupureLongue, surGrosErreur } from '../base/stockage.js';
 import { aujourdhui, secondesDe } from '../base/temps.js';
 import { REGLAGES } from '../etat.js';
 
@@ -45,6 +46,11 @@ const memPleine = () => {
 };
 // écriture dans IndexedDB refusée plus tard (elle se fait en différé) : même avertissement
 surGrosErreur(memPleine);
+// base fermée par le navigateur et toujours pas rouverte : la file d'attente garde la trace en cours, pas le reste
+surCoupureLongue(() => {
+  noterErreur('Base locale fermée par le navigateur, réouverture impossible', 'stockage.js', true, 'stockage');
+  avertir('Vos journées GPS ne s’enregistrent plus : fermez puis rouvrez l’appli', true);
+});
 // Trace complète du jour, réécrite entière. La file d'attente n'est retirée qu'une fois la trace vraiment enregistrée :
 // IndexedDB peut refuser après coup, et les derniers points n'existaient alors plus nulle part.
 export function ecrireTrace() {

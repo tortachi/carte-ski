@@ -29,13 +29,14 @@ const noteResto = id => lireNotesRestos()[id] || '';
  * Enregistre la note d'un restaurant ; une note vide la supprime.
  * @param {string} id
  * @param {string} texte
+ * @returns {boolean} false si la mémoire est pleine
  */
 function enregistrerNoteResto(id, texte) {
   const notes = lireNotesRestos();
   const t = texte.trim().slice(0, LIMITE);
   if (t) notes[id] = t;
   else delete notes[id];
-  ecrire('tvi3.notesRestos', notes);
+  return ecrire('tvi3.notesRestos', notes);
 }
 
 /**
@@ -57,6 +58,6 @@ ${noteResto(id)}</textarea>`;
 document.addEventListener('change', e => {
   const cible = /** @type {any} */ (e.target);
   if (!cible || !cible.dataset || cible.dataset.note === undefined) return;
-  enregistrerNoteResto(cible.dataset.note, cible.value);
-  avertir('Note enregistrée');
+  if (enregistrerNoteResto(cible.dataset.note, cible.value)) avertir('Note enregistrée');
+  else avertir('Mémoire du téléphone pleine : note non enregistrée', true);
 });

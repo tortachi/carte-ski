@@ -6,6 +6,7 @@ import { ecouter } from '../base/evenements.js';
 import { $, brut, cle, distanceTexte, dureeTexte, html, largeurBarres, partager } from '../base/outils.js';
 import { lireBrut } from '../base/stockage.js';
 import { milieuDe } from '../carte/geometrie.js';
+import { ALTITUDES } from '../carte/relief.js';
 import { faites, FAITES_LE, parId, PISTES } from '../etat.js';
 import { lireTrace } from '../gps/suivi.js';
 import { joursAvecTrace, statsTrace } from '../gps/traces.js';
@@ -96,7 +97,7 @@ export async function afficherCarnet() {
           <div class="stat bg-n"><b>${(dz / 1000).toFixed(1).replace('.', ',')} km</b><span>de dénivelé</span></div>
           <div class="stat bg-r"><b>${tot.vmax ? Math.round(tot.vmax) : '—'}</b><span>km/h record</span></div>`;
   $('#carnet').innerHTML = ks.length
-    ? html`${best ? html`<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.slice(0, 2)}${
+    ? html`${!ALTITUDES && ks.some(d => days[d].trk) ? html`<div class="warn">Relief pas encore chargé : dénivelé et vitesse de vos traces manquent. Rouvrez cet écran avec du réseau.</div>` : ''}${best ? html`<p class="small">Meilleure journée : ${new Date(best.d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })}, ${(best.dd / 1000).toFixed(1).replace('.', ',')} km de dénivelé.</p>` : ''}${rows.slice(0, 2)}${
           rows.length > 2
             ? html`<details class="more">
                 <summary>Jours précédents (${rows.length - 2})</summary>
