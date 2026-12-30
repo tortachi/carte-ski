@@ -50,8 +50,8 @@ manquent). Les heures de fermeture ne sont que des valeurs par défaut, modifiab
 **Suspendue** : le déclenchement automatique de `.github/workflows/etat-remontees.yml` est désactivé (le workflow est
 à l'arrêt, relance manuelle seulement). Le bulletin de Tignes (Lumiplan) n'est plus relu ni republié tant que les
 droits de réutilisation ne sont pas établis (ticket #76). Quand il tournait, il publiait `remontees.json` sur la
-branche **`etat`** (un seul commit, remplacé à chaque fois, jamais fusionné). Les
-téléphones le lisent à l'adresse `URL_ETAT_REMONTEES` (`js/base/constantes.js`). Val d'Isère n'a pas de source
+branche **`etat`** (un seul commit, remplacé à chaque fois, jamais fusionné),
+à supprimer tant que l'accord n'est pas obtenu. Les téléphones le lisent à l'adresse `URL_ETAT_REMONTEES` (`js/base/constantes.js`). Val d'Isère n'a pas de source
 lisible : ses remontées gardent les heures habituelles.
 
 Ce qui suit ne sert qu'une fois l'accord obtenu et le bloc `schedule` remis dans le workflow :
@@ -70,7 +70,7 @@ Ce qui suit ne sert qu'une fois l'accord obtenu et le bloc `schedule` remis dans
   tout de suite Séjour › Réglages › « État des remontées en direct ». Pour reprendre : **Enable workflow** puis
   **Run workflow**.
 - **Essai sans publier** : `node tools/etat/assembler.mjs --sortie /tmp/remontees.json` (ou `--exemple` pour
-  l'extrait enregistré dans `tools/etat/exemples/`, sans réseau).
+  le bulletin inventé de `tools/etat/exemples/`, sans réseau).
 
 ## Installer sur un iPhone
 

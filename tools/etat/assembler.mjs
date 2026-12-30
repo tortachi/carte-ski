@@ -28,7 +28,7 @@ const DELAI = 15000,
  * @type {{ cle: string, url?: string, exemple?: string }[]}
  */
 export const SOURCES = [
-  { cle: 'tignes', url: URL_LUMIPLAN('tignes'), exemple: 'lumiplan-tignes.html' },
+  { cle: 'tignes', url: URL_LUMIPLAN('tignes'), exemple: 'bulletin-fictif.html' },
   { cle: 'val' }
 ];
 

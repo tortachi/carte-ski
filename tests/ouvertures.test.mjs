@@ -369,7 +369,7 @@ test('vent : seuils, marge, créneau en cours compris, prévision trop vieille i
 });
 
 /* ---------- Bulletin Lumiplan et fichier publié ---------- */
-const EXEMPLE = readFileSync(join(ROOT, 'tools/etat/exemples/lumiplan-tignes.html'), 'utf8');
+const EXEMPLE = readFileSync(join(ROOT, 'tools/etat/exemples/bulletin-fictif.html'), 'utf8');
 const TABLE = readJSON('tools/etat/correspondance.json');
 
 test('Lumiplan : remontées seulement, état et heures lus ; morceaux douteux ignorés', () => {
@@ -382,8 +382,8 @@ test('Lumiplan : remontées seulement, état et heures lus ; morceaux douteux ig
       nom: 'TC DE TOVIERE',
       type: 'GONDOLA',
       e: 'p',
-      h: '09:00',
-      fin: '16:30'
+      h: '10:00',
+      fin: '16:40'
     }
   );
   const piege =
@@ -400,9 +400,9 @@ test('fichier publié : correspondance complète, doublon le plus restrictif, «
   const page =
     EXEMPLE +
     '<div class="POI_info"><img src="type/GONDOLA.svg" class="img_type"><span class="nom">TC Tovière</span>' +
-    '<div class="heure"><span>09:00</span><span>15:30</span></div><img src="etats/lp_runway_trail_closed.svg"></div>';
+    '<div class="heure"><span>10:00</span><span>15:30</span></div><img src="etats/lp_runway_trail_closed.svg"></div>';
   const { etat: e, inconnus } = assembler({ tignes: page, val: null }, TABLE, new Date(MAINTENANT));
-  assert.deepEqual(e.remontees['l:toviere'], { e: 'f', h: '09:00', fin: '15:30' });
+  assert.deepEqual(e.remontees['l:toviere'], { e: 'f', h: '10:00', fin: '15:30' });
   // une remontée de la table absente de l'extrait (réduit) est publiée « inconnue »
   const vus = new Set(lireBulletin(EXEMPLE).map(l => TABLE.tignes[l.nom]));
   const absente = Object.values(TABLE.tignes).find(id => id && !vus.has(id));
