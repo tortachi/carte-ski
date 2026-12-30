@@ -57,6 +57,19 @@ test('ma journée : étapes choisies dans Chercher et depuis une fiche, heures, 
   await p.click('#jBilan [data-jvoir="tout"]');
   assert.equal(await p.textContent('#bannerTxt'), 'Ma journée');
   assert.ok((await p.locator('#rSteps li').count()) > 5);
+  // « Voir » ne lance pas le guidage ; « Guider », proposé avec une position, si
+  await p.evaluate(() => {
+    navigator.geolocation.watchPosition = () => 1;
+    changerMA_POSITION({ x: 970, y: 900, acc: 8, t: Date.now() });
+    afficherEcran('vToday');
+    signaler('heure-limite');
+  });
+  await p.waitForSelector('[data-jguide="0"]');
+  await p.click('[data-jvoir="0"]');
+  assert.equal(await p.evaluate(() => GUIDAGE), null);
+  await p.evaluate(() => afficherEcran('vToday'));
+  await p.click('[data-jguide="0"]');
+  assert.equal(await p.evaluate(() => GUIDAGE.steps.length > 0), true);
   // gardée d'une ouverture à l'autre
   await p.reload();
   await p.waitForFunction(() => window.__exposes);

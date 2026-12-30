@@ -18,12 +18,14 @@ import {
 } from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
 import { ecrire, lire } from '../base/stockage.js';
+import { minutesMaintenant } from '../base/temps.js';
+import { signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
 import { MA_POSITION, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
 import { enchainer, etapeSure } from '../logique/journee.js';
 import { departDemain, dernierDepart, dijkstra, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
 import { resumerTrajet } from './etapes.js';
-import { trajetChoisi } from './preferences.js';
+import { idsEvites, trajetChoisi } from './preferences.js';
 import { afficherTrajet, changerDernierTrajet, coordonneesTrajet } from './trace.js';
 /** @typedef {import('../logique/journee.js').EtapeJournee} EtapeJournee */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
@@ -118,7 +120,7 @@ function tronconHTML(G, t, i) {
       ><b>${heureTexte(t.dep)} → ${heureTexte(t.arr)}</b
       ><small>${chiffres.join(' · ')}</small
       >${t.libre >= 10 ? html`<small>En avance de ${dureeTexte(t.libre * 60)} : du temps pour skier avant.</small>` : ''}${t.retard >= 1 ? html`<small class="jtard">⚠ ${dureeTexte(t.retard * 60)} de retard sur ${heureTexte(/** @type {number} */ (t.a.h))}</small>` : ''}</span
-    >${S.steps.length ? html`<button type="button" class="btn ghost sm" data-jvoir="${i}" aria-label="Voir le trajet ${nomDepart(t, i)} vers ${t.a.n}">Voir</button>` : ''}
+    >${S.steps.length ? html`<button type="button" class="btn ghost sm" data-jvoir="${i}" aria-label="Voir le trajet ${nomDepart(t, i)} vers ${t.a.n}">Voir</button>${MA_POSITION && !departDemain(troncons[0].dep) ? html`<button type="button" class="btn ghost sm" data-jguide="${i}" aria-label="Guider de ${nomDepart(t, i)} vers ${t.a.n}">Guider</button>` : ''}` : ''}
   </div>`;
 }
 /** Bilan : heure de retour, et marge avant l'heure limite. @type {(G: Reseau, j: Journee) => any} */
@@ -135,6 +137,17 @@ function bilanHTML(G, j) {
     <button type="button" class="btn acc w100 mt6" data-jvoir="tout">Voir la journée sur la carte</button>
     <p class="small">Heures estimées, d’après les fermetures habituelles : vérifiez les panneaux sur place.</p>`;
 }
+/** Ce dont dépend le calcul : pas de nouveau calcul à chaque signal si rien n'a changé (batterie). */
+const cleCalcul = () =>
+  JSON.stringify([
+    lireJournee(),
+    REGLAGES,
+    idsEvites(),
+    signatureOuvertures(),
+    departDemain(lireJournee().dep),
+    !!MA_POSITION
+  ]);
+let cleCalculee = '';
 // numéro du dernier calcul : un plus ancien qui finit après n'écrit plus à l'écran
 let seq = 0;
 /** Calcule et affiche les heures, sans redessiner les champs (une saisie en cours serait perdue). */
@@ -157,6 +170,7 @@ async function calculerJournee() {
     return;
   }
   reseauJournee = G;
+  cleCalculee = cleCalcul();
   troncons = calculer(G, j);
   // une piste donne deux tronçons (y aller, la descendre) : le second s'affiche avec elle
   /** @type {number[]} */
@@ -230,8 +244,8 @@ function ajouterEtape(v, nom) {
   $('#jDet').open = true;
   dessinerJournee();
 }
-/** @type {(quoi: string) => void} */
-function voirTrajet(quoi) {
+/** quoi : numéro du tronçon, ou « tout ». @type {(quoi: string, guider?: boolean) => void} */
+function voirTrajet(quoi, guider) {
   const G = reseauJournee;
   if (!G) return;
   const vus = quoi === 'tout' ? troncons : [troncons[+quoi]],
@@ -249,7 +263,7 @@ function voirTrajet(quoi) {
       steps: S.steps,
       num: true
     });
-    if (MA_POSITION) demarrerGuidage(S.steps, { dst, maxr: REGLAGES.lvl, eta: t.arr });
+    if (guider) demarrerGuidage(S.steps, { dst, maxr: REGLAGES.lvl, eta: minutesMaintenant() + R.t / 60 });
     return;
   }
   const fin = parties[parties.length - 1].t;
@@ -283,7 +297,8 @@ function voirTrajet(quoi) {
   });
 }
 ecouter('etape-choisie', ajouterEtape);
-for (const e of ['preferences', 'ouvertures', 'heure-limite']) ecouter(e, () => $('#jDet').open && calculerJournee());
+for (const e of ['preferences', 'ouvertures', 'heure-limite'])
+  ecouter(e, () => $('#jDet').open && cleCalcul() !== cleCalculee && calculerJournee());
 // Boutons et champs, posés une fois par initialiserJournee() (appelée par js/main.js)
 export function initialiserJournee() {
   $('#jDe').querySelector('[value="gps:"]').hidden = !GPS_DISPONIBLE;
@@ -311,7 +326,9 @@ export function initialiserJournee() {
   $('#jDet').addEventListener('click', (/** @type {any} */ e) => {
     const voir = e.target.closest('[data-jvoir]'),
       b = e.target.closest('[data-jact]');
+    const guide = e.target.closest('[data-jguide]');
     if (voir) return voirTrajet(voir.dataset.jvoir);
+    if (guide) return voirTrajet(guide.dataset.jguide, true);
     if (!b) return;
     const i = +b.dataset.i;
     modifier(j => {
