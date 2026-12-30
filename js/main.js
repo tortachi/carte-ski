@@ -40,6 +40,7 @@ import './carte/fonds.js';
 import { initialiserHorsLigne } from './carte/hors-ligne.js';
 import { initialiserCalques } from './carte/calques.js';
 import './carte/boussole.js';
+import './trajet/a-pied.js';
 import './trajet/calcul.js';
 import './trajet/horaires.js';
 import './trajet/navettes.js';

@@ -101,8 +101,8 @@ test('rendez-vous du soir : heure de départ calée sur les navettes, itinérair
     auClaret('22:10', '23:15'),
     auClaret('22:10', '22:20')
   ]);
-  // dernière navette utile : 23:00 à Val Claret, moins 5 min de marge
-  await attendre(p, '#tdRdv', 'Partir avant 22:5[3-5]');
+  // dernière navette utile : 23:00 à Val Claret, moins 5 min de marge et 1 min de marche
+  await attendre(p, '#tdRdv', 'Partir avant 22:5[1-5]');
   await attendre(q, '#tdRdv', 'arrivée vers 22:30 : prévenez');
   await p.evaluate(() => document.querySelector('[data-tact=rdvgo]').click());
   await attendre(p, '#rOut', 'Val Claret → Le Lavachet.*départ 22:15');

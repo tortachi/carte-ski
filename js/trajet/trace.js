@@ -56,6 +56,11 @@ export function coordonneesTrajet(L) {
     else cur.push(G.X[2 * b], G.X[2 * b + 1]);
   }
   if (cur.length) segs.push(cur);
+  // à pied jusqu'à l'arrêt, puis de l'arrêt à l'arrivée : en pointillés aussi
+  const aPied = (/** @type {import('../logique/itineraire.js').Marche | null | undefined} */ m) =>
+    m && m.sec >= 60 ? [/** @type {Segment} */ (Object.assign([...m.pts], { bus: true }))] : [];
+  segs.unshift(...aPied(R.marche?.avant));
+  segs.push(...aPied(R.marche?.apres));
   return segs;
 }
 /** @type {{ segs: Segment[], marks: Marque[] } | null} */

@@ -31,6 +31,7 @@ import { partagerPoint } from '../gps/partage.js';
 import { boutonLocaliser, dijkstra, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
 import { positionFiable } from '../logique/gps.js';
 import { changerDepart, choisirLieuDepuis, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
+import { trajetFerme } from '../trajet/a-pied.js';
 import { horairesNavettes, optionsSoir } from '../trajet/horaires.js';
 import { calculerTrajet, calculerTrajetProche } from '../trajet/resultat.js';
 /* ================= Rendez-vous à deux ================= */
@@ -171,17 +172,12 @@ export async function calculerRendezVous() {
   // après la fermeture des remontées : navettes à l'horaire et train violet
   const fermeture = enMinutes(REGLAGES.close),
     trajet = (/** @type {number} */ m) =>
-      dijkstra(
-        G,
-        src,
-        dst,
-        m,
-        REGLAGES.lvl,
-        m > fermeture ? optionsSoir(G, true, m) : { navettes: horairesNavettes(G, m) }
-      );
+      m > fermeture
+        ? trajetFerme(G, src, dst, m, REGLAGES.lvl, optionsSoir(G, true, m), { de: MA_POSITION, a: RENDEZ_VOUS })
+        : dijkstra(G, src, dst, m, REGLAGES.lvl, { navettes: horairesNavettes(G, m) });
   const ok = (/** @type {number} */ m) => {
     const R = trajet(m);
-    return R && m + R.t / 60 <= T;
+    return R && m + R.t / 60 <= T + 0.5; // arrondi : une navette qui arrive à l'heure pile convient
   };
   const now = minutesMaintenant();
   if (!ok(now)) {

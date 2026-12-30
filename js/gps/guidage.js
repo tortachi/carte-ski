@@ -12,7 +12,8 @@ import { positionFiable } from '../logique/gps.js';
 import { noeudsDepart } from '../logique/reseau.js';
 import { masquerSoleil } from '../meteo/soleil-neige.js';
 import { estFermee } from '../ouvertures/interface.js';
-import { horairesNavettes } from '../trajet/horaires.js';
+import { trajetFerme } from '../trajet/a-pied.js';
+import { estSoir, horairesNavettes, minutesSoir, optionsSoir } from '../trajet/horaires.js';
 import { dijkstra, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { changerDernierTrajet, coordonneesTrajet, dernierTrajet, dessinerTrajet } from '../trajet/trace.js';
@@ -71,6 +72,17 @@ export function arreterGuidage() {
   liberEcran();
   $('#guide').classList.remove('on', 'off');
 }
+// Un trajet à skis reste à skis ; le soir, à pied et en navette
+/** @type {(G: import('../logique/reseau.js').Reseau, o: import('../etat.js').Guidage['opt']) => import('../logique/itineraire.js').Trajet | null} */
+function trajetRecalcule(G, { ski, dst, maxr }) {
+  const src = noeudsDepart(G, MA_POSITION.x, MA_POSITION.y),
+    m = minutesSoir(),
+    lvl = maxr || REGLAGES.lvl;
+  if (ski) return dijkstra(G, src, dst, m, lvl, { noBus: true });
+  return estSoir()
+    ? trajetFerme(G, src, dst, m, lvl, optionsSoir(G, true, m), { de: MA_POSITION })
+    : dijkstra(G, src, dst, m, lvl, { navettes: horairesNavettes(G, m) });
+}
 // Nouveau trajet depuis la position actuelle vers la même arrivée ; true s'il a été trouvé et lancé
 /** @type {(g: import('../etat.js').Guidage) => Promise<boolean>} */
 async function recalculerGuidage(g) {
@@ -80,16 +92,7 @@ async function recalculerGuidage(g) {
     R = null;
   try {
     G = await reseauOuNul();
-    // guidage d'un trajet à skis : le nouveau trajet reste à skis
-    if (G && positionSure())
-      R = dijkstra(
-        G,
-        noeudsDepart(G, MA_POSITION.x, MA_POSITION.y),
-        g.opt.dst,
-        minutesMaintenant(),
-        g.opt.maxr || REGLAGES.lvl,
-        g.opt.ski ? { noBus: true } : { navettes: horairesNavettes(G, minutesMaintenant()) }
-      );
+    if (G && positionSure()) R = trajetRecalcule(G, g.opt);
   } finally {
     // même si le calcul plante, le recalcul reste possible à la position suivante
     g.busy = false;
@@ -108,6 +111,7 @@ async function recalculerGuidage(g) {
 const consigne = s => {
   if (s.kind === 'l') return (s.up ? 'Prenez ↑ ' : 'Descendez en ') + s.lab.replace(/^descente en /i, '');
   if (s.kind === 'bus') return s.lab;
+  if (s.kind === 'w' && s.lab.startsWith('À pied')) return s.lab;
   if (s.kind === 'w') return 'Suivez le ' + s.lab.toLowerCase();
   return 'Skiez ' + s.lab;
 };

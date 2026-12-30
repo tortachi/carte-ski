@@ -50,6 +50,25 @@ const texteDepart = h =>
   `, départ ${heureTexte(h.depart)}` +
   (h.derniere ? ' (le dernier de la nuit)' : '') +
   (h.attente >= 20 ? `, après ${dureeTexte(h.attente * 60)} d’attente` : '');
+/** Marche dans le village, si elle dure au moins une minute. @type {(m: import('../logique/itineraire.js').Marche, lab: string) => Etape[]} */
+const etapeAPied = ({ sec, pts }, lab) =>
+  sec < 60
+    ? []
+    : [
+        {
+          kind: 'w',
+          ref: 'pied',
+          lab,
+          sec,
+          L: Math.hypot(pts[2] - pts[0], pts[3] - pts[1]) * 10,
+          c: null,
+          id: null,
+          up: false,
+          t: 7,
+          via: [],
+          pts
+        }
+      ];
 /**
  * @param {Reseau} G
  * @param {Trajet} R
@@ -198,6 +217,8 @@ export function resumerTrajet(G, R) {
       v = [...new Set(s.via)].filter(n => !ends || (n !== ends[1] && n !== ends[2]));
     s.lab += (v.length ? ` (via ${v.join(', ')})` : '') + s.depart;
   }
+  if (R.marche?.avant) out.unshift(...etapeAPied(R.marche.avant, 'À pied jusqu’à l’arrêt'));
+  if (R.marche?.apres) out.push(...etapeAPied(R.marche.apres, 'À pied jusqu’à l’arrivée'));
   return { steps: out, ski, desc, lifts };
 }
 

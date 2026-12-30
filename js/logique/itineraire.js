@@ -68,8 +68,9 @@ import { PENALITE_INCERTAINE } from './ouvertures.js';
  */
 /**
  * Trajet trouvé : durée en secondes, arêtes suivies, heure de départ (minutes), durées vers chaque nœud ;
- * navettes : horaires utilisés.
- * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array, navettes?: HorairesNavettes | null }} Trajet
+ * navettes : horaires utilisés ; marche : à pied avant et après (js/trajet/a-pied.js), comprise dans t et dist.
+ * @typedef {{ sec: number, pts: number[] }} Marche
+ * @typedef {{ t: number, path: number[], dep: number, dist: Float64Array, navettes?: HorairesNavettes | null, marche?: { avant: Marche | null, apres: Marche | null } }} Trajet
  */
 /** @typedef {import('./reseau.js').Reseau} Reseau */
 
