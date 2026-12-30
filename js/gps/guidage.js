@@ -9,10 +9,9 @@ import { minutesMaintenant } from '../base/temps.js';
 import { carteBougee, suivreSurCarte } from '../carte/deplacement.js';
 import { changerGUIDAGE, GUIDAGE, MA_POSITION, REGLAGES } from '../etat.js';
 import { positionFiable } from '../logique/gps.js';
-import { noeudsDepart } from '../logique/reseau.js';
+import { noeudsAPied } from '../logique/marche.js';
 import { masquerSoleil } from '../meteo/soleil-neige.js';
 import { estFermee } from '../ouvertures/interface.js';
-import { trajetFerme } from '../trajet/a-pied.js';
 import { estSoir, horairesNavettes, minutesSoir, optionsSoir } from '../trajet/horaires.js';
 import { dijkstra, reseauOuNul } from '../trajet/calcul.js';
 import { resumerTrajet } from '../trajet/etapes.js';
@@ -75,12 +74,12 @@ export function arreterGuidage() {
 // Un trajet à skis reste à skis ; le soir, à pied et en navette
 /** @type {(G: import('../logique/reseau.js').Reseau, o: import('../etat.js').Guidage['opt']) => import('../logique/itineraire.js').Trajet | null} */
 function trajetRecalcule(G, { ski, dst, maxr }) {
-  const src = noeudsDepart(G, MA_POSITION.x, MA_POSITION.y),
+  const src = noeudsAPied(G, MA_POSITION, { depart: true }),
     m = minutesSoir(),
     lvl = maxr || REGLAGES.lvl;
   if (ski) return dijkstra(G, src, dst, m, lvl, { noBus: true });
   return estSoir()
-    ? trajetFerme(G, src, dst, m, lvl, optionsSoir(G, true, m), { de: MA_POSITION })
+    ? dijkstra(G, src, dst, m, lvl, optionsSoir(G, true, m))
     : dijkstra(G, src, dst, m, lvl, { navettes: horairesNavettes(G, m) });
 }
 // Nouveau trajet depuis la position actuelle vers la même arrivée ; true s'il a été trouvé et lancé

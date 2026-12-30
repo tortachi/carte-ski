@@ -18,14 +18,14 @@ import {
 } from '../base/outils.js';
 import { ecrire } from '../base/stockage.js';
 import { minutesMaintenant } from '../base/temps.js';
-import { MA_POSITION, REGLAGES } from '../etat.js';
+import { MA_POSITION, REGLAGES, trouverElement } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
 import { demarrerGps } from '../gps/suivi.js';
 import { positionFiable } from '../logique/gps.js';
 import { departDemain, dijkstra, niveauRetour, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
 import { resumerTrajet } from './etapes.js';
 import { actualiserDepart, changerDepart, erreurArrivee } from './lieux.js';
-import { aPiedHTML, lieuxChoisis, trajetFerme } from './a-pied.js';
+import { memeEndroit } from '../logique/marche.js';
 import { estSoir, horairesNavettes, minutesSoir, optionsSoir, remonteesFermees } from './horaires.js';
 import { raisonSansTrajet } from './navettes.js';
 import { changerDernierTrajet, effacerTrajet, montrerTrajet } from './trace.js';
@@ -71,17 +71,25 @@ function extremitesTrajet(G, out) {
     $('#rTo').focus();
     return null;
   }
+  const loin = !src.length ? fv : !dst.length ? tv : '',
+    lieu = /^[om]:/.test(loin) ? trouverElement(loin.slice(2)) : null;
+  if (loin && (lieu || /^(xy|gps):/.test(loin))) {
+    out.innerHTML = html`<div class="warn" role="alert">
+      ${lieu?.n ? html`<b>${lieu.n}</b>` : loin === 'gps:' ? 'Votre position' : 'Ce point'} est trop loin des pistes,
+      des remontées et des navettes : l’appli ne connaît pas de chemin jusque-là.
+      ${lieu && html`<button type="button" class="lnk" data-act="show" data-id="${lieu.id}">Voir sur la carte</button>`}
+    </div>`;
+    return null;
+  }
   if (!src.length || !dst.length) {
     out.innerHTML = html`<div class="warn" role="alert">Choisissez un départ et une arrivée.</div>`;
     return null;
   }
   if (/^(v|o|lt|lb|m|home):/.test(tv)) ecrire('tvi3.rto', tv); // proposée au prochain lancement
-  if (src.some(s => dst.includes(s))) {
-    out.innerHTML =
-      aPiedHTML(G, src) ||
-      brut(
-        '<div class="warn" role="alert">Le départ et l\'arrivée sont au même endroit : changez l\'un des deux.</div>'
-      );
+  if (memeEndroit(src, dst)) {
+    out.innerHTML = brut(
+      '<div class="warn" role="alert">Le départ et l\'arrivée sont au même endroit : changez l\'un des deux.</div>'
+    );
     return null;
   }
   return { src, dst };
@@ -126,7 +134,7 @@ const optionsCeSoir = (/** @type {Reseau} */ G) => optionsSoir(G, $('#rFrom').va
 /** @type {(G: Reseau, src: number[], dst: number[], lvl: number) => any} */
 function ceSoirHTML(G, src, dst, lvl) {
   const m = minutesSoir(),
-    R = trajetFerme(G, src, dst, m, lvl, optionsCeSoir(G), lieuxChoisis()),
+    R = dijkstra(G, src, dst, m, lvl, optionsCeSoir(G)),
     matin = m < OUVERTURE;
   // le matin, seulement si l'on arrive avant les premières remontées
   if (matin && !(R && m + R.t / 60 <= OUVERTURE)) return '';
@@ -173,20 +181,26 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
             ? html`<div class="kv">
                 <div><b>${S.lifts}</b>remontée${S.lifts > 1 ? 's' : ''}</div>
               </div>`
-            : brut('<div class="small resn">Sans piste ni remontée : trajet en navette et à pied.</div>')
+            : html`<div class="small resn">
+                ${S.steps.some(s => s.kind === 'bus') ? 'Sans piste ni remontée : trajet en navette et à pied.' : 'Tout à pied dans le village. Durée estimée : l’appli ne connaît pas les rues.'}
+              </div>`
       }
     </div>
     ${demain ? (S.lifts ? html`<div class="ouvt">Demain : heures habituelles, remontées à vérifier le matin</div>` : '') : ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt)}
-    ${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, dst, lvl, demain)}
+    ${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, [R.fin ?? dst[0]], lvl, demain)}
     <ol class="steps">
       ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<button type="button" class="inh" data-act="show" data-id="${s.id}">${s.lab}</button>` : s.lab}${marqueEtape(s)}</span><span class="t">${s.sec >= 3600 ? dureeTexte(s.sec) : Math.max(1, Math.round(s.sec / 60)) + ' min'}</span></li>`)}
     </ol>
     ${S.steps.some(s => (s.attente ?? 0) >= 45) ? html`<div class="warn"><b>Longue attente</b> à l’arrêt : pas de navette connue plus tôt.</div>` : ''}
     ${S.steps.some(s => s.depart) ? html`<div class="warn">Navettes à l’heure prévue par les stations : la neige peut les retarder. ${HORAIRES_STATIONS}</div>` : ''}
-    <p class="small">
-      Rythme ${REGLAGES.pace < 1 ? 'calme' : REGLAGES.pace > 1 ? 'rapide' : 'moyen'}, ${REGLAGES.wait} min d'attente par
-      remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.
-    </p>
+    ${
+      S.ski || S.lifts
+        ? html`<p class="small">
+            Rythme ${REGLAGES.pace < 1 ? 'calme' : REGLAGES.pace > 1 ? 'rapide' : 'moyen'}, ${REGLAGES.wait} min
+            d'attente par remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.
+          </p>`
+        : ''
+    }
     <div class="row">
       <button class="btn f1" id="rShow">Voir sur la carte</button
       >${GPS_DISPONIBLE ? brut('<button class="btn acc f1" id="rGuide">Guider</button>') : ''}
@@ -235,9 +249,9 @@ export async function calculerTrajet(opt) {
     optCalcul = soir
       ? optionsCeSoir(G)
       : { navettes: horairesNavettes(G, dep, demain), ...optionsVariante(ski, bus), demain };
-  const R = soir
-    ? trajetFerme(G, src, dst, dep, lvl, optCalcul, lieuxChoisis())
-    : dijkstra(G, src, dst, dep, lvl, optCalcul);
+  const R = dijkstra(G, src, dst, dep, lvl, optCalcul);
+  // tout à pied : pas besoin d'attendre les remontées
+  if (R && !R.path.length && aussiCeSoir) return calculerTrajet({ soir: true });
   // recalcul automatique : la variante gardée n'existe plus, le trajet normal la remplace
   if (!R && opt && opt.repli) {
     if (soir) changerDepart(departParDefaut());
@@ -246,8 +260,7 @@ export async function calculerTrajet(opt) {
   if (!R) {
     const r2 = dijkstra(G, src, dst, OUVERTURE, lvl, { demain });
     $('#rOpt').open = true; // l'heure, le niveau et les navettes débloquent le plus souvent
-    out.innerHTML = html`${aPiedHTML(G, src)}
-      <div class="warn" role="alert">
+    out.innerHTML = html` <div class="warn" role="alert">
         ${r2 ? 'Aucun trajet possible en partant à ' + heureTexte(dep) + ' : les remontées nécessaires seront fermées. Essayez plus tôt.' : "L'arrivée " + raisonSansTrajet(G, src, dst, dep, lvl, demain) + '.'}
       </div>
       ${aussiCeSoir ? ceSoirHTML(G, src, dst, lvl) : secoursSansTrajet(G, src, dst, dep, lvl)}`;
@@ -258,7 +271,7 @@ export async function calculerTrajet(opt) {
   }
   const S = resumerTrajet(G, R);
   changerDernierTrajet({ G, R, S, dst, maxr: lvl, ski });
-  out.innerHTML = html`${aPiedHTML(G, src, R.t)}${aussiCeSoir ? ceSoirHTML(G, src, dst, lvl) : ''}${trajetHTML(G, R, S, src, dst, dep, lvl, ski, optCalcul)}`;
+  out.innerHTML = html`${aussiCeSoir ? ceSoirHTML(G, src, dst, lvl) : ''}${trajetHTML(G, R, S, src, dst, dep, lvl, ski, optCalcul)}`;
   brancherSoir();
   annoncer(`Trajet trouvé : ${dureeTexte(R.t)}, arrivée à ${heureTexte(dep + R.t / 60)}.`);
   $('#rShow').onclick = () => montrerTrajet();

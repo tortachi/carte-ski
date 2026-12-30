@@ -147,7 +147,7 @@ export function resumerTrajet(G, R) {
       } else walkBefore += walk;
       continue;
     }
-    if (R.dist) sec = Math.max(sec, R.dist[b] - R.dist[a]);
+    if (R.dist) sec = R.dist[b] - R.dist[a]; // attente comprise
     // marche avant la première étape : comptée dans celle-ci
     sec += walkBefore;
     walkBefore = 0;
@@ -182,6 +182,12 @@ export function resumerTrajet(G, R) {
         pts: bus ? traceNavette(G, a, b).slice() : [G.X[2 * a], G.X[2 * a + 1], G.X[2 * b], G.X[2 * b + 1]]
       });
   }
+  // trajet fait seulement de passages à pied
+  if (walkBefore && !st.length) {
+    const pts = R.path.flatMap(j => [G.X[2 * G.to[j]], G.X[2 * G.to[j] + 1]]),
+      a = G.fr[R.path[0]];
+    st.push(...etapeAPied({ sec: walkBefore, pts: [G.X[2 * a], G.X[2 * a + 1], ...pts] }, 'À pied'));
+  }
   // fusionner les petits tronçons de piste sans nom dans le précédent de même couleur
   /** @type {Etape[]} */
   const out = [];
@@ -198,6 +204,16 @@ export function resumerTrajet(G, R) {
       l.L += s.L;
       l.pts.push(...s.pts);
     } else out.push(s);
+  }
+  // moins de dix secondes (raccord entre deux tracés) : compté dans l'étape voisine, au lieu d'annoncer « 1 min »
+  for (let i = out.length - 1; i >= 0; i--) {
+    const s = out[i],
+      v = out[i - 1] || out[i + 1];
+    if (s.kind !== 'p' || s.sec >= 10 || !v) continue;
+    v.sec += s.sec;
+    v.L += s.L;
+    v.pts = v === out[i - 1] ? [...v.pts, ...s.pts] : [...s.pts, ...v.pts];
+    out.splice(i, 1);
   }
   // un bout sans nom en début de descente (juste après une remontée) : rattaché à la piste qui suit
   for (let i = out.length - 2; i >= 0; i--) {
@@ -217,7 +233,19 @@ export function resumerTrajet(G, R) {
       v = [...new Set(s.via)].filter(n => !ends || (n !== ends[1] && n !== ends[2]));
     s.lab += (v.length ? ` (via ${v.join(', ')})` : '') + s.depart;
   }
-  if (R.marche?.avant) out.unshift(...etapeAPied(R.marche.avant, 'À pied jusqu’à l’arrêt'));
+  if (R.marche?.avant) {
+    const { sec, pts } = R.marche.avant;
+    // en montagne, la ligne droite jusqu'à la piste n'est pas un chemin sûr : pas de tracé, et le guidage dit « hors trajet »
+    if (out[0]?.kind === 'p')
+      out.unshift(...etapeAPied({ sec, pts: [...pts.slice(2), ...pts.slice(2)] }, 'Rejoindre la piste'));
+    else
+      out.unshift(
+        ...etapeAPied(
+          R.marche.avant,
+          'À pied jusqu’à ' + (out[0]?.kind === 'bus' ? 'l’arrêt' : out.length ? 'la remontée' : 'l’arrivée')
+        )
+      );
+  }
   if (R.marche?.apres) out.push(...etapeAPied(R.marche.apres, 'À pied jusqu’à l’arrivée'));
   return { steps: out, ski, desc, lifts };
 }

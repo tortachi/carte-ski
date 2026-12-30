@@ -98,6 +98,16 @@ graphe à l'envers, en remontant les arêtes depuis la maison (sans tenir compte
 rentrer depuis un point (`niveauRetour`, `js/trajet/calcul.js`) ; l'heure limite pour rentrer, elle, refait des Dijkstra
 (`dernierDepart` dans `js/trajet/calcul.js`).
 
+### La marche (`js/logique/marche.js`)
+
+Une position, une pharmacie ou un restaurant n'est presque jamais posé sur un nœud du réseau. `noeudsAPied` donne les
+nœuds qu'on peut rejoindre à pied, chacun avec son **temps de marche** (`marche`), et Dijkstra l'ajoute au départ comme
+à l'arrivée. Si aucun nœud n'est assez près, la liste est vide : l'appli dit qu'elle ne connaît pas de chemin, elle
+n'annonce pas une arrivée au point le plus proche. Dans un même village, `marcheVillage` estime la marche directe.
+
+`tests/audit-trajets.test.mjs` calcule des centaines de trajets et vérifie ce qui doit toujours être vrai : le total des
+étapes égale la durée, partir plus tard ne fait pas arriver plus tôt, l'heure limite de retour est exacte.
+
 ## Soleil (`js/logique/soleil.js`)
 
 - `positionSoleil(jour, minutes)` : azimut et hauteur du soleil à Val d'Isère (formules courtes, ±1°).

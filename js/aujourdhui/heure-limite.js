@@ -12,8 +12,9 @@ import { positionFiable } from '../logique/gps.js';
 import { agePosition, ventDepasse } from '../logique/retour.js';
 import { texteVent } from '../ouvertures/interface.js';
 import { dernierDepart, noeudsDuLieu, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
+import { memeEndroit } from '../logique/marche.js';
 import { minutesSoir } from '../trajet/horaires.js';
-import { retourDeNuit } from '../trajet/a-pied.js';
+import { retourDeNuit } from '../trajet/navettes.js';
 import { bloc, carteJour } from './cartes.js';
 
 // la position utilisée : la position fraîche, sinon la dernière connue (le GPS peut avoir perdu le signal)
@@ -131,13 +132,13 @@ export async function calculerHeureLimite() {
     o.innerHTML = brut('<div class="warn">Votre position est trop loin des pistes pour calculer le retour.</div>');
     return;
   }
-  if (src.some(s => dst.includes(s))) {
+  if (memeEndroit(src, dst)) {
     if ($('#tdHomeSum')) $('#tdHomeSum').textContent = '· vous y êtes';
     o.innerHTML = brut('<p>Vous êtes déjà à la maison.</p>');
     return;
   }
   // au village, les navettes du soir ramènent encore : pas d'heure limite
-  const nuit = retourDeNuit(G, P, src, dst);
+  const nuit = retourDeNuit(G, src, dst);
   if (nuit) {
     const arrivee = nuit.dep === minutesSoir() ? heureTexte(nuit.dep + nuit.t / 60) : '';
     if ($('#tdHomeSum')) $('#tdHomeSum').textContent = '· en navette' + (arrivee && `, arrivée ${arrivee}`);

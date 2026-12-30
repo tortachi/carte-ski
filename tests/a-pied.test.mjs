@@ -46,7 +46,7 @@ test('le soir : « Le plus proche » en navette et à pied, sans piste ; « Y al
   const t = await proches(r.page, 'sante');
   assert.match(t, /remontées fermées à cette heure/);
   assert.doesNotMatch(t, /Solaise/); // plus de train : pas d'autre vallée
-  await r.page.evaluate(() => document.querySelector('#nearOut [data-tact=neargo]').click());
+  await r.page.evaluate(() => document.querySelector('#nearOut .item:nth-of-type(2) [data-tact=neargo]').click());
   await r.page.waitForSelector('#rOut .steps', { state: 'attached' });
   const etapes = await r.page.evaluate(() => $('#rOut .steps').textContent.replace(/\s+/g, ' '));
   assert.match(etapes, /Val Claret → Tignes Le Lac, départ 21:15.*À pied jusqu’à l’arrivée/);
@@ -59,10 +59,10 @@ test('le soir à 300 m de l’arrêt : la marche compte, pour le retour comme po
   const r = await ouvrir('16T22:10', 'v:claret', -30);
   const { t, marche, somme } = await r.page.evaluate(async () => {
     REGLAGES.home = 'lac';
-    const { retourDeNuit } = await import(new URL('js/trajet/a-pied.js', document.baseURI).href);
+    const { retourDeNuit } = await import(new URL('js/trajet/navettes.js', document.baseURI).href);
     const { resumerTrajet } = await import(new URL('js/trajet/etapes.js', document.baseURI).href);
     const G = await reseau(),
-      R = retourDeNuit(G, MA_POSITION, noeudsDuLieu(G, 'gps:', true), noeudsDuLieu(G, 'home:')),
+      R = retourDeNuit(G, noeudsDuLieu(G, 'gps:', true), noeudsDuLieu(G, 'home:')),
       S = resumerTrajet(G, R);
     return { t: R.t, marche: S.steps[0].lab, somme: S.steps.reduce((a, s) => a + s.sec, 0) };
   });
