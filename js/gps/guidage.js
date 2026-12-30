@@ -14,7 +14,7 @@ import { masquerSoleil } from '../meteo/soleil-neige.js';
 import { estFermee } from '../ouvertures/interface.js';
 import { estSoir, horairesNavettes, minutesSoir, optionsSoir } from '../trajet/horaires.js';
 import { reseauOuNul } from '../trajet/calcul.js';
-import { trajetSansEvites } from '../trajet/preferences.js';
+import { trajetChoisi, trajetSansEvites } from '../trajet/preferences.js';
 import { resumerTrajet } from '../trajet/etapes.js';
 import { changerDernierTrajet, coordonneesTrajet, dernierTrajet, dessinerTrajet } from '../trajet/trace.js';
 import { demarrerGps, garderEcranAllume, liberEcran } from './suivi.js';
@@ -28,6 +28,13 @@ let minuterieGuidage = 0;
 /** @type {(steps: Etape[], opt?: import('../etat.js').OptionsGuidage) => void} */
 export function demarrerGuidage(steps, opt) {
   if (!GPS_DISPONIBLE) return;
+  // départ et arrivée au même point du réseau : rien à suivre
+  if (!steps.some(s => s.pts.length)) {
+    if (GUIDAGE) arreterGuidage();
+    avertir('Vous y êtes déjà');
+    signaler('guidage-arrive', opt ?? {});
+    return;
+  }
   demarrerGps();
   /** @type {number[]} */
   const P = [];
@@ -72,16 +79,18 @@ export function arreterGuidage() {
   liberEcran();
   $('#guide').classList.remove('on', 'off');
 }
-// Un trajet à skis reste à skis ; le soir, à pied et en navette
+// Un trajet à skis reste à skis ; le soir, à pied et en navette. La préférence est gardée, sauf « Plus de descente » :
+// chaque nouveau calcul ajouterait un détour à celui déjà fait
 /** @type {(G: import('../logique/reseau.js').Reseau, o: import('../etat.js').Guidage['opt']) => import('../logique/itineraire.js').Trajet | null} */
-function trajetRecalcule(G, { ski, dst, maxr }) {
+function trajetRecalcule(G, { ski, dst, maxr, gout }) {
   const src = noeudsAPied(G, MA_POSITION, { depart: true }),
     m = minutesSoir(),
-    lvl = maxr || REGLAGES.lvl;
+    lvl = maxr || REGLAGES.lvl,
+    garde = gout && gout !== 'descente' ? gout : 'rapide';
   if (ski) return trajetSansEvites(G, src, dst, m, lvl, { noBus: true });
   return estSoir()
     ? trajetSansEvites(G, src, dst, m, lvl, optionsSoir(G, true, m))
-    : trajetSansEvites(G, src, dst, m, lvl, { navettes: horairesNavettes(G, m) });
+    : trajetChoisi(G, src, dst, m, lvl, { navettes: horairesNavettes(G, m), gout: garde });
 }
 // Nouveau trajet depuis la position actuelle vers la même arrivée ; true s'il a été trouvé et lancé
 /** @type {(g: import('../etat.js').Guidage) => Promise<boolean>} */

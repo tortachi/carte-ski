@@ -34,7 +34,8 @@ import {
   modifierJournee
 } from './journee-donnees.js';
 import { avecDescentes, calculer, meilleurOrdre } from './journee-calcul.js';
-import { idsEvites } from './preferences.js';
+import { montrerJournee } from './journee-carte.js';
+import { goutChoisi, idsEvites } from './preferences.js';
 import { afficherTrajet, changerDernierTrajet, coordonneesTrajet } from './trace.js';
 /** @typedef {import('../logique/journee.js').EtapeJournee} EtapeJournee */
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
@@ -230,38 +231,16 @@ function voirTrajet(quoi, guider) {
       num: true
     });
     if (guider)
-      demarrerGuidage(S.steps, { dst, maxr: REGLAGES.lvl, eta: minutesMaintenant() + R.t / 60, etape: t.a.v });
+      demarrerGuidage(S.steps, {
+        dst,
+        maxr: REGLAGES.lvl,
+        eta: minutesMaintenant() + R.t / 60,
+        etape: t.a.v,
+        gout: goutChoisi()
+      });
     return;
   }
-  const fin = parties[parties.length - 1].t;
-  afficherTrajet({
-    title: 'Ma journée',
-    sub: `${heureTexte(parties[0].t.dep)} → ${heureTexte(fin.arr)}`,
-    segs,
-    steps: parties.flatMap(({ t, S }) => [
-      ...S.steps,
-      {
-        kind: t.a.v === 'home:' ? 'H' : 'R',
-        lab: t.a.n,
-        h: heureTexte(t.arr),
-        sub: t.a.pause ? dureeTexte(t.a.pause * 60) + ' sur place' : ''
-      }
-    ]),
-    marks: parties.flatMap(({ t, S }, i) => {
-      const p = S.steps[S.steps.length - 1]?.pts;
-      return p?.length && t.a.v !== 'home:' && !t.a.v.startsWith('pb:')
-        ? [
-            {
-              x: p[p.length - 2],
-              y: p[p.length - 1],
-              t: String(1 + parties.slice(0, i).filter(q => !q.t.a.v.startsWith('pb:')).length),
-              c: '#0e4a5c',
-              tc: '#fff'
-            }
-          ]
-        : [];
-    })
-  });
+  montrerJournee(parties, segs);
 }
 /** « Meilleur ordre » : range les étapes, avec possibilité d'annuler. */
 async function ranger() {

@@ -308,7 +308,7 @@ export async function calculerTrajet(opt) {
   if (GPS_DISPONIBLE)
     $('#rGuide').onclick = () => {
       montrerTrajet();
-      demarrerGuidage(S.steps, { dst, maxr: lvl, eta: dep + R.t / 60, ski });
+      demarrerGuidage(S.steps, { dst, maxr: lvl, eta: dep + R.t / 60, ski, gout: optCalcul.gout });
     };
   signaler('heure-limite');
   return true;
