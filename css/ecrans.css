@@ -96,3 +96,4 @@ input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;displa
 .jtr{flex-wrap:wrap}.jtr>span{flex:1 1 9em}
 .jtr small{display:block;color:var(--mute);font-size:14px}.jtr small.jtard{color:var(--ink);font-weight:600}
 #nouvListe ul{padding-left:18px}
+.temps-jour{list-style:none;margin:0;padding:0}.temps-jour li{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
