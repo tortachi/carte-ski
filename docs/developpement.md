@@ -41,7 +41,7 @@ oublié de la régénérer. Le fonctionnement est expliqué dans [comprendre-le-
 
 Chaque changement visible pour les utilisateurs s'ajoute dans `js/base/nouveautes.js`, en tête de liste, à la date
 du jour (plusieurs changements du même jour vont dans la même entrée). Ces phrases sont lues par le groupe dans
-**Séjour › Nouveautés**, et chaque téléphone affiche « Appli mise à jour » une fois après avoir reçu une version
+**Séjour › Nouveautés** (les 6 premiers points du dernier jour, le reste replié : mettre l'essentiel en premier), et chaque téléphone affiche « Appli mise à jour » une fois après avoir reçu une version
 plus récente. Écrire pour un skieur, pas pour un développeur : « la météo se charge plus vite », pas « une seule
 requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle version a apporté un problème.
 
