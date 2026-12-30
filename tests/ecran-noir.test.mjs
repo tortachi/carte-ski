@@ -25,7 +25,12 @@ async function enTrace() {
 const noir = p => p.evaluate(() => $('#noir').classList.contains('on'));
 const eteint = p => p.waitForFunction(() => !$('#noir').classList.contains('on'));
 const centre = async (p, id) => {
-  const b = await p.locator(id).boundingBox();
+  // mesuré dans la page : boundingBox() rend null à la moindre erreur interne du navigateur, même bouton visible
+  await p.locator(id).waitFor({ state: 'visible' });
+  const b = await p.evaluate(i => {
+    const { x, y, width, height } = document.querySelector(i).getBoundingClientRect();
+    return { x, y, width, height };
+  }, id);
   return [b.x + b.width / 2, b.y + b.height / 2];
 };
 
@@ -123,8 +128,8 @@ test('écran noir : SOS s’ouvre directement, par un appui maintenu seulement',
     await p.evaluate(() => afficherEcran('vMap'));
     await p.click('#noirBtn');
     const [x, y] = await centre(p, '#noirSos');
-    const b = await p.locator('#noirSos').boundingBox();
-    assert.ok(b.y + b.height <= height, 'bouton entier à l’écran');
+    const bas = await p.evaluate(() => $('#noirSos').getBoundingClientRect().bottom);
+    assert.ok(bas <= height, 'bouton entier à l’écran');
     await p.mouse.click(x, y);
     assert.equal(await noir(p), true);
     await p.mouse.move(x, y);

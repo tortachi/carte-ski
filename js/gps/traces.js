@@ -207,6 +207,7 @@ export async function arreterEnregistrement() {
   avertir(n ? `${n} piste${n > 1 ? 's' : ''} cochée${n > 1 ? 's' : ''} automatiquement` : 'Enregistrement arrêté');
   afficherTraces();
   signaler('carnet');
+  signaler('trace-finie');
 }
 // bouton « Trace » de la carte : démarrer ou arrêter l'enregistrement
 function basculerTrace() {

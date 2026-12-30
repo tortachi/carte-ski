@@ -102,12 +102,22 @@
     <div class="fld wide"><span class="fl" id="rModeL">Mode</span><div class="seg" id="rMode" role="group" aria-labelledby="rModeL"><button data-m="ski">Ski</button><button data-m="fond">Ski de fond</button><button data-m="pieton">À pied</button></div></div>
     <p class="small" id="rModeNote" hidden>Sans les pistes : seulement les remontées ouvertes aux piétons ou au ski de fond (Tignes et Val d'Isère, hiver 2026-27), les passages à pied et les navettes. Forfait piéton souvent demandé.</p>
     <div class="fld wide" id="rLvlF"><span class="fl" id="rLvlL">Niveau max.</span><div class="seg" id="rLvl" role="group" aria-labelledby="rLvlL"><button data-l="1">Bleues</button><button data-l="2">Rouges</button><button data-l="3">Noires</button></div></div>
+    <div class="fld wide" id="rGoutF"><label for="rGout">Choix</label><select id="rGout"><option value="rapide">Le plus rapide</option><option value="descente">Plus de descente</option><option value="remontees">Moins de remontées</option><option value="soleil">Pistes au soleil</option></select></div>
     <div class="fld txt"><label for="rDep">Départ</label><input type="time" id="rDep"><button class="btn ghost" id="rNow" type="button" aria-label="Partir maintenant">Maintenant</button></div>
     <label class="chk"><input type="checkbox" class="noBus" id="rNoBus"> Sans navette ni train (à skis et à pied)</label>
+    <div id="rEvites"></div>
     </details>
     <button class="btn acc w100 mt10" id="rGo">Calculer l'itinéraire</button>
     <div id="rOut"></div>
   </div>
+  <details class="more" id="jDet"><summary>Construire ma journée <span class="small" id="jSum"></span></summary>
+    <p class="small" id="jVide">Ajoutez un sommet, une piste, un restaurant : l'appli calcule les heures et vérifie que vous pouvez rentrer.</p>
+    <div class="fld txt"><label for="jDe">De</label><select id="jDe"><option value="home:">Maison</option><option value="gps:">Ma position (GPS)</option></select><input type="time" id="jDep" aria-label="Heure de départ de la journée"></div>
+    <ol class="jliste" id="jListe"></ol>
+    <button class="btn ghost w100" type="button" id="jAjout" data-chercher="etape">+ Ajouter une étape</button>
+    <div id="jBilan" class="mt6"></div>
+    <button class="lnk" type="button" id="jEffacer" hidden>Effacer ma journée</button>
+  </details>
   <div id="tdItinOut"></div>
   </details>
   <div id="tdHomeOut"></div>
@@ -176,6 +186,7 @@
    <details class="card"><summary><h4 class="sub m0">Rythme, remontées et alertes</h4></summary>
    <div class="set mt10">
     <span class="fl" id="sPaceL">Rythme</span><div class="seg" id="sPace" role="group" aria-labelledby="sPaceL"><button data-p="0.65">Calme</button><button data-p="1">Moyen</button><button data-p="1.4">Rapide</button></div>
+    <button class="btn ghost" id="sRythme" type="button">Mesurer mon rythme</button><span class="small" id="sRythmeT" role="status"></span>
     <label for="sWait">Attente remontées</label><select id="sWait"><option value="1">1 min</option><option value="3">3 min</option><option value="6">6 min</option><option value="10">10 min</option></select>
     <label for="sLink">Dernières liaisons</label><input type="time" id="sLink">
     <label for="sClose">Fermeture des autres remontées</label><input type="time" id="sClose">

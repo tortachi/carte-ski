@@ -17,6 +17,7 @@ import { SAISON } from './base/saison.js';
 import { ecrire, lire } from './base/stockage.js';
 import { ajouterJours, aujourdhui } from './base/temps.js';
 import { positionFiable } from './logique/gps.js';
+import { RYTHME_MAX, RYTHME_MIN } from './logique/rythme.js';
 /* ================= État ================= */
 /** Piste ou remontée de data.json, avec tout ce qui sert à la dessiner. @typedef {Record<string, any>} Element */
 /** @type {(import('./logique/itineraire.js').Piste & Element)[]} */
@@ -60,7 +61,7 @@ export let FAITES_LE = {};
 export let HEURE_SOLEIL = null;
 /** @type {HTMLImageElement | null} */
 export let imageSoleil3d = null;
-/** Réglages de ce téléphone. eco : GPS économe ; glove : mode gants ; from, to : dates du séjour ; ouvLive : ouvertures réelles ; vent : alerte vent. @typedef {import('./logique/itineraire.js').Reglages & { home: string, eco?: boolean, glove?: boolean, from?: string, to?: string, ouvLive?: boolean, vent?: boolean }} ReglagesAppli */
+/** Réglages de ce téléphone. gout : préférence de trajet ; paceMesure : rythme mesuré d'après les traces ; eco : GPS économe ; glove : mode gants ; from, to : dates du séjour ; ouvLive : ouvertures réelles ; vent : alerte vent. @typedef {import('./logique/itineraire.js').Reglages & { home: string, eco?: boolean, glove?: boolean, from?: string, to?: string, ouvLive?: boolean, vent?: boolean, gout?: import('./logique/gouts.js').Gout, paceMesure?: boolean }} ReglagesAppli */
 /** Pistes faites (identifiants). @type {Set<string>} */
 export let faites;
 /** @type {Set<string>} */
@@ -190,7 +191,10 @@ export function remplirEtat(D) {
     VILLAGES.map(v => v[0]),
     'valdaille'
   );
-  REGLAGES.pace = choisir(+REGLAGES.pace, [0.65, 1, 1.4], 1);
+  // rythme choisi, ou mesuré d'après les traces GPS (js/gps/rythme.js)
+  REGLAGES.paceMesure = !!REGLAGES.paceMesure && REGLAGES.pace >= RYTHME_MIN && REGLAGES.pace <= RYTHME_MAX;
+  if (!REGLAGES.paceMesure) REGLAGES.pace = choisir(+REGLAGES.pace, [0.65, 1, 1.4], 1);
+  REGLAGES.gout = choisir(REGLAGES.gout, ['rapide', 'descente', 'remontees', 'soleil'], 'rapide');
   REGLAGES.wait = choisir(+REGLAGES.wait, [1, 3, 6, 10], 6);
   REGLAGES.lvl = choisir(+REGLAGES.lvl, [1, 2, 3], 2);
   REGLAGES.mode = choisir(REGLAGES.mode, ['ski', 'fond', 'pieton'], 'ski');

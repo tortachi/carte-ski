@@ -52,6 +52,7 @@ import { afficherTraces, exporterGpx, montrerTrace } from '../gps/traces.js';
 import { ligneNeige } from '../meteo/soleil-neige.js';
 import { niveauRetour, reseauOuNul } from '../trajet/calcul.js';
 import { choisirLieuDepuis } from '../trajet/lieux.js';
+import { idsEvites } from '../trajet/preferences.js';
 import { calculerTrajet } from '../trajet/resultat.js';
 import { dessinerFaites } from './dessin.js';
 import { centreDe } from './geometrie.js';
@@ -72,6 +73,7 @@ function boutonsFiche(id, main) {
     more = [
       ...main.slice(2),
       html`<button class="btn ghost" data-act="from" data-id="${id}">Partir d'ici</button>`,
+      html`<button class="btn ghost" data-act="etape" data-id="${id}">Ajouter à ma journée</button>`,
       html`<button class="btn ghost" data-tact="rdv" data-id="${id}">Envoyer à l'autre</button>`
     ];
   return html`<button class="btn acc w100" data-act="goto" data-id="${id}">Y aller</button>
@@ -80,6 +82,13 @@ function boutonsFiche(id, main) {
       <summary class="btn ghost">Plus…</summary>
       <div class="row">${more}</div>
     </details>`;
+}
+/** « Éviter » : la piste ou la remontée ne sert plus dans les trajets. @type {(id: string) => string} */
+function boutonEviter(id) {
+  const oui = idsEvites().includes(id);
+  return html`<button class="btn ghost" data-evite="${id}" aria-pressed="${oui}">
+    ${oui ? '✓ Évitée' : 'Éviter dans mes trajets'}
+  </button>`;
 }
 /** @type {(p: Element) => string} */
 function profilSvg(p) {
@@ -132,8 +141,9 @@ function fichePiste(it, id) {
     html`<button class="btn ghost" data-act="done" data-id="${id}" aria-pressed="${faites.has(id)}">
       ${faites.has(id) ? '✓ Faite' : 'Marquer faite'}
     </button>`,
-    boutonFavori(id)
-  ].filter(Boolean);
+    boutonFavori(id),
+    boutonEviter(id)
+  ];
   return html`<h3><span class="badge k-${it.c}">${NOM_COULEUR[it.c]}</span>${it.n || 'Piste sans nom'}</h3>
     <div class="kv4">
       <div><b>${distanceTexte(it.L)}</b>longueur</div>
@@ -203,7 +213,7 @@ function ficheRemontee(it, id) {
     </p>
     ${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
     <div id="liftRet"></div>
-    ${boutonsFiche(id, [boutonFavori(id)])}`;
+    ${boutonsFiche(id, [boutonFavori(id), boutonEviter(id)])}`;
 }
 // Horaires : texte lisible, puis ouvert ou fermé en ce moment quand le texte est compris
 /** @type {(it: Element) => string} */
@@ -361,6 +371,9 @@ document.addEventListener('click', e => {
     ouvrirItineraire();
     calculerTrajet();
     return;
+  } else if (a === 'etape') {
+    choisirLieuDepuis('etape', id);
+    return;
   }
   enregistrerChoix();
   dessinerFaites();
@@ -370,3 +383,4 @@ document.addEventListener('click', e => {
   if (a !== 'del' && $('#sheet').classList.contains('on')) ecrireFiche(id);
 });
 ecouter('fiche', ecrireFiche);
+ecouter('preferences', () => $('#sheet').classList.contains('on') && ecrireFiche($('#sheet').dataset.id));

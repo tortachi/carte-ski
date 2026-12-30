@@ -11,8 +11,10 @@ import { ecrire, lire } from '../base/stockage.js';
 import { changerModeChoix } from '../carte/toucher-carte.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { mesPoints, POINTS, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
+import { afficherPreferences, resumePreferences } from './preferences.js';
 // message sous le champ « À » ('' : l'effacer)
 /** Liste concernée : De ou À. @typedef {'from' | 'to'} Champ */
+/** Ce qu'on choisit dans Chercher : De, À, ou une étape de la journée (js/trajet/journee.js). @typedef {Champ | 'etape'} Choix */
 /** @type {(t: string) => void} */
 export function erreurArrivee(t) {
   $('#rToErr').textContent = t;
@@ -28,6 +30,7 @@ function resumerOptions() {
     mode,
     ski && "jusqu'aux " + ['', 'bleues', 'rouges', 'noires'][REGLAGES.lvl],
     'départ ' + $('#rDep').value,
+    ...resumePreferences(),
     REGLAGES.nobus && 'sans navette'
   ]
     .filter(Boolean)
@@ -66,31 +69,34 @@ export function remplirLieux() {
     if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
   }
 }
-/** @type {(w: Champ, id: string) => void} */
+/** @type {(w: Choix, id: string) => void} */
 export function choisirLieuDepuis(w, id) {
   const it = trouverElement(id);
   if (!it) return;
   let v, n;
   if (it.k === 'p') {
     v = 'pt:' + id; // une piste : départ et arrivée se font en haut (on vient la skier ou on part d'en haut)
-    n = 'Départ de ' + (it.n || 'la piste');
+    n = w === 'etape' ? it.n || 'Piste sans nom' : 'Départ de ' + (it.n || 'la piste');
   } else if (it.k === 'l') {
     v = (w === 'to' ? 'lb:' : 'lt:') + it.i;
     n = it.n + (w === 'to' ? ' (bas)' : ' (haut)');
   } else if (it.k === 'c') {
     v = 'xy:' + it.s[0][0] + ',' + it.s[0][1];
-    n = 'Départ : ' + it.n;
+    n = w === 'etape' ? it.n : 'Départ : ' + it.n;
   } else {
     v = (it.own ? 'm:' : 'o:') + id;
     n = it.n || 'Point';
   }
-  lieuxEnPlus[w] = [v, n];
-  remplirLieux();
-  choisirValeur(w, v);
+  if (w !== 'etape') {
+    lieuxEnPlus[w] = [v, n];
+    remplirLieux();
+  }
+  choisirValeur(w, v, n);
 }
 // village (ou autre valeur de la liste) choisi dans l'écran Chercher
-/** @type {(w: Champ, v: string) => void} */
-export function choisirValeur(w, v) {
+/** @type {(w: Choix, v: string, nom?: string) => void} */
+export function choisirValeur(w, v, nom = '') {
+  if (w === 'etape') return signaler('etape-choisie', v, nom);
   const sel = $(w === 'from' ? '#rFrom' : '#rTo');
   sel.value = sel.dataset.prev = v;
   if (w === 'to') erreurArrivee('');
@@ -217,6 +223,7 @@ function changerMode(m) {
     .forEach(b => b.setAttribute('aria-pressed', String(/** @type {any} */ (b).dataset.m === m)));
   $('#rLvlF').hidden = m !== 'ski';
   $('#rModeNote').hidden = m === 'ski';
+  afficherPreferences();
   resumerOptions();
 }
 /** @type {(l: number) => void} */
@@ -229,3 +236,7 @@ function changerNiveau(l) {
 // toucher la carte en mode « choisir un lieu » (voir carte/toucher-carte.js)
 ecouter('lieu-choisi', choisirSurCarte);
 ecouter('mes-points', remplirLieux);
+ecouter('preferences', () => {
+  afficherPreferences();
+  resumerOptions();
+});

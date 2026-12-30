@@ -20,6 +20,7 @@ import { ecrire } from '../base/stockage.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { MA_POSITION, REGLAGES, trouverElement } from '../etat.js';
 import { demarrerGuidage } from '../gps/guidage.js';
+import { nomRythme } from '../gps/rythme.js';
 import { demarrerGps } from '../gps/suivi.js';
 import { positionFiable } from '../logique/gps.js';
 import { departDemain, dijkstra, niveauRetour, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
@@ -29,6 +30,7 @@ import { encoreEnHautHTML } from './encore-en-haut.js';
 import { memeEndroit } from '../logique/marche.js';
 import { estSoir, horairesNavettes, minutesSoir, optionsSoir, remonteesFermees } from './horaires.js';
 import { raisonSansTrajet } from './navettes.js';
+import { evitesHTML, goutChoisi, preferenceHTML, trajetChoisi, trajetSansEvites } from './preferences.js';
 import { changerDernierTrajet, effacerTrajet, montrerTrajet } from './trace.js';
 import { marqueEtape, ouverturesTrajetHTML, secoursSansTrajet } from '../ouvertures/trajet-ouvertures.js';
 const HORAIRES_STATIONS = html`Horaires :
@@ -44,7 +46,7 @@ const HORAIRES_STATIONS = html`Horaires :
 /** @typedef {import('./etapes.js').Reseau} Reseau */
 /** @typedef {import('./etapes.js').Trajet} Trajet */
 /** @typedef {import('./etapes.js').Etape} Etape */
-/** Variante demandée : à skis, avec navettes et train ; repli : revenir au trajet normal si elle n'existe plus. @typedef {{ ski?: boolean, bus?: boolean, soir?: boolean, repli?: boolean, niveau?: number }} Variante */
+/** Variante demandée : à skis, avec navettes et train ; rapide : sans la préférence ; repli : revenir au trajet normal si elle n'existe plus. @typedef {{ ski?: boolean, bus?: boolean, soir?: boolean, repli?: boolean, niveau?: number, rapide?: boolean }} Variante */
 /** @type {(G: Reseau, out: HTMLElement) => { src: number[], dst: number[] } | null} */
 function extremitesTrajet(G, out) {
   const fv = $('#rFrom').value,
@@ -107,7 +109,7 @@ function autreTrajet(G, R, S, src, dst, dep, lvl, ski) {
       ><button class="btn ghost" id="rFast">Le plus rapide</button>
     </div>`;
   else if (!REGLAGES.nobus && !S.ski && R.path.some(j => G.ty[j] === 4 || G.ty[j] === 6)) {
-    const R2 = dijkstra(G, src, dst, dep, lvl, { noBus: true, demain: departDemain(dep) });
+    const R2 = trajetSansEvites(G, src, dst, dep, lvl, { noBus: true, demain: departDemain(dep) });
     if (R2)
       return html`<div class="alt">
         <span
@@ -191,17 +193,18 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
       }
     </div>
     ${demain ? (S.lifts ? html`<div class="ouvt">Demain : heures habituelles, remontées à vérifier le matin</div>` : '') : ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt)}
-    ${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, [R.fin ?? dst[0]], lvl, demain)}
+    ${preferenceHTML(G, R, opt.gout === 'rapide' ? null : trajetSansEvites(G, src, dst, dep, lvl, { ...opt, gout: 'rapide' }), opt.gout ?? 'rapide')}${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, [R.fin ?? dst[0]], lvl, demain)}
     <ol class="steps">
       ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<button type="button" class="inh" data-act="show" data-id="${s.id}">${s.lab}</button>` : s.lab}${marqueEtape(s)}</span><span class="t">${s.sec >= 3600 ? dureeTexte(s.sec) : Math.max(1, Math.round(s.sec / 60)) + ' min'}</span></li>`)}
     </ol>
+    ${evitesHTML(S.steps)}
     ${S.steps.some(s => (s.attente ?? 0) >= 45) ? html`<div class="warn"><b>Longue attente</b> à l’arrêt : pas de navette connue plus tôt.</div>` : ''}
     ${S.steps.some(s => s.depart) ? html`<div class="warn">Navettes à l’heure prévue par les stations : la neige peut les retarder. ${HORAIRES_STATIONS}</div>` : ''}
     ${
       S.ski || S.lifts
         ? html`<p class="small">
-            Rythme ${REGLAGES.pace < 1 ? 'calme' : REGLAGES.pace > 1 ? 'rapide' : 'moyen'}, ${REGLAGES.wait} min
-            d'attente par remontée. Suggestion calculée sur les tracés OSM : vérifiez les panneaux et les ouvertures.
+            Rythme ${nomRythme()}, ${REGLAGES.wait} min d'attente par remontée. Suggestion calculée sur les tracés OSM :
+            vérifiez les panneaux et les ouvertures.
           </p>`
         : ''
     }
@@ -229,7 +232,11 @@ export async function calculerTrajet(opt) {
     // « Voir ce trajet » de la carte de secours (remontées fermées) : navettes et train permis cette fois
     soir = !!(opt && opt.soir === true),
     bus = !ski && !!(opt && opt.bus === true);
-  variante = { cle: cleVariante(), opt: opt && (ski || bus || soir) ? { ski, bus, soir, niveau: opt.niveau } : null };
+  const rapide = !!opt?.rapide;
+  variante = {
+    cle: cleVariante(),
+    opt: opt && (ski || bus || soir || rapide) ? { ski, bus, soir, niveau: opt.niveau, rapide } : null
+  };
   const out = $('#rOut');
   erreurArrivee('');
   out.innerHTML = squelette('Calcul…', 4);
@@ -250,9 +257,15 @@ export async function calculerTrajet(opt) {
   const demain = departDemain(dep),
     // remontées fermées, du soir au matin : le trajet part à l'ouverture, on propose d'abord de partir maintenant
     aussiCeSoir = !soir && (demain || minutesMaintenant() < Math.min(OUVERTURE, dep - 15)),
+    /** @type {import('./calcul.js').OptionsTrajet} */
     optCalcul = soir
-      ? optionsCeSoir(G)
-      : { navettes: horairesNavettes(G, dep, demain), ...optionsVariante(ski, bus), demain };
+      ? { ...optionsCeSoir(G), gout: 'rapide' }
+      : {
+          navettes: horairesNavettes(G, dep, demain),
+          ...optionsVariante(ski, bus),
+          demain,
+          gout: rapide ? 'rapide' : goutChoisi()
+        };
   // encore en montagne, et plus de trajet ce soir : comment descendre, pas un trajet pour demain matin
   if (aussiCeSoir && estSoir() && depuisGps() && !dijkstra(G, src, dst, minutesSoir(), lvl, optionsCeSoir(G))) {
     const enHaut = encoreEnHautHTML(G);
@@ -263,7 +276,7 @@ export async function calculerTrajet(opt) {
       return;
     }
   }
-  const R = dijkstra(G, src, dst, dep, lvl, optCalcul);
+  const R = trajetChoisi(G, src, dst, dep, lvl, optCalcul);
   // tout à pied : pas besoin d'attendre les remontées
   if (R && !R.path.length && aussiCeSoir) return calculerTrajet({ soir: true });
   // recalcul automatique : la variante gardée n'existe plus, le trajet normal la remplace
@@ -291,6 +304,7 @@ export async function calculerTrajet(opt) {
   $('#rShow').onclick = () => montrerTrajet();
   if ($('#rSki')) $('#rSki').onclick = () => calculerTrajet({ ski: true });
   if ($('#rFast')) $('#rFast').onclick = () => calculerTrajet();
+  if ($('#rRapide')) $('#rRapide').onclick = () => calculerTrajet({ ski, bus, rapide: true });
   if (GPS_DISPONIBLE)
     $('#rGuide').onclick = () => {
       montrerTrajet();

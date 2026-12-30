@@ -59,6 +59,9 @@ import { PLAN_JONCTIONS, SENTIERS_PIETONS, VILLAGES } from '../base/plan-officie
 /** @typedef {import('./itineraire.js').Piste} Piste */
 /** @typedef {import('./itineraire.js').Remontee} Remontee */
 
+// Côte qu'on remonte à pied sans hésiter (mètres)
+const COTE_MONTEE = 5,
+  COTE_LONGUEUR = 60;
 // Réparation du réseau : dans les tracés OSM, deux bouts de piste peuvent se toucher (moins de 8 m, même altitude à 8 m près)
 // sans être reliés ; on ajoute un court passage à pied dans les deux sens pour ne pas couper des secteurs entiers.
 /**
@@ -157,6 +160,15 @@ export function reparerReseau(g, PI, LI) {
       v = lEnd(b, eb)[0];
     if (u === undefined || v === undefined) continue;
     add.push(u, v, 7, 0, Math.max(1, Math.hypot(X[2 * u] - X[2 * v], X[2 * u + 1] - X[2 * v + 1]) * 10));
+  }
+  // Petite côte au milieu d'une piste presque plate : à pied, dans l'autre sens aussi. Sans elle, le pied des Merles
+  // était un cul-de-sac, à 45 m et 5 m de dénivelé de la suite.
+  const deja = new Set();
+  for (let i = 0; i < E.length; i += 5) if (E[i + 2] !== 4) deja.add(E[i] * N + E[i + 1]);
+  for (let i = 0; i < E.length; i += 5) {
+    const [u, v, t, r, L] = E.slice(i, i + 5);
+    if (t !== 0 || PI[r].c === 'h' || L > COTE_LONGUEUR || Z[u] - Z[v] > COTE_MONTEE || deja.has(v * N + u)) continue;
+    add.push(v, u, 2, 0, L);
   }
   // Remontées conseillées aux débutants pour rentrer, et remontées permises aux piétons (sauf tapis et téléskis) :
   // la redescente doit exister dans le réseau. Celle des piétons (descP) n'est pas proposée aux skieurs.
