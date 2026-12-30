@@ -25,7 +25,7 @@ import { meteoCouvre } from '../resume/fraicheur.js';
 import { afficherDerniereDescente, calculerDerniereDescente } from '../ski/derniere-descente.js';
 import { afficherPlusProches, allerAuPlusProche, categorieProche, changerCategorieProche } from '../ski/plus-proche.js';
 import { reseauOuNul } from '../trajet/calcul.js';
-import { calculerTrajet } from '../trajet/resultat.js';
+import { calculerTrajetProche } from '../trajet/resultat.js';
 import {
   calculerHeureLimite,
   carteHeureLimite,
@@ -193,7 +193,7 @@ document.addEventListener('click', e => {
       return;
     }
     preparerRetour(departParDefaut());
-    calculerTrajet();
+    calculerTrajetProche();
   } else if (a === 'gps') {
     if (suiviGps === null) demarrerGps();
     b.disabled = true;

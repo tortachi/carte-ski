@@ -31,7 +31,8 @@ import { partagerPoint } from '../gps/partage.js';
 import { boutonLocaliser, dijkstra, noeudsDuLieu, reseauOuNul } from '../trajet/calcul.js';
 import { positionFiable } from '../logique/gps.js';
 import { changerDepart, choisirLieuDepuis, lieuxEnPlus, remplirLieux } from '../trajet/lieux.js';
-import { calculerTrajet } from '../trajet/resultat.js';
+import { horairesNuit, optionsSoir } from '../trajet/navettes.js';
+import { calculerTrajet, calculerTrajetProche } from '../trajet/resultat.js';
 /* ================= Rendez-vous à deux ================= */
 /** Rendez-vous : lieu (id, nom, position sur la carte), heure « 12:30 » et jour AAAA-MM-JJ. @typedef {{ id: string, n: string, x: number, y: number, t: string, d: string }} RendezVous */
 /** @type {(r: any) => boolean} */
@@ -67,7 +68,7 @@ export function ouvrirRendezVous(id) {
   $('#rdvOn').checked = false;
   choixHeureRendezVous();
   const m = minutesMaintenant();
-  const t = m < 600 ? 750 : Math.min(Math.ceil((m + 40) / 15) * 15, 1020);
+  const t = m < 600 ? 750 : Math.min(Math.ceil((m + 40) / 15) * 15, 23 * 60 + 45);
   $('#rdvName').value = couper(it.n || 'Point de rendez-vous', 40);
   $('#rdvT').value = heureTexte(t);
   $('#rdvD').value = aujourdhui();
@@ -167,15 +168,19 @@ export async function calculerRendezVous() {
     o.innerHTML = brut('<p><b>Vous y êtes.</b></p>');
     return;
   }
+  // après la fermeture des remontées : navettes à l'horaire et train violet
+  const fermeture = enMinutes(REGLAGES.close),
+    trajet = (/** @type {number} */ m) =>
+      dijkstra(G, src, dst, m, REGLAGES.lvl, m > fermeture ? optionsSoir(G, true, m) : { nuit: horairesNuit(G, m) });
   const ok = (/** @type {number} */ m) => {
-    const R = dijkstra(G, src, dst, m, REGLAGES.lvl);
+    const R = trajet(m);
     return R && m + R.t / 60 <= T;
   };
   const now = minutesMaintenant();
   if (!ok(now)) {
-    const R = dijkstra(G, src, dst, now, REGLAGES.lvl);
+    const R = trajet(now);
     o.innerHTML = html`<div class="warn">
-      ${R ? html`En partant maintenant, arrivée vers ${heureTexte(now + R.t / 60)} : prévenez l'autre.` : 'Pas de trajet à votre niveau depuis votre position.'}
+      ${R ? html`En partant maintenant, arrivée vers ${heureTexte(now + R.t / 60)} : prévenez l'autre.` : now > fermeture ? 'Pas de navette ni de train connu pour y être ce soir : demandez un taxi à votre hébergement ou à l’office de tourisme.' : 'Pas de trajet à votre niveau depuis votre position.'}
     </div>`;
     return;
   }
@@ -185,7 +190,7 @@ export async function calculerRendezVous() {
     const m = (lo + hi) >> 1;
     ok(m) ? (lo = m) : (hi = m);
   }
-  const R = dijkstra(G, src, dst, lo, REGLAGES.lvl),
+  const R = trajet(lo),
     left = lo - 5 - now;
   o.innerHTML = html`<div class="res ${left < 10 ? 'bg-r' : 'bg-head'}">
     <div class="big">${left <= 0 ? 'Partez maintenant' : 'Partir avant ' + heureTexte(lo - 5)}</div>
@@ -236,7 +241,7 @@ export function actionRendezVous(a) {
     changerDepart(departParDefaut());
     afficherEcran('vToday');
     ouvrirItineraire();
-    calculerTrajet();
+    RENDEZ_VOUS.d === aujourdhui() ? calculerTrajetProche() : calculerTrajet();
   }
 }
 // Rendez-vous : formulaire, boutons des fenêtres (posés une fois par initialiserRendezVous(), appelée par js/main.js)
