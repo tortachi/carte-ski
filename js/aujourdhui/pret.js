@@ -28,11 +28,12 @@ let dejaDepliee = false,
 /** ok : fait, à faire, ou null pendant la vérification. @type {(id: string, ok: boolean | null, t: string, sub: string, btn: string) => string} */
 const lignePret = (id, ok, t, sub, btn) =>
   html`<li class="rdy ${ok === null ? 'wait' : ok ? 'ok' : 'ko'}" id="${id}">
-    <span class="rdyi" aria-hidden="true">${ok === null ? '…' : ok ? '✓' : '!'}</span>
+    <span class="rdyi" aria-hidden="true">${ok === null ? '…' : ok ? '✓' : ''}</span>
     <div>
       <b>${t}</b><span class="vh">${ok === null ? ' : vérification' : ok ? ' : fait' : ' : à faire'}</span
-      ><small>${sub}</small>${!ok && btn ? btn : ''}
+      ><small>${sub}</small>
     </div>
+    ${!ok && btn ? btn : ''}
   </li>`;
 // état de la sauvegarde dans « Prêt à partir ? »
 /** t : heure de la dernière sauvegarde (ms), 0 si aucune. @type {(has: boolean, bkOk: boolean, t: number) => string} */
@@ -69,14 +70,14 @@ export function cartePret() {
       null,
       'Carte détaillée hors ligne',
       'Vérification…',
-      brut('<button class="btn acc" data-tact="readyoff">Télécharger la carte</button>')
+      brut('<button class="btn acc" data-tact="readyoff" aria-label="Télécharger la carte">Télécharger</button>')
     ),
     lignePret(
       'rdyGps',
       null,
       'Position GPS autorisée',
       'Vérification…',
-      brut('<button class="btn ghost" data-tact="readygps">Tester le GPS</button>')
+      brut('<button class="btn ghost" data-tact="readygps" aria-label="Tester le GPS">Tester</button>')
     )
   ];
   const recentes = [
@@ -85,14 +86,14 @@ export function cartePret() {
       wxOk,
       'Météo récente',
       wxOk ? texteFraicheur(METEO.t, 720, 'Prévision') : 'À actualiser cette semaine, une fois en wifi.',
-      brut('<button class="btn ghost" data-tact="wx">Actualiser la météo</button>')
+      brut('<button class="btn ghost" data-tact="wx" aria-label="Actualiser la météo">Actualiser</button>')
     ),
     lignePret(
       'rdyBk',
       bkOk,
       'Sauvegarde',
       texteSauvegarde(has, bkOk, t),
-      brut('<button class="btn ghost" data-tact="bk">Exporter mes données</button>')
+      brut('<button class="btn ghost" data-tact="bk" aria-label="Exporter mes données">Exporter</button>')
     ),
     html`<li class="rdy info">
       <span class="rdyi" aria-hidden="true">i</span>
@@ -101,8 +102,9 @@ export function cartePret() {
         ><small
           >Séjour ${$('#stayLbl').textContent.replace(/^Du/, 'du').replace(/\.$/, '')} · maison : ${home} · pistes
           jusqu'aux ${['', 'bleues', 'rouges', 'noires'][REGLAGES.lvl]}</small
-        ><button class="btn ghost" data-tact="readyset">Modifier</button>
+        >
       </div>
+      <button class="btn ghost" data-tact="readyset">Modifier</button>
     </li>`
   ];
   if (!derniereSemaine()) {
@@ -113,9 +115,9 @@ export function cartePret() {
         <h3>Prêt à partir ? <span class="small" id="rdyN"></span></h3>
       </summary>
       <p class="small mt0">
-        À faire une fois, à la maison et en wifi : sur les pistes, le réseau manque souvent. La météo et la sauvegarde
-        s'ajouteront ici la semaine du départ.
+        À faire une fois, chez vous, en wifi. La météo et la sauvegarde s'ajouteront ici la semaine du départ.
       </p>
+      <progress class="rdyp" id="rdyP" max="1" value="0" aria-hidden="true"></progress>
       <ul class="rdyl">
         ${rows}
       </ul>
@@ -126,6 +128,7 @@ export function cartePret() {
     <p class="small mt0">
       À faire cette semaine, à la maison et en wifi : sur les pistes, le réseau manque souvent. <span id="rdyN"></span>
     </p>
+    <progress class="rdyp" id="rdyP" max="1" value="0" aria-hidden="true"></progress>
     <ul class="rdyl">
       ${rows}${recentes}
     </ul>
@@ -156,7 +159,9 @@ export async function verifierPret() {
         : o.have
           ? `Commencée (${o.pc} %) : à terminer en wifi.`
           : `${o.mo} Mo, à faire en wifi.`,
-      html`<button class="btn acc" data-tact="readyoff">${o.have ? 'Reprendre' : 'Télécharger'} la carte</button>`
+      html`<button class="btn acc" data-tact="readyoff" aria-label="${o.have ? 'Reprendre' : 'Télécharger'} la carte">
+        ${o.have ? 'Reprendre' : 'Télécharger'}
+      </button>`
     );
   } catch (e) {
     set('rdyOff', false, 'Impossible à vérifier sur ce navigateur.', '');
@@ -173,12 +178,13 @@ export async function verifierPret() {
       ? 'Autorisée.'
       : st === 'denied'
         ? 'Refusée : ' + AIDE_GPS + '.'
-        : 'Touchez « Tester le GPS » et acceptez : sur les pistes, il faut répondre vite.',
-    brut('<button class="btn ghost" data-tact="readygps">Tester le GPS</button>')
+        : 'Touchez « Tester », puis acceptez.',
+    brut('<button class="btn ghost" data-tact="readygps" aria-label="Tester le GPS">Tester</button>')
   );
   const L = [...document.querySelectorAll('#tdReady .rdy:not(.info)')],
     n = L.filter(li => li.classList.contains('ok')).length;
   $('#rdyN').textContent = n === L.length ? 'Tout est prêt.' : `${n} sur ${L.length} prêts.`;
+  $('#rdyP').value = n / L.length;
   const carte = $('#tdReady');
   if (n === L.length && !dejaRepliee && carte.tagName === 'DETAILS') {
     dejaRepliee = true;
@@ -188,6 +194,7 @@ export async function verifierPret() {
 /** @type {(b: HTMLButtonElement) => void} */
 export function pretGps(b) {
   b.disabled = true;
+  b.removeAttribute('aria-label');
   b.textContent = 'Recherche…';
   navigator.geolocation.getCurrentPosition(
     () => {
