@@ -18,6 +18,15 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-30',
+    points: [
+      'Carte, calque « Navettes et train violet » : touchez un arrêt pour voir les prochains départs et le dernier de la nuit.',
+      'Le soir, « Créer le trajet retour » et l’itinéraire d’un rendez-vous partent tout de suite, en navette, au lieu du lendemain matin.',
+      'Rendez-vous après 19 h : l’heure à laquelle partir tient compte des navettes du soir.',
+      'Au village, plus d’alerte de retour inutile quand des navettes ramènent encore à la maison le soir.'
+    ]
+  },
+  {
     jour: '2026-12-29',
     points: [
       'Trace GPS : en mode économie de batterie, les pistes descendues sont maintenant cochées à la fin, comme en mode normal.',

@@ -25,11 +25,9 @@ import { positionFiable } from '../logique/gps.js';
 import { departDemain, dijkstra, niveauRetour, noeudsDuLieu, reseauAbsent, reseauOuNul } from './calcul.js';
 import { resumerTrajet } from './etapes.js';
 import { actualiserDepart, changerDepart, erreurArrivee } from './lieux.js';
-import { horairesNuit, raisonSansTrajet } from './navettes.js';
+import { estSoir, FIN_NUIT, horairesNuit, minutesSoir, optionsSoir, raisonSansTrajet } from './navettes.js';
 import { changerDernierTrajet, effacerTrajet, montrerTrajet } from './trace.js';
 import { marqueEtape, ouverturesTrajetHTML, secoursSansTrajet } from '../ouvertures/trajet-ouvertures.js';
-// Avant cette heure, la nuit de la veille n'est pas finie (navettes jusqu'à 6 h)
-const FIN_NUIT = 360;
 const HORAIRES_STATIONS = html`Horaires :
   <a href="https://www.tignes.net/guide-station/mobilite/se-deplacer" target="_blank" rel="noopener">Tignes</a>,
   <a
@@ -119,21 +117,12 @@ function avertissementTrajet(G, dst, lvl, demain) {
       </div>`
     : '';
 }
-// Heure pour un trajet de nuit : après minuit, le service de la veille continue (0 h 30 = 24 h 30)
-const minutesSoir = () => minutesMaintenant() + (minutesMaintenant() < FIN_NUIT ? 1440 : 0);
-// Trajet du soir même, remontées fermées : navettes et train permis, et plus de piste une heure après la fermeture
-// (dameuses), sauf depuis la position GPS : on peut encore être en haut
-/** @type {(G: Reseau) => import('./calcul.js').OptionsTrajet} */
-const optionsSoir = G => ({
-  noBus: false,
-  nuit: horairesNuit(G, minutesSoir()),
-  sansPiste: $('#rFrom').value !== 'gps:' && minutesSoir() > enMinutes(REGLAGES.close) + 60
-});
+const optionsCeSoir = (/** @type {Reseau} */ G) => optionsSoir(G, $('#rFrom').value === 'gps:');
 // Le soir, le trajet proposé part demain à 9 h : si l'on est du mauvais côté, dire d'abord comment rentrer maintenant
 /** @type {(G: Reseau, src: number[], dst: number[], lvl: number) => any} */
 function ceSoirHTML(G, src, dst, lvl) {
   const m = minutesSoir(),
-    R = dijkstra(G, src, dst, m, lvl, optionsSoir(G));
+    R = dijkstra(G, src, dst, m, lvl, optionsCeSoir(G));
   return R
     ? html`<div class="alt">
         <span
@@ -224,7 +213,8 @@ export async function calculerTrajet(opt) {
     reseauAbsent(out, () => calculerTrajet(opt));
     return;
   }
-  actualiserDepart();
+  if (soir) changerDepart(minutesMaintenant(), true);
+  else actualiserDepart();
   const E = extremitesTrajet(G, out);
   if (!E) return;
   const { src, dst } = E;
@@ -234,10 +224,13 @@ export async function calculerTrajet(opt) {
   const demain = departDemain(dep),
     // du soir au petit matin, le trajet proposé part à l'ouverture : on propose d'abord de partir maintenant
     aussiCeSoir = !soir && (demain || (minutesMaintenant() < FIN_NUIT && dep > FIN_NUIT)),
-    optCalcul = soir ? optionsSoir(G) : { nuit: horairesNuit(G, dep), ...optionsVariante(ski, bus), demain };
+    optCalcul = soir ? optionsCeSoir(G) : { nuit: horairesNuit(G, dep), ...optionsVariante(ski, bus), demain };
   const R = dijkstra(G, src, dst, dep, lvl, optCalcul);
   // recalcul automatique : la variante gardée n'existe plus, le trajet normal la remplace
-  if (!R && opt && opt.repli) return calculerTrajet();
+  if (!R && opt && opt.repli) {
+    if (soir) changerDepart(departParDefaut());
+    return calculerTrajet();
+  }
   if (!R) {
     const r2 = dijkstra(G, src, dst, OUVERTURE, lvl, { demain });
     $('#rOpt').open = true; // l'heure, le niveau et les navettes débloquent le plus souvent
@@ -269,11 +262,11 @@ export async function calculerTrajet(opt) {
 // « Voir ce trajet » du soir : départ maintenant
 function brancherSoir() {
   if (!$('#rSoir')) return;
-  $('#rSoir').onclick = () => {
-    changerDepart(minutesMaintenant(), true);
-    calculerTrajet({ soir: true });
-  };
+  $('#rSoir').onclick = () => calculerTrajet({ soir: true });
 }
+// Rentrer, ou aller au rendez-vous du jour : le soir, partir maintenant en navette plutôt que demain à 9 h (repli : le
+// trajet normal s'il n'y a plus rien ce soir)
+export const calculerTrajetProche = () => calculerTrajet(estSoir() ? { soir: true, repli: true } : undefined);
 ecouter('trajet', calculerTrajet);
 // départ, arrivée, option ou remontées changés : le résultat affiché suit, au lieu de garder l'ancien trajet à l'écran.
 // Entre les mêmes lieux, la variante choisie reste : signaler une remontée fermée remplaçait le trajet à skis.
