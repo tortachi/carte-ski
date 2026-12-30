@@ -39,6 +39,8 @@ export let ANCIENNES = {};
  * @property {number[]} P points du trajet [x0, y0, x1, y1…]
  * @property {number[]} cum distance depuis le départ de chaque point, en mètres
  * @property {number[]} sIdx étape de chaque point
+ * @property {number[]} tps durée prévue depuis le départ jusqu'à chaque point, en secondes
+ * @property {number} [rendu] durée prévue jusqu'à la dernière position utilisable, en secondes
  * @property {number} i point où l'on est rendu
  * @property {number} off positions de suite hors du trajet
  * @property {OptionsGuidage} opt
