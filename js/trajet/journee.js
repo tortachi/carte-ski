@@ -4,7 +4,17 @@
  * la préférence et les pistes évitées ; l'appli dit s'il faut partir plus tôt pour rentrer. Gardée dans tvi3.journee.
  */
 import { ecouter } from '../base/evenements.js';
-import { $, avertir, distanceTexte, dureeTexte, enMinutes, GPS_DISPONIBLE, heureTexte, html } from '../base/outils.js';
+import {
+  $,
+  avertir,
+  distanceTexte,
+  dureeTexte,
+  enMinutes,
+  faireDefilerVers,
+  GPS_DISPONIBLE,
+  heureTexte,
+  html
+} from '../base/outils.js';
 import { VILLAGES } from '../base/plan-officiel.js';
 import { minutesMaintenant } from '../base/temps.js';
 import { afficherEcran } from '../ecrans/navigation.js';
@@ -16,6 +26,7 @@ import { departDemain, dernierDepart, noeudsDuLieu, reseauAbsent, reseauOuNul } 
 import { resumerTrajet } from './etapes.js';
 import { estSoir, remonteesFermees } from './horaires.js';
 import {
+  commencee,
   envoyerJournee,
   ETAPES_MAX,
   initialiserJourneeRecue,
@@ -33,8 +44,6 @@ import { afficherTrajet, changerDernierTrajet, coordonneesTrajet } from './trace
 const DEJEUNER = 750, // 12 h 30, proposé pour le premier restaurant ajouté
   PAUSES = [0, 15, 30, 45, 60, 75, 90, 120, 180, 240],
   MARGE = 20; // minutes avant l'heure limite : en dessous, on prévient
-/** Des étapes à faire, ou seulement le retour depuis la dernière. @type {(j: Journee) => boolean} */
-const commencee = j => j.etapes.length > 0 || !!j.deNom;
 /** Heure à laquelle quitter un lieu, au plus tard, pour aller à un autre ; null : pas de limite ou pas de chemin. @type {(G: Reseau, de: string, a: string) => number | null} */
 function limite(G, de, a) {
   const L = dernierDepart(G, noeudsDuLieu(G, de, true), noeudsDuLieu(G, a), REGLAGES.lvl);
@@ -314,13 +323,24 @@ async function etapeAtteinte({ etape }) {
 // nombre d'étapes et heures à jour (pas au lancement : les pistes ne sont pas encore chargées)
 ecouter('ecran', pv => pv === 'vToday' && cleCalcul() !== cleCalculee && calculerJournee());
 ecouter('guidage-arrive', etapeAtteinte);
-ecouter('journee-recue', () => {
+export function ouvrirJournee() {
   $('#jDet').open = true;
   dessinerJournee();
   afficherEcran('vToday');
-  $('#tdItin').open = true;
-  $('#jDet').scrollIntoView({ block: 'start' });
-});
+  faireDefilerVers($('#jDet'));
+}
+ecouter('journee-recue', ouvrirJournee);
+function recaler() {
+  modifierJournee(j => Object.assign(j, { de: 'gps:', deNom: '', dep: minutesMaintenant() }));
+  dessinerJournee();
+}
+/** Guide de la position actuelle vers la prochaine étape (carte « Prochaine étape »). @returns {Promise<void>} */
+export async function guiderDIci() {
+  recaler();
+  await calculerJournee(true);
+  if (troncons[0]?.R) voirTrajet('0', true);
+  else avertir('Pas de trajet trouvé d’ici : ouvrez votre journée');
+}
 ecouter('etape-choisie', ajouterEtape);
 for (const e of ['preferences', 'ouvertures', 'heure-limite'])
   ecouter(e, () => $('#jDet').open && cleCalcul() !== cleCalculee && calculerJournee());
@@ -338,8 +358,7 @@ export function initialiserJournee() {
   };
   $('#jEnvoyer').onclick = envoyerJournee;
   $('#jRecaler').onclick = () => {
-    modifierJournee(j => Object.assign(j, { de: 'gps:', deNom: '', dep: minutesMaintenant() }));
-    dessinerJournee();
+    recaler();
     avertir('Journée recalée : départ d’ici, maintenant');
   };
   initialiserJourneeRecue();

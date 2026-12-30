@@ -4,12 +4,26 @@
  * après le « # » : le navigateur ne l'envoie pas au serveur du site.
  */
 import { signaler } from '../base/evenements.js';
-import { $, avertir, EST_IOS, heureTexte, html, installee, nomSur, objet, partager, tableau } from '../base/outils.js';
+import {
+  $,
+  avertir,
+  EST_IOS,
+  estJour,
+  heureTexte,
+  html,
+  installee,
+  nomSur,
+  objet,
+  partager,
+  tableau
+} from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
+import { aujourdhui, demain } from '../base/temps.js';
 import { parId, REMONTEES, trouverElement } from '../etat.js';
 import { etapeSure } from '../logique/journee.js';
+import { departDemain } from './calcul.js';
 /** @typedef {import('../logique/journee.js').EtapeJournee} EtapeJournee */
-/** deNom : nom du départ quand c'est une étape déjà faite. @typedef {{ de: string, deNom: string, dep: number, etapes: EtapeJournee[] }} Journee */
+/** jour : jour prévu (« 2027-03-16 »), pour ne pas rappeler la journée d'hier ; deNom : nom du départ quand c'est une étape déjà faite. @typedef {{ de: string, deNom: string, dep: number, etapes: EtapeJournee[], jour: string }} Journee */
 const CLE = 'tvi3.journee',
   LIEN = '#journee=',
   LIEN_MAX = 6000;
@@ -39,13 +53,18 @@ function journeeSure(x) {
     de: etape || depuis === 'gps:' ? depuis : 'home:',
     deNom: etape ? nomSur(j.deNom, 60, 'Étape précédente') : '',
     dep: Number.isFinite(j.dep) && j.dep >= 0 && j.dep < 1440 ? Math.round(j.dep) : 540,
-    etapes: etapes.slice(0, ETAPES_MAX)
+    etapes: etapes.slice(0, ETAPES_MAX),
+    jour: estJour(j.jour) ? j.jour : ''
   };
 }
+/** Des étapes à faire, ou seulement le retour. @type {(j: Journee) => boolean} */
+export const commencee = j => j.etapes.length > 0 || !!j.deNom || j.de === 'gps:';
 export const lireJournee = () => journeeSure(lire(CLE, {}));
 /** @type {(j: Journee) => void} */
 function enregistrer(j) {
+  j.jour = departDemain(j.dep) ? demain() : aujourdhui();
   if (!ecrire(CLE, j)) avertir('Mémoire du téléphone pleine : journée non enregistrée', true);
+  signaler('journee');
 }
 /** @type {(change: (j: Journee) => void) => void} */
 export function modifierJournee(change) {
