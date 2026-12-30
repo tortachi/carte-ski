@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-30',
     points: [
+      'L’iPhone a fermé l’appli en plein guidage ? Rouvrez-la : le guidage reprend où il en était (30 min au plus).',
       'Guidage après une coupure du GPS : l’arrivée est mieux reconnue, même quand le trajet repasse au même endroit.',
       'Hors du trajet pendant le guidage : le nouveau garde votre préférence (moins de remontées, soleil).',
       'Prochaine étape de votre journée en haut d’Aujourd’hui : durée, heure de départ pour être à l’heure, et « Guider ».',

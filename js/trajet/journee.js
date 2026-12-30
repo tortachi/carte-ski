@@ -275,6 +275,8 @@ async function etapeAtteinte({ etape }) {
     dessinerJournee();
     return avertir('Journée terminée : vous êtes rentré');
   }
+  // appli rouverte en plein guidage : la journée n'est pas encore calculée
+  if (!troncons.length) await calculerJournee(true);
   let suite = troncons.findIndex(t => t.a.v === etape) + 1;
   // en haut d'une piste choisie, il reste à la descendre : l'étape n'est pas finie
   if (!etape.startsWith('pt:')) {

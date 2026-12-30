@@ -96,6 +96,7 @@ export function arreterGuidage() {
   clearInterval(minuterieGuidage);
   liberEcran();
   $('#guide').classList.remove('on', 'off');
+  signaler('guidage-fin');
 }
 // Un trajet à skis reste à skis ; le soir, à pied et en navette. La préférence est gardée, sauf « Plus de descente » :
 // chaque nouveau calcul ajouterait un détour à celui déjà fait

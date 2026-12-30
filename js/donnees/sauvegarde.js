@@ -17,6 +17,8 @@ import { changerENREGISTREMENT, ecrireTrace, lireTraceStockee, oublierTrace } fr
 // gardés hors des sauvegardes : propres à ce téléphone ou recalculés (mode essai, GPS déjà autorisé…)
 export const CLES_NON_SAUVEGARDEES = new Set([
   'tvi3.wx',
+  // guidage en cours : utile une demi-heure, sur ce téléphone
+  'tvi3.guidage',
   // ouvertures des remontées (recalculées) et signalements (valables le jour même seulement)
   'tvi3.ouv',
   'tvi3.sig',
