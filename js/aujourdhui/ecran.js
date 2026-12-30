@@ -19,6 +19,7 @@ import { FAITES_LE, GRAND_ECRAN, MA_POSITION, PANNEAU, PISTES, RENDEZ_VOUS_RECU,
 import { preparerRetour } from '../gps/alerte-retour.js';
 import { demarrerGps, suiviGps } from '../gps/suivi.js';
 import { joursAvecTrace } from '../gps/traces.js';
+import { carteAvalanche } from '../meteo/avalanche.js';
 import { alertesMeteo, libelleTemps, METEO, telechargerMeteo, valeurMeteo } from '../meteo/meteo.js';
 import { carteLiaisonsVent } from '../ouvertures/interface.js';
 import { meteoCouvre } from '../resume/fraicheur.js';
@@ -87,7 +88,7 @@ export function afficherAujourdhui() {
     )
   ].map(d => d.id);
   $('#tdTop').innerHTML =
-    html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${cartePret()}${carteRendezVous()}${carteResume()}`;
+    html`${enteteJour()}${ligneMeteoJour()}${carteLiaisonsVent()}${carteAvalanche()}${cartePret()}${carteRendezVous()}${carteResume()}`;
   $('#tdItinOut').innerHTML = slot === 'am' ? '' : carteHeureLimite();
   $('#tdHomeOut').innerHTML = slot === 'am' ? carteHeureLimite(true) : '';
 

@@ -74,7 +74,8 @@ requête ». Pendant le séjour, c'est aussi ce qui permet de dire quelle versio
 
 `index.html` déclare une politique de sécurité (CSP). Elle n'autorise que les scripts du site (pas de
 `onclick="…"` ni de `<script>` écrit dans la page) et ne laisse contacter qu'Open-Meteo, l'IGN et le
-fichier `remontees.json` de ce dépôt (raw.githubusercontent.com). Pour un
+fichier `remontees.json` de ce dépôt et le bulletin d'avalanche publié par le dépôt carte-rando
+(raw.githubusercontent.com). Pour un
 nouveau site externe, l'ajouter dans la balise `Content-Security-Policy`, sinon il sera bloqué.
 
 Le site ne peut pas interdire son affichage dans une autre page (`<iframe>`) : `frame-ancestors` ne se pose pas dans une balise `<meta>`, et GitHub Pages n'envoie pas d'en-tête personnalisé. Sans authentification ni donnée personnelle sur le site, le risque est faible ; à reconsidérer si le site change.

@@ -160,6 +160,9 @@ export const REMONTEES_EXPOSEES = new Set([...REMONTEES_LIAISON]);
 /* État des remontées publié par l'automatisation « État des remontées » (.github/workflows/etat-remontees.yml)
  * sur la branche « etat » du dépôt : le téléphone ne contacte jamais la station, seulement GitHub. */
 export const URL_ETAT_REMONTEES = 'https://raw.githubusercontent.com/tortachi/carte-ski/etat/remontees.json';
+/* Bulletins d'avalanche de Météo-France (Licence Ouverte 2.0), rassemblés toutes les heures par le dépôt carte-rando
+ * (.github/workflows/bulletins.yml) : le téléphone ne lit que ce fichier sur GitHub. */
+export const URL_BULLETINS = 'https://raw.githubusercontent.com/tortachi/carte-rando/bulletins/bulletins.json';
 /* Prix des restaurants d'altitude, pour un plat : 1 = moins de 20 €, 2 = 20 à 30 €, 3 = 30 à 45 €,
  * 4 = plus de 45 €. Clé : nom du restaurant en minuscules, sans accents (voir cle). À remplir seulement
  * avec une information vérifiée (carte du restaurant, ticket) : null = non renseigné, rien n'est affiché.
