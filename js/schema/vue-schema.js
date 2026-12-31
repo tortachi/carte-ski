@@ -76,6 +76,7 @@ function dessinerPosition() {
   g.innerHTML = html`<circle class="sc-moi" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" />`;
 }
 export async function ouvrirSchema() {
+  brancherSchema();
   fermerFiche();
   $('#lay').classList.remove('on');
   vue.classList.add('on');
@@ -189,9 +190,8 @@ svg.addEventListener('click', e => {
 });
 // différé à la frame suivante : zoomer modifie la taille du SVG observé (boucle ResizeObserver sous Safari, issue #77)
 new ResizeObserver(() => requestAnimationFrame(() => dessin && schemaOuvert() && zoomer(k))).observe(zone);
-// Plan schématique : boutons d'ouverture et de zoom (posés une fois par initialiserSchema(), appelée par js/main.js)
-export function initialiserSchema() {
-  $('#bSch').onclick = ouvrirSchema;
+/** Boutons du plan, posés à l'ouverture ; celui qui l'ouvre est dans js/carte/a-la-demande.js. */
+function brancherSchema() {
   $('#xsch').onclick = fermerSchema;
   $('#schIn').onclick = () => zoomer(k * 1.6);
   $('#schOut').onclick = () => zoomer(k / 1.6);

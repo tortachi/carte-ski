@@ -229,6 +229,8 @@ document.addEventListener('keydown', e => {
   }
   if ($('#sheet').classList.contains('on')) fermerFiche();
 });
+/** Première ouverture du jour, sur téléphone : l'écran Aujourd'hui passe avant la carte. */
+export const ouvreSurAujourdhui = () => !GRAND_ECRAN.matches && lire('tvi3.todaySeen', '') !== aujourdhui();
 export function preparerAujourdhui() {
   if (preparerEssai()) return;
   appliquerGants();

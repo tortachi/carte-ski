@@ -282,10 +282,3 @@ export async function partagerResume(btn) {
     }
   }
 }
-document.addEventListener('click', e => {
-  const b = /** @type {any} */ (e.target).closest('[data-tact=resume]');
-  if (b) {
-    e.preventDefault();
-    partagerResume(b);
-  }
-});

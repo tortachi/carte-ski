@@ -76,7 +76,7 @@ Pendant le travail, lancer seulement les tests concernés ; tout lancer une fois
 - `// @ts-check` et un type JSDoc à tout paramètre partout dans `js/`.
 - HTML par le gabarit `` html`…` `` ; ni `style="…"`, ni `onclick="…"`, ni site externe hors CSP (`index.html`).
 - Zones tactiles de 44 px, contraste AA en clair et en sombre, échec affiché sur place avec `afficherErreur`.
-- Nouveau fichier de `js/` : l'ajouter dans `js/main.js`. Changement visible : une ligne dans `js/base/nouveautes.js`.
+- Nouveau fichier de `js/` : l'ajouter dans `js/main.js` (sauf vue 3D, plan schématique : `js/carte/a-la-demande.js`). Changement visible : une ligne dans `js/base/nouveautes.js`.
 
 ## À ne pas faire
 

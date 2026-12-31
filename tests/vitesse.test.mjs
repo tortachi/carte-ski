@@ -2,7 +2,7 @@
 // pendant un geste, la carte n'est déplacée qu'une fois par image affichée.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { browser, NAVIGATEUR, openApp, ouvrir, preparer, serve } from './aide.mjs';
+import { browser, NAVIGATEUR, openApp, ouvrir, preparer, pret, serve, server } from './aide.mjs';
 
 preparer();
 
@@ -125,4 +125,69 @@ test('geste : une seule mise à jour de la carte par image, et la carte finit so
   assert.ok(r.ecartMilieu < 0.5, 'le milieu reste en place : ' + r.ecartMilieu);
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+test('démarrage : la 3D, le plan, l’image et les nouveautés n’arrivent qu’une fois l’appli prête', async () => {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const vus = [];
+  p.on('request', r => vus.push(new URL(r.url()).pathname));
+  await p.addInitScript(() => {
+    new MutationObserver((_, o) => {
+      if (!document.body || document.querySelector('#loading') || !document.querySelector('#gP')) return;
+      o.disconnect();
+      window.avantPret = performance.getEntriesByType('resource').map(r => new URL(r.name).pathname);
+    }).observe(document, { subtree: true, childList: true });
+  });
+  await p.goto(server.url);
+  await p.waitForFunction(() => window.avantPret);
+  const avant = await p.evaluate(() => window.avantPret);
+  assert.ok(avant.includes('/data.json') && avant.includes('/js/demarrage.js'));
+  assert.deepEqual(
+    avant.filter(f => /^\/js\/(vue3d|schema|resume\/image|appli\/nouveautes)/.test(f)),
+    []
+  );
+  assert.equal(vus.filter(f => f === '/data.json').length, 1, 'data.json demandé une seule fois');
+  await p.waitForFunction(() => document.querySelector('#nouvListe li'));
+  await p.close();
+});
+
+test('3D : code pas encore chargé et réseau coupé, le bouton le dit et marche ensuite', async () => {
+  const p = await browser.newPage({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+  await p.route(/\/js\/schema\/vue-schema\.js/, r => r.abort());
+  await p.goto(server.url);
+  await p.locator('#loading').waitFor({ state: 'detached' });
+  await p.evaluate(() => document.querySelector('[data-v=vMap]').click());
+  await p.click('#layBtn');
+  await p.click('#bSch');
+  await p.waitForFunction(() => /Plan : chargement impossible/.test(document.querySelector('#toast')?.textContent));
+  await p.click('#b3d');
+  await p.waitForSelector('#v3d.on');
+  await p.close();
+});
+
+test('carte dessinée cachée : en y allant, même vue et mêmes noms que si l’appli s’était ouverte dessus', async () => {
+  const lire = async directe => {
+    const { page: p } = await openApp(browser, server.url, { viewport: { width: 390, height: 844 } });
+    if (directe) {
+      await p.reload(); // déjà ouverte ce jour : l'appli commence par la carte
+      await pret(p);
+    }
+    const depart = await p.evaluate(() => document.querySelector('.view.on').id);
+    if (!directe) await p.evaluate(() => document.querySelector('[data-v=vMap]').click());
+    await p.waitForTimeout(400);
+    const r = await p.evaluate(() => {
+      const c = centreVue();
+      return {
+        centre: [Math.round(c.x), Math.round(c.y)],
+        noms: [...document.querySelectorAll('#gLab text:not(.off)')].map(t => t.textContent).sort(),
+        icone: document.querySelector('#gPoi .ic').getAttribute('transform')
+      };
+    });
+    await p.close();
+    return { depart, r };
+  };
+  const [cachee, directe] = [await lire(false), await lire(true)];
+  assert.deepEqual([cachee.depart, directe.depart], ['vToday', 'vMap']);
+  assert.ok(directe.r.noms.length > 5);
+  assert.deepEqual(cachee.r, directe.r);
 });

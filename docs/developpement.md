@@ -114,7 +114,7 @@ publié que si les deux sont verts. Un test qui ne passe que sous Chromium signa
 Séries :
 
 - `code` : relecture par ESLint, module par module ; couches et absence de cycle ; taille des fichiers ;
-  types (TypeScript) ; `js/main.js` importe tous les modules ;
+  types (TypeScript) ; `js/main.js` importe tous les modules, sauf ceux de `js/carte/a-la-demande.js` ;
 - `demarrage-panne` : fichier manquant ou abîmé au démarrage, message et journal ;
 - `logique` : réseau et calcul d'itinéraire dans Node, sans navigateur ;
 - `soleil` : position du soleil, calques d'ombre et ensoleillement des pistes refaits à l'identique (à 2 % près) ;

@@ -48,7 +48,18 @@ const RULES = {
 test('index.html charge js/main.js, qui importe chaque module de js/ une fois, le démarrage en dernier', () => {
   assert.match(html, /<script type="module" src="js\/main\.js"><\/script>/);
   assert.doesNotMatch(html, /<script src="js\//, 'script classique : passer par un import dans js/main.js');
-  assert.deepEqual([...charges].sort(), [...files].sort());
+  // les autres arrivent après le démarrage (js/carte/a-la-demande.js), avec ce qu'ils sont seuls à importer
+  const differes = new Set();
+  const suivre = f => {
+    if (charges.includes(f) || differes.has(f)) return;
+    differes.add(f);
+    importsDe(f).forEach(suivre);
+  };
+  const demande = 'js/carte/a-la-demande.js';
+  for (const [, m] of readFileSync(join(ROOT, demande), 'utf8').matchAll(/import\('([^']+)'\)/g))
+    suivre(join(dirname(demande), m));
+  assert.ok(differes.has('js/vue3d/vue-3d.js') && !charges.some(f => /^js\/(vue3d|schema)\//.test(f)));
+  assert.deepEqual([...charges, ...differes].sort(), [...files].sort());
   assert.equal(charges.at(-1), 'js/demarrage.js');
 });
 

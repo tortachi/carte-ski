@@ -45,6 +45,7 @@ document.addEventListener('visibilitychange', () => {
   else if (VUE_3D) ecrire(CLE_3D_OUVERTE, 1);
 });
 export async function ouvrir3d() {
+  brancher3d();
   $('#v3d').classList.add('on');
   fermerFiche();
   $('#lay').classList.remove('on');
@@ -189,18 +190,13 @@ export function monter3d(T, H, img) {
   if (MA_POSITION) VUE_3D.me(MA_POSITION.x, MA_POSITION.y);
 }
 // depuis le bandeau de l'itinéraire (carte 2D) : ouvre la 3D et lance le survol
-// Vue 3D : boutons d'ouverture, de vol et de panorama (posés une fois par initialiserVue3d(), appelée par js/main.js)
-export function initialiserVue3d() {
-  $('#b3d').onclick = ouvrir3d;
+/** Boutons de la vue, posés à l'ouverture ; ceux qui l'ouvrent sont dans js/carte/a-la-demande.js. */
+function brancher3d() {
   $('#fly3d').onclick = () => VUE_3D && VUE_3D.fly();
   $('#flyX').onclick = () => VUE_3D && VUE_3D.flyStop();
   $('#flyS').onclick = () => {
     changerVITESSE_SURVOL(VITESSE_SURVOL >= 4 ? 1 : VITESSE_SURVOL * 2);
     texteVitesseSurvol();
-  };
-  $('#bannerFly').onclick = async () => {
-    await ouvrir3d();
-    if (VUE_3D) VUE_3D.fly();
   };
   $('#x3d').onclick = fermer3d;
   $('#pano3d').onclick = () => {

@@ -4,17 +4,18 @@
  * Lancé en dernier (js/main.js) : tous les modules sont chargés.
  */
 import { enregistrerServiceWorker } from './appli/mise-a-jour.js';
-import { annoncerNouveautes } from './appli/nouveautes.js';
-import { preparerAujourdhui } from './aujourdhui/ecran.js';
+import { ouvreSurAujourdhui, preparerAujourdhui } from './aujourdhui/ecran.js';
 import { lireRendezVousRecu } from './aujourdhui/rendez-vous.js';
 import { noterErreur } from './base/erreurs.js';
 import { $, afficherErreur, avertir, carteSvg, EN_LIGNE_HTTPS, GPS_DISPONIBLE, html } from './base/outils.js';
 import { ouvrirStockage, surRefus } from './base/stockage.js';
+import { chargerLeReste } from './carte/a-la-demande.js';
 import { afficherCalques } from './carte/calques.js';
 import { centrerSur } from './carte/deplacement.js';
 import { dessiner } from './carte/dessin.js';
 import { dessinerFond } from './carte/fonds.js';
 import { altitudes } from './carte/relief.js';
+import { lectureDonnees } from './donnees/lire-donnees.js';
 import { ouvrirRaccourci } from './donnees/raccourcis.js';
 import { preparerAffaires } from './ecrans/affaires.js';
 import { afficherListe } from './ecrans/chercher.js';
@@ -70,6 +71,8 @@ export function demarrer(D) {
   clearTimeout(demarrageLent);
   remplirEtat(D);
   $('#loading').remove();
+  // carte cachée avant d'être dessinée : le navigateur n'a pas à placer des milliers de tracés que l'on ne voit pas
+  if (ouvreSurAujourdhui()) for (const v of ['#vMap', '#vToday']) $(v).classList.toggle('on', v === '#vToday');
   dessiner();
   dessinerTransports();
   decorerCarte();
@@ -85,7 +88,6 @@ export function demarrer(D) {
   ouvrirRaccourci();
   dessinerFond(); // une fois l'écran choisi : si la carte est cachée, ses images attendent
   reprendreGuidage();
-  annoncerNouveautes();
 }
 /* ================= Démarrage des extras ================= */
 function preparerReste() {
@@ -98,7 +100,8 @@ function preparerReste() {
   // le relief (300 Ko) après le réseau des pistes : les trajets sont prêts plus tôt
   reseauOuNul()
     .then(altitudes)
-    .catch(() => {});
+    .catch(() => {})
+    .then(chargerLeReste);
   afficherMeteo();
   if (EN_LIGNE_HTTPS && navigator.onLine && (!METEO || Date.now() - METEO.t > 3600e3)) telechargerMeteo();
   telechargerOuvertures();
@@ -133,11 +136,7 @@ surRefus(() => {
   );
 });
 // data.json et le stockage (IndexedDB : traces GPS, météo) sont lus en même temps
-const lireDonnees = fetch('data.json', { signal: AbortSignal.timeout(20e3) }).then(r => {
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
-});
-Promise.all([lireDonnees, ouvrirStockage()])
+Promise.all([lectureDonnees, ouvrirStockage()])
   .then(([D, stockageLu]) => {
     chargerMeteo();
     try {

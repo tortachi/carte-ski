@@ -6,7 +6,8 @@ fichier, lire son commentaire d'en-tête : chacun en a un.
 ## Vue d'ensemble
 
 L'appli est un site statique : pas de serveur à nous, pas de compilation. Le navigateur charge `index.html`,
-qui charge `js/main.js`, qui importe tous les modules de `js/` dans l'ordre. `js/demarrage.js`, chargé en
+qui charge `js/main.js`, qui importe les modules de `js/` dans l'ordre (la vue 3D, le plan schématique,
+l'image du séjour et les nouveautés arrivent après le démarrage : `js/carte/a-la-demande.js`). `js/demarrage.js`, chargé en
 dernier, lit `data.json` et le stockage du téléphone, remplit l'état (`js/etat.js`), puis dessine les écrans.
 
 Les seuls échanges réseau sont : les fichiers du site (GitHub Pages), la météo (Open-Meteo), les tuiles IGN en

@@ -2,7 +2,8 @@
 /*
  * Point d'entrée : charge les modules de l'appli, de la couche de base jusqu'au démarrage.
  * Chaque module importe lui-même ce dont il a besoin ; cette liste fixe seulement l'ordre de chargement et
- * garantit que chaque module est chargé (certains ne font qu'installer des boutons).
+ * garantit que chaque module est chargé (certains ne font qu'installer des boutons). Seuls la vue 3D, le plan schématique,
+ * l'image du séjour et les nouveautés arrivent après le démarrage : voir carte/a-la-demande.js.
  * (Les tests rendent ces modules accessibles depuis la page par eux-mêmes : voir exposer() dans tests/aide.mjs.)
  */
 import './secours.js';
@@ -16,7 +17,6 @@ import './base/constantes.js';
 import './base/plan-officiel.js';
 import './base/horaires-navettes.js';
 import './base/chemins.js';
-import './base/nouveautes.js';
 import './logique/reseau.js';
 import './logique/ouvertures.js';
 import './logique/vent.js';
@@ -32,7 +32,6 @@ import './logique/marche.js';
 import './logique/soleil.js';
 import './logique/confort.js';
 import './logique/boussole.js';
-import './logique/schema.js';
 import './logique/gps.js';
 import './logique/retour.js';
 import './logique/recherche.js';
@@ -51,6 +50,7 @@ import './carte/tuiles.js';
 import './carte/fonds.js';
 import { initialiserHorsLigne } from './carte/hors-ligne.js';
 import { initialiserCalques } from './carte/calques.js';
+import { initialiserALaDemande } from './carte/a-la-demande.js';
 import './carte/boussole.js';
 import './trajet/calcul.js';
 import './trajet/horaires.js';
@@ -88,18 +88,6 @@ import './gps/reprise-guidage.js';
 import { initialiserAlerteRetour } from './gps/alerte-retour.js';
 import './gps/partage.js';
 import { initialiserEcranNoir } from './gps/ecran-noir.js';
-import './vue3d/commun.js';
-import './vue3d/scene.js';
-import './vue3d/calques.js';
-import './vue3d/rendu.js';
-import './vue3d/panorama.js';
-import './vue3d/toucher.js';
-import './vue3d/survol.js';
-import './vue3d/details.js';
-import { initialiserVue3d } from './vue3d/vue-3d.js';
-import './schema/fond-schema.js';
-import './schema/dessin-schema.js';
-import { initialiserSchema } from './schema/vue-schema.js';
 import './logique/etat-pistes.js';
 import './logique/marges.js';
 import './logique/affluence.js';
@@ -128,7 +116,6 @@ import { initialiserCarnet } from './ecrans/carnet.js';
 import { initialiserReglages } from './ecrans/reglages.js';
 import { initialiserAffaires } from './ecrans/affaires.js';
 import './ecrans/sos.js';
-import './resume/image.js';
 import './donnees/essai.js';
 import { initialiserSauvegarde } from './donnees/sauvegarde.js';
 import './donnees/onglets.js';
@@ -145,7 +132,7 @@ import './logique/horaires.js';
 import './aujourdhui/heure-limite.js';
 import './aujourdhui/ecran.js';
 import { initialiserMiseAJour } from './appli/mise-a-jour.js';
-import './appli/nouveautes.js';
+import './donnees/lire-donnees.js';
 import './demarrage.js';
 // écrans dont les boutons sont posés par une fonction initialiser…() (plus de gestionnaire au chargement du module)
 initialiserReglages();
@@ -154,8 +141,7 @@ initialiserChercher();
 initialiserSauvegarde();
 initialiserCalques();
 initialiserRendezVous();
-initialiserVue3d();
-initialiserSchema();
+initialiserALaDemande();
 initialiserOuvertures();
 initialiserToucherCarte();
 initialiserAlerteRetour();
