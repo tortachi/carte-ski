@@ -157,7 +157,7 @@
   <div class="row between"><h2 id="srchT" tabindex="-1">Chercher</h2><button class="btn ghost" id="srchBack">← Carte</button></div>
   <div class="mb8"><input type="search" id="q" placeholder="Piste, remontée, resto…" aria-label="Chercher une piste, une remontée, un restaurant ou un de vos points"></div>
   <div class="puces" id="puces" role="group" aria-label="Couleur des pistes"><button type="button" class="puce c-v" data-kind="p:v" aria-pressed="false">Vertes</button><button type="button" class="puce c-b" data-kind="p:b" aria-pressed="false">Bleues</button><button type="button" class="puce c-r" data-kind="p:r" aria-pressed="false">Rouges</button><button type="button" class="puce c-n" data-kind="p:n" aria-pressed="false">Noires</button></div>
-  <div class="mb10 nowrap row"><select id="kind" aria-label="Afficher" class="f13 minw0"></select><select id="sort" aria-label="Trier" class="f1 minw0"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option><option value="pres">Distance</option></select><select id="etat" aria-label="Pistes faites ou non" class="f1 minw0"><option value="">Toutes</option><option value="afaire">Pas faites</option><option value="faites">Faites</option><option value="fav">Favorites</option><option value="top">Bien notées</option></select></div>
+  <div class="mb10 nowrap row"><select id="kind" aria-label="Afficher" class="f13 minw0"></select><select id="sort" aria-label="Trier" class="f1 minw0"><option value="n">Nom</option><option value="max">Pente max</option><option value="dz">Dénivelé</option><option value="L">Longueur</option><option value="pres">Distance</option></select><select id="etat" aria-label="Pistes faites ou non" class="f1 minw0"><option value="">Toutes</option><option value="afaire">Pas faites</option><option value="faites">Faites</option><option value="fav">Favorites</option></select></div>
   <div class="nearbox"><p class="m006 small">Le plus proche de vous, en temps de trajet réel :</p><div class="seg" id="nearTabs" role="group" aria-label="Que cherchez-vous ?"><button data-c="wc" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Toilettes</button><button data-c="manger" aria-pressed="false"><i class="pastille k-resto" aria-hidden="true">R</i>Manger</button><button data-c="hs" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Hors-sac</button><button data-c="sec" aria-pressed="false"><i class="pastille k-serv" aria-hidden="true">i</i>Secours</button><button data-c="sante" aria-pressed="false"><i class="pastille k-vil" aria-hidden="true">+</i>Santé</button><button data-c="loc" aria-pressed="false"><i class="pastille pt-loc" aria-hidden="true">L</i>Location</button></div><div id="nearOut"></div></div>
   <p class="small listn" id="listN" role="status"></p>
   <div id="list"><div class="sk" role="status"><span class="vh">Chargement de la liste…</span><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i><i class="skl"></i></div></div>
@@ -170,15 +170,11 @@
   <div id="bars"></div>
   <h2 class="sgrp">Maintenant</h2>
   <div class="grp"><details class="card tdsec" id="tdPlan"><summary><h3>Planning</h3></summary><div id="planOut"></div></details></div>
-  <div class="grp" id="sPense"><details class="card tdsec"><summary><h3>Pense-bête</h3></summary><div id="penseOut"></div></details></div>
+  <div class="grp" id="sPense"><details class="card tdsec"><summary><h3>Fiche médicale et forfait</h3></summary><div id="penseOut"></div></details></div>
   <h2 class="sgrp">Souvenirs</h2>
   <div class="grp" id="sJours"><details class="card tdsec"><summary><h3>Carnet des journées</h3></summary>
    <div id="carnet"></div>
    <details class="more"><summary>Défis <span class="small" id="bdgN"></span></summary><div class="badges mt6" id="badges"></div></details>
-   <details class="more" data-carnet="jours"><summary>Comparer mes journées</summary><div></div></details>
-   <details class="more" data-carnet="pistes"><summary>Records par piste</summary><div></div></details>
-   <details class="more" data-carnet="attente"><summary>Attente aux remontées</summary><div></div></details>
-   <details class="more" data-carnet="sejours"><summary>Mes séjours</summary><div></div></details>
   </details></div>
   <h2 class="sgrp">Lieux et réglages</h2>
   <div class="grp"><details class="card tdsec"><summary><h3>Mes lieux</h3></summary>
@@ -215,8 +211,6 @@
     <label for="sGlove">Mode gants et soleil</label><label class="chk m0"><input type="checkbox" id="sGlove"> gros boutons, textes contrastés</label>
     <label for="sVoix">Guidage à la voix</label><label class="chk m0"><input type="checkbox" id="sVoix"> dire chaque étape, sans réseau</label>
     <label for="sOuv">État des remontées en direct</label><label class="chk m0"><input type="checkbox" id="sOuv"> relayé par le site de l'appli, sans contacter la station</label>
-    <label for="sPause">Rappel de pause</label><select id="sPause" aria-describedby="sPauseAide"><option value="0">Aucun</option><option value="60">Après 1 h de ski</option><option value="90">Après 1 h 30</option><option value="120">Après 2 h</option></select>
-    <span></span><span class="small" id="sPauseAide">Pendant l'enregistrement de la trace.</span>
     <label for="sVent">Alerte vent</label><label class="chk m0"><input type="checkbox" id="sVent"> prévenir si les liaisons risquent de fermer</label>
    </div>
    <details class="more"><summary>Comment l'appli estime les durées</summary>
@@ -311,12 +305,6 @@
 <div class="dlg" id="dlgShare" role="dialog" aria-modal="true" aria-labelledby="dlgShareT"><div>
   <h3 class="dlgt" id="dlgShareT">Partager mon séjour</h3>
   <div class="mt12 col row"><button class="btn acc" data-tact="resume">Image : carte, chiffres et défis</button><button class="btn ghost" id="shareBilan">Texte court</button><button class="btn ghost" id="shareX">Annuler</button></div>
-</div></div>
-<div class="dlg" id="dlgQr" role="dialog" aria-modal="true" aria-labelledby="dlgQrT"><div>
-  <h3 class="dlgt" id="dlgQrT">QR code</h3>
-  <div id="qrOut"></div>
-  <p class="small">À lire avec l'appareil photo de l'autre téléphone. Rien n'est envoyé.</p>
-  <button class="btn ghost w100" id="qrX" type="button">Fermer</button>
 </div></div>
 <div class="dlg signal" id="dlgSignal" role="dialog" aria-modal="true" aria-label="Signal de détresse"><div>
   <p id="signalT">SOS</p>

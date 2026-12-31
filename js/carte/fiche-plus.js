@@ -1,9 +1,8 @@
 // @ts-check
 /*
- * Compléments des fiches : durée à son rythme, long plat et avis d'une piste ; soleil et notes d'un restaurant.
+ * Compléments des fiches : durée à son rythme, long plat d'une piste ; soleil et notes d'un restaurant.
  */
 import { dureeTexte, heureTexte, html } from '../base/outils.js';
-import { avisPiste } from '../donnees/notes-pistes.js';
 import { blocNoteResto } from '../donnees/notes-restos.js';
 import { PISTES, REGLAGES } from '../etat.js';
 import { dureePiste, plusLongPlat } from '../logique/detail-piste.js';
@@ -11,12 +10,10 @@ import { soleilPiste } from '../logique/gouts.js';
 /** @typedef {import('../etat.js').Element} Element */
 /** @type {(it: any) => string} */
 export function plusPiste(it) {
-  const plat = plusLongPlat(it.pr, it.pL || it.L),
-    avis = '★'.repeat(avisPiste(it.id).e);
+  const plat = plusLongPlat(it.pr, it.pL || it.L);
   return html`<p class="small">
     ${dureeTexte(Math.max(60, dureePiste(it, REGLAGES.pace)))} environ à votre
     rythme.${plat ? html` <b>Long plat d'environ ${plat} m</b> : gardez de la vitesse, surtout en snowboard.` : ''}
-    ${avis ? html` Mon avis : ${avis}.` : ''}
   </p>`;
 }
 const PRES = 20; // 200 m : au-delà, l'ombre de la piste ne dit rien du restaurant

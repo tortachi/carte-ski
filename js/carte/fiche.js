@@ -24,7 +24,6 @@ import { ecouter, signaler } from '../base/evenements.js';
 import { $, avertir, cle, distanceTexte, enMinutes, heureTexte, html } from '../base/outils.js';
 import { NOM_SECTEUR, NOM_SERVICE } from '../base/plan-officiel.js';
 import { ecrire } from '../base/stockage.js';
-import { blocAvisPiste } from '../donnees/notes-pistes.js';
 import { plusPiste, plusResto } from './fiche-plus.js';
 import { etatHoraires, horaireTexte } from '../logique/horaires.js';
 import { aujourdhui, dateStation, minutesMaintenant } from '../base/temps.js';
@@ -69,8 +68,8 @@ function boutonFavori(id) {
 }
 // Même disposition pour toutes les fiches : « Y aller », puis les 2 actions propres à l'élément,
 // le reste (favori d'une piste, partir d'ici, envoyer) sous « Plus… »
-/** @type {(id: string, main: string[], suite?: string) => string} */
-function boutonsFiche(id, main, suite = '') {
+/** @type {(id: string, main: string[]) => string} */
+function boutonsFiche(id, main) {
   const vis = main.slice(0, 2),
     more = [
       ...main.slice(2),
@@ -83,7 +82,6 @@ function boutonsFiche(id, main, suite = '') {
     <details class="plus">
       <summary class="btn ghost">Plus…</summary>
       <div class="row">${more}</div>
-      ${suite}
     </details>`;
 }
 /** « Éviter » : la piste ou la remontée ne sert plus dans les trajets. @type {(id: string) => string} */
@@ -158,7 +156,7 @@ function fichePiste(it, id) {
       De ${it.top} m à ${it.bot}
       m${it.g && TYPES_DAMAGE[it.g] && ' · ' + TYPES_DAMAGE[it.g]}${!it.n && " · nom absent d'OSM"}${it.s.length > 1 && ' · ' + it.s.length + ' tronçons'}
     </div>
-    ${profilSvg(it)}${note}${ligneNeige(it)}${plusPiste(it)}${boutonsFiche(id, acts, it.n ? blocAvisPiste(id) : '')}`;
+    ${profilSvg(it)}${note}${ligneNeige(it)}${plusPiste(it)}${boutonsFiche(id, acts)}`;
 }
 // Itinéraire piéton ou piste de ski de fond (js/base/chemins.js)
 /** @type {(it: import('../base/chemins.js').Chemin & Element, id: string) => string} */

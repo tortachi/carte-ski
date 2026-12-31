@@ -25,7 +25,6 @@ import { centrerSur } from '../carte/deplacement.js';
 import { centreDe } from '../carte/geometrie.js';
 import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
 import { deprojeter } from '../carte/relief.js';
-import { montrerQr } from '../donnees/qr-fenetre.js';
 import { ouvrirItineraire } from '../ecrans/itineraire.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { changerRENDEZ_VOUS_RECU, MA_POSITION, REGLAGES, trouverElement } from '../etat.js';
@@ -209,7 +208,6 @@ export function carteRendezVous() {
       <button class="btn acc" data-tact="rdvgo">Itinéraire</button
       ><button class="btn ghost" data-tact="rdvmap">Sur la carte</button
       ><button class="btn ghost" data-tact="rdvsh">Renvoyer</button
-      ><button class="btn ghost" data-tact="rdvqr">QR code</button
       >${today ? html`<button class="btn ghost" data-tact="rdvlate">Je suis en retard</button>` : ''}${boutonLocaliser()}
     </div>
     <button class="rdvx" data-tact="rdvdel" aria-label="Supprimer le rendez-vous">✕</button>
@@ -219,7 +217,6 @@ export function carteRendezVous() {
 export function actionRendezVous(a) {
   if (!RENDEZ_VOUS) return;
   if (a === 'rdvsh') partagerRendezVous(RENDEZ_VOUS);
-  else if (a === 'rdvqr') montrerQr(`Rendez-vous : ${RENDEZ_VOUS.n}, ${RENDEZ_VOUS.t}`, lienRendezVous(RENDEZ_VOUS));
   else if (a === 'rdvlate') {
     const m = arriveePrevue !== null && arriveePrevue > enMinutes(RENDEZ_VOUS.t) ? arriveePrevue : null;
     partager(

@@ -32,8 +32,8 @@ function ecartLigne(x, y, s) {
   }
   return d;
 }
-/** Tous les passages du premier au dernier point d'une ligne : bas et haut d'une remontée, haut et bas d'une piste. @type {(points: PointTrace[], l: Ligne, lent?: number, rapide?: number) => Montee[]} */
-export function traversees(points, l, lent = LENT, rapide = RAPIDE) {
+/** Tous les passages de bas en haut le long d'une remontée. @type {(points: PointTrace[], l: Ligne) => Montee[]} */
+function monteesSur(points, l) {
   const { s } = l,
     // un petit téléski : ses deux gares ne doivent pas se confondre
     pres = Math.min(PRES, l.L / 40),
@@ -52,7 +52,7 @@ export function traversees(points, l, lent = LENT, rapide = RAPIDE) {
     somme += d;
     if (Math.hypot(x - x1, y - y1) > pres) return;
     const v = l.L / Math.max(1, t - points[bas][0]);
-    if (v >= lent && v <= rapide) out.push({ n: l.n, i: bas, j: i, ecart: somme / (i - bas) });
+    if (v >= LENT && v <= RAPIDE) out.push({ n: l.n, i: bas, j: i, ecart: somme / (i - bas) });
     bas = -1;
   });
   return out;
@@ -61,7 +61,7 @@ export function traversees(points, l, lent = LENT, rapide = RAPIDE) {
 export function remonteesPrises(points, lignes) {
   /** @type {Montee[]} */
   const gardees = [];
-  const toutes = lignes.filter(l => l.t !== 'Tapis').flatMap(l => traversees(points, l));
+  const toutes = lignes.filter(l => l.t !== 'Tapis').flatMap(l => monteesSur(points, l));
   for (const m of toutes.sort((a, b) => a.ecart - b.ecart))
     if (!gardees.some(g => m.i < g.j && g.i < m.j)) gardees.push(m);
   return gardees.sort((a, b) => a.i - b.i);

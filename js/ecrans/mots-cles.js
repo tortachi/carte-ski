@@ -65,9 +65,9 @@ export const PAGES = [
   ],
   [
     'sPense',
-    'Pense-bête',
-    'Fiche médicale, forfait, voiture, réservations, dépenses',
-    'assurance allergie santé casier parking garée budget argent payer partage comptes remboursement restaurant réserver départ clés'
+    'Fiche médicale et forfait',
+    'Pour les secours ; numéro de forfait et place de la voiture',
+    'pense-bête assurance allergie santé perdu parking garée'
   ],
   ['sBk', 'Mes données', 'Sauvegarde, dans Séjour', 'sauvegarde exporter importer effacer'],
   ['sSim', 'Mode essai', 'Essayer l’appli avant le départ, dans Séjour', 'simulation test démonstration'],
