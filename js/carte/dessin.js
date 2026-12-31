@@ -27,6 +27,9 @@ import { cheminSvg, milieuDe, ORDRE_COULEURS } from './geometrie.js';
 /** Rectangle à l'écran : gauche, haut, droite, bas. @typedef {number[]} Cadre */
 /** @type {Etiquette[]} */
 let ETIQUETTES = [];
+// La couleur de la piste, écrite après son nom : un daltonien ne distingue pas une verte d'une rouge
+/** @type {Record<string, string>} */
+const LETTRES = { v: ' · V', b: ' · B', r: ' · R', n: ' · N' };
 export function dessiner() {
   const ps = [...PISTES].sort((a, b) => (a.n ? 1 : 0) - (b.n ? 1 : 0) || ORDRE_COULEURS[a.c] - ORDRE_COULEURS[b.c]);
   const pist = ps.map(p => {
@@ -54,7 +57,7 @@ export function dessiner() {
     ETIQUETTES.push({
       x,
       y,
-      t: p.n,
+      t: p.n + (LETTRES[p.c] || ''),
       cls: 'lbl p' + p.c,
       id: p.id,
       pr: { n: 55, r: 50, f: 44, h: 40, b: 42, v: 38 }[p.c] + Math.min(10, p.L / 500),

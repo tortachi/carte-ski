@@ -20,6 +20,8 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-31',
     points: [
+      'Bouton SOS sur tous les écrans, plus seulement sur la carte.',
+      'Carte : V, B, R ou N après le nom des pistes, pour lire leur difficulté sans voir les couleurs.',
       'Première ouverture : les trajets sont prêts bien plus tôt, et zoomer à deux doigts est plus fluide.',
       'Trajet : plan B pour chaque remontée qui fermerait, et minutes de marge avant la fermeture des liaisons.',
       'Trajet : choix « Sans longs plats » et « Le moins de ski possible » (redescendre en télécabine).',

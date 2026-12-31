@@ -23,6 +23,7 @@ Source : `css/base.css`. Thèmes clair et sombre via `light-dark()`. Utiliser le
 | `--succes` | `#0d7a3a` / `#6ee39a` | État positif |
 
 `--v`, `--b`, `--r`, `--n` sont les couleurs des pistes : légende et carte seulement, jamais pour un message.
+Jamais la couleur seule : sur la carte, le nom d'une piste finit par sa lettre (V, B, R, N).
 
 ## Typographie
 Barlow 16px / 1.5 pour le texte, Barlow Condensed pour les titres. Tailles courantes : 12, 14, 16, 20, 24px. Polices locales (`css/fonts.css`).
