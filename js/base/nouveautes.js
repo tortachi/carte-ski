@@ -22,6 +22,7 @@ export const NOUVEAUTES = [
     points: [
       'Bouton SOS sur tous les écrans, plus seulement sur la carte.',
       'Carte : V, B, R ou N après le nom des pistes, pour lire leur difficulté sans voir les couleurs.',
+      'Étapes d’un trajet : toucher n’importe où sur la ligne ouvre la fiche. Les messages ne cachent plus les calques.',
       'Première ouverture : les trajets sont prêts bien plus tôt, et zoomer à deux doigts est plus fluide.',
       'Trajet : plan B pour chaque remontée qui fermerait, et minutes de marge avant la fermeture des liaisons.',
       'Trajet : choix « Sans longs plats » et « Le moins de ski possible » (redescendre en télécabine).',

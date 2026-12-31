@@ -41,6 +41,8 @@ input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;displa
 .res .kv b{display:block;font:700 20px/1.1 "Barlow Condensed"}
 .steps{list-style:none;margin:0 0 10px;padding:0}
 .steps li{display:flex;gap:10px;align-items:center;padding:8px 2px;border-bottom:1px solid var(--line);font-size:16px}
+/* toute la ligne ouvre la fiche : « G » seul serait trop étroit pour un doigt */
+.steps li{position:relative}.steps .inh::after{content:"";position:absolute;inset:0}
 .steps li .t{flex:none;margin-left:auto;color:var(--mute);font-size:14px;white-space:nowrap}
 .steps li .ic2{width:26px;height:26px;border-radius:var(--radius-control);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex:none}
 .steps li .ic2.bg-bus{font-size:12px}

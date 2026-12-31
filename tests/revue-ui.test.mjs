@@ -470,3 +470,54 @@ test('carte : la difficulté d’une piste se lit sans les couleurs', async () =
   await p.close();
   assert.deepEqual(r, []);
 });
+
+test('panneau Calques ouvert : un message ne cache aucun réglage', async () => {
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [667, 375],
+    [1280, 800]
+  ]) {
+    const { page: p, errors: errs } = await ouvrir({ viewport: { width, height } });
+    const couverts = await p.evaluate(() => {
+      afficherEcran('vMap');
+      $('#layBtn').click();
+      const bad = [];
+      for (const gants of [false, true]) {
+        document.body.classList.toggle('gloves', gants);
+        avertir("La carte hors ligne n'a pas pu s'installer : l'appli marche, mais avec du réseau", true);
+        bandeauAnnuler('Signalée fermée. Trajets recalculés.', () => {});
+        const c = $('#lay').getBoundingClientRect();
+        for (const id of ['#toast', '#ouvUndo']) {
+          const m = $(id).getBoundingClientRect();
+          if (m.left < 0 || m.right > innerWidth || m.top < 0) bad.push(`${gants} ${id} hors écran`);
+          if (m.left < c.right && c.left < m.right && m.top < c.bottom && c.top < m.bottom)
+            bad.push(`${gants ? 'gants ' : ''}${id} : ${Math.round(m.bottom)} sur ${Math.round(c.top)}`);
+        }
+      }
+      return bad;
+    });
+    assert.deepEqual(couverts, [], `${width}x${height}`);
+    await p.close();
+    assert.deepEqual(errs, []);
+  }
+});
+
+test('étapes d’un trajet : toute la ligne ouvre la fiche, même pour une piste au nom d’une lettre', async () => {
+  const { page: p } = await ouvrir({ viewport: { width: 390, height: 844 } });
+  await p.evaluate(() => {
+    afficherEcran('vToday');
+    const G = PISTES.find(x => x.n === 'G');
+    const l = document.createElement('ol');
+    l.className = 'steps';
+    l.id = 'essai';
+    l.innerHTML = `<li><span class="ic2">G</span><span><button type="button" class="inh" data-act="show" data-id="${G.id}">G</button></span><span class="t">3 min</span></li>`;
+    $('#vToday').prepend(l);
+  });
+  const li = await p.locator('#essai li').boundingBox();
+  assert.ok(li.height >= 40, `ligne de ${li.height} px`);
+  await p.mouse.click(li.x + li.width - 8, li.y + 6);
+  await p.waitForSelector('.sheet.on');
+  assert.match(await p.textContent('.sheet'), /G/);
+  await p.close();
+});

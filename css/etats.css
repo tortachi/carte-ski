@@ -42,6 +42,8 @@ body:has(#vMap.on) .ouvundo{left:var(--bordg);width:auto;transform:none}
 /* téléphone couché : trop bas pour passer au-dessus, le message passe entre le SOS et les boutons ronds */
 @media (max-height:520px){body:has(#vMap.on) :is(#toast,.ouvundo){bottom:calc(132px + env(safe-area-inset-bottom));left:calc(var(--bordg) + 62px);right:calc(var(--bordd) + 196px)}body.gloves:has(#vMap.on) :is(#toast,.ouvundo){bottom:calc(144px + env(safe-area-inset-bottom));right:calc(var(--bordd) + 214px)}}
 @media (min-width:900px) and (min-height:560px){body:has(#vMap.on) :is(#toast,.ouvundo){right:calc(var(--pw) + 74px)}}
+/* panneau Calques ouvert : le message passe en haut, sur l'en-tête, pour ne pas cacher les réglages */
+body:has(#vMap.on):has(#lay.on) :is(#toast,.ouvundo){top:calc(4px + env(safe-area-inset-top));bottom:auto;right:var(--bordd);left:var(--bordg)}
 /* Chercher : couleurs des pistes */
 .puces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .puce{min-height:48px;border-radius:24px;border:3px solid transparent;color:#fff;font-weight:700;padding:0 4px}
