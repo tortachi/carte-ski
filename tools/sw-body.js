@@ -67,21 +67,25 @@ async function empreinte(contenu) {
   return Array.from(h.slice(0, 5), o => o.toString(16).padStart(2, '0')).join('');
 }
 
-// Demande un fichier du site. D'abord ce que le navigateur vient de recevoir pour la page, sans réseau : à la première
-// visite, tout était téléchargé deux fois. À défaut, ou si ce contenu n'est pas celui attendu (ancienne copie), il est
-// demandé au serveur (cache:'reload'). « conforme » : le contenu rendu a bien l'empreinte attendue.
-async function telecharger(u, delai) {
-  const estConforme = async r => (await empreinte(await r.clone().arrayBuffer())) === EMPREINTES[u];
-  const garde = await fetch(u, { cache: 'only-if-cached', mode: 'same-origin' }).catch(() => null);
-  if (garde?.ok && (await estConforme(garde))) return { res: garde, conforme: true };
-  const res = await fetch(u, { cache: 'reload', signal: AbortSignal.timeout(delai) });
+// Demande un fichier du site. À la première visite, d'abord ce que le navigateur vient de recevoir pour la page, sans
+// réseau : tout était téléchargé deux fois. Ensuite la page est servie par l'ancien cache : le navigateur n'a rien de
+// neuf, et WebKit interroge le serveur même avec 'only-if-cached'. À défaut, ou si ce contenu n'est pas celui attendu,
+// le fichier est demandé au serveur (cache:'reload'). « conforme » : le contenu rendu a bien l'empreinte attendue.
+async function telecharger(u, delai, premiereVisite) {
+  const estConforme = async r => (await empreinte(await r.clone().arrayBuffer())) === EMPREINTES[u],
+    signal = AbortSignal.timeout(delai);
+  if (premiereVisite) {
+    const garde = await fetch(u, { cache: 'only-if-cached', mode: 'same-origin', signal }).catch(() => null);
+    if (garde?.ok && (await estConforme(garde))) return { res: garde, conforme: true };
+  }
+  const res = await fetch(u, { cache: 'reload', signal });
   if (!res.ok) throw new Error(u);
   return { res, conforme: await estConforme(res) };
 }
 
 // Télécharge un fond entier dans le cache, dans la limite de DELAI_FOND ; une réponse en erreur lève une exception
-async function telechargerFond(cache, u) {
-  const { res } = await telecharger(u, DELAI_FOND);
+async function telechargerFond(cache, u, premiereVisite) {
+  const { res } = await telecharger(u, DELAI_FOND, premiereVisite);
   await cache.put(u, res);
 }
 
@@ -95,7 +99,7 @@ async function completer() {
       presents = await lireEmpreintes(cache);
     for (const u of REST) {
       if (presents[u] === EMPREINTES[u]) continue;
-      await telechargerFond(cache, u);
+      await telechargerFond(cache, u, false);
       presents[u] = EMPREINTES[u];
       await cache.put(CLE_EMPREINTES, new Response(JSON.stringify(presents)));
     }
@@ -116,7 +120,7 @@ async function rangerIndispensable(cache, u, avant, presents) {
     presents[u] = attendue;
     return;
   }
-  const { res, conforme } = await telecharger(u, DELAI_INDISPENSABLE);
+  const { res, conforme } = await telecharger(u, DELAI_INDISPENSABLE, !avant.length);
   if (!conforme) throw new Error('contenu inattendu : ' + u);
   await cache.put(u, res);
   presents[u] = attendue;
@@ -163,7 +167,7 @@ async function installer() {
     };
     if (!(await copier(avant.find(a => a.e[u] === EMPREINTES[u]))))
       try {
-        await telechargerFond(cache, u);
+        await telechargerFond(cache, u, !avant.length);
         presents[u] = EMPREINTES[u];
       } catch {
         // fichier manquant ou réseau coupé : l'ancienne image, s'il y en a une

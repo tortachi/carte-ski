@@ -464,6 +464,7 @@ test('retour : sans retour possible la pastille le dit ; pastille orange lisible
 test('SOS hors du domaine : position seule, sans piste, remontée ni altitude fausses', async () => {
   const { page: p, errors: errs } = await openApp(browser, server.url);
   const r = await p.evaluate(async () => {
+    await altitudes(); // sinon l'écran SOS l'attend, et le GPS refusé efface entre-temps la position posée ici
     const lire = async (lon, lat) => {
       const [x, y] = projeter(lon, lat);
       changerMA_POSITION({ x, y, acc: 8, t: Date.now() });
