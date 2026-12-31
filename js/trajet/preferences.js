@@ -9,7 +9,7 @@ import { $, avertir, choisir, distanceTexte, dureeTexte, html, tableau } from '.
 import { ecrire, lire } from '../base/stockage.js';
 import { parId, PISTES, REGLAGES, REMONTEES } from '../etat.js';
 import { descenteSkis } from '../logique/detour.js';
-import { soleilPiste } from '../logique/gouts.js';
+import { estPlat, soleilPiste } from '../logique/gouts.js';
 import { dijkstra, trajetPrefere } from './calcul.js';
 /** @typedef {import('../logique/reseau.js').Reseau} Reseau */
 /** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
@@ -23,7 +23,9 @@ const NOM_GOUT = {
   remontees: 'Moins de remontées',
   soleil: 'Pistes au soleil',
   noires: 'Plus de pistes noires',
-  douces: 'Pistes faciles'
+  douces: 'Pistes faciles',
+  plats: 'Sans longs plats',
+  peuski: 'Le moins de ski possible'
 };
 const CLE = 'tvi3.evite';
 /** Identifiants des pistes et remontées évitées ; relus à chaque fois, un autre onglet a pu les changer. @type {() => string[]} */
@@ -37,7 +39,7 @@ export const resumePreferences = () => {
   return [gout !== 'rapide' && NOM_GOUT[gout].toLowerCase(), n > 0 && `${n} évitée${n > 1 ? 's' : ''}`];
 };
 /** @type {() => import('../logique/gouts.js').Evites | null} */
-function evitesChoisis() {
+export function evitesChoisis() {
   const ids = idsEvites();
   if (!ids.length) return null;
   const indices = (/** @type {{ id: string }[]} */ l) => new Set(l.flatMap((x, i) => (ids.includes(x.id) ? [i] : [])));
@@ -74,6 +76,9 @@ function partAuSoleil(G, R) {
 /** Mètres de pistes de ces couleurs. @type {(G: Reseau, R: Trajet, couleurs: string) => string} */
 const surCouleurs = (G, R, couleurs) =>
   distanceTexte(R.path.reduce((s, j) => s + (G.ty[j] === 0 && couleurs.includes(PISTES[G.rf[j]].c) ? G.ln[j] : 0), 0));
+/** Mètres à skis, ou seulement sur du plat. @type {(G: Reseau, R: Trajet, plat?: boolean) => string} */
+const metresSkis = (G, R, plat) =>
+  distanceTexte(R.path.reduce((s, j) => s + (G.ty[j] === 0 && (!plat || estPlat(G, j)) ? G.ln[j] : 0), 0));
 /** @type {(G: Reseau, R: Trajet) => number} */
 const nbRemontees = (G, R) => R.path.filter(j => G.ty[j] === 1 || G.ty[j] === 3).length;
 /** Ce que la préférence change par rapport au plus rapide. @type {(G: Reseau, R: Trajet, rapide: Trajet | null, gout: Gout) => any} */
@@ -89,7 +94,9 @@ export function preferenceHTML(G, R, rapide, gout) {
       remontees: `${nbRemontees(G, R)} au lieu de ${nbRemontees(G, rapide)}`,
       soleil: `${partAuSoleil(G, R)} % des pistes au soleil (${partAuSoleil(G, rapide)} % au plus rapide)`,
       noires: `${surCouleurs(G, R, 'n')} de noires (${surCouleurs(G, rapide, 'n')} au plus rapide)`,
-      douces: `${surCouleurs(G, R, 'vb')} de vertes et bleues (${surCouleurs(G, rapide, 'vb')} au plus rapide)`
+      douces: `${surCouleurs(G, R, 'vb')} de vertes et bleues (${surCouleurs(G, rapide, 'vb')} au plus rapide)`,
+      plats: `${metresSkis(G, R, true)} de plat (${metresSkis(G, rapide, true)} au plus rapide)`,
+      peuski: `${metresSkis(G, R)} à skis (${metresSkis(G, rapide)} au plus rapide)`
     };
   return html`<div class="alt">
     <span><b>${NOM_GOUT[gout]}</b> : ${gain[gout]}, ${plus >= 60 ? '+' + dureeTexte(plus) : 'même durée'}</span

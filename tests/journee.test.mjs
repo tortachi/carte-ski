@@ -43,15 +43,15 @@ test('ma journée : étapes choisies dans Chercher et depuis une fiche, heures, 
   await p.click('#list [data-act="show"]');
   await p.waitForSelector('#jBilan .btn');
   assert.equal(await p.locator('#jListe li').count(), 2); // l'étape et la maison
-  // le premier restaurant est proposé à 12 h 30, une heure
+  // le premier restaurant est proposé à 11 h 30, avant la foule, une heure
   await p.evaluate(() => ecrireFiche(POINTS.find(o => o.t === 'resto' && !o.vil && o.n === 'Edelweiss').id));
   await p.evaluate(() => $('#sheetBody [data-act="etape"]').click());
   await p.waitForFunction(() => document.querySelectorAll('#jListe li').length === 3);
-  assert.equal(await p.inputValue('[data-jh="1"]'), '12:30');
+  assert.equal(await p.inputValue('[data-jh="1"]'), '11:30');
   assert.equal(await p.inputValue('[data-jpause="1"]'), '60');
   await p.waitForFunction(() => /Retour à \d\d:\d\d/.test($('#jBilan').textContent));
   assert.match(await p.textContent('[data-jr="1"]'), /En avance de/);
-  assert.match(await p.textContent('[data-jr="2"]'), /13:30 →/);
+  assert.match(await p.textContent('[data-jr="2"]'), /12:30 →/);
   await p.evaluate(() => fermerFiche());
   await p.evaluate(() => afficherEcran('vToday'));
   await p.click('#jBilan [data-jvoir="tout"]');

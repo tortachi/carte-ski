@@ -2,6 +2,7 @@
 /*
  * Mode éco et mode gants.
  */
+import { ecouter } from '../base/evenements.js';
 import { $, avertir } from '../base/outils.js';
 import { ecrire } from '../base/stockage.js';
 import { detailsCharges } from '../carte/fonds.js';
@@ -39,6 +40,7 @@ export function appliquerGants() {
 }
 // Réglages des gants et de l'économie (posés une fois par initialiserAffaires(), appelée par js/main.js)
 export function initialiserAffaires() {
+  ecouter('eco', appliquerEconomie); // proposée quand la batterie est faible (gps/batterie.js)
   $('#sGlove').onchange = (/** @type {any} */ e) => {
     REGLAGES.glove = e.target.checked;
     ecrire('tvi3.set', REGLAGES);

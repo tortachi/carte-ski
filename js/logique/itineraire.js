@@ -18,7 +18,7 @@ import {
 } from '../base/constantes.js';
 import { cle, enMinutes } from '../base/outils.js';
 import { SAISON } from '../base/saison.js';
-import { poids } from './gouts.js';
+import { estPlat, poids } from './gouts.js';
 import { PENALITE_INCERTAINE } from './ouvertures.js';
 /**
  * Piste de data.json (seuls les champs utiles au calcul sont décrits).
@@ -88,12 +88,15 @@ export const TRAIN_VIOLET = [SAISON.trainViolet.versVal.map(enMinutes), SAISON.t
  * @param {Remontee} l
  * @param {string | undefined} mode
  * @param {number} t
+ * @param {boolean} [redescendre] à skis aussi, les redescentes ouvertes aux piétons
  */
-function remonteePermise(l, mode, t) {
+function remonteePermise(l, mode, t, redescendre = false) {
   if (l.hide) return false;
-  if (!mode || mode === 'ski') return !(t === 3 && l.descP);
+  if (!mode || mode === 'ski') return !(t === 3 && l.descP && !redescendre);
   return !!(l.acc && l.acc[/** @type {'fond' | 'pieton'} */ (mode)] && !(t === 3 && mode === 'pieton' && l.acc.montee));
 }
+/** Attente prévue au départ, en secondes : aucune au tapis, deux minutes au plus au téléski. @type {(l: Remontee, wait: number) => number} */
+export const attenteRemontee = (l, wait) => (l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait);
 // Heure de fermeture d'une remontée, en minutes : celle des réglages (liaisons ou autres), ou plus tôt si la station
 // l'a publiée : finPubliee (état du jour, -1 sans information), à défaut l'heure de la saison (js/base/saison.js).
 /**
@@ -223,12 +226,13 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
         c = t === 0 ? L / ((VITESSES[p.c] * pace) / 3.6) : L / ((8 * pace) / 3.6);
       } else if (t === 1 || t === 3) {
         const l = LI[r];
-        if (!remonteePermise(l, mode, t) || (ouv && ouv.fermee[r]) || evites?.remontees.has(r)) continue;
+        if (!remonteePermise(l, mode, t, gout === 'peuski') || (ouv && ouv.fermee[r]) || evites?.remontees.has(r))
+          continue;
         // heures du jour publiées par la station : ouverture plus tardive, fermeture plus tôt que d'habitude
         const ouvre = ouv && ouv.debut[r] >= 0 ? Math.max(OUVERTURE, ouv.debut[r]) : OUVERTURE;
         let cl = heureFermeture(l, ST, ouv ? ouv.fin[r] : -1, mode);
         if (vent && vent.exposees[r]) cl = Math.min(cl, vent.des);
-        let w = l.t === 'Tapis' ? 0 : l.t === 'Téléski' ? Math.min(wait, 120) : wait;
+        let w = attenteRemontee(l, wait);
         if (clock < ouvre) w += (ouvre - clock) * 60;
         if (clock + w / 60 > cl) continue;
         c = L / l.v + w + (ouv && ouv.incertaine[r] ? PENALITE_INCERTAINE : 0);
@@ -244,7 +248,17 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
         c = (nx - clock) * 60 + 600;
       } else if (t === 7 && ski) continue;
       else c = L / 1.2;
-      const nd = d + poids(gout, t, c, clock, t ? undefined : PI[r].sun, t ? undefined : PI[r].c),
+      const nd =
+          d +
+          poids(
+            gout,
+            t,
+            c,
+            clock,
+            t ? undefined : PI[r].sun,
+            t ? undefined : PI[r].c,
+            gout === 'plats' && estPlat(G, j)
+          ),
         v = G.to[j];
       if (nd < dist[v]) {
         temps[v] = temps[u] + c;

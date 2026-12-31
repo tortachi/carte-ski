@@ -196,7 +196,11 @@ export function remplirEtat(D) {
   // rythme choisi, ou mesuré d'après les traces GPS (js/gps/rythme.js)
   REGLAGES.paceMesure = !!REGLAGES.paceMesure && REGLAGES.pace >= RYTHME_MIN && REGLAGES.pace <= RYTHME_MAX;
   if (!REGLAGES.paceMesure) REGLAGES.pace = choisir(+REGLAGES.pace, [0.65, 1, 1.4], 1);
-  REGLAGES.gout = choisir(REGLAGES.gout, ['rapide', 'descente', 'remontees', 'soleil', 'noires', 'douces'], 'rapide');
+  REGLAGES.gout = choisir(
+    REGLAGES.gout,
+    ['rapide', 'descente', 'remontees', 'soleil', 'noires', 'douces', 'plats', 'peuski'],
+    'rapide'
+  );
   REGLAGES.wait = choisir(+REGLAGES.wait, [1, 3, 6, 10], 6);
   REGLAGES.lvl = choisir(+REGLAGES.lvl, [1, 2, 3], 2);
   REGLAGES.mode = choisir(REGLAGES.mode, ['ski', 'fond', 'pieton'], 'ski');

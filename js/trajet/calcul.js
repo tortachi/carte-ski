@@ -9,6 +9,7 @@ import { jourDe, minutesMaintenant } from '../base/temps.js';
 import { segmentPrincipal } from '../carte/geometrie.js';
 import { DERNIERE_POSITION, MA_POSITION, parId, PISTES, REGLAGES, REMONTEES, trouverElement } from '../etat.js';
 import { detourParRemontee } from '../logique/detour.js';
+import { margesRemontees } from '../logique/marges.js';
 import { plusCourtChemin, retourPossible, TRAIN_VIOLET } from '../logique/itineraire.js';
 import { horairesNavettes } from './horaires.js';
 import { masqueDemain, masqueOuvertures, scenarioVent, signatureOuvertures } from '../ouvertures/etat-ouvertures.js';
@@ -83,6 +84,8 @@ const donnees = demain => ({
   reglages: REGLAGES,
   ouv: demain ? masqueDemain() : masqueOuvertures()
 });
+/** @type {(G: Reseau, R: Trajet, demain?: boolean) => import('../logique/marges.js').Marge[]} */
+export const margesTrajet = (G, R, demain) => margesRemontees(G, R, donnees(demain));
 // Le soir, un départ plus tôt que l'heure actuelle est pour le lendemain matin
 /** @type {(dep: number) => boolean} */
 export const departDemain = dep => dep < minutesMaintenant() - 15 && minutesMaintenant() > DEPART_MAX;

@@ -26,6 +26,8 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Ma journée ; préférence, pistes évitées       | `js/trajet/journee.js`, `journee-calcul.js`, `journee-carte.js`, `journee-donnees.js`, `preferences.js`                      |
 | Carte « Prochaine étape »                    | `js/trajet/prochaine-etape.js`                                      |
 | Rythme mesuré d'après les traces             | `js/gps/rythme.js`, `js/logique/rythme.js`                        |
+| Marges, plan B d'un trajet ; files d'attente  | `js/trajet/plan-b.js`, `js/logique/marges.js` ; `js/gps/attentes.js`, `js/logique/affluence.js` |
+| Batterie faible ; quel forfait               | `js/gps/batterie.js` ; `js/ski/forfait.js`                        |
 | Guidage ; repris après une fermeture         | `js/gps/guidage.js`, `js/gps/reprise-guidage.js`                  |
 | Guidage à la voix                            | `js/gps/voix.js`                                                  |
 | « Revoir la journée » (trace rejouée)        | `js/gps/revoir.js`, `js/logique/revoir.js`                        |

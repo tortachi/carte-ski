@@ -14,7 +14,7 @@ import {
   html,
   squelette
 } from '../base/outils.js';
-import { minutesMaintenant } from '../base/temps.js';
+import { dateStation, minutesMaintenant } from '../base/temps.js';
 import { ouvrirItineraire } from '../ecrans/itineraire.js';
 import { afficherEcran, quandEcran } from '../ecrans/navigation.js';
 import {
@@ -27,8 +27,10 @@ import {
   REGLAGES,
   trouverElement
 } from '../etat.js';
+import { autourDeMidi, pleinMidi } from '../logique/affluence.js';
+import { etatHoraires } from '../logique/horaires.js';
 import { marcheVillage, mieuxAPied, noeudsAPied } from '../logique/marche.js';
-import { auVillage, durees, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
+import { auVillage, durees, niveauRetour, reseauAbsent, reseauOuNul } from '../trajet/calcul.js';
 import { encoreEnHautHTML } from '../trajet/encore-en-haut.js';
 import { changerDepart, choisirLieuDepuis } from '../trajet/lieux.js';
 import { minutesSoir, optionsSoir, remonteesFermees } from '../trajet/horaires.js';
@@ -60,6 +62,31 @@ function dureesVers(G, src, now, ferme) {
     return { t: now < OUVERTURE && now + t / 60 > OUVERTURE ? Infinity : t, pied: false };
   };
 }
+/** Ouvert à l'heure où l'on arrivera ; null : horaires inconnus. @type {(o: import('../etat.js').Element, t: number) => { ouvert: boolean, ferme?: string } | null} */
+const aLArrivee = (o, t) => (o.op ? etatHoraires(o.op, new Date(dateStation().getTime() + t * 1000)) : null);
+/** @type {(G: Reseau, p: any, t: number) => string} */
+function detailResto(G, p, t) {
+  const e = aLArrivee(p, t),
+    niveau = p.vil ? 1 : Math.min(...noeudsAPied(G, p, {}).map(n => niveauRetour(G, n)), 4);
+  return [
+    e ? (e.ouvert ? `ouvert à votre arrivée, jusqu’à ${e.ferme}` : 'fermé à votre arrivée') : 'horaires non renseignés',
+    niveau > REGLAGES.lvl && 'retour au-dessus de votre niveau'
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+/** @type {(arrivee: number) => any} */
+const conseilMidi = arrivee =>
+  !autourDeMidi(arrivee)
+    ? ''
+    : pleinMidi(arrivee)
+      ? html`<div class="ouvt">
+          Vous arriveriez en pleine heure de pointe (midi à 13 h 45, en général). Plus calme vers 14 h : les pistes,
+          elles, se vident pendant ce temps.
+        </div>`
+      : html`<div class="ouvt">
+          ${arrivee < 720 ? 'Bonne heure pour manger : avant la foule de midi.' : 'Bonne heure pour manger : la foule est passée. Vérifiez que la cuisine sert encore.'}
+        </div>`;
 export async function afficherPlusProches() {
   const o = $('#nearOut');
   document
@@ -88,12 +115,15 @@ export async function afficherPlusProches() {
     duree = dureesVers(G, src, now, ferme);
   if (categorieProche !== cat0) return;
   const test = CATEGORIES_PROCHES.find(c => c[0] === categorieProche)[2];
+  const manger = categorieProche === 'manger',
+    fermeA = (/** @type {{ p: any, t: number }} */ r) => Number(manger && aLArrivee(r.p, r.t)?.ouvert === false);
   const L = POINTS.filter(test)
     .map(p => {
       return { p, ...duree(p), d: Math.hypot(p.x - from.x, p.y - from.y) * 10 };
     })
     .filter(r => isFinite(r.t))
-    .sort((a, b) => a.t - b.t)
+    // un restaurant fermé quand on y arrivera passe après les autres
+    .sort((a, b) => fermeA(a) - fermeA(b) || a.t - b.t)
     .slice(0, 5);
   const head = html`<p class="small">
     Depuis ${from.lab}${MA_POSITION ? '' : " (le GPS n'a pas encore trouvé votre position)"},
@@ -103,14 +133,14 @@ export async function afficherPlusProches() {
     o.innerHTML = html`${head}${ferme && MA_POSITION ? encoreEnHautHTML(G) : ''}${ferme ? brut('<div class="warn">Rien d’accessible à pied ou en navette à cette heure. Choisissez une autre catégorie.</div>') : brut("<div class=\"warn\">Rien d'accessible d'ici à votre niveau pour le moment. Augmentez le niveau dans Aujourd'hui › Aller à… › Options, ou choisissez une autre catégorie.</div>")}`;
     return;
   }
-  o.innerHTML = html`${head}${L.map(
+  o.innerHTML = html`${head}${manger ? conseilMidi(now + L[0].t / 60) : ''}${L.map(
     ({ p, t, d, pied }) =>
       html`<div class="item">
         <button type="button" class="nm" data-act="show" data-id="${p.id}">
           <b>${p.n}</b
           ><small
             >${t < 90 ? 'Vous y êtes' : '≈ ' + dureeTexte(t) + (pied ? ' à pied' : '')} · ${distanceTexte(d)} à vol
-            d'oiseau${p.vil ? ' · au village' : ''}</small
+            d'oiseau${p.vil ? ' · au village' : ''}${manger ? html`<br />${detailResto(G, p, t)}` : ''}</small
           ></button
         ><button class="btn ghost sm" data-tact="neargo" data-id="${p.id}">Y aller</button>
       </div>`
