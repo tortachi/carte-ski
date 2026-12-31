@@ -4,17 +4,16 @@ D'où vient chaque fichier de données, comment le refaire, et ce qui ne peut pa
 
 | Fichier      | Contenu                                                        | Source                            | Refaisable ?               |
 | ------------ | -------------------------------------------------------------- | --------------------------------- | -------------------------- |
-| `data.json`  | pistes, remontées, points d'intérêt et leurs valeurs calculées | OpenStreetMap, relief IGN         | non (sauf le champ `sun`)  |
-| `graph.json` | réseau du calcul de trajet                                     | OpenStreetMap, liaisons à la main | non                        |
-| `relief.png` | altitudes (grille 512 × 408)                                   | IGN                               | non                        |
+| `data.json`  | pistes, remontées, points d'intérêt et leurs valeurs calculées | OpenStreetMap, relief IGN         | en partie (voir plus bas)  |
+| `graph.json` | réseau du calcul de trajet                                     | OpenStreetMap, liaisons à la main | **oui** : `tools/donnees/` |
+| `relief.png` | altitudes (grille 512 × 408)                                   | IGN                               | **oui** : `tools/donnees/` |
 | `fond/`      | fonds de carte IGN, plan et photo                              | IGN (data.geopf.fr)               | non                        |
 | `sun/`       | calques d'ombre, 8 h à 18 h                                    | `relief.png` + position du soleil | **oui** : `npm run soleil` |
 
-« Non » veut dire : fabriqué une fois, hors du dépôt, par des scripts qui n'ont pas été gardés. Ces fichiers
-se corrigent à la main (ou par les corrections au démarrage décrites plus bas) ; les refaire entièrement
-demanderait de réécrire leur fabrication. Pour `graph.json`, on sait déjà que ce n'est pas un simple calcul à
-partir de `data.json` : il a 6 131 nœuds (deux fois plus que de points de pistes) et des passages à pied
-ajoutés à la main, jusqu'à 1,6 km.
+Les programmes d'origine n'ont pas été gardés ; `tools/donnees/` contient ceux qui ont été réécrits d'après les
+fichiers (voir [son mode d'emploi](../tools/donnees/README.md)). Le réseau et le relief se refont. `data.json`, corrigé et
+complété à la main, ne se refait qu'en partie : le champ `sun` par `npm run soleil`, le reste comme base de départ.
+Au quotidien, ces fichiers se corrigent toujours à la main (ou par les corrections au démarrage décrites plus bas).
 
 ## Chaque hiver (ou pour un nouveau séjour)
 
