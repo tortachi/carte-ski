@@ -29,6 +29,7 @@ import { afficherMeteo, chargerMeteo, METEO, telechargerMeteo } from './meteo/me
 import { decorerCarte } from './ouvertures/carte-ouvertures.js';
 import { telechargerAvalanche } from './meteo/avalanche.js';
 import { telechargerOuvertures } from './ouvertures/recuperation.js';
+import { reseauOuNul } from './trajet/calcul.js';
 import { preparerTrajet } from './trajet/lieux.js';
 import { dessinerTransports } from './trajet/lignes-carte.js';
 import { finSecours } from './secours.js';
@@ -72,7 +73,6 @@ export function demarrer(D) {
   dessiner();
   dessinerTransports();
   decorerCarte();
-  dessinerFond();
   afficherCalques();
   afficherListe();
   afficherSejour();
@@ -83,6 +83,7 @@ export function demarrer(D) {
   centrerSur(720, 790, carteSvg.clientWidth < 700 ? 2.3 : 1.3);
   preparerAujourdhui();
   ouvrirRaccourci();
+  dessinerFond(); // une fois l'écran choisi : si la carte est cachée, ses images attendent
   reprendreGuidage();
   annoncerNouveautes();
 }
@@ -94,7 +95,10 @@ function preparerReste() {
   }
 
   reprendreEnregistrement();
-  altitudes().catch(() => {});
+  // le relief (300 Ko) après le réseau des pistes : les trajets sont prêts plus tôt
+  reseauOuNul()
+    .then(altitudes)
+    .catch(() => {});
   afficherMeteo();
   if (EN_LIGNE_HTTPS && navigator.onLine && (!METEO || Date.now() - METEO.t > 3600e3)) telechargerMeteo();
   telechargerOuvertures();

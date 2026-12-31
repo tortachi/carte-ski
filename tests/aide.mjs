@@ -46,7 +46,8 @@ const MIME = {
 // rewrite(chemin, contenu) : permet à un test de servir une autre version d'un fichier (ex. sw.js)
 // Les chemins qui commencent par /sans-reponse/ ne reçoivent jamais de réponse (serveur qui ne répond plus) ;
 // sansReponse() dit combien de ces requêtes sont arrivées.
-export function serve({ rewrite } = {}) {
+// gardable : le navigateur peut réutiliser un fichier reçu pendant 10 minutes, comme avec GitHub Pages
+export function serve({ rewrite, gardable = false } = {}) {
   let muettes = 0;
   return new Promise(resolve => {
     const srv = createServer(async (q, r) => {
@@ -56,7 +57,10 @@ export function serve({ rewrite } = {}) {
       try {
         let body = await readFile(join(ROOT, p));
         if (rewrite) body = rewrite(p, body);
-        r.writeHead(200, { 'content-type': MIME[extname(p)] || 'application/octet-stream' });
+        r.writeHead(200, {
+          'content-type': MIME[extname(p)] || 'application/octet-stream',
+          ...(gardable && { 'cache-control': 'max-age=600' })
+        });
         r.end(body);
       } catch {
         r.writeHead(404);

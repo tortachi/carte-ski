@@ -61,10 +61,27 @@ async function lireEmpreintes(cache) {
   }
 }
 
+// Début du SHA-256 d'un contenu, écrit comme dans EMPREINTES
+async function empreinte(contenu) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', contenu));
+  return Array.from(h.slice(0, 5), o => o.toString(16).padStart(2, '0')).join('');
+}
+
+// Demande un fichier du site. D'abord ce que le navigateur vient de recevoir pour la page, sans réseau : à la première
+// visite, tout était téléchargé deux fois. À défaut, ou si ce contenu n'est pas celui attendu (ancienne copie), il est
+// demandé au serveur (cache:'reload'). « conforme » : le contenu rendu a bien l'empreinte attendue.
+async function telecharger(u, delai) {
+  const estConforme = async r => (await empreinte(await r.clone().arrayBuffer())) === EMPREINTES[u];
+  const garde = await fetch(u, { cache: 'only-if-cached', mode: 'same-origin' }).catch(() => null);
+  if (garde?.ok && (await estConforme(garde))) return { res: garde, conforme: true };
+  const res = await fetch(u, { cache: 'reload', signal: AbortSignal.timeout(delai) });
+  if (!res.ok) throw new Error(u);
+  return { res, conforme: await estConforme(res) };
+}
+
 // Télécharge un fond entier dans le cache, dans la limite de DELAI_FOND ; une réponse en erreur lève une exception
 async function telechargerFond(cache, u) {
-  const res = await fetch(u, { cache: 'reload', signal: AbortSignal.timeout(DELAI_FOND) });
-  if (!res.ok) throw new Error(u);
+  const { res } = await telecharger(u, DELAI_FOND);
   await cache.put(u, res);
 }
 
@@ -89,12 +106,6 @@ async function completer() {
   }
 }
 
-// Début du SHA-256 d'un contenu, écrit comme dans EMPREINTES
-async function empreinte(contenu) {
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', contenu));
-  return Array.from(h.slice(0, 5), o => o.toString(16).padStart(2, '0')).join('');
-}
-
 // Range un fichier indispensable dans le cache : copie de l'ancien s'il n'a pas changé, sinon téléchargement
 async function rangerIndispensable(cache, u, avant, presents) {
   const attendue = EMPREINTES[u];
@@ -105,11 +116,8 @@ async function rangerIndispensable(cache, u, avant, presents) {
     presents[u] = attendue;
     return;
   }
-  // cache:'reload' : on veut les fichiers du serveur, pas une copie gardée par le navigateur
-  const res = await fetch(u, { cache: 'reload', signal: AbortSignal.timeout(DELAI_INDISPENSABLE) });
-  if (!res.ok) throw new Error(u);
-  const copie = res.clone();
-  if ((await empreinte(await copie.arrayBuffer())) !== attendue) throw new Error('contenu inattendu : ' + u);
+  const { res, conforme } = await telecharger(u, DELAI_INDISPENSABLE);
+  if (!conforme) throw new Error('contenu inattendu : ' + u);
   await cache.put(u, res);
   presents[u] = attendue;
 }

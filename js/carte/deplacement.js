@@ -16,8 +16,18 @@ export let zoom = 1,
   rotation = 0, // degrés, sens horaire à l'écran ; 0 = nord en haut
   imageDemandee = 0,
   minuterieDeplacement = 0;
-export const unite = () =>
-  Math.max(CARTE_LARGEUR / (carteSvg.clientWidth || 1), CARTE_HAUTEUR / (carteSvg.clientHeight || 1));
+// Taille et place de la carte à l'écran, gardées le temps d'un geste (null sinon) : les relire à chaque mouvement
+// obligeait le navigateur à refaire la mise en page de la carte plusieurs fois par image, et le zoom saccadait.
+/** @type {{ l: number, h: number, inverse: DOMMatrix } | null} */
+let mesures = null;
+const mesurer = () => ({
+  l: carteSvg.clientWidth,
+  h: carteSvg.clientHeight,
+  inverse: carteSvg.getScreenCTM().inverse()
+});
+const largeur = () => (mesures ? mesures.l : carteSvg.clientWidth),
+  hauteur = () => (mesures ? mesures.h : carteSvg.clientHeight);
+export const unite = () => Math.max(CARTE_LARGEUR / (largeur() || 1), CARTE_HAUTEUR / (hauteur() || 1));
 // vecteur tourné de la rotation de la carte (inverse = true : dans le sens inverse, de l'écran vers la carte)
 /** @type {(x: number, y: number, inverse: boolean) => [number, number]} */
 const tourner = (x, y, inverse) => {
@@ -97,7 +107,7 @@ export const versSvg = (cx, cy) => {
   const pt = carteSvg.createSVGPoint();
   pt.x = cx;
   pt.y = cy;
-  return pt.matrixTransform(carteSvg.getScreenCTM().inverse());
+  return pt.matrixTransform(mesures ? mesures.inverse : carteSvg.getScreenCTM().inverse());
 };
 // point de la vue (coordonnées SVG, comme versSvg) → point de la carte (coordonnées des données)
 /** @type {(sx: number, sy: number) => { x: number, y: number }} */
@@ -118,8 +128,8 @@ export const deplacerEcran = (dx, dy) => {
 function depassement() {
   const [x0, y0] = projeter(CADRE_GEO[0], CADRE_GEO[3]),
     [x1, y1] = projeter(CADRE_GEO[1], CADRE_GEO[2]),
-    l = (carteSvg.clientWidth * unite()) / 2,
-    h = (carteSvg.clientHeight * unite()) / 2,
+    l = (largeur() * unite()) / 2,
+    h = (hauteur() * unite()) / 2,
     a = (rotation * Math.PI) / 180,
     c = Math.abs(Math.cos(a)),
     s = Math.abs(Math.sin(a));
@@ -205,6 +215,8 @@ export let pincement = null;
 /** @type {(a: Point, b: Point) => number} */
 const angleDoigts = (a, b) => (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
 carteSvg.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
+  finirMouvement();
+  mesures = mesurer();
   doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (doigts.size === 1) {
     debutGeste = { x: e.clientX, y: e.clientY, tx: decalX, ty: decalY };
@@ -224,6 +236,17 @@ carteSvg.addEventListener('pointerdown', (/** @type {PointerEvent} */ e) => {
 window.addEventListener('pointermove', e => {
   if (!doigts.has(e.pointerId)) return;
   doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (doigts.size === 1 && debutGeste)
+    deplacementGeste = Math.max(deplacementGeste, Math.hypot(e.clientX - debutGeste.x, e.clientY - debutGeste.y));
+  mouvementDemande ||= requestAnimationFrame(finirMouvement);
+});
+// Le téléphone envoie plusieurs mouvements par image affichée : la carte n'est déplacée qu'une fois par image, et une
+// dernière fois quand un doigt se pose ou se lève.
+let mouvementDemande = 0;
+function finirMouvement() {
+  if (!mouvementDemande) return;
+  cancelAnimationFrame(mouvementDemande);
+  mouvementDemande = 0;
   if (doigts.size === 2 && pincement) {
     const [a, b] = [...doigts.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -238,11 +261,11 @@ window.addEventListener('pointermove', e => {
     deplacementGeste = 99;
     carteBougee = Date.now();
   } else if (doigts.size === 1 && debutGeste) {
-    deplacementGeste = Math.max(deplacementGeste, Math.hypot(e.clientX - debutGeste.x, e.clientY - debutGeste.y));
     if (deplacementGeste > 6) {
       carteBougee = Date.now();
-      const p0 = versSvg(debutGeste.x, debutGeste.y),
-        p1 = versSvg(e.clientX, e.clientY),
+      const [doigt] = doigts.values(),
+        p0 = versSvg(debutGeste.x, debutGeste.y),
+        p1 = versSvg(doigt.x, doigt.y),
         [ux, uy] = tourner(p1.x - p0.x, p1.y - p0.y, true),
         avant = depassement();
       decalX = debutGeste.tx + ux;
@@ -251,11 +274,13 @@ window.addEventListener('pointermove', e => {
       appliquerVue();
     }
   }
-});
+}
 /** @type {(e: PointerEvent) => void} */
 const relacher = e => {
   if (!doigts.has(e.pointerId)) return;
+  finirMouvement();
   doigts.delete(e.pointerId);
+  if (!doigts.size) mesures = null;
   if (doigts.size < 2) pincement = null;
   if (doigts.size === 0) {
     if (deplacementGeste <= 6 && debutGeste) signaler('carte-touchee', e, cibleAppui);
@@ -268,7 +293,9 @@ const relacher = e => {
 };
 window.addEventListener('pointerup', relacher);
 window.addEventListener('pointercancel', e => {
+  finirMouvement();
   doigts.delete(e.pointerId);
+  if (!doigts.size) mesures = null;
   debutGeste = null;
   pincement = null;
 });
@@ -313,6 +340,7 @@ carteSvg.addEventListener('keydown', (/** @type {KeyboardEvent} */ e) => {
 // différé à la frame suivante : appliquerVue modifie le SVG observé (issue #77)
 new ResizeObserver(() =>
   requestAnimationFrame(() => {
+    if (mesures) mesures = mesurer(); // taille changée pendant un geste
     if (CARTE_X !== undefined) appliquerVue();
   })
 ).observe(carteSvg);

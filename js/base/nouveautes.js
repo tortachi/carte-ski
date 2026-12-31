@@ -20,6 +20,7 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-31',
     points: [
+      'Première ouverture : les trajets sont prêts bien plus tôt, et zoomer à deux doigts est plus fluide.',
       'Trajet : plan B pour chaque remontée qui fermerait, et minutes de marge avant la fermeture des liaisons.',
       'Trajet : choix « Sans longs plats » et « Le moins de ski possible » (redescendre en télécabine).',
       'Le plus proche › Manger : ouvert à votre arrivée ou non, retour à votre niveau, et heures calmes.',
