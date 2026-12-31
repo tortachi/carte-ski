@@ -63,6 +63,12 @@ export const PAGES = [
     'Dans Séjour',
     'descentes remontées temps détail revoir film rejouer traces gps statistiques défis souvenirs'
   ],
+  [
+    'sPense',
+    'Pense-bête',
+    'Fiche médicale, forfait, voiture, réservations, dépenses',
+    'assurance allergie santé casier parking garée budget argent payer partage comptes remboursement restaurant réserver départ clés'
+  ],
   ['sBk', 'Mes données', 'Sauvegarde, dans Séjour', 'sauvegarde exporter importer effacer'],
   ['sSim', 'Mode essai', 'Essayer l’appli avant le départ, dans Séjour', 'simulation test démonstration'],
   ['sNouv', 'Nouveautés', 'Dans Séjour', 'version']

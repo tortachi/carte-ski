@@ -25,6 +25,7 @@ import { centrerSur } from '../carte/deplacement.js';
 import { centreDe } from '../carte/geometrie.js';
 import { fermerFiche, ouvrirFiche } from '../carte/panneau.js';
 import { deprojeter } from '../carte/relief.js';
+import { montrerQr } from '../donnees/qr-fenetre.js';
 import { ouvrirItineraire } from '../ecrans/itineraire.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 import { changerRENDEZ_VOUS_RECU, MA_POSITION, REGLAGES, trouverElement } from '../etat.js';
@@ -134,7 +135,10 @@ export function demanderRendezVous() {
     `Vous avez déjà rendez-vous ${nomDuJour(RENDEZ_VOUS.d)} à ${RENDEZ_VOUS.t} : ${RENDEZ_VOUS.n}. Le lien reçu propose ${nomDuJour(rendezVousRecu.d)} à ${rendezVousRecu.t} : ${rendezVousRecu.n}.`;
   $('#dlgRdvIn').classList.add('on');
 }
+/** Heure d'arrivée si l'on part maintenant, quand on sera en retard (minutes). @type {number | null} */
+let arriveePrevue = null;
 export async function calculerRendezVous() {
+  arriveePrevue = null;
   const o = $('#tdRdv');
   if (!o || !rendezVousAVenir() || RENDEZ_VOUS.d !== aujourdhui()) return;
   const T = enMinutes(RENDEZ_VOUS.t);
@@ -170,6 +174,7 @@ export async function calculerRendezVous() {
   const now = minutesMaintenant();
   if (!ok(now)) {
     const R = trajet(now);
+    arriveePrevue = R ? now + R.t / 60 : null;
     o.innerHTML = html`<div class="warn">
       ${R ? html`En partant maintenant, arrivée vers ${heureTexte(now + R.t / 60)} : prévenez l'autre.` : now > fermeture ? 'Pas de navette ni de train connu pour y être ce soir : demandez un taxi à votre hébergement ou à l’office de tourisme.' : 'Pas de trajet à votre niveau depuis votre position.'}
     </div>`;
@@ -203,7 +208,9 @@ export function carteRendezVous() {
     <div class="row mt8">
       <button class="btn acc" data-tact="rdvgo">Itinéraire</button
       ><button class="btn ghost" data-tact="rdvmap">Sur la carte</button
-      ><button class="btn ghost" data-tact="rdvsh">Renvoyer</button>${boutonLocaliser()}
+      ><button class="btn ghost" data-tact="rdvsh">Renvoyer</button
+      ><button class="btn ghost" data-tact="rdvqr">QR code</button
+      >${today ? html`<button class="btn ghost" data-tact="rdvlate">Je suis en retard</button>` : ''}${boutonLocaliser()}
     </div>
     <button class="rdvx" data-tact="rdvdel" aria-label="Supprimer le rendez-vous">✕</button>
   </div>`;
@@ -212,7 +219,16 @@ export function carteRendezVous() {
 export function actionRendezVous(a) {
   if (!RENDEZ_VOUS) return;
   if (a === 'rdvsh') partagerRendezVous(RENDEZ_VOUS);
-  else if (a === 'rdvdel') {
+  else if (a === 'rdvqr') montrerQr(`Rendez-vous : ${RENDEZ_VOUS.n}, ${RENDEZ_VOUS.t}`, lienRendezVous(RENDEZ_VOUS));
+  else if (a === 'rdvlate') {
+    const m = arriveePrevue !== null && arriveePrevue > enMinutes(RENDEZ_VOUS.t) ? arriveePrevue : null;
+    partager(
+      {
+        text: `Je serai en retard au rendez-vous de ${RENDEZ_VOUS.t.replace(':', 'h')} (${RENDEZ_VOUS.n}). ${m === null ? 'Je vous redis dès que je sais.' : `J'arrive vers ${heureTexte(m).replace(':', 'h')}.`}`
+      },
+      'Message copié'
+    );
+  } else if (a === 'rdvdel') {
     RENDEZ_VOUS = null;
     ecrire('tvi3.rdv', null);
     signaler('aujourdhui');

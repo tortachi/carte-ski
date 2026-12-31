@@ -97,3 +97,13 @@ input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;displa
 .jtr small{display:block;color:var(--mute);font-size:14px}.jtr small.jtard{color:var(--ink);font-weight:600}
 #nouvListe ul{padding-left:18px}
 .temps-jour{list-style:none;margin:0;padding:0}.temps-jour li{display:flex;justify-content:space-between;gap:12px;padding:4px 0}
+/* Avis, pense-bête, carnet comparé, QR code, signal de détresse */
+.etoiles{display:flex;gap:4px}.etoiles button{width:44px;height:44px;border:0;background:none;color:var(--ink);font-size:26px;line-height:1}
+#penseOut input,#penseOut select,#sosBalise,[data-mot],#avisPiste textarea{width:100%;min-height:46px;border-radius:var(--radius-control);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 10px}#avisPiste textarea{padding:10px}
+#penseOut .row input{flex:1;width:auto;min-width:0}
+.ligne-dep{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.ligne-dep span{flex:1;min-width:0}.ligne-dep button{min-width:44px;min-height:44px}
+.garde{display:inline-flex;max-width:100%}.garde button{min-height:44px;min-width:44px}
+.defile{overflow-x:auto}.tab{border-collapse:collapse;width:100%;font-size:14px}.tab th,.tab td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.tab th:first-child{text-align:left}
+.qr{display:block;width:100%;max-width:320px;margin:0 auto}
+.dlg.signal{z-index:60;background:#000}.dlg.signal>div{background:none;text-align:center;color:#fff}.dlg.signal p{font-size:56px;font-weight:700;margin:0 0 40px}.dlg.signal.blanc{background:#fff}.dlg.signal.blanc>div{color:#000}
+#map .trk.vt0{stroke:#1f8a4c}#map .trk.vt1{stroke:#1565c0}#map .trk.vt2{stroke:#e07b00}#map .trk.vt3{stroke:#c62828}

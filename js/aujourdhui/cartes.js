@@ -16,6 +16,7 @@ import {
   POINTS_METEO,
   valeurMeteo
 } from '../meteo/meteo.js';
+import { confortHTML } from '../meteo/confort.js';
 import { ligneFraicheur, meteoCouvre, meteoTropVieille } from '../resume/fraicheur.js';
 import { meteoDemainHTML } from './demain.js';
 /*
@@ -141,7 +142,7 @@ export function carteMeteoJour(fold) {
     html`${rows}${al}${html`<details class="more" id="wxHoursD">
       <summary>Heure par heure à Bellevarde</summary>
       ${meteoHeuresHTML()}
-    </details>`}${
+    </details>`}${confortHTML(m)}${
       tom
         ? html`<h4 class="sub">Demain · ${tomDay}</h4>
             ${tom}`

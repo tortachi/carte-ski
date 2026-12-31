@@ -1,10 +1,10 @@
 // @ts-check
 /*
- * Préférences de trajet : au lieu du plus rapide, plus de ski, moins de remontées, ou les pistes au soleil. Chaque
- * partie du trajet compte alors plus ou moins que sa durée réelle ; l'heure d'arrivée, elle, reste la vraie.
+ * Préférences de trajet : au lieu du plus rapide, plus de ski, moins de remontées, les pistes au soleil, les
+ * noires ou les pistes faciles. Chaque partie du trajet compte alors plus ou moins que sa durée réelle ; l'heure d'arrivée, elle, reste la vraie.
  * Pistes et remontées évitées : jamais prises. Pur calcul, testé dans tests/logique.test.mjs.
  */
-/** @typedef {'rapide' | 'descente' | 'remontees' | 'soleil'} Gout */
+/** @typedef {'rapide' | 'descente' | 'remontees' | 'soleil' | 'noires' | 'douces'} Gout */
 /** Indices des pistes et des remontées à ne pas prendre. @typedef {{ pistes: Set<number>, remontees: Set<number> }} Evites */
 
 // Montée supplémentaire « comptée » pour chaque remontée quand on veut en prendre moins (secondes)
@@ -23,11 +23,14 @@ export function soleilPiste(sun, minutes) {
  * @param {number} c
  * @param {number} minutes heure de passage
  * @param {string} [sun] ensoleillement de la piste
+ * @param {string} [couleur] couleur de la piste
  */
-export function poids(gout, type, c, minutes, sun) {
+export function poids(gout, type, c, minutes, sun, couleur) {
   if (!gout || gout === 'rapide') return c;
   const piste = type === 0;
   if (gout === 'descente') return piste ? c * 0.25 : type === 1 ? c : c * 2.5;
   if (gout === 'remontees') return [1, 3].includes(type) ? c + CHARGE_REMONTEE : [4, 6].includes(type) ? c * 2 : c;
+  if (gout === 'noires') return piste ? c * (couleur === 'n' ? 0.2 : 1.3) : type === 1 ? c : c * 2;
+  if (gout === 'douces') return piste ? c * ({ v: 0.6, b: 1, r: 4 }[couleur || ''] ?? 8) : c;
   return piste ? c * (3 - 2.75 * soleilPiste(sun, minutes)) : type === 1 ? c : c * 2.5;
 }

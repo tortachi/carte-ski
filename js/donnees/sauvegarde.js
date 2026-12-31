@@ -208,7 +208,7 @@ export async function appliquerSauvegarde(mode) {
         b = J(v, null);
       if (k2 === 'tvi3.done' || k2 === 'tvi3.fav' || k2 === 'tvi3.evite')
         ok = put(k2, [...new Set([...tableau(a), ...tableau(b)])]) && ok;
-      else if (k2 === 'tvi3.doneAt' || k2 === 'tvi3.notesRestos') {
+      else if (['tvi3.doneAt', 'tvi3.notesRestos', 'tvi3.notesPistes', 'tvi3.mots'].includes(k2)) {
         const m = { ...objet(b), ...objet(a) };
         ok = put(k2, m) && ok;
       } else if (k2 === 'tvi3.pois') {

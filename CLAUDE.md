@@ -35,6 +35,9 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Chercher, Séjour, SOS, navigation            | `js/ecrans/` (mots cherchés : `mots-cles.js`)                      |
 | Fiche, calques, déplacement de la carte      | `js/carte/`                                                       |
 | Remontées fermées, vent                      | `js/ouvertures/`, `js/logique/ouvertures.js`, `tools/etat/`       |
+| Pense-bête, dépenses ; signal SOS            | `js/ecrans/pense-bete.js`, `js/logique/depenses.js` ; `js/ecrans/signal.js` |
+| Boucle proposée ; trajets gardés             | `js/trajet/boucle.js` ; `js/trajet/trajets-gardes.js`             |
+| Avis sur une piste ; carnet comparé          | `js/donnees/notes-pistes.js` ; `js/ecrans/carnet-plus.js`         |
 | Styles                                       | un fichier par partie dans `css/` (voir ci-dessous)               |
 | Tests dans le navigateur                     | `tests/appli*.test.mjs` (un par thème), `tests/parcours.test.mjs` |
 | Hors ligne, mise à jour                      | `tools/sw-body.js` (modèle de `sw.js`), `js/appli/mise-a-jour.js` |

@@ -12,7 +12,7 @@ import { lireTrace } from './trace-stockage.js';
 const connus = new Map();
 
 /** null : trace trop courte, ou relief pas encore chargé. @type {(d: string) => import('../logique/bilan-journee.js').BilanJournee | null} */
-function bilanDe(d) {
+export function bilanDe(d) {
   const points = lireTrace(d);
   if (!ALTITUDES || points.length < 10) return null;
   const connu = connus.get(d);

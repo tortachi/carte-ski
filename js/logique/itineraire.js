@@ -244,7 +244,7 @@ export function plusCourtChemin(G, { pistes: PI, remontees: LI, reglages: ST, ou
         c = (nx - clock) * 60 + 600;
       } else if (t === 7 && ski) continue;
       else c = L / 1.2;
-      const nd = d + poids(gout, t, c, clock, t ? undefined : PI[r].sun),
+      const nd = d + poids(gout, t, c, clock, t ? undefined : PI[r].sun, t ? undefined : PI[r].c),
         v = G.to[j];
       if (nd < dist[v]) {
         temps[v] = temps[u] + c;

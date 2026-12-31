@@ -22,6 +22,10 @@ const degresMinutes = (v, p, n) => {
     s = ((a - d) * 60 - m) * 60;
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″ ${v >= 0 ? p : n}`;
 };
+/** Numéro de balise lu par le skieur : il part dans le SMS. @type {() => string} */
+const balise = () => $('#sosBalise').value.trim().slice(0, 12);
+/** Remet le SMS à jour (balise saisie). @type {(() => void) | null} */
+let refaireSms = null;
 let positionPerdue = true, // ce que montre l'écran : dernière position connue (ou aucune), ou position actuelle
   ancienneAffichee = false; // l'âge de la position est écrit à l'écran et dans le SMS
 /** @typedef {import('../etat.js').Position} Position */
@@ -60,7 +64,7 @@ export async function afficherSos() {
     perdue = !MA_POSITION;
   positionPerdue = perdue;
   positionAffichee = pos;
-  ecrireAge = null;
+  ecrireAge = refaireSms = null;
   if (!pos && GPS_REFUSE) {
     o.innerHTML = html`<p>
         La localisation est refusée pour ce site. Donnez aux secours le nom de la piste et le numéro de la balise la
@@ -122,7 +126,7 @@ export async function afficherSos() {
       ? `${np.p.n || 'piste ' + NOM_COULEUR[np.p.c].toLowerCase() + ' sans nom'} (${NOM_COULEUR[np.p.c].toLowerCase()}) à ${Math.round(np.d)} m`
       : 'hors piste';
   const msg = () =>
-    `URGENCE${horsDomaine ? '' : ' ski'}. ${old ? releve() : 'Position'} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision})${z === null ? '' : `, altitude ≈ ${z} m`}. ${horsDomaine ? '' : `Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + distanceTexte(nl.d) : ''}. Domaine Tignes – Val d'Isère. `}https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
+    `URGENCE${horsDomaine ? '' : ' ski'}. ${old ? releve() : 'Position'} : ${la.toFixed(5)}, ${lo.toFixed(5)} (${precision})${z === null ? '' : `, altitude ≈ ${z} m`}. ${horsDomaine ? '' : `Près de : ${pz}${nl.l ? ', remontée ' + nl.l.n + ' à ' + distanceTexte(nl.d) : ''}. Domaine Tignes – Val d'Isère. `}${balise() ? `Balise de piste n° ${balise()}. ` : ''}https://maps.apple.com/?ll=${la.toFixed(5)},${lo.toFixed(5)}`;
   const lienSms = () =>
     `sms:${EST_IOS || /Macintosh/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(msg())}`;
   o.innerHTML = html`${old ? html`<div class="warn"><b id="sosAge">${releve()}</b> : le GPS ne capte plus. Vous avez bougé depuis ? Dites-le aux secours. Mettez-vous à découvert si possible, puis touchez Actualiser.</div>` : ''}
@@ -143,6 +147,7 @@ export async function afficherSos() {
     <p class="small">Cette appli ne remplace ni les secours ni les consignes des pisteurs.</p>
     ${horsDomaine ? '' : html`<p class="small">Regardez aussi le numéro sur la balise de piste la plus proche : c'est ce que les secours demandent en premier.</p>`}`;
   ancienneAffichee = old;
+  refaireSms = () => $('#sosSms').setAttribute('href', lienSms());
   ecrireAge = () => {
     if (!old) return;
     const t = releve();
@@ -154,6 +159,7 @@ export async function afficherSos() {
   $('#sosRef').onclick = afficherSos;
 }
 quandEcran('vSos', afficherSos);
+export const numeroBaliseChange = () => refaireSms?.();
 // L'âge de la position avance tant que l'écran reste ouvert : avant, le SMS disait encore « il y a moins d'une minute »
 // longtemps après la perte du GPS.
 function suivreAge() {

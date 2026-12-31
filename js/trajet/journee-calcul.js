@@ -33,7 +33,7 @@ function descendrePiste(G, id, src, dst, dep) {
   return dijkstra(G, src, dst, dep, 3, { noBus: true, evites });
 }
 /** Trajet d'un lieu au suivant ; opt.gout remplace la préférence choisie. @type {(G: Reseau, de: string, a: string, dep: number, opt: import('./calcul.js').OptionsTrajet) => Trajet | null} */
-function trajetEtape(G, de, a, dep, opt) {
+export function trajetEtape(G, de, a, dep, opt) {
   const src = noeudsDuLieu(G, de, true),
     dst = noeudsDuLieu(G, a);
   if (!src.length || !dst.length) return null;

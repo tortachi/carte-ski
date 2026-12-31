@@ -295,15 +295,21 @@ export async function garderEcranAllume() {
   }
 }
 export function liberEcran() {
-  if (ENREGISTREMENT || GUIDAGE) return; // l'autre en a encore besoin
+  if (ENREGISTREMENT || GUIDAGE || signalSos) return; // l'autre en a encore besoin
   try {
     verrouEcran && verrouEcran.release();
   } catch (e) {}
   verrouEcran = null;
 }
+let signalSos = false; // signal de détresse en cours (ecrans/signal.js)
+/** @type {(oui: boolean) => void} */
+export function avecEcranAllume(oui) {
+  signalSos = oui;
+  oui ? garderEcranAllume() : liberEcran();
+}
 // un seul écouteur pour toute la vie de l'appli (avant, chaque « Démarrer » en ajoutait un de plus)
 document.addEventListener('visibilitychange', () => {
-  if ((ENREGISTREMENT || GUIDAGE) && document.visibilityState === 'visible') garderEcranAllume();
+  if ((ENREGISTREMENT || GUIDAGE || signalSos) && document.visibilityState === 'visible') garderEcranAllume();
 });
 /* Dernière position gardée pour le SOS si la page est rechargée (mise à jour, ou iOS qui la ferme pendant l'appel au
  * 112). Dans sessionStorage : elle disparaît avec l'onglet, et n'est ni dans les sauvegardes ni envoyée. */

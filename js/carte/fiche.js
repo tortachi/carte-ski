@@ -24,7 +24,8 @@ import { ecouter, signaler } from '../base/evenements.js';
 import { $, avertir, cle, distanceTexte, enMinutes, heureTexte, html } from '../base/outils.js';
 import { NOM_SECTEUR, NOM_SERVICE } from '../base/plan-officiel.js';
 import { ecrire } from '../base/stockage.js';
-import { blocNoteResto } from '../donnees/notes-restos.js';
+import { blocAvisPiste } from '../donnees/notes-pistes.js';
+import { plusPiste, plusResto } from './fiche-plus.js';
 import { etatHoraires, horaireTexte } from '../logique/horaires.js';
 import { aujourdhui, dateStation, minutesMaintenant } from '../base/temps.js';
 import { afficherCarnet } from '../ecrans/carnet.js';
@@ -68,8 +69,8 @@ function boutonFavori(id) {
 }
 // Même disposition pour toutes les fiches : « Y aller », puis les 2 actions propres à l'élément,
 // le reste (favori d'une piste, partir d'ici, envoyer) sous « Plus… »
-/** @type {(id: string, main: string[]) => string} */
-function boutonsFiche(id, main) {
+/** @type {(id: string, main: string[], suite?: string) => string} */
+function boutonsFiche(id, main, suite = '') {
   const vis = main.slice(0, 2),
     more = [
       ...main.slice(2),
@@ -82,6 +83,7 @@ function boutonsFiche(id, main) {
     <details class="plus">
       <summary class="btn ghost">Plus…</summary>
       <div class="row">${more}</div>
+      ${suite}
     </details>`;
 }
 /** « Éviter » : la piste ou la remontée ne sert plus dans les trajets. @type {(id: string) => string} */
@@ -156,7 +158,7 @@ function fichePiste(it, id) {
       De ${it.top} m à ${it.bot}
       m${it.g && TYPES_DAMAGE[it.g] && ' · ' + TYPES_DAMAGE[it.g]}${!it.n && " · nom absent d'OSM"}${it.s.length > 1 && ' · ' + it.s.length + ' tronçons'}
     </div>
-    ${profilSvg(it)}${note}${ligneNeige(it)}${boutonsFiche(id, acts)}`;
+    ${profilSvg(it)}${note}${ligneNeige(it)}${plusPiste(it)}${boutonsFiche(id, acts, it.n ? blocAvisPiste(id) : '')}`;
 }
 // Itinéraire piéton ou piste de ski de fond (js/base/chemins.js)
 /** @type {(it: import('../base/chemins.js').Chemin & Element, id: string) => string} */
@@ -266,7 +268,7 @@ function fichePoint(it, id) {
     ${it.t === 'dae' && html`<p class="note">Appelez d’abord le 112. Emplacement relevé dans OpenStreetMap ; d’autres défibrillateurs existent.</p>`}
     ${(it.t === 'com' || it.t === 'dab') && html`<p class="small">Position OpenStreetMap ; horaires à vérifier sur place.</p>`}
     ${it.t === 'park' && html`<p class="small">Position OpenStreetMap ; ouverture selon la neige, à vérifier sur place.</p>`}
-    ${it.t === 'resto' ? blocNoteResto(id) : ''}
+    ${it.t === 'resto' ? plusResto(it, id) : ''}
     ${boutonsFiche(id, [it.own ? html`<button class="btn ghost" data-act="del" data-id="${id}">Supprimer</button>` : boutonFavori(id)])}`;
 }
 /** @type {(id: string) => void} */
