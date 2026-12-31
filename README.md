@@ -52,5 +52,6 @@ npm test             # avant chaque envoi
 
 Détail dans `LICENSE` : code de l'appli MIT ; pistes © contributeurs OpenStreetMap (ODbL) ; fonds et relief ©
 IGN (Licence Ouverte) ; météo Open-Meteo (CC BY 4.0, gratuit en usage non commercial) ; risque d'avalanche
-Météo-France (Licence Ouverte 2.0) ; polices Barlow (OFL,
+Météo-France (Licence Ouverte 2.0) ; horaires des navettes de Tignes et de Val d'Isère, transport.data.gouv.fr
+(Licence Ouverte 2.0) ; polices Barlow (OFL,
 texte dans `css/fonts/OFL.txt`) ; three.js (MIT). Appli personnelle et non officielle.

@@ -53,7 +53,15 @@ Risque d'avalanche : Météo-France, Licence Ouverte Etalab 2.0 :
 https://www.etalab.gouv.fr/licence-ouverte-open-licence/
 
 ================================================================================
-5. Bibliothèques et polices fournies avec l'appli
+5. Horaires des navettes (js/base/horaires-navettes.js) : Licence Ouverte 2.0
+================================================================================
+
+« Navettes saisonnières Tignes » et « Navettes saisonnières Val d'Isère », publiées sur
+https://transport.data.gouv.fr/, fichiers lus le 29 décembre 2026. Licence Ouverte Etalab 2.0 :
+https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+
+================================================================================
+6. Bibliothèques et polices fournies avec l'appli
 ================================================================================
 
 - vendor/three.js (contrôles OrbitControls compris) : three.js, © 2010-2026 Three.js Authors,
