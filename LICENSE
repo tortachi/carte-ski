@@ -28,7 +28,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-2. Données des pistes (data.json, graph.json) : Open Database License (ODbL) 1.0
+2. Données des pistes (data.json, graph.json, tools/donnees/osm.json) : Open Database License (ODbL) 1.0
 ================================================================================
 
 Tracés des pistes, remontées, sommets et restaurants : © contributeurs OpenStreetMap,
@@ -37,7 +37,7 @@ d'OpenStreetMap (corrigée d'après le plan des pistes) et sont diffusés sous l
 licence : https://opendatacommons.org/licenses/odbl/1-0/
 
 ================================================================================
-3. Fonds de carte et relief (fond/, relief.png, tuiles téléchargées) : © IGN
+3. Fonds de carte et relief (fond/, relief.png, tools/donnees/mnt.bin.gz, tuiles) : © IGN
 ================================================================================
 
 Données IGN (Géoplateforme), Licence Ouverte Etalab 2.0 :

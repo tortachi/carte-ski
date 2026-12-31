@@ -11,9 +11,9 @@
     "types": "tsc -p jsconfig.json",
     "soleil": "node tools/soleil.mjs",
     "fonds": "node tools/fonds.mjs",
-    "format": "prettier --write \"js/**/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/*.js\"",
-    "format:check": "prettier --check \"js/**/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/*.js\"",
-    "lint": "eslint js tests tools/*.mjs",
+    "format": "prettier --write \"js/**/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/*.js\" \"tools/donnees/*.mjs\"",
+    "format:check": "prettier --check \"js/**/*.js\" \"tests/*.mjs\" \"tools/*.mjs\" \"tools/*.js\" \"tools/donnees/*.mjs\"",
+    "lint": "eslint js tests tools/*.mjs tools/donnees/*.mjs",
     "vendor": "node tools/vendor.mjs",
     "veille-osm": "node tools/veille-osm.mjs",
     "controle-site": "node tools/controle-site.mjs"

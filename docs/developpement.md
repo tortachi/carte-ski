@@ -118,6 +118,7 @@ Séries :
 - `demarrage-panne` : fichier manquant ou abîmé au démarrage, message et journal ;
 - `logique` : réseau et calcul d'itinéraire dans Node, sans navigateur ;
 - `soleil` : position du soleil, calques d'ombre et ensoleillement des pistes refaits à l'identique (à 2 % près) ;
+- `generateurs` : `tools/donnees/` refait le relief à l'identique et un réseau aux mêmes temps de trajet ;
 - `donnees` : `data.json`, `graph.json`, réglages de saison, noms du plan officiel, heure de Paris
   (changements d'heure compris) ;
 - `appli` et `appli-…` (carte, trajets, aujourdhui, gps, donnees-locales) : l'appli dans un vrai navigateur (Chromium) : démarrage sans erreur, retour possible depuis chaque

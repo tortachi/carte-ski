@@ -6,7 +6,7 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 ## Lire peu
 
 - **Jamais en entier** : `package-lock.json`, `sw.js` (généré), `data.json`, `graph.json`, `vendor/`, `fond/`, `sun/`,
-  `tools/etat/exemples/`.
+  `tools/etat/exemples/`, `tools/donnees/*.json`.
 - **Par morceaux** : `index.html` (chercher l'`id`) et les tests (`grep -n "^test(" tests/appli*.mjs`).
 - Chaque fichier de `js/` commence par un commentaire qui dit son rôle : `head -5 js/<dossier>/*.js` avant d'ouvrir.
 - Les docs, seulement si le sujet le demande : `docs/developpement.md` (règles, tests, publication),
@@ -46,6 +46,7 @@ tests passent sur `main`. Usage : téléphone, au soleil, avec des gants, résea
 | Vue 3D (relief, calques, toucher)            | `js/vue3d/`                                                       |
 | Résumé, image partagée, fraîcheur            | `js/resume/`                                                      |
 | Démarrage de l'appli ; en panne              | `js/demarrage.js`, `js/main.js` (liste des modules) ; `js/secours.js` |
+| Refaire `graph.json`, `relief.png`           | `tools/donnees/` (`README.md`)                                    |
 | Contrôle du site en ligne, ticket de panne   | `tools/controle-site.mjs`, `tools/surveillance.mjs`               |
 
 Styles : `base` (couleurs, en-tête), `carte`, `vue3d`, `ecrans` (cartes, formulaires, listes), `panneaux` (fiche, calques,
