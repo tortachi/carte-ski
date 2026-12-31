@@ -8,6 +8,12 @@
  "theme_color": "#0e4a5c",
  "lang": "fr",
  "description": "Carte des pistes Tignes – Val d'Isère hors ligne (appli personnelle, non officielle).",
+ "shortcuts": [
+  { "name": "SOS", "url": "./?ecran=sos" },
+  { "name": "Itinéraire", "url": "./?ecran=itineraire" },
+  { "name": "Chercher", "url": "./?ecran=chercher" },
+  { "name": "Pense-bête", "url": "./?ecran=pense-bete" }
+ ],
  "icons": [
   {
    "src": "icons/icon-192.png",

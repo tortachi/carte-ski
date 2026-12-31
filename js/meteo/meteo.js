@@ -14,7 +14,7 @@ export const POINTS_METEO = [
   ['Bellevarde · 2830 m', 45.4452, 6.9511, 2827],
   ['Grande Motte · 3450 m', 45.4136, 6.8746, 3456]
 ];
-/** Valeurs heure par heure demandées à Open-Meteo. @typedef {'temperature_2m'|'wind_speed_10m'|'wind_gusts_10m'|'cloud_cover'|'visibility'|'freezing_level_height'|'snowfall'|'weather_code'} ValeurMeteo */
+/** Valeurs heure par heure demandées à Open-Meteo. @typedef {'temperature_2m'|'wind_speed_10m'|'wind_gusts_10m'|'cloud_cover'|'visibility'|'freezing_level_height'|'snowfall'|'weather_code'|'wind_direction_10m'|'uv_index'} ValeurMeteo */
 /** Prévision d'une altitude : heures et valeurs dans le même ordre ; _ix : rang de chaque heure, calculé une fois. @typedef {Record<ValeurMeteo, (number | null)[]> & { time: string[], _ix?: Map<string, number> }} HeuresMeteo */
 /** t : heure du téléchargement (ms) ; d : une prévision par point de POINTS_METEO. @typedef {{ t: number, d: HeuresMeteo[] }} Meteo */
 /** @type {(w: any) => boolean} */
@@ -96,7 +96,7 @@ export async function telechargerMeteo(manual) {
     // tableau de prévisions, dans le même ordre
     const col = (/** @type {1 | 2 | 3} */ n) => POINTS_METEO.map(p => p[n]).join(',');
     const r = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${col(1)}&longitude=${col(2)}&elevation=${col(3)}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility,freezing_level_height,snowfall,weather_code&timezone=Europe%2FParis&forecast_days=7`,
+      `https://api.open-meteo.com/v1/forecast?latitude=${col(1)}&longitude=${col(2)}&elevation=${col(3)}&hourly=temperature_2m,wind_speed_10m,wind_gusts_10m,cloud_cover,visibility,freezing_level_height,snowfall,weather_code,wind_direction_10m,uv_index&timezone=Europe%2FParis&forecast_days=7&past_days=7`,
       { signal: ab.signal }
     );
     if (!r.ok) throw 0;
@@ -141,7 +141,7 @@ export function valeurMeteo(i, v, m, day) {
   const h = METEO.d[i];
   if (!h) return null;
   const k = indexMeteo(h, day || aujourdhui(), Math.floor(m / 60));
-  const r = k < 0 ? null : h[v][k];
+  const r = k < 0 ? null : h[v]?.[k]; // vent et UV : absents d'une prévision gardée par une ancienne version
   return typeof r === 'number' && isFinite(r) ? r : null;
 }
 // La météo s'affiche dans une seule carte de l'écran « Aujourd'hui » (carteMeteoJour, js/aujourdhui/cartes.js) : on la redessine.

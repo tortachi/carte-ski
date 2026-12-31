@@ -16,6 +16,15 @@ const REMPLI = {
   'tvi3.journee': { de: 'home:', dep: 540, etapes: [{ v: 'v:lac', n: 'Tignes Le Lac', pause: 30, h: 750 }] },
   'tvi3.pois': [{ id: 'm1', n: 'Banc au soleil', t: 'banc', x: 700.5, y: 800.25 }],
   'tvi3.notesRestos': { 'o:1': 'Très bon, réserver' },
+  'tvi3.notesPistes': { PISTE1: { e: 4, t: 'Belle vue' } },
+  'tvi3.mots': { '2027-03-20': 'Grand soleil' },
+  'tvi3.pense': {
+    txt: { allergies: 'Pénicilline' },
+    resa: [],
+    gens: ['Ana'],
+    dep: [{ q: 'Ana', c: 1250, n: 'Courses' }]
+  },
+  'tvi3.trajets': [{ de: 'home:', deNom: 'Maison', a: 'v:lac', aNom: 'Tignes Le Lac' }],
   'tvi3.plan': { '2027-03-23': 'motte' },
   'tvi3.rdv': null,
   'tvi3.set': { home: 'claret', pace: 1.2, wait: 9, link: '16:15', close: '16:30', lvl: 3 },

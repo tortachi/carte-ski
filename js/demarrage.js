@@ -15,6 +15,7 @@ import { centrerSur } from './carte/deplacement.js';
 import { dessiner } from './carte/dessin.js';
 import { dessinerFond } from './carte/fonds.js';
 import { altitudes } from './carte/relief.js';
+import { ouvrirRaccourci } from './donnees/raccourcis.js';
 import { preparerAffaires } from './ecrans/affaires.js';
 import { afficherListe } from './ecrans/chercher.js';
 import { afficherSejour } from './ecrans/reglages.js';
@@ -81,6 +82,7 @@ export function demarrer(D) {
   preparerVoix();
   centrerSur(720, 790, carteSvg.clientWidth < 700 ? 2.3 : 1.3);
   preparerAujourdhui();
+  ouvrirRaccourci();
   reprendreGuidage();
   annoncerNouveautes();
 }

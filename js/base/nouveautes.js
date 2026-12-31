@@ -18,6 +18,22 @@
 /** @type {Nouveaute[]} */
 export const NOUVEAUTES = [
   {
+    jour: '2026-12-31',
+    points: [
+      'Séjour › Pense-bête : fiche médicale, forfait, voiture, réservations et dépenses partagées.',
+      'SOS : signal lumineux et sonore pour se faire repérer, numéro de balise dans le SMS, fiche médicale.',
+      'Itinéraire : « Proposer une boucle » d’une ou deux heures par une piste pas encore faite, et trajets gardés.',
+      'Itinéraire : deux préférences de plus, les pistes noires ou les pistes faciles.',
+      'Météo : froid ressenti, direction du vent, UV, tenue conseillée et neige des sept derniers jours.',
+      'Chercher : pistes pas encore faites, favorites ou bien notées, et tri par distance.',
+      'Fiche d’une piste : durée à votre rythme, longs plats pour les snowboardeurs, étoiles et note.',
+      'Fiche d’un restaurant d’altitude : heures de soleil estimées.',
+      'Carnet : mot du jour, trace coloriée selon la vitesse, journées côte à côte, records, attentes et séjours passés.',
+      'Rendez-vous : QR code à faire lire à l’autre, et message « Je suis en retard ».',
+      'Réglages : rappel de pause pendant l’enregistrement. Sur Android, appui long sur l’icône pour ouvrir SOS.'
+    ]
+  },
+  {
     jour: '2026-12-30',
     points: [
       'Aujourd’hui et SOS : le risque d’avalanche de Haute-Tarentaise, d’après Météo-France. Il concerne le hors-piste.',

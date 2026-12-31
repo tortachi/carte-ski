@@ -10,6 +10,7 @@ import { $, cle, distanceTexte, html } from '../base/outils.js';
 import { NOM_SERVICE, VILLAGES } from '../base/plan-officiel.js';
 import { faites, favoris, mesPoints, PISTES, POINTS, REMONTEES } from '../etat.js';
 import { preparerRecherche } from '../logique/recherche.js';
+import { parDistance, pisteRetenue } from './tri-pistes.js';
 import { choisirLieuDepuis, choisirValeur } from '../trajet/lieux.js';
 import { ouvrirItineraire } from './itineraire.js';
 import { PAGES, SYNONYMES } from './mots-cles.js';
@@ -73,9 +74,10 @@ function groupe(id, titre, lignes, ouvert) {
 // Rien trouvé : dire pourquoi (filtre actif ou nom inconnu) et proposer la sortie
 /** @type {(q: string, filtre: boolean) => string} */
 function listeVide(q, filtre) {
-  const nom = $('#kind').selectedOptions[0].text.replace(/ \(\d+\)$/, '');
+  const menu = $('#etat').value ? '#etat' : '#kind',
+    nom = $(menu).selectedOptions[0].text.replace(/ \(\d+\)$/, '');
   return html`<div class="vide">
-    <b>Aucun résultat pour « ${q} »${filtre ? html` dans « ${nom} »` : ''}</b>
+    <b>Aucun résultat${q ? html` pour « ${q} »` : ''}${filtre ? html` dans « ${nom} »` : ''}</b>
     <p>
       ${filtre ? 'Le nom est peut-être dans une autre catégorie.' : 'Essayez avec moins de lettres. Quelques pistes n’ont pas de nom : touchez-les sur la carte.'}
     </p>
@@ -103,8 +105,9 @@ function dessinerListe(tolerant) {
   // filtre du menu « Afficher » : k = '' (tout), 'p' (pistes d'une couleur) ou 'l' (remontées) ; v = couleur ou type
   const [k, v] = ($('#kind').value || '').split(':'),
     voirPistes = k !== 'l',
-    voirRemontees = k !== 'p',
-    filtre = !!k;
+    choix = choixLieu ? '' : $('#etat').value, // pistes faites, à faire, favorites ou bien notées
+    voirRemontees = k !== 'p' && !choix,
+    filtre = !!k || !!choix;
   const prow = (/** @type {Element} */ p) =>
     html`<div class="item">
       <button type="button" class="nm" data-act="show" data-id="${p.id}">
@@ -137,7 +140,8 @@ function dessinerListe(tolerant) {
       >${!x.own && html`<button class="tg f" aria-label="Favori : ${x.n}" aria-pressed="${favoris.has(x.id)}" data-act="fav" data-id="${x.id}">${favoris.has(x.id) ? '★' : '☆'}</button>`}
     </div>`;
   /** @type {(a: Element, b: Element) => number} */
-  const srt = so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : (a, b) => b[so] - a[so];
+  const srt =
+    so === 'n' ? (a, b) => a.n.localeCompare(b.n, 'fr') : so === 'pres' ? parDistance() : (a, b) => b[so] - a[so];
   /** @type {string[]} */
   const h = [];
   let total = 0;
@@ -182,12 +186,12 @@ function dessinerListe(tolerant) {
     );
   if (voirPistes && so === 'n') {
     for (const c of k === 'p' ? [v] : ORDRE_PISTES) {
-      const ps = PISTES.filter(p => p.n && p.c === c && m(p.n, genrePiste(p))).sort(srt);
+      const ps = PISTES.filter(p => p.n && p.c === c && m(p.n, genrePiste(p)) && pisteRetenue(p, choix)).sort(srt);
       if (ps.length)
         ajouter('p:' + c, html`<span class="k-${c} dot"></span>${NOM_GROUPE[c]} (${ps.length})`, ps.map(prow));
     }
   } else if (voirPistes) {
-    const ps = PISTES.filter(p => p.n && m(p.n, genrePiste(p)) && (k !== 'p' || p.c === v))
+    const ps = PISTES.filter(p => p.n && m(p.n, genrePiste(p)) && (k !== 'p' || p.c === v) && pisteRetenue(p, choix))
       .sort(srt)
       .slice(0, 80);
     if (ps.length) ajouter('tri', 'Pistes par ' + $('#sort').selectedOptions[0].text.toLowerCase(), ps.map(prow), true);
@@ -282,7 +286,7 @@ function preparerEcran(w) {
     : 'Chercher';
   $('#srchBack').textContent = w ? '← Retour' : '← Carte';
   $('#vList').classList.toggle('choix', !!w);
-  if (w) $('#q').value = $('#kind').value = '';
+  if (w) $('#q').value = $('#kind').value = $('#etat').value = '';
   actualiser();
 }
 // écran quitté sans choisir (onglet, bouton retour du téléphone) : il redevient l'écran Chercher
@@ -302,7 +306,7 @@ export function initialiserChercher() {
     }
     const b = e.target.closest('[data-vide]');
     if (b) {
-      if (b.dataset.vide === 'filtre') $('#kind').value = '';
+      if (b.dataset.vide === 'filtre') $('#kind').value = $('#etat').value = '';
       else $('#q').value = '';
       actualiser();
       $('#q').focus();
@@ -339,6 +343,7 @@ export function initialiserChercher() {
     ouvrirDepuisCarte('vList');
   };
   $('#srchBack').onclick = () => (choixLieu ? revenirAuTrajet() : retourCarte('#srchBtn'));
+  $('#etat').addEventListener('change', afficherListe);
   $('#sort').addEventListener('change', afficherListe);
   $('#kind').addEventListener('change', afficherListe);
   // pastilles de couleur : un raccourci vers le menu « Afficher » ; un second toucher revient à « Tout »

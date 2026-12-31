@@ -5,7 +5,7 @@
  * doit rester la vraie.
  */
 import { signaler } from '../base/evenements.js';
-import { $, avertir, choisir, dureeTexte, html, tableau } from '../base/outils.js';
+import { $, avertir, choisir, distanceTexte, dureeTexte, html, tableau } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { parId, PISTES, REGLAGES, REMONTEES } from '../etat.js';
 import { descenteSkis } from '../logique/detour.js';
@@ -21,7 +21,9 @@ const NOM_GOUT = {
   rapide: 'Le plus rapide',
   descente: 'Plus de descente',
   remontees: 'Moins de remontées',
-  soleil: 'Pistes au soleil'
+  soleil: 'Pistes au soleil',
+  noires: 'Plus de pistes noires',
+  douces: 'Pistes faciles'
 };
 const CLE = 'tvi3.evite';
 /** Identifiants des pistes et remontées évitées ; relus à chaque fois, un autre onglet a pu les changer. @type {() => string[]} */
@@ -69,6 +71,9 @@ function partAuSoleil(G, R) {
   }
   return total ? Math.round((soleil / total) * 100) : 0;
 }
+/** Mètres de pistes de ces couleurs. @type {(G: Reseau, R: Trajet, couleurs: string) => string} */
+const surCouleurs = (G, R, couleurs) =>
+  distanceTexte(R.path.reduce((s, j) => s + (G.ty[j] === 0 && couleurs.includes(PISTES[G.rf[j]].c) ? G.ln[j] : 0), 0));
 /** @type {(G: Reseau, R: Trajet) => number} */
 const nbRemontees = (G, R) => R.path.filter(j => G.ty[j] === 1 || G.ty[j] === 3).length;
 /** Ce que la préférence change par rapport au plus rapide. @type {(G: Reseau, R: Trajet, rapide: Trajet | null, gout: Gout) => any} */
@@ -82,7 +87,9 @@ export function preferenceHTML(G, R, rapide, gout) {
     gain = {
       descente: `${m >= 0 ? '+' : ''}${m} m de descente`,
       remontees: `${nbRemontees(G, R)} au lieu de ${nbRemontees(G, rapide)}`,
-      soleil: `${partAuSoleil(G, R)} % des pistes au soleil (${partAuSoleil(G, rapide)} % au plus rapide)`
+      soleil: `${partAuSoleil(G, R)} % des pistes au soleil (${partAuSoleil(G, rapide)} % au plus rapide)`,
+      noires: `${surCouleurs(G, R, 'n')} de noires (${surCouleurs(G, rapide, 'n')} au plus rapide)`,
+      douces: `${surCouleurs(G, R, 'vb')} de vertes et bleues (${surCouleurs(G, rapide, 'vb')} au plus rapide)`
     };
   return html`<div class="alt">
     <span><b>${NOM_GOUT[gout]}</b> : ${gain[gout]}, ${plus >= 60 ? '+' + dureeTexte(plus) : 'même durée'}</span
