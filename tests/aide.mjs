@@ -125,7 +125,10 @@ const MODULES = (function tous(dir) {
 function exposer(modules) {
   addEventListener('DOMContentLoaded', async () => {
     for (const f of modules) {
-      const m = await import(new URL(f, location.href).href);
+      // page rechargée ou réseau coupé en route : l'import est abandonné (WebKit le signale comme une panne de la page).
+      // Un module qui manque pour de bon reste visible : __exposes ne passe pas à true, et pret() échoue.
+      const m = await import(new URL(f, location.href).href).catch(() => null);
+      if (!m) return;
       for (const n of Object.keys(m)) {
         const set = m['changer' + n[0].toUpperCase() + n.slice(1)];
         try {
