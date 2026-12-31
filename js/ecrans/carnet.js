@@ -8,8 +8,7 @@ import { lireBrut } from '../base/stockage.js';
 import { milieuDe } from '../carte/geometrie.js';
 import { ALTITUDES } from '../carte/relief.js';
 import { faites, FAITES_LE, parId, PISTES } from '../etat.js';
-import { bilanDe, detailJournee } from '../gps/bilan-journee.js';
-import { blocMotDuJour } from '../donnees/mot-du-jour.js';
+import { detailJournee } from '../gps/bilan-journee.js';
 import { lireTrace } from '../gps/suivi.js';
 import { joursAvecTrace, statsTrace } from '../gps/traces.js';
 import { quandEcran } from './navigation.js';
@@ -79,8 +78,8 @@ export async function afficherCarnet() {
                 </button>`
             )}${D.u.length > 14 ? html`<span class="small">+${D.u.length - 14}</span>` : ''}
         </div>
-        ${aUneTrace(d) ? detailJournee(d) : ''}${blocMotDuJour(d)}
-        ${(D.trk && D.trk.dist > 0) || aUneTrace(d) ? html`<div class="row mt8"><button class="btn sm" data-act="trkfilm" data-id="${d}">Revoir la journée</button><button class="btn ghost sm" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost sm" data-vitesse="${d}">Trace par vitesse</button><button class="btn ghost sm" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}
+        ${aUneTrace(d) ? detailJournee(d) : ''}
+        ${(D.trk && D.trk.dist > 0) || aUneTrace(d) ? html`<div class="row mt8"><button class="btn sm" data-act="trkfilm" data-id="${d}">Revoir la journée</button><button class="btn ghost sm" data-act="trkview" data-id="${d}">Voir la trace</button><button class="btn ghost sm" data-act="trkgpx" data-id="${d}">GPX</button><button class="btn ghost sm" data-act="trkdel" data-id="${d}" aria-label="Supprimer la trace">Supprimer la trace</button></div>` : ''}
       </div>`;
     })
     .reverse();
@@ -148,7 +147,6 @@ function afficherBadges(days) {
     )
   );
   const vmax = Math.max(0, ...dv.map(D => (D.trk ? D.trk.vmax : 0)));
-  const prises = new Set(Object.keys(days).flatMap(d => bilanDe(d)?.remontees ?? []));
   const both = dv.some(D => D.p.some(p => secteurDe(p) === 'val') && D.p.some(p => secteurDe(p) === 'tig'));
   const early = dv.some(D => D.trk && D.first && D.first < 9 * 3600);
   const late = dv.some(D => D.trk && D.last >= 16.5 * 3600);
@@ -165,8 +163,6 @@ function afficherBadges(days) {
     ['20 rouges', '20 rouges différentes', Math.min(20, dn.filter(p => p.c === 'r').length), 20],
     ['50 pistes', '50 pistes différentes', Math.min(50, dn.length), 50],
     ['5 000 m', '5 000 m de dénivelé en une journée', Math.min(5000, Math.round(maxD)), 5000],
-    ['10 000 m', '10 000 m de dénivelé en une journée', Math.min(10000, Math.round(maxD)), 10000],
-    ['30 remontées', '30 remontées différentes (GPS)', Math.min(30, prises.size), 30],
     ['80 km/h', 'Une pointe à 80 km/h (GPS)', Math.min(80, Math.round(vmax)), 80],
     ['Lève-tôt', 'Sur les skis avant 9 h (GPS)', early],
     ['Dernière benne', 'Encore sur les pistes à 16 h 30 (GPS)', late]

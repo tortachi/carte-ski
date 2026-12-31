@@ -197,7 +197,6 @@ export function remplirEtat(D) {
   REGLAGES.paceMesure = !!REGLAGES.paceMesure && REGLAGES.pace >= RYTHME_MIN && REGLAGES.pace <= RYTHME_MAX;
   if (!REGLAGES.paceMesure) REGLAGES.pace = choisir(+REGLAGES.pace, [0.65, 1, 1.4], 1);
   REGLAGES.gout = choisir(REGLAGES.gout, ['rapide', 'descente', 'remontees', 'soleil', 'noires', 'douces'], 'rapide');
-  REGLAGES.pause = choisir(+(REGLAGES.pause || 0), [0, 60, 90, 120], 0);
   REGLAGES.wait = choisir(+REGLAGES.wait, [1, 3, 6, 10], 6);
   REGLAGES.lvl = choisir(+REGLAGES.lvl, [1, 2, 3], 2);
   REGLAGES.mode = choisir(REGLAGES.mode, ['ski', 'fond', 'pieton'], 'ski');

@@ -105,7 +105,7 @@ function dessinerListe(tolerant) {
   // filtre du menu « Afficher » : k = '' (tout), 'p' (pistes d'une couleur) ou 'l' (remontées) ; v = couleur ou type
   const [k, v] = ($('#kind').value || '').split(':'),
     voirPistes = k !== 'l',
-    choix = choixLieu ? '' : $('#etat').value, // pistes faites, à faire, favorites ou bien notées
+    choix = choixLieu ? '' : $('#etat').value, // pistes faites, à faire, ou favorites
     voirRemontees = k !== 'p' && !choix,
     filtre = !!k || !!choix;
   const prow = (/** @type {Element} */ p) =>

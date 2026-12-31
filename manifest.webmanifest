@@ -11,8 +11,7 @@
  "shortcuts": [
   { "name": "SOS", "url": "./?ecran=sos" },
   { "name": "Itinéraire", "url": "./?ecran=itineraire" },
-  { "name": "Chercher", "url": "./?ecran=chercher" },
-  { "name": "Pense-bête", "url": "./?ecran=pense-bete" }
+  { "name": "Chercher", "url": "./?ecran=chercher" }
  ],
  "icons": [
   {

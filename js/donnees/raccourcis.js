@@ -2,7 +2,6 @@
 /*
  * Raccourcis de l'icône (appui long, sur Android) : « ?ecran=sos » ouvre directement cet écran.
  */
-import { $, faireDefilerVers } from '../base/outils.js';
 import { ouvrirItineraire } from '../ecrans/itineraire.js';
 import { afficherEcran } from '../ecrans/navigation.js';
 export function ouvrirRaccourci() {
@@ -14,9 +13,5 @@ export function ouvrirRaccourci() {
   else if (e === 'itineraire') {
     afficherEcran('vToday');
     ouvrirItineraire();
-  } else if (e === 'pense-bete') {
-    afficherEcran('vMe');
-    $('#sPense > details').open = true;
-    faireDefilerVers($('#sPense'));
   }
 }

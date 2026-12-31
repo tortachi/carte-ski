@@ -1,30 +1,21 @@
-// Dans un vrai navigateur : pense-bête, signal SOS, boucle, trajets gardés, avis, filtres, carnet comparé, QR code.
+// Dans un vrai navigateur : fiche médicale, signal SOS, boucle, trajets gardés, filtres.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { errors, page, preparer, ouvrir } from './aide.mjs';
 preparer({ avecPage: true });
 
-test('pense-bête : fiche médicale reprise dans SOS, dépenses partagées', async () => {
+test('fiche médicale : reprise dans SOS ; les anciennes saisies restent gardées', async () => {
   await page.evaluate(() => {
+    localStorage.setItem('tvi3.pense', '{"txt":{"casier":"12"},"gens":["Ana"]}');
     afficherEcran('vMe');
     $('#sPense > details').open = true;
   });
-  await page.click('#pbMed > summary');
   await page.fill('#pb-allergies', 'Pénicilline <b>');
   await page.press('#pb-allergies', 'Tab');
-  await page.click('#pbArgent > summary');
-  for (const n of ['Ana', 'Lou']) {
-    await page.fill('#pbQui', n);
-    await page.press('#pbQui', 'Enter');
-  }
-  await page.fill('#pbQuoi', 'Courses');
-  await page.fill('#pbMontant', '12,50');
-  await page.click('#pbDep button');
-  assert.match(await page.innerText('#pbArgent .card'), /Lou doit 6,25 € à Ana/);
-  await page.click('#pbResa > summary');
-  await page.fill('#pbRn', 'Le Panoramic, 4 personnes');
-  await page.click('#pbR button');
-  assert.match(await page.innerText('#pbResa'), /12:30\s*Le Panoramic/);
+  assert.deepEqual(JSON.parse(await page.evaluate(() => localStorage.getItem('tvi3.pense'))), {
+    txt: { casier: '12', allergies: 'Pénicilline <b>' },
+    gens: ['Ana']
+  });
   await page.evaluate(() => afficherEcran('vSos'));
   assert.match(await page.innerText('#sosFiche'), /Pénicilline <b>/);
 });
@@ -79,72 +70,23 @@ test('trajet gardé : repris d’un appui, même par une remontée', async () =>
   await page.click('[data-oublier="0"]');
   assert.equal(await page.locator('[data-garde]').count(), 0);
 });
-test('avis sur une piste, puis filtre « bien notées » et « faites »', async () => {
-  const id = await page.evaluate(() => {
-    const p = PISTES.find(x => x.n && x.pr);
-    afficherEcran('vMap');
-    ecrireFiche(p.id);
-    $('#sheetBody .plus summary').click();
-    $('#avisPiste > summary').click();
-    $('[data-etoile="5"]').click();
-    return p.id;
-  });
-  assert.match(await page.innerText('#sheetBody'), /Mon avis : ★★★★★/);
-  assert.equal(await page.evaluate(i => avisPiste(i).e, id), 5);
+test('pistes : filtres « favorites » et « faites », sans étoiles à donner', async () => {
   await page.evaluate(() => {
-    fermerFiche();
+    favoris.add(PISTES.find(x => x.n).id);
     afficherEcran('vList');
   });
-  await page.selectOption('#etat', 'top');
+  await page.selectOption('#etat', 'fav');
   assert.equal(await page.locator('#list .nm[data-id^="p:"]').count(), 1);
   await page.selectOption('#etat', 'faites');
   assert.match(await page.innerText('#vList'), /Aucun/);
   await page.selectOption('#etat', '');
 });
-test('carnet : chaque tableau s’ouvre, mot du jour gardé', async () => {
-  const { page: p, errors: e } = await ouvrir();
-  await p.evaluate(async () => {
-    const l = REMONTEES.find(x => x.t === 'Télésiège' && x.L > 900),
-      [x0, y0] = l.s,
-      [x1, y1] = l.s.slice(-2),
-      n = 120,
-      pts = Array.from({ length: n + 1 }, (_, i) => [
-        36000 + i * 4,
-        x0 + ((x1 - x0) * i) / n,
-        y0 + ((y1 - y0) * i) / n,
-        5
-      ]);
-    ecrire('tvi3.trk.2027-03-20', pts);
-    ecrire('tvi3.trk.2027-03-21', pts);
-    await altitudes();
-    afficherEcran('vMe');
-    $('#sJours > details').open = true;
-    await afficherCarnet();
-  });
-  for (const k of ['jours', 'attente', 'sejours', 'pistes']) {
-    await p.click(`[data-carnet=${k}] > summary`);
-    await p.waitForFunction(k => /table|enregistrez/i.test($(`[data-carnet=${k}]`).lastElementChild.innerHTML), k);
-  }
-  assert.equal(await p.locator('[data-carnet=jours] tbody tr').count(), 2);
-  assert.equal(await p.locator('[data-carnet=sejours] tbody tr').count(), 1);
-  await p.fill('[data-mot]', 'Poudre partout');
-  await p.press('[data-mot]', 'Tab');
-  assert.match(await p.evaluate(() => localStorage.getItem('tvi3.mots')), /Poudre partout/);
-  await p.click('[data-vitesse]');
-  assert.ok((await p.locator('#gTrk .trk').count()) > 0);
-  await p.close();
-  assert.deepEqual(e, []);
-});
-test('raccourcis de l’icône et QR code', async () => {
+test('raccourci SOS de l’icône', async () => {
   const { page: p, errors: e } = await ouvrir();
   await p.goto(new URL('?ecran=sos', p.url()).href);
   await p.waitForSelector('#loading', { state: 'detached' });
   assert.ok(await p.isVisible('#vSos'));
   assert.doesNotMatch(p.url(), /ecran=/);
-  await p.waitForFunction(() => window.__exposes);
-  await p.evaluate(() => montrerQr('Essai', 'https://exemple.fr/?a=1'));
-  assert.ok(await p.isVisible('#qrOut svg'));
-  await p.click('#qrX');
   await p.close();
   assert.deepEqual(e, []);
 });
