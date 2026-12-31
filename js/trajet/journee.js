@@ -33,6 +33,7 @@ import {
   lireJournee,
   modifierJournee
 } from './journee-donnees.js';
+import { pleinMidi } from '../logique/affluence.js';
 import { avecDescentes, calculer, meilleurOrdre } from './journee-calcul.js';
 import { montrerJournee } from './journee-carte.js';
 import { goutChoisi, idsEvites } from './preferences.js';
@@ -42,7 +43,7 @@ import { afficherTrajet, changerDernierTrajet, coordonneesTrajet } from './trace
 /** @typedef {import('../logique/itineraire.js').Trajet} Trajet */
 /** @typedef {import('../logique/journee.js').Troncon<Trajet>} Troncon */
 /** @typedef {import('./journee-donnees.js').Journee} Journee */
-const DEJEUNER = 750, // 12 h 30, proposé pour le premier restaurant ajouté
+const DEJEUNER = 690, // 11 h 30, avant la foule : proposé pour le premier restaurant ajouté
   PAUSES = [0, 15, 30, 45, 60, 75, 90, 120, 180, 240],
   MARGE = 20; // minutes avant l'heure limite : en dessous, on prévient
 /** Heure à laquelle quitter un lieu, au plus tard, pour aller à un autre ; null : pas de limite ou pas de chemin. @type {(G: Reseau, de: string, a: string) => number | null} */
@@ -67,7 +68,9 @@ function tronconHTML(G, t, i) {
       Raccourcissez une pause ou retirez une étape.
     </div>`;
   }
-  const S = resumerTrajet(G, t.R),
+  const lieu = /^[om]:/.test(t.a.v) ? trouverElement(t.a.v.slice(2)) : null,
+    foule = lieu?.t === 'resto' && !lieu.vil && pleinMidi(t.arr),
+    S = resumerTrajet(G, t.R),
     chiffres = [
       t.a.v.startsWith('pb:') && 'Descente de la piste',
       dureeTexte(t.R.t),
@@ -78,7 +81,7 @@ function tronconHTML(G, t, i) {
     <span
       ><b>${heureTexte(t.dep)} → ${heureTexte(t.arr)}</b
       ><small>${chiffres.join(' · ')}</small
-      >${t.libre >= 10 ? html`<small>En avance de ${dureeTexte(t.libre * 60)} : du temps pour skier avant.</small>` : ''}${t.retard >= 1 ? html`<small class="jtard">⚠ ${dureeTexte(t.retard * 60)} de retard sur ${heureTexte(/** @type {number} */ (t.a.h))}</small>` : ''}</span
+      >${t.libre >= 10 ? html`<small>En avance de ${dureeTexte(t.libre * 60)} : du temps pour skier avant.</small>` : ''}${t.retard >= 1 ? html`<small class="jtard">⚠ ${dureeTexte(t.retard * 60)} de retard sur ${heureTexte(/** @type {number} */ (t.a.h))}</small>` : ''}${foule ? html`<small>Heure de pointe au restaurant : 11 h 30 ou 14 h, c’est plus calme.</small>` : ''}</span
     >${S.steps.length ? html`<button type="button" class="btn ghost sm" data-jvoir="${i}" aria-label="Voir le trajet ${nomDepart(t, i)} vers ${t.a.n}">Voir</button>${MA_POSITION && !departDemain(troncons[0].dep) ? html`<button type="button" class="btn ghost sm" data-jguide="${i}" aria-label="Guider de ${nomDepart(t, i)} vers ${t.a.n}">Guider</button>` : ''}` : ''}
   </div>`;
 }

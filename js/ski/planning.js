@@ -6,6 +6,7 @@ import { signaler } from '../base/evenements.js';
 import { $, brut, html, objet } from '../base/outils.js';
 import { ecrire, lire } from '../base/stockage.js';
 import { ajouterJours, aujourdhui } from '../base/temps.js';
+import { forfaitHTML } from './forfait.js';
 import { quandEcran } from '../ecrans/navigation.js';
 import { SEJOUR } from '../etat.js';
 import { ciel, METEO, valeurMeteo } from '../meteo/meteo.js';
@@ -202,6 +203,7 @@ export function afficherPlanning() {
       météo${cov ? html` (prévision pour ${cov} jour${cov > 1 ? 's' : ''} sur ${Object.keys(P).length}, tendance au-delà de 3 jours)` : ' : provisoire tant que la prévision ne couvre pas vos dates'}.
       Changez-le si vous préférez.
     </p>
+    ${forfaitHTML(Object.entries(P).map(([d, { S }]) => [d, S.s]))}
     ${
       passes.length
         ? html`<details class="more" id="planPasses">

@@ -28,6 +28,7 @@ import { actualiserDepart, changerDepart, erreurArrivee, garderArrivee } from '.
 import { encoreEnHautHTML } from './encore-en-haut.js';
 import { memeEndroit } from '../logique/marche.js';
 import { estSoir, horairesNavettes, minutesSoir, optionsSoir, remonteesFermees } from './horaires.js';
+import { affluenceHTML, brancherPlanB, margeCourteHTML, margeEtape, margesAffichees, planBHTML } from './plan-b.js';
 import { raisonSansTrajet } from './navettes.js';
 import { evitesHTML, goutChoisi, preferenceHTML, trajetChoisi, trajetSansEvites } from './preferences.js';
 import { changerDernierTrajet, effacerTrajet, montrerTrajet } from './trace.js';
@@ -167,7 +168,8 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
   };
   // départ affiché quand ce n'est pas « maintenant » (le soir, le calcul part à 9:00 : sans cela on lisait
   // « arrivée 09:48 » sans comprendre)
-  const demain = departDemain(dep);
+  const demain = departDemain(dep),
+    marges = margesAffichees(G, R);
   const later =
     Math.abs((dep % 1440) - minutesMaintenant()) > 15
       ? html`<div class="small resn0">Départ à ${heureTexte(dep)}${demain ? ' (demain matin)' : ''}</div>`
@@ -192,11 +194,12 @@ function trajetHTML(G, R, S, src, dst, dep, lvl, ski, opt) {
       }
     </div>
     ${demain ? (S.lifts ? html`<div class="ouvt">Demain : heures habituelles, remontées à vérifier le matin</div>` : '') : ouverturesTrajetHTML(G, R, src, dst, dep, lvl, opt)}
+    ${margeCourteHTML(marges, dep)}${affluenceHTML(R, marges)}
     ${preferenceHTML(G, R, opt.gout === 'rapide' ? null : trajetSansEvites(G, src, dst, dep, lvl, { ...opt, gout: 'rapide' }), opt.gout ?? 'rapide')}${autreTrajet(G, R, S, src, dst, dep, lvl, ski)}${avertissementTrajet(G, [R.fin ?? dst[0]], lvl, demain)}
     <ol class="steps">
-      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<button type="button" class="inh" data-act="show" data-id="${s.id}">${s.lab}</button>` : s.lab}${marqueEtape(s)}</span><span class="t">${s.sec >= 3600 ? dureeTexte(s.sec) : Math.max(1, Math.round(s.sec / 60)) + ' min'}</span></li>`)}
+      ${S.steps.map(s => html`<li>${ico(s)}<span>${s.id ? html`<button type="button" class="inh" data-act="show" data-id="${s.id}">${s.lab}</button>` : s.lab}${marqueEtape(s)}${margeEtape(marges, s)}</span><span class="t">${s.sec >= 3600 ? dureeTexte(s.sec) : Math.max(1, Math.round(s.sec / 60)) + ' min'}</span></li>`)}
     </ol>
-    ${evitesHTML(S.steps)}
+    ${planBHTML(marges)}${evitesHTML(S.steps)}
     ${S.steps.some(s => (s.attente ?? 0) >= 45) ? html`<div class="warn"><b>Longue attente</b> à l’arrêt : pas de navette connue plus tôt.</div>` : ''}
     ${S.steps.some(s => s.depart) ? html`<div class="warn">Navettes à l’heure prévue par les stations : la neige peut les retarder. ${HORAIRES_STATIONS}</div>` : ''}
     ${
@@ -299,6 +302,7 @@ export async function calculerTrajet(opt) {
   changerDernierTrajet({ G, R, S, dst, maxr: lvl, ski });
   out.innerHTML = html`${aussiCeSoir ? ceSoirHTML(G, src, dst, lvl, '') : ''}${trajetHTML(G, R, S, src, dst, dep, lvl, ski, optCalcul)}`;
   brancherSoir();
+  brancherPlanB(G, R, margesAffichees(G, R), dst, lvl, optCalcul);
   annoncer(`Trajet trouvé : ${dureeTexte(R.t)}, arrivée à ${heureTexte(dep + R.t / 60)}.`);
   $('#rShow').onclick = () => montrerTrajet();
   if ($('#rSki')) $('#rSki').onclick = () => calculerTrajet({ ski: true });

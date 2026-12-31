@@ -20,6 +20,12 @@ export const NOUVEAUTES = [
   {
     jour: '2026-12-31',
     points: [
+      'Trajet : plan B pour chaque remontée qui fermerait, et minutes de marge avant la fermeture des liaisons.',
+      'Trajet : choix « Sans longs plats » et « Le moins de ski possible » (redescendre en télécabine).',
+      'Le plus proche › Manger : ouvert à votre arrivée ou non, retour à votre niveau, et heures calmes.',
+      'Vos traces donnent l’attente relevée à chaque remontée, heure par heure.',
+      'Planning : combien de jours l’autre station sert, pour choisir le forfait.',
+      'Android : à 20 % de batterie, économie proposée ; à 10 %, rappel de l’heure de retour.',
       'SOS : signal lumineux et sonore pour se faire repérer, numéro de balise dans le SMS, fiche médicale.',
       'Itinéraire : « Proposer une boucle » d’une ou deux heures par une piste pas encore faite, et trajets gardés.',
       'Itinéraire : deux préférences de plus, les pistes noires ou les pistes faciles.',

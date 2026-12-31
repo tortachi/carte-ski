@@ -25,6 +25,7 @@ import { $, avertir, cle, distanceTexte, enMinutes, heureTexte, html } from '../
 import { NOM_SECTEUR, NOM_SERVICE } from '../base/plan-officiel.js';
 import { ecrire } from '../base/stockage.js';
 import { plusPiste, plusResto } from './fiche-plus.js';
+import { attentesFiche } from '../gps/attentes.js';
 import { etatHoraires, horaireTexte } from '../logique/horaires.js';
 import { aujourdhui, dateStation, minutesMaintenant } from '../base/temps.js';
 import { afficherCarnet } from '../ecrans/carnet.js';
@@ -181,6 +182,10 @@ function ficheRemontee(it, id) {
   const warns = [
     it.hard && 'Téléski difficile (bons skieurs)',
     it.last && 'Dernière remontée de retour vers ' + NOM_SECTEUR[it.last] + ' : ne la ratez pas',
+    it.acc?.pieton &&
+      !it.acc.montee &&
+      !['Tapis', 'Téléski'].includes(it.t) &&
+      'Se redescend sans skier : les piétons y sont admis dans les deux sens (à confirmer sur place)',
     it.beg && 'Conseillée aux débutants pour rentrer à ' + NOM_SECTEUR[it.beg]
   ].filter(Boolean);
   const serv =
@@ -212,7 +217,7 @@ function ficheRemontee(it, id) {
       ${it.ap && 'Funiculaire souterrain : tracé approximatif. '}${NOTES_REMONTEES[cle(it.n)] || ''}
       <span class="small">*Heure indicative, à vérifier sur place.</span>
     </p>
-    ${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv}
+    ${warns.map(t => html`<div class="bg-snowink warn">${t}</div>`)}${serv} ${attentesFiche(it.n)}
     <div id="liftRet"></div>
     ${boutonsFiche(id, [boutonFavori(id), boutonEviter(id)])}`;
 }

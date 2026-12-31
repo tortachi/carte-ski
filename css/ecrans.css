@@ -101,3 +101,5 @@ input[type=time],input[type=date]{-webkit-appearance:none;appearance:none;displa
 #penseOut input,#sosBalise{width:100%;min-height:46px;border-radius:var(--radius-control);border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:16px;padding:0 10px}
 .garde{display:inline-flex;max-width:100%}.garde button{min-height:44px;min-width:44px}
 .dlg.signal{z-index:60;background:#000}.dlg.signal>div{background:none;text-align:center;color:#fff}.dlg.signal p{font-size:56px;font-weight:700;margin:0 0 40px}.dlg.signal.blanc{background:#fff}.dlg.signal.blanc>div{color:#000}
+.steps .marge{display:block;color:var(--mute);font-size:14px}.steps .marge.jtard{color:var(--ink);font-weight:600}
+.planb{margin:6px 0;padding-left:18px}.planb li{margin:8px 0}
