@@ -3,9 +3,14 @@
 [![Tests et publication](https://github.com/tortachi/carte-ski/actions/workflows/tests.yml/badge.svg)](https://github.com/tortachi/carte-ski/actions/workflows/tests.yml)
 
 Carte des pistes pour le téléphone, utilisable sans réseau : fonds IGN et vue 3D, calcul de trajet avec
-heure d'arrivée, heure limite pour rentrer, pistes au soleil, météo par altitude, suivi GPS, rendez-vous
-à deux, résumé du séjour. C'est un site statique (HTML, CSS et JavaScript, sans compilation) publié avec
+heure d'arrivée, journée construite étape par étape, guidage à la voix, heure limite pour rentrer,
+remontées fermées, pistes au soleil, météo par altitude, risque d'avalanche du jour, suivi GPS et carnet des
+journées, rendez-vous à deux, résumé du séjour. C'est un site statique (HTML, CSS et JavaScript, sans compilation) publié avec
 GitHub Pages.
+
+Le risque d'avalanche vient du fichier `bulletins.json` que le dépôt
+[carte-rando](https://github.com/tortachi/carte-rando) publie d'après Météo-France : si ce dépôt s'arrête,
+il n'est plus mis à jour ici.
 
 ## Démarrer
 
@@ -46,5 +51,6 @@ npm test             # avant chaque envoi
 ## Licences
 
 Détail dans `LICENSE` : code de l'appli MIT ; pistes © contributeurs OpenStreetMap (ODbL) ; fonds et relief ©
-IGN (Licence Ouverte) ; météo Open-Meteo (CC BY 4.0, gratuit en usage non commercial) ; polices Barlow (OFL,
+IGN (Licence Ouverte) ; météo Open-Meteo (CC BY 4.0, gratuit en usage non commercial) ; risque d'avalanche
+Météo-France (Licence Ouverte 2.0) ; polices Barlow (OFL,
 texte dans `css/fonts/OFL.txt`) ; three.js (MIT). Appli personnelle et non officielle.
