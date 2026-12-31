@@ -66,10 +66,7 @@ export function dessinerFond() {
   g.setAttribute('class', 'bg-' + fondCarte);
   carteSvg.classList.toggle('photo', fondCarte === 'ortho');
   if (typeof ajusterTextes === 'function' && CARTE_X !== undefined) ajusterTextes();
-  g.innerHTML = html`${imageFond(fondCarte + '_lo', CADRE_GEO[0], CADRE_GEO[1], CADRE_GEO[2], CADRE_GEO[3])}<g
-      id="gHi"
-    ></g
-    ><g id="gHi2"></g><g id="gWp"></g><g id="gWc"></g>${bordsFondus()}`;
+  g.innerHTML = html`<g id="gLo"></g><g id="gHi"></g><g id="gHi2"></g><g id="gWp"></g><g id="gWc"></g>${bordsFondus()}`;
   tuilesIgnPosees.clear();
   fondDetaille();
   document
@@ -95,7 +92,13 @@ function zoneVisible() {
     Math.max(...coins.map(p => p.y))
   ];
 }
+// Rien tant que la carte est cachée (écran Aujourd'hui au premier lancement) : ces images, 2 Mo, passaient avant le
+// réseau des pistes, et les trajets attendaient. Relancé quand la carte s'affiche.
 function fondDetaille() {
+  const lointain = $('#gLo');
+  if (!lointain || !carteSvg.clientWidth) return;
+  if (!lointain.firstChild)
+    lointain.innerHTML = imageFond(fondCarte + '_lo', CADRE_GEO[0], CADRE_GEO[1], CADRE_GEO[2], CADRE_GEO[3]);
   const eco = REGLAGES && REGLAGES.eco;
   tuilesIgn();
   if (!detailsFaits && zoom >= 1.8) {
@@ -227,3 +230,4 @@ window.addEventListener('online', () => {
   if (CARTE_X !== undefined) tuilesIgn();
 });
 ecouter('carte-bougee', fondDetaille);
+ecouter('ecran', fondDetaille); // sans attendre la fin du déplacement
