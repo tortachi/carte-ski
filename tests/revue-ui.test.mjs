@@ -408,3 +408,65 @@ test('en-tête : le titre n’est pas coupé en bas (« g » de Tignes)', async 
   await p.close();
   assert.equal(r, true);
 });
+
+test('SOS : un bouton sur chaque écran, et le retour ramène à l’écran quitté', async () => {
+  for (const viewport of [
+    { width: 320, height: 568 },
+    { width: 390, height: 800 },
+    { width: 1280, height: 800 }
+  ]) {
+    const { page: p, errors: errs } = await ouvrir({ viewport });
+    const grand = viewport.width > 1000;
+    for (const gants of [false, true])
+      for (const v of ['vToday', 'vMe', 'vMap', 'vList']) {
+        const visibles = await p.evaluate(
+          ([v, gants]) => {
+            document.body.classList.toggle('gloves', gants);
+            $('#offB').hidden = false; // en-tête le plus chargé
+            afficherEcran(v);
+            return ['#sosBtn', '#sosTete'].filter(s => {
+              const r = $(s).getBoundingClientRect();
+              return (
+                r.width >= 44 &&
+                r.height >= 44 &&
+                r.right <= innerWidth &&
+                $(s).contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+              );
+            });
+          },
+          [v, gants]
+        );
+        assert.deepEqual(visibles, [grand || v === 'vMap' ? '#sosBtn' : '#sosTete'], `${viewport.width} px, ${v}`);
+      }
+    if (!grand) {
+      await p.evaluate(() => afficherEcran('vMe'));
+      await p.click('#sosTete');
+      assert.equal(await p.isVisible('#sosTete'), false);
+      assert.equal(await p.textContent('#sosBack'), '← Retour');
+      await p.click('#sosBack');
+      assert.deepEqual(await p.evaluate(() => [$('.view.on').id, document.activeElement.id]), ['vMe', 'sosTete']);
+      await p.click('[data-v=vMap]');
+      await p.click('#sosBtn');
+      assert.equal(await p.textContent('#sosBack'), '← Carte');
+      await p.click('#sosBack');
+      assert.deepEqual(await p.evaluate(() => [$('.view.on').id, document.activeElement.id]), ['vMap', 'sosBtn']);
+    }
+    await p.close();
+    assert.deepEqual(errs, []);
+  }
+});
+
+test('carte : la difficulté d’une piste se lit sans les couleurs', async () => {
+  const { page: p } = await ouvrir();
+  const r = await p.evaluate(() => {
+    const fautes = [];
+    for (const x of PISTES.filter(x => x.n)) {
+      const t = document.querySelector(`#gLab [data-for="${x.id}"]`).textContent.trim(),
+        attendu = 'vbrn'.includes(x.c) ? `${x.n} · ${x.c.toUpperCase()}` : x.n;
+      if (t !== attendu) fautes.push(t);
+    }
+    return fautes;
+  });
+  await p.close();
+  assert.deepEqual(r, []);
+});

@@ -14,9 +14,16 @@ export function quandEcran(id, f) {
     if (pv === id && PISTES.length) f();
   });
 }
+// Écran quitté pour SOS : son bouton « retour » y ramène, au lieu de toujours montrer la carte
+let avantSos = 'vMap';
 /** @type {(v: string) => void} */
 export function afficherEcran(v) {
   const wide = GRAND_ECRAN.matches;
+  const quitte = document.querySelector('.view.on:not(#vMap)')?.id || 'vMap';
+  if (v === 'vSos' && quitte !== 'vSos') {
+    avantSos = wide ? 'vMap' : quitte;
+    $('#sosBack').textContent = avantSos === 'vMap' ? '← Carte' : '← Retour';
+  }
   if (PANNEAUX.includes(v)) changerPANNEAU(v);
   const pv = wide && v === 'vMap' ? PANNEAU : v;
   document.querySelectorAll('.view').forEach(s => s.classList.toggle('on', s.id === pv || (wide && s.id === 'vMap')));
@@ -24,6 +31,8 @@ export function afficherEcran(v) {
     if (/** @type {any} */ (b).dataset.v === pv) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
+  // la carte a son propre bouton SOS, plus gros et près du pouce
+  $('#sosTete').hidden = wide || v === 'vMap' || v === 'vSos';
   if (!wide || v === 'vMap') fermerFiche();
   $('#lay').classList.remove('on');
   const titre = v === 'vMap' ? '' : ($('#' + v)?.getAttribute('aria-label') || '') + ' · ';
@@ -52,7 +61,7 @@ export function initialiserNavigation() {
     const b = /** @type {any} */ (e.target).closest('[data-v]');
     if (b) afficherEcran(b.dataset.v);
   });
-  $('#sosBtn').onclick = () => ouvrirDepuisCarte('vSos');
+  $('#sosBtn').onclick = $('#sosTete').onclick = () => ouvrirDepuisCarte('vSos');
   // « Itinéraire » de la carte : l'écran Aujourd'hui, la section Itinéraire ouverte, à l'endroit où elle se trouve
   $('#itinBtn').onclick = () => {
     afficherEcran('vToday');
@@ -67,5 +76,9 @@ export function initialiserNavigation() {
     e.preventDefault(); // pas de « #contenu » dans l'adresse : le bouton retour est géré par js/donnees/retour.js
     $('#contenu').focus();
   };
-  $('#sosBack').onclick = () => retourCarte('#sosBtn');
+  $('#sosBack').onclick = () => {
+    if (avantSos === 'vMap') return retourCarte('#sosBtn');
+    afficherEcran(avantSos);
+    $('#sosTete').focus({ preventScroll: true });
+  };
 }

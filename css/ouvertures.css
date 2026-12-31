@@ -16,5 +16,7 @@
 body.gloves .ouvb{font-size:16px;min-height:40px}body.gloves .ouvf [data-ouv],body.gloves .gouv .btn,body.gloves .ouvundo .btn{min-height:56px;font-size:16px}body.gloves .gouv{font-size:20px}
 body.gloves #map .lift.ferme .lf{opacity:.6;stroke:var(--ink);stroke-width:3.5}
 @media (max-width:480px){header:has(.ouvb:not([hidden])) #hdrSub{display:none}.ouvb{flex:0 20 auto;max-width:54vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header:has(.ouvb:not([hidden])) .hstat{max-width:30vw;overflow:hidden;text-overflow:ellipsis}}
+/* À côté du bouton SOS, c'est le titre qui cède la place, pas les remontées fermées */
+@media (max-width:480px){header:has(.sostete:not([hidden])) .ouvb{flex-shrink:1;min-width:92px}}
 /* Mode gants : la progression hors ligne (transitoire, au premier lancement) ne réduit plus le titre. */
 body.gloves .hstat{display:none}

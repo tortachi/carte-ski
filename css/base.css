@@ -49,6 +49,9 @@ header h1{font-size:20px;line-height:1.3;white-space:nowrap;min-width:0;overflow
 @media (min-width:900px) and (min-height:560px){.retalert{left:auto;width:min(420px,calc(100% - 20px))}}
 .simb{margin-left:auto;flex:none;align-self:center;border:0;background:var(--acc-clair);color:#2b1700;font:700 14px Barlow;border-radius:var(--radius-control);padding:4px 10px;min-height:32px}.simb+.simb,.offb:not([hidden])+.simb{margin-left:6px}
 .offb{margin-left:auto;flex:none;align-self:center;background:var(--acc-clair);color:#2b1700;font-weight:700;font-size:12px;border-radius:var(--radius-control);padding:1px 8px}
+/* SOS sur les écrans sans carte ; à droite, après les autres pastilles */
+.sostete{flex:none;align-self:center;margin-left:auto}:is(.offb,.simb,.ouvb):not([hidden])~.sostete{margin-left:0}
+header:has(.sostete:not([hidden])) h1{align-self:center}
 header p{margin:0;font-size:12px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* téléphone : le titre des stations passe avant le sous-titre (km et altitudes restent sur l'écran large) */
 @media (max-width:599px){#hdrSub{display:none}}
